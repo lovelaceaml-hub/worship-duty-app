@@ -1,8 +1,289 @@
-import assert from 'node:assert/strict';
+import { strict as assert } from 'node:assert';
 import test from 'node:test';
 import workflows from '../department-workflows.js';
 
-test('department membership separates active and archived people without global deletion', () => {
+const {
+  MEMBERSHIP_ACTIVE,
+  MEMBERSHIP_ARCHIVED,
+  REQUEST_PENDING,
+  REQUEST_RESOLVED,
+  acknowledgeConflict,
+  actionableCounts,
+  archiveDepartmentMember,
+  conflictComposition,
+  conflictNeedsAttention,
+  departmentForDuty,
+  isConflictAcknowledged,
+  isIntentionalPrayerUsherPair,
+  membersForDepartment,
+  membershipState,
+  routeConflict,
+  routeRequest,
+  resolveRequest,
+  upsertDepartmentMembership
+} = workflows;
+
+test('archives membership only within the selected department', () => {
+  const memberships = [
+    { department: 'Translation', member: 'S. Petra', status: MEMBERSHIP_ACTIVE },
+    { department: 'Lobby', member: 'S. Petra', status: MEMBERSHIP_ACTIVE },
+    { department: 'Translation', member: 'M. Clio', status: MEMBERSHIP_ACTIVE }
+  ];
+
+  const next = archiveDepartmentMember(memberships, 'Translation', 'S. Petra');
+
+  assert.equal(membershipState(next, 'Translation', 'S. Petra'), MEMBERSHIP_ARCHIVED);
+  assert.equal(membershipState(next, 'Lobby', 'S. Petra'), MEMBERSHIP_ACTIVE);
+  assert.equal(membershipState(next, 'Translation', 'M. Clio'), MEMBERSHIP_ACTIVE);
+  assert.deepEqual(membersForDepartment(next, 'Translation'), ['M. Clio']);
+  assert.deepEqual(membersForDepartment(next, 'Translation', { includeArchived: true }), [
+    'M. Clio',
+    'S. Petra'
+  ]);
+  assert.deepEqual(memberships, [
+    { department: 'Translation', member: 'S. Petra', status: MEMBERSHIP_ACTIVE },
+    { department: 'Lobby', member: 'S. Petra', status: MEMBERSHIP_ACTIVE },
+    { department: 'Translation', member: 'M. Clio', status: MEMBERSHIP_ACTIVE }
+  ]);
+});
+
+test('reactivating a department membership preserves the other department records', () => {
+  const memberships = [
+    { department: 'Translation', member: 'S. Petra', status: MEMBERSHIP_ARCHIVED, history: ['old duty'] },
+    { department: 'Lobby', member: 'S. Petra', status: MEMBERSHIP_ACTIVE }
+  ];
+  const next = upsertDepartmentMembership(memberships, {
+    department: 'Translation',
+    member: 'S. Petra',
+    status: MEMBERSHIP_ACTIVE
+  });
+
+  assert.equal(membershipState(next, 'Translation', 'S. Petra'), MEMBERSHIP_ACTIVE);
+  assert.deepEqual(next[0].history, ['old duty']);
+  assert.equal(membershipState(next, 'Lobby', 'S. Petra'), MEMBERSHIP_ACTIVE);
+});
+
+test('routes requests by duty and sends them to every leader plus explicit admins', () => {
+  const route = routeRequest(
+    {
+      id: 'req-translation-1',
+      duty: 'Translation #1',
+      status: REQUEST_PENDING,
+      originalRequester: 'M. Clio'
+    },
+    {
+      Translation: ['S. Petra', 'S. Petra'],
+      Worship: ['E. Silvan']
+    },
+    { adminNames: ['B. Ansel'] }
+  );
+
+  assert.deepEqual(route.departments, ['Translation']);
+  assert.deepEqual(route.recipients, ['S. Petra', 'B. Ansel']);
+  assert.equal(route.actionable, true);
+  assert.equal(route.unroutable, false);
+
+  const worshipRoute = routeRequest(
+    { duty: 'Presider', status: REQUEST_PENDING },
+    { Worship: ['E. Silvan'] },
+    { adminNames: ['B. Ansel'] }
+  );
+  assert.deepEqual(worshipRoute.recipients, ['E. Silvan', 'B. Ansel']);
+});
+
+test('does not route an unresolved request to everyone when its duty is unknown', () => {
+  const route = routeRequest(
+    { duty: 'Unknown Duty', status: REQUEST_PENDING },
+    { Translation: ['S. Petra'], Lobby: ['S. Annika'] },
+    { adminNames: ['B. Ansel'] }
+  );
+
+  assert.equal(route.department, null);
+  assert.deepEqual(route.recipients, []);
+  assert.equal(route.unroutable, true);
+});
+
+test('resolving a request is globally visible and preserves audit history', () => {
+  const pending = {
+    id: 'req-1',
+    duty: 'Lobby Desk #1',
+    department: 'Lobby',
+    status: REQUEST_PENDING,
+    originalRequester: 'M. Clio',
+    createdAt: 100,
+    audit: [{ action: 'created', by: 'M. Clio', at: 100 }]
+  };
+
+  const resolved = resolveRequest(pending, {
+    resolvedBy: 'S. Annika',
+    resolvedAt: 200,
+    notes: 'Assigned a substitute'
+  });
+
+  assert.equal(resolved.status, REQUEST_RESOLVED);
+  assert.equal(resolved.resolvedBy, 'S. Annika');
+  assert.equal(resolved.resolvedAt, 200);
+  assert.equal(resolved.originalRequester, 'M. Clio');
+  assert.equal(resolved.notes, 'Assigned a substitute');
+  assert.deepEqual(resolved.audit, [
+    { action: 'created', by: 'M. Clio', at: 100 },
+    {
+      action: 'resolved',
+      by: 'S. Annika',
+      resolvedBy: 'S. Annika',
+      at: 200,
+      resolvedAt: 200,
+      notes: 'Assigned a substitute'
+    }
+  ]);
+  assert.equal(pending.status, REQUEST_PENDING);
+  assert.equal(routeRequest(resolved, { Lobby: ['S. Annika'] }, { adminNames: ['B. Ansel'] }).recipients.length, 0);
+});
+
+test('routes a cross-department conflict to both departments and the admin', () => {
+  const conflict = {
+    id: 'conflict-1',
+    serviceId: '2026-09-20_morning',
+    member: 'M. Clio',
+    duties: ['Translation #1', 'Lobby Desk #1']
+  };
+  const route = routeConflict(
+    conflict,
+    {
+      Translation: ['S. Petra'],
+      Lobby: ['S. Annika']
+    },
+    { adminNames: ['B. Ansel'] }
+  );
+
+  assert.deepEqual(route.departments, ['Translation', 'Lobby']);
+  assert.deepEqual(route.recipients, ['S. Petra', 'S. Annika', 'B. Ansel']);
+  assert.equal(route.actionable, true);
+});
+
+test('conflict acknowledgement is shared and invalidated by a composition change', () => {
+  const conflict = {
+    id: 'conflict-2',
+    serviceId: '2026-09-20_evening',
+    member: 'M. Clio',
+    duties: ['Translation #1', 'Lobby Desk #1']
+  };
+  const acknowledged = acknowledgeConflict(conflict, {
+    acknowledgedBy: 'S. Petra',
+    acknowledgedAt: 300
+  });
+
+  assert.equal(isConflictAcknowledged(acknowledged), true);
+  assert.equal(conflictNeedsAttention(acknowledged), false);
+  assert.equal(conflictComposition(conflict), acknowledged.acknowledgement.composition);
+
+  const changed = { ...acknowledged, duties: ['Translation #2', 'Lobby Desk #1'] };
+  assert.equal(isConflictAcknowledged(changed), false);
+  assert.equal(conflictNeedsAttention(changed), true);
+  assert.equal(routeConflict(changed, {
+    Translation: ['S. Petra'],
+    Lobby: ['S. Annika']
+  }).acknowledgementState, 'stale');
+});
+
+test('a shared acknowledgement requires an actor and timestamp', () => {
+  const conflict = {
+    serviceId: 'svc-ack-fields',
+    member: 'M. Clio',
+    duties: ['Translation #1', 'Lobby Desk #1']
+  };
+  const composition = conflictComposition(conflict);
+
+  assert.equal(isConflictAcknowledged(conflict, {
+    acknowledgedBy: 'S. Petra',
+    duties: conflict.duties,
+    composition
+  }), false);
+  assert.equal(isConflictAcknowledged(conflict, {
+    acknowledgedAt: 100,
+    duties: conflict.duties,
+    composition
+  }), false);
+});
+
+test('preserves the intentional single prayer plus usher pair exception', () => {
+  assert.equal(isIntentionalPrayerUsherPair(['Opening Prayer', 'Usher Sisters']), true);
+  assert.equal(conflictNeedsAttention({
+    serviceId: 'svc-1',
+    member: 'M. Clio',
+    duties: ['Opening Prayer', 'Usher Sisters']
+  }), false);
+  assert.equal(isIntentionalPrayerUsherPair(['Opening Prayer', 'Usher Sisters', 'Lobby']), false);
+});
+
+test('counts only authorized actionable items and aggregates departments', () => {
+  const counts = actionableCounts({
+    requests: [
+      { id: 'req-translation', duty: 'Translation #1', status: REQUEST_PENDING },
+      { id: 'req-resolved', duty: 'Translation #2', status: REQUEST_RESOLVED },
+      { id: 'req-duplicate', department: 'Lobby', status: REQUEST_PENDING },
+      { id: 'req-duplicate', department: 'Lobby', status: REQUEST_PENDING }
+    ],
+    conflicts: [
+      {
+        id: 'conflict-cross',
+        member: 'M. Clio',
+        serviceId: 'svc-1',
+        duties: ['Translation #1', 'Lobby Desk #1']
+      },
+      {
+        id: 'conflict-acknowledged',
+        member: 'M. Clio',
+        serviceId: 'svc-2',
+        duties: ['Translation #1', 'Lobby Desk #1'],
+        acknowledgement: {
+          acknowledgedBy: 'S. Petra',
+          acknowledgedAt: 100,
+          duties: ['Translation #1', 'Lobby Desk #1'],
+          composition: conflictComposition({
+            member: 'M. Clio',
+            serviceId: 'svc-2',
+            duties: ['Translation #1', 'Lobby Desk #1']
+          })
+        }
+      }
+    ],
+    leadersByDepartment: {
+      Translation: ['S. Petra'],
+      Lobby: ['S. Annika']
+    },
+    adminNames: ['B. Ansel'],
+    authorizedDepartments: ['Translation']
+  });
+
+  assert.equal(counts.requests, 1);
+  assert.equal(counts.conflicts, 1);
+  assert.equal(counts.total, 2);
+  assert.deepEqual(counts.byDepartment, {
+    Translation: { requests: 1, conflicts: 1 },
+    Lobby: { requests: 0, conflicts: 1 }
+  });
+  assert.equal(counts.message, '1 request and 1 conflict need your attention');
+
+  const adminCounts = actionableCounts({
+    requests: [{ id: 'req-translation', duty: 'Translation #1', status: REQUEST_PENDING }],
+    conflicts: [],
+    leadersByDepartment: { Translation: ['S. Petra'] },
+    authorization: { all: true }
+  });
+  assert.equal(adminCounts.total, 1);
+});
+
+test('maps the requested duty families to their owning departments', () => {
+  assert.equal(departmentForDuty('Translation #1'), 'Translation');
+  assert.equal(departmentForDuty('Usher Brothers #2'), 'Usher Brothers');
+  assert.equal(departmentForDuty('Media Booth #1'), 'Media');
+  assert.equal(departmentForDuty('Presider'), 'Worship');
+  assert.equal(departmentForDuty('No Such Duty'), null);
+  assert.equal(departmentForDuty('Presider', { Presider: 'Special Events' }), 'Special Events');
+});
+
+test('legacy membership helpers retain active and archived records', () => {
   const members = ['A. Ada', 'B. Ben'];
   const memberships = [
     { department: 'Translation', member: 'A. Ada', status: 'active' },
@@ -12,9 +293,11 @@ test('department membership separates active and archived people without global 
 
   assert.deepEqual(workflows.activeDepartmentMembers(memberships, 'Translation'), ['A. Ada']);
   assert.deepEqual(workflows.archivedDepartmentMembers(memberships, 'Translation'), ['B. Ben']);
-
   const archived = workflows.removeDepartmentMembership(
-    memberships, 'Translation', 'A. Ada', { at: 100, by: 'scheduler' }
+    memberships,
+    'Translation',
+    'A. Ada',
+    { at: 100, by: 'scheduler' }
   );
   assert.deepEqual(workflows.activeDepartmentMembers(archived, 'Translation'), []);
   assert.deepEqual(workflows.archivedDepartmentMembers(archived, 'Translation'), ['A. Ada', 'B. Ben']);
@@ -22,7 +305,7 @@ test('department membership separates active and archived people without global 
   assert.equal(archived.find(row => row.member === 'A. Ada').archivedBy, 'scheduler');
 });
 
-test('legacy department maps still expose active and archived membership', () => {
+test('legacy grouped department maps still expose active and archived membership', () => {
   const source = {
     Translation: ['A. Ada'],
     Worship: { active: ['B. Ben'], archived: ['C. Cara'] }
@@ -32,7 +315,7 @@ test('legacy department maps still expose active and archived membership', () =>
   assert.deepEqual(workflows.archivedDepartmentMembers(source, 'Worship'), ['C. Cara']);
 });
 
-test('request routing excludes the requester and records status audit', () => {
+test('legacy request routing excludes requester and preserves terminal audit transitions', () => {
   const request = workflows.createChangeRequest({
     serviceId: '2026-09-20_morning',
     duty: 'Translation #1',
@@ -74,7 +357,7 @@ test('request routing excludes the requester and records status audit', () => {
   ).recipients, ['C. Cara']);
 });
 
-test('conflicts route to department leaders and acknowledgement follows composition', () => {
+test('legacy conflict composition and acknowledgement helpers remain compatible', () => {
   const service = {
     id: '2026-09-20_morning',
     assignments: {
@@ -114,7 +397,7 @@ test('conflicts route to department leaders and acknowledgement follows composit
   assert.deepEqual(workflows.invalidateSharedAcknowledgements({ 'A. Ada': ada.duties }, [changed]), {});
 });
 
-test('authorized outstanding aggregation counts only visible pending work', () => {
+test('legacy authorized aggregation counts only visible pending work', () => {
   const items = [
     { id: 'r1', kind: 'request', department: 'Translation', status: 'pending' },
     { id: 'r2', kind: 'request', department: 'Worship', status: 'pending' },
