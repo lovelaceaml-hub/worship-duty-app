@@ -36,7 +36,8 @@ const CHANGED_PIN = '3579';
 const pinHash = hash(Buffer.from(TEST_PIN));
 const members = [
   'B. Ansel', 'E. Silvan', 'D. Casper', 'S. Linnea', 'M. Clio',
-  'B,Jarvis', 'B. Jarvis S', 'D,Arvid', 'H.Elspeth', 'S. Merielle'
+  'B,Jarvis', 'B. Jarvis', 'BJethro', 'B. Jethro', 'B. Jarvis S', 'D,Arvid', 'H.Elspeth',
+  'S. Merielle', 'S. Meriel', 'S. Minerva C.', 'S. Minerva C', 'S. Minerva S.', 'S. Minerva S'
 ];
 const services = [
   {
@@ -377,13 +378,21 @@ try {
   check('Navigation is hidden before member authentication', await page.locator('nav.tabs').evaluate(node => node.classList.contains('hidden')));
   const loginOptions = await page.locator('#member-login option').evaluateAll(options =>
     options.map(option => ({value: option.value, label: option.textContent})));
-  check('Malformed stored names receive clean display-only labels', loginOptions.filter(option =>
-    ['B,Jarvis', 'B. Jarvis S', 'D,Arvid', 'H.Elspeth', 'S. Merielle'].includes(option.value)), [
-    {value: 'B,Jarvis', label: 'B. Jarvis'},
+  check('Known ghost identities are removed from member choices', loginOptions.some(option =>
+    ['B,Jarvis', 'BJethro', 'S. Merielle', 'S. Minerva C.', 'S. Minerva S.'].includes(option.value)), false);
+  check('Canonical member choices remain unique', loginOptions.filter(option =>
+    ['B. Jarvis', 'B. Jethro', 'S. Meriel', 'S. Minerva C', 'S. Minerva S'].includes(option.value)), [
+    {value: 'B. Jarvis', label: 'B. Jarvis'},
+    {value: 'B. Jethro', label: 'B. Jethro'},
+    {value: 'S. Meriel', label: 'S. Meriel'},
+    {value: 'S. Minerva C', label: 'S. Minerva C.'},
+    {value: 'S. Minerva S', label: 'S. Minerva S.'}
+  ]);
+  check('Other malformed stored names receive clean display-only labels', loginOptions.filter(option =>
+    ['B. Jarvis S', 'D,Arvid', 'H.Elspeth'].includes(option.value)), [
     {value: 'B. Jarvis S', label: 'B. Jarvis S.'},
     {value: 'D,Arvid', label: 'D. Arvid'},
-    {value: 'H.Elspeth', label: 'H. Elspeth'},
-    {value: 'S. Merielle', label: 'S. Meriel'}
+    {value: 'H.Elspeth', label: 'H. Elspeth'}
   ]);
   await login(page, 'B. Ansel');
   await page.waitForSelector('.wd-design-dialog[open]');

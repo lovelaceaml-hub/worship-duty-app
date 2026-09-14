@@ -71,6 +71,44 @@ test('canonical transformation covers every identity reference and D. Clio becom
   assert.equal(db.app.nameMap.map['D. Clio'], 'M. Clio');
 });
 
+test('known ghost roster entries merge into their exact canonical identities', () => {
+  const result = migration.transformDatabase({
+    app: {
+      members: {
+        list: [
+          'B,Jarvis', 'B. Jarvis', 'BJethro', 'B. Jethro', 'S. Merielle', 'S. Meriel',
+          'S. Minerva C.', 'S. Minerva C', 'S. Minerva S.', 'S. Minerva S', 'D. Clio', 'M. Clio'
+        ]
+      },
+      departments: {
+        map: {
+          Worship: ['B,Jarvis', 'B. Jarvis', 'BJethro', 'B. Jethro'],
+          Lobby: ['S. Merielle', 'S. Meriel', 'S. Minerva C.', 'S. Minerva C', 'S. Minerva S.', 'S. Minerva S'],
+          'Usher Sisters': ['D. Clio', 'M. Clio']
+        }
+      }
+    },
+    schedule: {
+      service1: {
+        assignments: { Presider: 'B,Jarvis', Sermon: 'BJethro', Lobby: 'S. Merielle' },
+        conflictOk: { 'S. Minerva C.': ['Lobby'], 'S. Minerva S.': ['Translation'] }
+      }
+    }
+  }, { privilegedPinHash: PRIVILEGED_HASH });
+  const db = result.database;
+
+  assert.deepEqual(db.app.members.list, ['B. Jarvis', 'B. Jethro', 'M. Clio', 'S. Meriel', 'S. Minerva C', 'S. Minerva S']);
+  assert.deepEqual(db.app.departments.map.Worship, ['B. Jarvis', 'B. Jethro']);
+  assert.deepEqual(db.app.departments.map.Lobby, ['S. Meriel', 'S. Minerva C', 'S. Minerva S']);
+  assert.deepEqual(db.app.departments.map['Usher Sisters'], ['M. Clio']);
+  assert.deepEqual(db.schedule.service1.assignments, {
+    Presider: 'B. Jarvis', Sermon: 'B. Jethro', Lobby: 'S. Meriel'
+  });
+  assert.deepEqual(db.schedule.service1.conflictOk, {
+    'S. Minerva C': ['Lobby'], 'S. Minerva S': ['Translation']
+  });
+});
+
 test('migration is idempotent and preserves exact leader and song editor configuration', () => {
   const options = {
     leaderNames: ['D. Clio', 'B. Ansel L'],

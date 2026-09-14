@@ -21,7 +21,12 @@ const STATIC_ALIASES = Object.freeze({
   'S. Minerva Dunmore': 'S. Minerva S',
   'M.Cedric': 'M. Cedric',
   'B. Gil': 'B. Gilbert',
-  'D. Clio': 'M. Clio'
+  'D. Clio': 'M. Clio',
+  'B,Jarvis': 'B. Jarvis',
+  'BJethro': 'B. Jethro',
+  'S. Merielle': 'S. Meriel',
+  'S. Minerva C.': 'S. Minerva C',
+  'S. Minerva S.': 'S. Minerva S'
 });
 
 const MIGRATION_ID = 'wds-member-access-migration-v1';

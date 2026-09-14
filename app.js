@@ -46,7 +46,9 @@ const NAME_UNIFY_MAP = {
   'B. Ansel L': 'B. Ansel', 'D. Crispin K': 'D. Crispin', 'D. Crispin Fenwick': 'D. Crispin',
   'B. Jarvis D': 'B. Jarvis', 'B. Jethro S': 'B. Jethro', 'S. Maren B': 'S. Maren',
   'S. Minerva Dunmore': 'S. Minerva S', 'M.Cedric': 'M. Cedric', 'B. Gil': 'B. Gilbert',
-  'D. Clio': 'M. Clio'
+  'D. Clio': 'M. Clio', 'B,Jarvis': 'B. Jarvis', 'BJethro': 'B. Jethro',
+  'S. Merielle': 'S. Meriel', 'S. Minerva C.': 'S. Minerva C',
+  'S. Minerva S.': 'S. Minerva S'
 };
 
 /* Live copy of app/nameMap; null until the snapshot arrives (or in local mode). */

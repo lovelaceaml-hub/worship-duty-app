@@ -12,7 +12,7 @@
  */
 
 const FIREBASE_VERSION = '10.12.2';
-const CLEANUP_MARKER = 'wds-member-cleanup-v4';
+const CLEANUP_MARKER = 'wds-member-cleanup-v5';
 
 const STATIC_ALIASES = {
   'B. Ansel L': 'B. Ansel',
@@ -24,7 +24,12 @@ const STATIC_ALIASES = {
   'S. Minerva Dunmore': 'S. Minerva S',
   'M.Cedric': 'M. Cedric',
   'B. Gil': 'B. Gilbert',
-  'D. Clio': 'M. Clio'
+  'D. Clio': 'M. Clio',
+  'B,Jarvis': 'B. Jarvis',
+  'BJethro': 'B. Jethro',
+  'S. Merielle': 'S. Meriel',
+  'S. Minerva C.': 'S. Minerva C',
+  'S. Minerva S.': 'S. Minerva S'
 };
 
 const LONG_PREFIXES = {
