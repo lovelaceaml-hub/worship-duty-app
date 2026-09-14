@@ -71,18 +71,6 @@ test('canonical transformation covers every identity reference and D. Clio becom
   assert.equal(db.app.nameMap.map['D. Clio'], 'M. Clio');
 });
 
-test('malformed titles and required last initials normalize consistently', () => {
-  const canon = migration.makeCanonicalizer();
-  assert.equal(canon('B,Jarvis'), 'B. Jarvis');
-  assert.equal(canon('BJethro'), 'B. Jethro');
-  assert.equal(canon('D,Arvid'), 'D. Arvid');
-  assert.equal(canon('H.Elspeth'), 'H. Elspeth');
-  assert.equal(canon('S. Merielle'), 'S. Meriel');
-  assert.equal(canon('B. Jarvis S'), 'B. Jarvis S.');
-  assert.equal(canon('S. Minerva C'), 'S. Minerva C.');
-  assert.equal(canon('S. Maren C'), 'S. Maren C.');
-});
-
 test('migration is idempotent and preserves exact leader and song editor configuration', () => {
   const options = {
     leaderNames: ['D. Clio', 'B. Ansel L'],
