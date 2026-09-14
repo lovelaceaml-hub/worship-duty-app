@@ -34,7 +34,10 @@ assert.deepEqual(await hashes(), before, 'Gallery build must not modify original
 const TEST_PIN = '2468';
 const CHANGED_PIN = '3579';
 const pinHash = hash(Buffer.from(TEST_PIN));
-const members = ['B. Ansel', 'E. Silvan', 'D. Casper', 'S. Linnea', 'M. Clio'];
+const members = [
+  'B. Ansel', 'E. Silvan', 'D. Casper', 'S. Linnea', 'M. Clio',
+  'B,Jarvis', 'B. Jarvis S', 'D,Arvid', 'H.Elspeth', 'S. Merielle'
+];
 const services = [
   {
     date: '2026-07-01', service: 'Morning', worship: 'Sabbath Day', time: '09:00',
@@ -307,10 +310,11 @@ async function login(page, member, forced = false) {
 }
 
 async function changeForcedPin(page) {
-  await page.locator('#member-new-pin').fill(CHANGED_PIN);
-  await page.locator('#member-new-pin-confirm').fill(CHANGED_PIN);
-  await page.locator('form[data-act="member-change-pin"]').evaluate(form =>
-    form.dispatchEvent(new Event('submit', {bubbles: true, cancelable: true})));
+  await page.locator('form[data-act="member-change-pin"]').evaluate((form, pin) => {
+    form.querySelector('#member-new-pin').value = pin;
+    form.querySelector('#member-new-pin-confirm').value = pin;
+    form.dispatchEvent(new Event('submit', {bubbles: true, cancelable: true}));
+  }, CHANGED_PIN);
   try {
     await page.waitForFunction(() => !document.querySelector('nav.tabs')?.classList.contains('hidden'));
   } catch (error) {
@@ -371,6 +375,16 @@ try {
   await unlockSite(page);
   check('Member authentication gate is visible after site unlock', await page.locator('#member-login').count(), 1);
   check('Navigation is hidden before member authentication', await page.locator('nav.tabs').evaluate(node => node.classList.contains('hidden')));
+  const loginOptions = await page.locator('#member-login option').evaluateAll(options =>
+    options.map(option => ({value: option.value, label: option.textContent})));
+  check('Malformed stored names receive clean display-only labels', loginOptions.filter(option =>
+    ['B,Jarvis', 'B. Jarvis S', 'D,Arvid', 'H.Elspeth', 'S. Merielle'].includes(option.value)), [
+    {value: 'B,Jarvis', label: 'B. Jarvis'},
+    {value: 'B. Jarvis S', label: 'B. Jarvis S.'},
+    {value: 'D,Arvid', label: 'D. Arvid'},
+    {value: 'H.Elspeth', label: 'H. Elspeth'},
+    {value: 'S. Merielle', label: 'S. Meriel'}
+  ]);
   await login(page, 'B. Ansel');
   await page.waitForSelector('.wd-design-dialog[open]');
 
