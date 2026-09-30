@@ -3,7 +3,7 @@
    P. Pastor. The shared document app/nameMap maps old spellings to the
    current one; BUILT_IN_NAME_MAP covers devices that have not loaded it. */
 
-const BUILT_IN_NAME_MAP = {
+export const BUILT_IN_NAME_MAP = {
   'B. Ansel L': 'B. Ansel', 'D. Crispin K': 'D. Crispin', 'D. Crispin Fenwick': 'D. Crispin',
   'B. Jarvis D': 'B. Jarvis', 'B. Jethro S': 'B. Jethro', 'S. Maren B': 'S. Maren',
   'S. Minerva Dunmore': 'S. Minerva S', 'M.Cedric': 'M. Cedric', 'B. Gil': 'B. Gilbert',
