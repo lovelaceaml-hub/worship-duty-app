@@ -17,6 +17,8 @@ test('names show as title and first name, with a last initial only when two memb
   assert.equal(displayName('S. Minerva Cardew', members), 'S. Minerva C.');
   assert.equal(displayName('B. Adam Hill', members), 'B. Adam');
   assert.equal(displayName('BJethro'), 'B. Jethro');
+  assert.equal(displayName('Briseis'), 'Briseis', 'a name with no title is not split');
+  assert.equal(displayName('M.Cedric'), 'M. Cedric');
   assert.equal(canonicalName('B. Ansel L', {}), 'B. Ansel');
   assert.equal(canonicalName('B. Old', { 'B. Old': 'B. New' }), 'B. New');
   assert.equal(initials('S. Minerva C.'), 'SM');

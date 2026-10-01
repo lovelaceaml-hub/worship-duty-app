@@ -1,0 +1,68 @@
+'use strict';
+
+/* Fixing a member's name changes it everywhere, keeps their sign-in uid and
+   PIN, and marks the services so no "New duty" alerts go out. */
+const assert = require('node:assert/strict');
+const test = require('node:test');
+const { renameMember } = require('../rename-member.js');
+
+function fakeDb(docs) {
+  const store = new Map(Object.entries(docs));
+  const docRef = path => ({
+    id: path.split('/').pop(),
+    ref: null,
+    collection: name => collectionRef(path + '/' + name),
+    get: async () => ({ exists: store.has(path), data: () => store.get(path) }),
+    set: async (value, options) => { store.set(path, options && options.merge ? Object.assign({}, store.get(path), value) : value); },
+    update: async value => { store.set(path, Object.assign({}, store.get(path), value)); }
+  });
+  const collectionRef = path => ({
+    doc: id => docRef(path + '/' + id),
+    get: async () => ({
+      docs: Array.from(store.keys()).filter(key => key.startsWith(path + '/') && !key.slice(path.length + 1).includes('/'))
+        .map(key => { const ref = docRef(key); return { id: ref.id, ref, data: () => store.get(key) }; })
+    })
+  });
+  return { store, collection: name => collectionRef(name) };
+}
+
+const newAccount = async name => ({ id: name, memberName: name, role: 'member', pinHash: 'default-hash', active: true });
+
+test('a name is fixed everywhere and the member keeps their sign-in', async () => {
+  const db = fakeDb({
+    'app/members': { list: ['Briseis', 'S. Leah'] },
+    'app/nameMap': { map: { 'Brisei': 'Briseis' } },
+    'app/departments': { map: { 'Usher Sisters': ['Briseis', 'S. Leah'] } },
+    'app/leaderConfig': { departmentLeaders: { 'Usher Sisters': ['Briseis'] }, admin: ['B. Adam'] },
+    'accounts/Briseis': { memberName: 'Briseis', pinHash: 'her-own-pin', active: true },
+    'departments/Usher Sisters/members/member:Briseis': { memberUid: 'member:Briseis', memberName: 'Briseis', status: 'active' },
+    'schedule/2026-10-03_morning': { date: '2026-10-03', assignments: { 'Usher Door': 'Briseis', 'Usher Front': 'S. Leah' }, conflictOk: { Briseis: ['Usher Door'] } },
+    'schedule/2026-10-03_evening': { date: '2026-10-03', assignments: { 'Usher Door': 'S. Leah' } },
+    'setlists/2026-10-03_morning': { presider: 'Briseis' },
+    'requests/r1': { name: 'Briseis', duty: 'Usher Door' }
+  });
+  const result = await renameMember(db, { from: 'Briseis', to: 'S. Briseis', newAccount, now: 5 });
+  assert.deepEqual([result.services, result.songLists, result.requests, result.profiles], [1, 1, 1, 1]);
+  assert.deepEqual(db.store.get('app/members').list, ['S. Briseis', 'S. Leah']);
+  assert.deepEqual(db.store.get('app/nameMap').map, { 'Brisei': 'S. Briseis', Briseis: 'S. Briseis' });
+  assert.deepEqual(db.store.get('app/departments').map['Usher Sisters'], ['S. Briseis', 'S. Leah']);
+  assert.deepEqual(db.store.get('app/leaderConfig').departmentLeaders['Usher Sisters'], ['S. Briseis']);
+  const service = db.store.get('schedule/2026-10-03_morning');
+  assert.equal(service.assignments['Usher Door'], 'S. Briseis');
+  assert.deepEqual(service.conflictOk, { 'S. Briseis': ['Usher Door'] });
+  assert.equal(service.planBatch, 'rename-5');
+  assert.equal(db.store.get('schedule/2026-10-03_evening').planBatch, undefined);
+  assert.equal(db.store.get('setlists/2026-10-03_morning').presider, 'S. Briseis');
+  assert.equal(db.store.get('requests/r1').name, 'S. Briseis');
+  const account = db.store.get('accounts/S. Briseis');
+  assert.equal(account.authUid, 'member:Briseis');
+  assert.equal(account.pinHash, 'her-own-pin');
+  assert.equal(db.store.get('accounts/Briseis').active, false);
+  assert.equal(db.store.get('departments/Usher Sisters/members/member:Briseis').memberName, 'S. Briseis');
+});
+
+test('a name that is not on the list, or one already taken, is refused', async () => {
+  const db = fakeDb({ 'app/members': { list: ['Briseis', 'S. Leah'] } });
+  await assert.rejects(renameMember(db, { from: 'Nobody', to: 'S. Nobody', newAccount }), error => error.code === 'not-found');
+  await assert.rejects(renameMember(db, { from: 'Briseis', to: 'S. Leah', newAccount }), error => error.code === 'already-exists');
+});
