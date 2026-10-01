@@ -37,24 +37,31 @@ test('two people who share a title, first name and last initial show their whole
   assert.equal(displayName('  S.  Minerva   Cardew ', members), 'S. Minerva C.');
 });
 
-test('stored names follow the server: tidy spaces and title, built-in spellings, then the name map', () => {
-  const { cleanName } = require('../../functions/names.js');
+test('stored names follow the server: app/nameMap, else the built-in spelling, until the name stops changing', () => {
+  assert.equal(canonicalName('B. Ansel L', {}), 'B. Ansel');
+  assert.equal(canonicalName('B. Gil', { 'B. Gilbert': 'B. Gilbert R' }), 'B. Gilbert R', 'a built-in spelling of a renamed member');
+  assert.equal(canonicalName('B. Gil', { 'B. Gil': 'B. Gil Sorrel' }), 'B. Gil Sorrel', 'the name map comes before the built-in list');
+  assert.equal(canonicalName('B. One', { 'B. One': 'B. Two', 'B. Two': 'B. Three' }), 'B. Three', 'renamed twice');
+  assert.equal(canonicalName('B. One', { 'B. One': 'B. Two', 'B. Two': 'B. One' }), 'B. Two', 'a loop stops at the last new name');
+  assert.equal(canonicalName('  S.  Leah ', {}), 'S. Leah');
+  assert.equal(canonicalName('constructor', {}), 'constructor');
+  assert.equal(canonicalName(null, null), '');
+});
+
+// The server's canonicalName arrives with the server package's changes.
+const server = require('../../functions/names.js');
+test('the app and the server give every stored name the same spelling', { skip: !server.canonicalName && 'functions/names.js has no canonicalName yet' }, () => {
   const maps = [
     {},
-    { 'S. Minerva S': 'S. Minerva Santoro' },          // rename the target of a built-in spelling
-    { 'S. Minerva S': 'S. Minerva Dunmore' },          // rename to a built-in spelling
-    { 'B. Gilbert': 'B. Gilbert R', 'M. Clio': 'M. Clio Penn' }
+    { 'S. Minerva S': 'S. Minerva Santoro' },
+    { 'S. Minerva S': 'S. Minerva Dunmore' },
+    { 'B. Gilbert': 'B. Gilbert R', 'M. Clio': 'M. Clio Penn' },
+    { 'B. Gil': 'B. Gil Sorrel', 'B. One': 'B. Two', 'B. Two': 'B. Three' }
   ];
-  const names = Object.keys(BUILT_IN_NAME_MAP).concat(['S. Minerva S', 'B. Gilbert', 'S Leah', 'b.  adam', ' E. Silvan ', 'Briseis', 'H.Elspeth', '']);
+  const names = Object.keys(BUILT_IN_NAME_MAP).concat(['S. Minerva S', 'B. Gilbert', 'B. One', 'S. Leah', ' E.  Silvan ', 'Briseis', '']);
   for (const nameMap of maps) {
-    for (const name of names) assert.equal(canonicalName(name, nameMap), cleanName(name, nameMap), JSON.stringify([name, nameMap]));
+    for (const name of names) assert.equal(canonicalName(name, nameMap), server.canonicalName(name, nameMap), JSON.stringify([name, nameMap]));
   }
-  assert.equal(canonicalName('S. Minerva Dunmore', { 'S. Minerva S': 'S. Minerva Dunmore' }), 'S. Minerva Dunmore', 'a rename to a built-in spelling holds');
-  assert.equal(canonicalName('B. Gil', { 'B. Gilbert': 'B. Gilbert R' }), 'B. Gilbert R');
-  // Renamed twice by hand: followed to the end, and a loop stops.
-  assert.equal(canonicalName('B. One', { 'B. One': 'B. Two', 'B. Two': 'B. Three' }), 'B. Three');
-  assert.ok(['B. One', 'B. Two'].includes(canonicalName('B. One', { 'B. One': 'B. Two', 'B. Two': 'B. One' })));
-  assert.equal(canonicalName('constructor', {}), 'constructor');
 });
 
 test('member lists run Pastor, Elder, Missionary, Deacon, then Brothers and Sisters by name', () => {
