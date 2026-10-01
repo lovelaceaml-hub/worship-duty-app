@@ -89,3 +89,62 @@ test('when the right name is already a member, the two become one', async () => 
   assert.equal(db.store.has('departments/Lobby/members/member:Briseis'), false);
   assert.equal(db.store.get('schedule/2026-10-03_morning').assignments['Usher Back'], 'S. Briseis');
 });
+
+test('a fix that stopped part way finishes when run again, and the member list changes last', async () => {
+  const db = fakeDb({
+    'app/members': { list: ['Briseis', 'S. Leah'] },
+    'accounts/Briseis': { memberName: 'Briseis', pinHash: 'her-own-pin', active: true, roleVersion: 2 },
+    'schedule/2026-10-03_morning': { date: '2026-10-03', assignments: { 'Usher Door': 'Briseis' } }
+  });
+  const schedule = db.collection('schedule');
+  let failOnce = true;
+  const real = db.collection;
+  db.collection = name => (name === 'schedule' && failOnce
+    ? Object.assign({}, schedule, { get: async () => { failOnce = false; throw new Error('deadline exceeded'); } })
+    : real(name));
+  await assert.rejects(renameMember(db, { from: 'Briseis', to: 'S. Briseis', newAccount, now: 5 }), /deadline/);
+  assert.deepEqual(db.store.get('app/members').list, ['Briseis', 'S. Leah'], 'the list is untouched until the end');
+  assert.equal(db.store.get('accounts/S. Briseis').active, true);
+  await renameMember(db, { from: 'Briseis', to: 'S. Briseis', newAccount, now: 6 });
+  assert.deepEqual(db.store.get('app/members').list, ['S. Briseis', 'S. Leah']);
+  assert.equal(db.store.get('schedule/2026-10-03_morning').assignments['Usher Door'], 'S. Briseis');
+  const account = db.store.get('accounts/S. Briseis');
+  assert.deepEqual([account.active, account.renamedTo, account.pinHash, account.authUid], [true, undefined, 'her-own-pin', 'member:Briseis']);
+  assert.equal(db.store.get('accounts/Briseis').roleVersion, 3, 'the old name\'s sessions end once');
+});
+
+test('a fix an older version left with the list already changed can be finished', async () => {
+  const db = fakeDb({
+    'app/members': { list: ['S. Briseis', 'S. Leah'] },
+    'app/nameMap': { map: { Briseis: 'S. Briseis' } },
+    'schedule/2026-10-03_morning': { date: '2026-10-03', assignments: { 'Usher Door': 'Briseis' } }
+  });
+  await renameMember(db, { from: 'Briseis', to: 'S. Briseis', newAccount, now: 7 });
+  assert.equal(db.store.get('schedule/2026-10-03_morning').assignments['Usher Door'], 'S. Briseis');
+  await assert.rejects(renameMember(db, { from: 'Nobody', to: 'S. Briseis', newAccount }), error => error.code === 'not-found');
+});
+
+test('a merge gives the kept account its roles and the old uid\'s requests and flags; sessions end; devices follow', async () => {
+  const revoked = [];
+  const auth = { async revokeRefreshTokens(uid) { revoked.push(uid); } };
+  const leaderAccount = async name => ({ id: name, memberName: name, role: 'departmentLeader', roles: ['departmentLeader'], departments: ['Usher Sisters'], globalLeaderManager: false, pinHash: 'default-hash', active: true });
+  const db = fakeDb({
+    'app/members': { list: ['Briseis', 'S. Briseis'] },
+    'app/leaderConfig': { departmentLeaders: { 'Usher Sisters': ['Briseis'] } },
+    'accounts/S. Briseis': { memberName: 'S. Briseis', authUid: 'sb-uid', pinHash: 'her-pin', roles: [], departments: [], role: 'member', roleVersion: 4 },
+    'accounts/Briseis': { memberName: 'Briseis', pinHash: 'other-pin', roleVersion: 1 },
+    'schedule/2026-10-03_morning': { date: '2026-10-03', assignments: { 'Usher Back': 'Briseis' },
+      needsReplacement: { 'Usher Back': { memberName: 'Briseis', memberUid: 'member:Briseis', reason: 'unavailable' } } },
+    'requests/r1': { name: 'Briseis', requesterUid: 'member:Briseis', duty: 'Usher Back' },
+    'tokens/phone': { name: 'Briseis' }
+  });
+  const result = await renameMember(db, { from: 'Briseis', to: 'S. Briseis', newAccount: leaderAccount, auth, now: 9 });
+  assert.equal(result.devices, 1);
+  const kept = db.store.get('accounts/S. Briseis');
+  assert.deepEqual([kept.roles, kept.departments, kept.roleVersion, kept.pinHash], [['departmentLeader'], ['Usher Sisters'], 5, 'her-pin']);
+  assert.deepEqual(revoked.sort(), ['member:Briseis', 'sb-uid']);
+  assert.equal(db.store.get('requests/r1').requesterUid, 'sb-uid');
+  assert.deepEqual(db.store.get('schedule/2026-10-03_morning').needsReplacement['Usher Back'],
+    { memberName: 'S. Briseis', memberUid: 'sb-uid', reason: 'unavailable' });
+  assert.equal(db.store.get('tokens/phone').name, 'S. Briseis');
+});
