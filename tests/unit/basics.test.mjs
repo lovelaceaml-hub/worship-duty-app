@@ -43,6 +43,9 @@ test('stored names follow the server: app/nameMap, else the built-in spelling, u
   assert.equal(canonicalName('B. Gil', { 'B. Gil': 'B. Gil Sorrel' }), 'B. Gil Sorrel', 'the name map comes before the built-in list');
   assert.equal(canonicalName('B. One', { 'B. One': 'B. Two', 'B. Two': 'B. Three' }), 'B. Three', 'renamed twice');
   assert.equal(canonicalName('B. One', { 'B. One': 'B. Two', 'B. Two': 'B. One' }), 'B. Two', 'a loop stops at the last new name');
+  const sandoval = { 'S. Minerva S': 'S. Minerva Dunmore' };
+  assert.equal(canonicalName('S. Minerva S', sandoval), 'S. Minerva Dunmore', 'a rename to a built-in spelling holds');
+  assert.equal(canonicalName('S. Minerva Dunmore', sandoval), 'S. Minerva Dunmore', 'and is not changed back');
   assert.equal(canonicalName('  S.  Leah ', {}), 'S. Leah');
   assert.equal(canonicalName('constructor', {}), 'constructor');
   assert.equal(canonicalName(null, null), '');

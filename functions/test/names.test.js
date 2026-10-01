@@ -13,6 +13,10 @@ test('a name reaches its current spelling through both maps, in any number of st
   assert.equal(canonicalName('Briseis', { Briseis: 'S. Briseis' }), 'S. Briseis');
   assert.equal(canonicalName('D. Clio', { 'D. Clio': 'S. Clio' }), 'S. Clio', 'the name map wins over the built-in list');
   assert.equal(canonicalName('M. Clio', { 'M. Clio': 'D. Clio' }), 'D. Clio', 'a loop stops at the last new name');
+  const sandoval = { 'S. Minerva S': 'S. Minerva Dunmore' };
+  assert.equal(canonicalName('S. Minerva S', sandoval), 'S. Minerva Dunmore', 'a rename to a built-in spelling holds');
+  assert.equal(canonicalName('S. Minerva Dunmore', sandoval), 'S. Minerva Dunmore', 'and is not changed back');
+  assert.equal(canonicalName('constructor'), 'constructor', 'only the list\'s own spellings');
   assert.equal(canonicalName(''), '');
   assert.equal(canonicalName(null), '');
 });
