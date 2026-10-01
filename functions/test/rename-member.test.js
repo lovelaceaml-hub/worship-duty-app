@@ -14,7 +14,8 @@ function fakeDb(docs) {
     collection: name => collectionRef(path + '/' + name),
     get: async () => ({ exists: store.has(path), data: () => store.get(path) }),
     set: async (value, options) => { store.set(path, options && options.merge ? Object.assign({}, store.get(path), value) : value); },
-    update: async value => { store.set(path, Object.assign({}, store.get(path), value)); }
+    update: async value => { store.set(path, Object.assign({}, store.get(path), value)); },
+    delete: async () => { store.delete(path); }
   });
   const collectionRef = path => ({
     doc: id => docRef(path + '/' + id),
@@ -61,8 +62,30 @@ test('a name is fixed everywhere and the member keeps their sign-in', async () =
   assert.equal(db.store.get('departments/Usher Sisters/members/member:Briseis').memberName, 'S. Briseis');
 });
 
-test('a name that is not on the list, or one already taken, is refused', async () => {
+test('a name that is not on the list is refused', async () => {
   const db = fakeDb({ 'app/members': { list: ['Briseis', 'S. Leah'] } });
   await assert.rejects(renameMember(db, { from: 'Nobody', to: 'S. Nobody', newAccount }), error => error.code === 'not-found');
-  await assert.rejects(renameMember(db, { from: 'Briseis', to: 'S. Leah', newAccount }), error => error.code === 'already-exists');
+});
+
+test('when the right name is already a member, the two become one', async () => {
+  const db = fakeDb({
+    'app/members': { list: ['Briseis', 'S. Briseis', 'S. Leah'] },
+    'accounts/S. Briseis': { memberName: 'S. Briseis', authUid: 'sb-uid', pinHash: 'her-pin' },
+    'accounts/Briseis': { memberName: 'Briseis', pinHash: 'other-pin' },
+    'departments/Usher Sisters/members/sb-uid': { memberUid: 'sb-uid', memberName: 'S. Briseis', status: 'inactive', schedulable: true, eligibleDuties: ['Usher Door'] },
+    'departments/Usher Sisters/members/member:Briseis': { memberUid: 'member:Briseis', memberName: 'Briseis', status: 'active', schedulable: true, eligibleDuties: ['Usher Back'] },
+    'departments/Lobby/members/member:Briseis': { memberUid: 'member:Briseis', memberName: 'Briseis', status: 'active', schedulable: true, eligibleDuties: ['Lobby Desk #1'] },
+    'schedule/2026-10-03_morning': { date: '2026-10-03', assignments: { 'Usher Back': 'Briseis' } }
+  });
+  const result = await renameMember(db, { from: 'Briseis', to: 'S. Briseis', newAccount, now: 7 });
+  assert.equal(result.merged, true);
+  assert.deepEqual(db.store.get('app/members').list, ['S. Briseis', 'S. Leah']);
+  assert.equal(db.store.get('accounts/S. Briseis').pinHash, 'her-pin', 'her own account stays');
+  assert.equal(db.store.get('accounts/Briseis').active, false);
+  const usher = db.store.get('departments/Usher Sisters/members/sb-uid');
+  assert.deepEqual([usher.status, usher.eligibleDuties], ['active', ['Usher Door', 'Usher Back']]);
+  assert.equal(db.store.has('departments/Usher Sisters/members/member:Briseis'), false);
+  assert.equal(db.store.get('departments/Lobby/members/sb-uid').memberName, 'S. Briseis');
+  assert.equal(db.store.has('departments/Lobby/members/member:Briseis'), false);
+  assert.equal(db.store.get('schedule/2026-10-03_morning').assignments['Usher Back'], 'S. Briseis');
 });
