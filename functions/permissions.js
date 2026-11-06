@@ -136,7 +136,8 @@ const DEFAULT_DEPARTMENT_LEADERS = {
   Translation: ['S. Petra'],
   Media: ['D. Abner', 'D. Arvid', 'B. Brock'],
   'Parking Lot': ['D. Abner'],
-  Offering: ['S. Elowen']
+  Offering: ['S. Elowen'],
+  "Children's Teachers": ['D. Keturah']
 };
 Object.keys(DEFAULT_DEPARTMENT_LEADERS).forEach(department => {
   Object.freeze(DEFAULT_DEPARTMENT_LEADERS[department]);
