@@ -1,5 +1,23 @@
 # Handoff: LV Zion Worship Duty
 
+## Released 2026-11-18: Create a member from department search
+
+- [Live Worship Duty](https://lv-zion-duties.web.app) serves release
+  `r1794991662667` from commit `08e685a`. In Manage → Departments →
+  Add a member, a leader can create a new member when their search finds
+  no exact match. The app shows a temporary six-digit PIN and opens the new
+  profile so the leader can choose duties and enable scheduling.
+- Deployed `createDepartmentMember`, `searchDepartmentCandidates`,
+  `renameMember`, `syncSheetNow` and `scheduledSheetSync` by name, then
+  Hosting. The Sheet importer and name correction now preserve additions
+  to the member list made during those operations.
+- Focused checks passed for member creation, sign-in, name correction,
+  Sheet import and both browser search paths. The live release stamp and
+  files match the build, the new callable requires sign-in, and the live
+  calendar feed still answers. Browser checks used made-up members.
+- The release commit is on local branch `in-app-member-creation`. The
+  configured GitHub repository is public.
+
 Updated 2026-11-11 (the review's suggestions built and released).
 
 ## Released 2026-11-11: the review's suggestions
