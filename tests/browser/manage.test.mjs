@@ -526,6 +526,31 @@ test('a leader\'s availability edit goes on top of the member\'s newer day off',
   await context.close();
 });
 
+test('a leader can create a member when search has no exact match', async () => {
+  const { context, page, errors } = await as('S. Grace', { viewport: DESKTOP });
+  await tab(page, 'manage');
+  await section(page, 'manage-section', 'departments');
+  const name = page.getByRole('searchbox', { name: 'Member name' });
+  const search = page.getByRole('button', { name: 'Search', exact: true });
+  const create = page.getByRole('button', { name: /^Create member:/ });
+  await name.fill('s. leah');
+  await search.click();
+  await page.locator('.list-row', { hasText: 'S. Leah' }).waitFor();
+  assert.equal(await create.count(), 0);
+  await name.fill('S. Hazel');
+  await search.click();
+  await create.waitFor();
+  accept(page);
+  await create.click();
+  await banner(page, 'S. Hazel was added to Usher Sisters');
+  await page.locator('#view [data-act="department-member-back"]').waitFor();
+  const saved = await fakeDoc(page, 'departments/Usher Sisters/members/member:S. Hazel');
+  assert.equal(saved.schedulable, false);
+  assert.ok((await fakeDoc(page, 'app/members')).list.includes('S. Hazel'));
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
 test('a member added by search can take the department\'s duties and opens to be checked; one who cannot be scheduled is marked', async () => {
   const joined = { uid: 'member:S. Priscilla', memberUid: 'member:S. Priscilla', department: 'Usher Sisters', departmentId: 'Usher Sisters', memberName: 'S. Priscilla',
     role: 'member', status: 'active', eligibleDuties: [], schedulable: false, availability: { recurring: {}, exceptions: {} } };

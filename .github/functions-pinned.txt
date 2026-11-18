@@ -18,6 +18,7 @@ saveMemberAvailability
 resolveDutyAttention
 saveDepartmentAssignments
 searchDepartmentCandidates
+createDepartmentMember
 createDepartmentInvitation
 revokeDepartmentInvitation
 acceptDepartmentInvitation

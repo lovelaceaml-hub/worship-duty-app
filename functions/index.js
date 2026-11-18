@@ -234,6 +234,7 @@ exports.saveDepartmentAssignments = callable('member', async request => {
    the department; accept does not, because any signed-in member may use an
    invite link they were sent. */
 exports.searchDepartmentCandidates = callable('member', membershipHandlers.searchDepartmentCandidates, DEPARTMENT);
+exports.createDepartmentMember = callable('member', membershipHandlers.createDepartmentMember, DEPARTMENT);
 exports.createDepartmentInvitation = callable('member', membershipHandlers.createDepartmentInvitation, DEPARTMENT);
 exports.revokeDepartmentInvitation = callable('member', membershipHandlers.revokeDepartmentInvitation, DEPARTMENT);
 exports.acceptDepartmentInvitation = callable('member', membershipHandlers.acceptDepartmentInvitation, DEPARTMENT);

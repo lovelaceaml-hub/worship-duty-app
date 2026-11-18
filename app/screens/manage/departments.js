@@ -13,7 +13,7 @@ import { normalizeAvailability, takesDuty, timeLabel, dutiesFor, WEEKLY_TIMES, S
 import { longDate, todayISO, shortDate, shortStamp } from '../../lib/dates.js';
 import { managedDepartments, canManageDepartment, canResetPin, leadersOf, isAdmin, isPrivileged } from '../../services/access.js';
 import { departments as state, roster, rosterLoaded, loadRoster, draftOf, hasDraft, editDraft, editAvailability, dropDraft } from '../../services/rosters.js';
-import { saveProfile, profileSaving, setStatus, searchMembers, addMember, addByName, missingMembers, servedDuties, resetPin, TEMPORARY_PIN, createInvite, cancelInvite, activeInvites, inviteLink, saveDutyDefault, saveManualOnly } from '../../services/departments.js';
+import { saveProfile, profileSaving, setStatus, searchMembers, addMember, createDepartmentMember, addByName, missingMembers, servedDuties, resetPin, TEMPORARY_PIN, createInvite, cancelInvite, activeInvites, inviteLink, saveDutyDefault, saveManualOnly } from '../../services/departments.js';
 import { manualOnlyIn } from '../../lib/manual-only.js';
 import { managedDepartment, setManagedDepartment } from './scope.js';
 
@@ -49,7 +49,7 @@ function searchPanel(department) {
   let results = '';
   if (search && search.busy) results = html`<p class="hint">Searching…</p>`;
   else if (search && search.error) results = html`<p class="form-error">${search.error}</p>`;
-  else if (search && search.done && !search.members.length) results = html`<p class="hint">No member has that name. Check the spelling. Names come from the church's member list; if someone is missing, ask an administrator.</p>`;
+  else if (search && search.done && !search.members.length) results = html`<p class="hint">No member has that name.</p>`;
   else if (search) {
     results = html`<div class="list">${search.members.map(member => {
       const already = roster(department).some(profile => profile.memberUid === member.memberUid);
@@ -69,9 +69,11 @@ function searchPanel(department) {
     <p class="hint">${department === 'Worship' ? 'Then choose the Worship duties they can take.' : 'They can take any ' + department + ' duty; change that in their profile.'}</p>
     <form class="inline-form" data-act="department-search" data-department="${department}">
       <input type="search" name="query" minlength="2" maxlength="80" placeholder="Name, 2 letters or more" aria-label="Member name" value="${search ? search.query : ''}" required>
-      <button type="submit" class="primary"${search && search.busy ? ' disabled' : ''}>Search</button>
+      <button type="submit" class="primary"${search && (search.busy || search.adding) ? ' disabled' : ''}>Search</button>
     </form>
     ${results}
+    ${search?.canCreate ? html`<button type="button" class="ghost" data-act="department-create-member"
+      data-department="${department}"${search.adding ? ' disabled' : ''}>${search.adding ? 'Adding…' : 'Create member: ' + search.query}</button>` : ''}
     <h3 class="card-subtitle">Invite link</h3>
     <p class="hint">Send a link instead. Whoever opens it and signs in joins ${department}. A link works for 7 days and only once. Then choose the duties they can take in their profile.</p>
     ${activeInvites(department).map(invite => html`<div class="invite">
@@ -310,6 +312,17 @@ defineActions({
     }
   },
   'department-search-page': { allowed: editing, run: el => searchMembers(state.search.department, state.search.query, Number(el.dataset.page)) },
+  'department-create-member': {
+    allowed: el => editing() && el.dataset.department === managedDepartment(),
+    run: async el => {
+      const search = state.search;
+      const department = el.dataset.department;
+      if (search?.department !== department || !search.canCreate || search.adding) return;
+      if (!confirm('Create a member named ' + search.query + ' and add them to ' + department + '?')) return;
+      const profile = await createDepartmentMember(search);
+      if (profile && managedDepartment() === department) openProfile(department, profile.memberUid);
+    }
+  },
   'department-add': {
     allowed: editing,
     run: async el => {
