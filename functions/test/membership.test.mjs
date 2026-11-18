@@ -10,6 +10,7 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const { createMembershipHandlers } = require('../membership.js');
 const { memoryDb } = require('./memory-db.js');
+const { verifyPin } = require('../member-auth.js');
 
 const account = (name, extra = {}) => Object.assign({ memberName: name, active: true, roleVersion: 1, mustChangePin: false }, extra);
 function signedIn(name, extra = {}) {
@@ -77,4 +78,37 @@ test('someone already in the department does not use up an invite link', async (
   db.store.set('accounts/S. Leanne', account('S. Leanne'));
   await assert.rejects(handlers.acceptDepartmentInvitation({ auth: leanne, data: { token } }), refused('already-exists', 'invite-used'));
   await assert.rejects(handlers.createDepartmentInvitation({ auth: grace, data: { departmentId: 'Lobby' } }), refused('permission-denied', 'cross-department'));
+});
+
+test('a department leader can create one ordinary member and matching roster profile', async () => {
+  const { db, handlers } = setup();
+  const create = (name, departmentId = 'Usher Sisters', auth = grace) =>
+    handlers.createDepartmentMember({ auth, data: { departmentId, memberName: name } });
+  const search = query => handlers.searchDepartmentCandidates({ auth: grace, data: { departmentId: 'Usher Sisters', query } });
+  assert.equal((await search('S. leah')).hasExactMatch, true);
+  assert.equal((await search('Lea')).hasExactMatch, false);
+  await assert.rejects(create('S. Hazel', 'Lobby'), refused('permission-denied', 'cross-department'));
+  await assert.rejects(create('S. Hazel', 'Usher Sisters', signedIn('S. Leah')), refused('permission-denied', 'cross-department'));
+  await assert.rejects(create('s. LEAH'), refused('already-exists', 'member-name-exists'));
+  await assert.rejects(create('S. Lea'), refused('already-exists', 'member-name-exists'));
+  await assert.rejects(create('B. Anthony'), refused('already-exists', 'member-name-exists'));
+  db.store.set('app/leaderConfig', { departmentLeaders: { 'Usher Sisters': ['S. Reserved'] } });
+  await assert.rejects(create('S. Reserved'), refused('permission-denied', 'member-name-reserved'));
+  const attempts = await Promise.allSettled([create(' S.  Hazel '), create('s. hazel')]);
+  assert.equal(attempts.filter(result => result.status === 'fulfilled').length, 1);
+  const duplicate = attempts.find(result => result.status === 'rejected').reason;
+  refused('already-exists', 'member-name-exists')(duplicate);
+  const { profile, temporaryPin } = attempts.find(result => result.status === 'fulfilled').value;
+  assert.equal(profile.memberName.toLowerCase(), 's. hazel');
+  assert.equal(profile.schedulable, false);
+  assert.deepEqual(db.store.get('departments/Usher Sisters/members/' + profile.memberUid), profile);
+  assert.ok(db.store.get('app/members').list.includes(profile.memberName));
+  const createdAccount = db.store.get('accounts/' + profile.memberName);
+  assert.deepEqual([createdAccount.role, createdAccount.roles, createdAccount.departments, createdAccount.mustChangePin], ['member', [], [], true]);
+  assert.match(temporaryPin, /^\d{6}$/);
+  assert.equal(await verifyPin(temporaryPin, createdAccount.pinHash), true);
+  assert.equal((await search('S. Hazel')).hasExactMatch, true);
+  db.store.set('accounts/S. Grace', account('S. Grace', { roleVersion: 2 }));
+  await assert.rejects(create('S. Violet'), refused('permission-denied', 'session-ended'));
+  assert.equal(db.store.has('accounts/S. Violet'), false);
 });

@@ -24,7 +24,19 @@ function fakeDb(docs) {
         .map(key => { const ref = docRef(key); return { id: ref.id, ref, data: () => store.get(key) }; })
     })
   });
-  return { store, collection: name => collectionRef(name) };
+  return {
+    store,
+    collection: name => collectionRef(name),
+    async runTransaction(work) {
+      const writes = [];
+      const result = await work({
+        get: ref => ref.get(),
+        set: (ref, value, options) => writes.push(() => ref.set(value, options))
+      });
+      for (const write of writes) await write();
+      return result;
+    }
+  };
 }
 
 const newAccount = async name => ({ id: name, memberName: name, role: 'member', pinHash: 'default-hash', active: true });

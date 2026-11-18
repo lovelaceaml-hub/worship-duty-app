@@ -55,6 +55,8 @@ function usableMemberName(name) {
   return !!value && value.length <= 80 && !value.includes('/') && value !== '.' && value !== '..';
 }
 
+const memberNameKey = name => tidy(name).normalize('NFC').toLowerCase();
+
 /* Names shown for duties whose stored name is older; the same map as
    DUTY_NAMES in app/config/duties.js. */
 const DUTY_NAMES = Object.freeze({ Sermon: 'Opening Prayer', 'Prayer of Thanks': 'Thanks Prayer' });
@@ -63,4 +65,4 @@ function dutyName(duty) {
   return DUTY_NAMES[duty] || duty;
 }
 
-module.exports = { BUILT_IN_NAME_MAP, canonicalName, cleanName, usableMemberName, DUTY_NAMES, dutyName };
+module.exports = { BUILT_IN_NAME_MAP, canonicalName, cleanName, usableMemberName, memberNameKey, DUTY_NAMES, dutyName };
