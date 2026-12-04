@@ -237,7 +237,21 @@ const handlers = {
     const members = Array.from(new Set(Object.keys(accounts).concat(listed))).filter(name => name.toLowerCase().includes(query)).sort()
       .map(name => ({ memberUid: 'member:' + name, memberName: name }));
     const page = data.page || 1;
-    return { ok: true, departmentId: data.departmentId, members: members.slice((page - 1) * 10, page * 10), page, total: members.length };
+    return { ok: true, departmentId: data.departmentId, members: members.slice((page - 1) * 10, page * 10), page, total: members.length,
+      hasExactMatch: members.some(member => member.memberName.toLowerCase() === query) };
+  },
+  async createDepartmentMember(data) {
+    mustLead(data.departmentId);
+    const membersRef = doc(null, 'app', 'members');
+    const list = ((await getDoc(membersRef)).data() || {}).list || [];
+    if (list.some(name => name.toLowerCase() === data.memberName.toLowerCase())) fail('already-exists', '', 'member-name-exists');
+    const memberUid = 'member:' + data.memberName;
+    const profile = await saveProfile(data.departmentId, memberUid, {
+      uid: memberUid, memberUid, department: data.departmentId, departmentId: data.departmentId, role: 'member',
+      memberName: data.memberName, status: 'active', eligibleDuties: [], schedulable: false
+    });
+    await setDoc(membersRef, { list: list.concat(data.memberName) }, { merge: true });
+    return { ok: true, profile, temporaryPin: '123456' };
   },
   async createDepartmentInvitation(data) {
     mustLead(data.departmentId);

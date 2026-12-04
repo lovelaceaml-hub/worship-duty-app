@@ -6,6 +6,11 @@ answer requests, and keep their department rosters.
 
 Live at https://lv-zion-duties.web.app.
 
+In **Manage → Departments → Add a member**, leaders can create a member in
+their department if a name search finds no exact match. Give the new member
+their temporary PIN privately. They choose a new PIN at first sign-in. Set the
+duties they can take before turning on scheduling for them.
+
 ## Quick links
 
 - Live app: https://lv-zion-duties.web.app

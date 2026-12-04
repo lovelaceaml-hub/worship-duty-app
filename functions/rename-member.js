@@ -63,7 +63,13 @@ async function renameMember(db, { from, to, newAccount, auth = null, now = Date.
   Object.keys(map).forEach(key => { if (map[key] === from) map[key] = to; });
   map[from] = to;
   delete map[to];
-  await mapRef.set({ map });
+  await db.runTransaction(async transaction => {
+    const currentTarget = await transaction.get(accounts.doc(to));
+    if (!toSnap.exists && currentTarget.exists) {
+      throw Object.assign(new Error('The destination member was added during the rename. Reload and review both names.'), { code: 'aborted' });
+    }
+    transaction.set(mapRef, { map });
+  });
 
   // Department name lists and leader settings.
   const departmentsRef = db.collection('app').doc('departments');
@@ -250,7 +256,12 @@ async function renameMember(db, { from, to, newAccount, auth = null, now = Date.
   }
 
   // Last, the member list: until here a failed fix can simply be run again.
-  if (!resuming) await membersRef.set(Object.assign({}, members, { list: swap(list, from, to).sort() }));
+  if (!resuming) {
+    await db.runTransaction(async transaction => {
+      const current = (await transaction.get(membersRef)).data() || {};
+      transaction.set(membersRef, { list: swap(current.list, from, to).sort() }, { merge: true });
+    });
+  }
 
   return Object.assign({ from, to }, counts);
 }
