@@ -26,7 +26,7 @@ const sheetLib = require('./sheet-lib.js');
 const sheetSync = require('./sheet-sync.js');
 const permissions = require('./permissions.js');
 const { serviceYear } = require('./service-year.js');
-const { canonicalName, usableMemberName } = require('./names.js');
+const { canonicalName, usableMemberName, memberNameKey } = require('./names.js');
 const { pacificDate, hasStarted } = require('./time.js');
 const appDocs = require('./app-docs.js');
 const { refusal } = require('./refusals.js');
@@ -245,7 +245,6 @@ function createSheetIo({ db, logger, notifier, createSheets, accountEmail, now =
     const unusable = sheetMembers.filter(name => !usableMemberName(name));
     if (unusable.length) warnings.push('Not added to the member list, because a name cannot contain "/": ' + unusable.slice(0, 5).join(', ') + '.');
     const membersData = membersSnap.exists ? membersSnap.data() || {} : {};
-    const members = Array.isArray(membersData.list) ? membersData.list : [];
     const listed = new Set(appDocs.memberListOf(membersData).map(canonical));
     const newMembers = sheetMembers.filter(name => usableMemberName(name) && !listed.has(name));
     const rosters = Object.assign({}, departmentsSnap.exists ? (departmentsSnap.data() || {}).map : {});
@@ -281,15 +280,29 @@ function createSheetIo({ db, logger, notifier, createSheets, accountEmail, now =
       // BulkWriter splits a large import into batches under Firestore's limit.
       const writer = db.bulkWriter();
       const writes = [];
-      const queue = (reference, value, options) => writes.push(writer.set(reference, value, options).catch(error => {
+      const track = (reference, write) => writes.push(write.catch(error => {
         failed += 1;
         failedIds.add(reference.id);
         logger.error('importSheet: a write failed', { path: reference.path, error: message(error) });
       }));
+      const queue = (reference, value, options) => track(reference, writer.set(reference, value, options));
       const sheetSyncedAt = at; // these changes came from the Sheet, so none is written back
       plan.creates.forEach(item => queue(db.collection('schedule').doc(item.id), Object.assign({}, item.svc, { sheetSyncedAt })));
       plan.updates.forEach(item => queue(db.collection('schedule').doc(item.id), Object.assign({}, item.patch, { sheetSyncedAt }), { merge: true }));
-      if (newMembers.length) queue(db.collection('app').doc('members'), { list: members.concat(newMembers).sort() }, { merge: true });
+      if (newMembers.length) {
+        const memberList = db.collection('app').doc('members');
+        track(memberList, db.runTransaction(async transaction => {
+          const current = appDocs.memberListOf((await transaction.get(memberList)).data());
+          const known = new Set(current.map(name => memberNameKey(canonical(name))));
+          for (const name of newMembers) {
+            const key = memberNameKey(name);
+            if (known.has(key)) continue;
+            current.push(name);
+            known.add(key);
+          }
+          transaction.set(memberList, { list: current.sort() }, { merge: true });
+        }));
+      }
       if (rostersChanged) queue(db.collection('app').doc('departments'), { map: rosters }, { merge: true });
       await writer.close();
       await Promise.all(writes);

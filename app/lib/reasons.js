@@ -25,6 +25,9 @@ const REASONS = {
   'target-profile-mismatch': ['not on this department\'s list', 'That member is not in this department. Reload the app, then try again.'],
   'profile-exists': ['already on the list', 'That member is already in this department.'],
   'account-missing': ['not on the member list', 'That member is not on the member list.'],
+  'invalid-member-name': ['invalid name', 'Enter a valid member name.'],
+  'member-name-exists': ['name already in use', 'That name is already in use. Search again or ask an administrator.'],
+  'member-name-reserved': ['reserved name', 'Ask an administrator to add this member.'],
   'name-mismatch': ['name does not match', 'That name does not match the member\'s account. Reload the app, then try again.'],
   // The service.
   'no-service': ['the service was moved or deleted', 'That service was moved or deleted.'],

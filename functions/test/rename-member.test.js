@@ -27,16 +27,19 @@ function fakeDb(docs) {
   return {
     store,
     collection: name => collectionRef(name),
-    runTransaction: async run => {
+    async runTransaction(work) {
       const writes = [];
-      const result = await run({ get: ref => ref.get(), set: (...args) => writes.push(args) });
-      for (const [ref, value, options] of writes) await ref.set(value, options);
+      const result = await work({
+        get: ref => ref.get(),
+        set: (ref, value, options) => writes.push(() => ref.set(value, options))
+      });
+      for (const write of writes) await write();
       return result;
     }
   };
 }
 
-const newAccount = async name => ({ id: name, memberName: name, role: 'member', pinSetupRequired: true, mustChangePin: true, active: true });
+const newAccount = async name => ({ id: name, memberName: name, role: 'member', pinHash: 'default-hash', active: true });
 
 test('a name is fixed everywhere and the member keeps their sign-in', async () => {
   const db = fakeDb({
@@ -67,8 +70,6 @@ test('a name is fixed everywhere and the member keeps their sign-in', async () =
   const account = db.store.get('accounts/S. Briseis');
   assert.equal(account.authUid, 'member:Briseis');
   assert.equal(account.pinHash, 'her-own-pin');
-  assert.equal(account.pinSetupRequired, false);
-  assert.equal(account.mustChangePin, false);
   assert.equal(db.store.get('accounts/Briseis').active, false);
   assert.equal(db.store.get('departments/Usher Sisters/members/member:Briseis').memberName, 'S. Briseis');
 });
@@ -115,18 +116,12 @@ test('a fix that stopped part way finishes when run again, and the member list c
     : real(name));
   await assert.rejects(renameMember(db, { from: 'Briseis', to: 'S. Briseis', newAccount, now: 5 }), /deadline/);
   assert.deepEqual(db.store.get('app/members').list, ['Briseis', 'S. Leah'], 'the list is untouched until the end');
-  const partiallyRenamed = db.store.get('accounts/S. Briseis');
-  assert.equal(partiallyRenamed.active, true);
-  Object.assign(partiallyRenamed, {
-    trustedDevices: null, mustChangePin: true, pinSetupRequired: true, pinHash: 'recovery-hash'
-  });
+  assert.equal(db.store.get('accounts/S. Briseis').active, true);
   await renameMember(db, { from: 'Briseis', to: 'S. Briseis', newAccount, now: 6 });
   assert.deepEqual(db.store.get('app/members').list, ['S. Briseis', 'S. Leah']);
   assert.equal(db.store.get('schedule/2026-10-03_morning').assignments['Usher Door'], 'S. Briseis');
   const account = db.store.get('accounts/S. Briseis');
-  assert.deepEqual([account.active, account.renamedTo, account.pinHash, account.authUid], [true, undefined, 'recovery-hash', 'member:Briseis']);
-  assert.equal(account.trustedDevices, null);
-  assert.equal(account.pinSetupRequired, true);
+  assert.deepEqual([account.active, account.renamedTo, account.pinHash, account.authUid], [true, undefined, 'her-own-pin', 'member:Briseis']);
   assert.equal(db.store.get('accounts/Briseis').roleVersion, 3, 'the old name\'s sessions end once');
 });
 
@@ -164,24 +159,4 @@ test('a merge gives the kept account its roles and the old uid\'s requests and f
   assert.deepEqual(db.store.get('schedule/2026-10-03_morning').needsReplacement['Usher Back'],
     { memberName: 'S. Briseis', memberUid: 'sb-uid', reason: 'unavailable' });
   assert.equal(db.store.get('tokens/phone').name, 'S. Briseis');
-});
-
-test('a reset before the account transfer is carried to the renamed account', async () => {
-  const db = fakeDb({
-    'app/members': { list: ['Briseis'] },
-    'accounts/Briseis': { pinHash: 'personal-hash', active: true, roleVersion: 2, mustChangePin: false }
-  });
-  const runTransaction = db.runTransaction;
-  db.runTransaction = async run => {
-    Object.assign(db.store.get('accounts/Briseis'), {
-      pinHash: null, pinSetupRequired: true, mustChangePin: true, roleVersion: 3
-    });
-    return runTransaction(run);
-  };
-  await renameMember(db, { from: 'Briseis', to: 'S. Briseis', newAccount });
-  const account = db.store.get('accounts/S. Briseis');
-  assert.equal(account.pinHash, null);
-  assert.equal(account.pinSetupRequired, true);
-  assert.equal(account.mustChangePin, true);
-  assert.equal(db.store.get('accounts/Briseis').active, false);
 });

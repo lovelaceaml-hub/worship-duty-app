@@ -1,19 +1,22 @@
 # Handoff: LV Zion Worship Duty
 
-## November 25 shared first-sign-in PIN
+## Released 2026-11-18: Create a member from department search
 
-Anthony chose one shared setup PIN. New accounts and accounts returned to setup
-by an authorized reset use it at sign-in, then require a personal PIN. Existing
-accounts that already use a personal PIN keep it. The app never shows the
-shared value. Configure MEMBER_SETUP_PIN in Firebase Secret Manager before
-release and make it known privately to the responsible leaders.
-
-Individually issued recovery codes were a draft and were never deployed.
-Before releasing, coordinate the existing accounts that still use a published
-shared value. Those accounts need an authorized return to setup and stale
-session revocation. Release only verifyMemberPin, changeMemberPin,
-resetMemberPin, renameMember and updateRoleConfiguration, plus Hosting.
-
+- [Live Worship Duty](https://lv-zion-duties.web.app) serves release
+  `r1794991662667` from commit `08e685a`. In Manage → Departments →
+  Add a member, a leader can create a new member when their search finds
+  no exact match. The app shows a temporary six-digit PIN and opens the new
+  profile so the leader can choose duties and enable scheduling.
+- Deployed `createDepartmentMember`, `searchDepartmentCandidates`,
+  `renameMember`, `syncSheetNow` and `scheduledSheetSync` by name, then
+  Hosting. The Sheet importer and name correction now preserve additions
+  to the member list made during those operations.
+- Focused checks passed for member creation, sign-in, name correction,
+  Sheet import and both browser search paths. The live release stamp and
+  files match the build, the new callable requires sign-in, and the live
+  calendar feed still answers. Browser checks used made-up members.
+- The release commit is on local branch `in-app-member-creation`. The
+  configured GitHub repository is public.
 
 Updated 2026-11-11 (the review's suggestions built and released).
 

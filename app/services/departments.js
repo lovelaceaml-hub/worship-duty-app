@@ -134,6 +134,29 @@ export async function addMember(department, member, { eligibleDuties = [], statu
   return added;
 }
 
+export async function createDepartmentMember(search) {
+  if (departments.search !== search || search.adding) return null;
+  search.adding = true;
+  const signedInMember = session.member;
+  renderSoon();
+  try {
+    const result = await call('createDepartmentMember', { departmentId: search.department, memberName: search.query });
+    if (session.member !== signedInMember) return null;
+    const profile = result && store(result.profile);
+    if (!profile || !/^\d{6}$/.test(result.temporaryPin)) throw new Error('The new member details did not come back.');
+    if (departments.search === search) departments.search = null;
+    banner(profile.memberName + ' was added to ' + search.department + '. Give them temporary PIN ' +
+      result.temporaryPin + ' privately. They’ll choose their own PIN when they sign in.');
+    return profile;
+  } catch (error) {
+    if (session.member === signedInMember) notice('The member was not added: ' + problem(error), true);
+    return null;
+  } finally {
+    search.adding = false;
+    renderSoon();
+  }
+}
+
 /* The duties `name` has held in `department`, from the schedule. */
 export function servedDuties(department, name) {
   const own = (departmentNamed(department) || { duties: [] }).duties;
@@ -182,6 +205,7 @@ export async function searchMembers(department, query, page = 1) {
     if (departments.search !== search) return;
     search.members = (result && Array.isArray(result.members) ? result.members : []).filter(member => member.memberUid && member.memberName);
     search.total = Number(result && result.total) || search.members.length;
+    search.canCreate = result?.hasExactMatch === false;
   } catch (error) {
     if (departments.search !== search) return;
     search.error = problem(error, 'The search did not finish.');
