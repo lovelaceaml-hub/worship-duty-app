@@ -129,12 +129,14 @@ export function render({ live = false } = {}) {
   const verified = session.status === 'verified';
   const link = linkState();
   paintHeader(inApp, link);
+  const manager = inApp && verified && canManageAnyDepartment();
+  const attention = manager ? attentionCounts() : {};
   paintTabs({
     inApp,
     presider: inApp && verified && isPresider(),
-    manager: inApp && verified && canManageAnyDepartment(),
+    manager,
     newDuties: inApp && hasNewDuties(),
-    attention: inApp && verified && attentionCounts().total > 0
+    attention: attention.total > 0
   });
   const current = front || screen();
   const name = front ? front.name : (accountView() || ui.tab);
@@ -147,7 +149,7 @@ export function render({ live = false } = {}) {
     // The song planner draws itself; the app only asks it to refresh.
     if (current.keep && current.keep(view)) current.refresh(view);
     else {
-      replaceMarkup(view, String(current === myDuties ? myDuties.render({ entering: !same }) : current.render()), { keep: same });
+      replaceMarkup(view, String(current.render({ entering: !same, attention })), { keep: same });
       if (current.mounted) current.mounted(view);
       if (inApp) countOnce('tab_' + ui.tab);
     }

@@ -1,12 +1,12 @@
 /* What needs a leader's look in Manage: open change requests, double duties
    nobody has marked OK, and duties flagged as needing a replacement. Counts
    only what this member may act on. */
-import { data } from '../store.js';
+import { draftOnly } from '../preview.js';
+import { data, canonical } from '../store.js';
 import { isOpen } from '../lib/requests.js';
 import { openDoubleDuties } from '../lib/conflicts.js';
 import { upcoming, serviceId } from '../lib/services.js';
 import { departmentOf } from '../config/duties.js';
-import { canonical } from '../store.js';
 import { isAdmin, managedDepartments, canResolveRequest, canAcknowledgeConflict } from './access.js';
 
 function mine(departments) {
@@ -48,7 +48,7 @@ export function replacementsNeeded() {
 }
 
 export function attentionCounts() {
-  const requests = openRequests().length;
+  const requests = draftOnly ? 0 : openRequests().length;
   const conflicts = openConflicts().length;
   const replacements = replacementsNeeded().length;
   return { requests, conflicts, replacements, total: requests + conflicts + replacements };

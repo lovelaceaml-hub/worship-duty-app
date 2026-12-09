@@ -10,7 +10,6 @@ import { ui } from '../../store.js';
 import { render as redraw } from '../../render.js';
 import { empty } from '../../ui/components.js';
 import { managedDepartments, canManageAnyDepartment, canManageLeaders, isAdmin } from '../../services/access.js';
-import { attentionCounts } from '../../services/attention.js';
 import * as departments from './departments.js';
 import * as services from './services.js';
 import * as planning from './planning.js';
@@ -49,9 +48,9 @@ function currentSection(list) {
   return first;
 }
 
-export function render() {
+export function render({ attention } = {}) {
   if (!canManageAnyDepartment()) return empty('Your account does not manage a department.');
-  const list = sections(attentionCounts());
+  const list = sections(attention);
   const current = currentSection(list);
   const department = managedDepartment();
   const allowed = managedDepartments();

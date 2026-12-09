@@ -54,6 +54,13 @@ function tally() {
   return { duties: Object.keys(waiting).length, people: people.size, pairs: pairs.size };
 }
 
+export function selectDraftScope() {
+  const scope = waitingScope();
+  if (!scope) return;
+  ui.plan.month = scope.month;
+  if (scope.department !== currentScope().department) setManagedDepartment(scope.department);
+}
+
 export function fillBar() {
   if (!proposalCount()) return '';
   const scope = waitingScope();
@@ -75,7 +82,7 @@ export function fillBar() {
   if (unfilled) notes.push(plural(unfilled, 'duty has', 'duties have') + ' no one free.');
   return html`<div class="sticky-actions plan-actions" role="status">
     <span><strong>${ui.plan.source === 'import' ? 'Import proposed' : 'Fill proposed'} ${plural(count.duties, 'duty', 'duties')} for ${plural(count.people, 'person', 'people')}.</strong>
-      ${notes.join(' ')} ${draftOnly ? 'Draft only.' : 'Review before saving.'}</span>${buttons}</div>`;
+      ${notes.join(' ')} ${draftOnly ? 'Draft only. Reloading clears these changes.' : 'Review before saving.'}</span>${buttons}</div>`;
 }
 
 /* "Sat, Jul 18 Morning" for a service, read from its id ("2026-07-18_morning")
@@ -159,10 +166,7 @@ defineActions({
     redraw();
   },
   'plan-show': () => {
-    const scope = waitingScope();
-    if (!scope) return;
-    ui.plan.month = scope.month;
-    if (scope.department !== currentScope().department) setManagedDepartment(scope.department);
+    selectDraftScope();
     ui.manage = 'services';
     redraw();
   }
