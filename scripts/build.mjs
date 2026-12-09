@@ -3,7 +3,7 @@
      WDS_DRAFT_ONLY=0 node scripts/build.mjs  a writable live-profile build
      WDS_DRAFT_ONLY=1 node scripts/build.mjs  an explicit draft-only build
      WDS_MAINTENANCE=1 node scripts/build.mjs   shows the "being updated" screen
-     node scripts/build.mjs --out <folder>  builds somewhere else (the tests do)
+     node scripts/build.mjs --out <folder>  builds in a new or empty folder
    Every file reference gets this build's ?v= stamp (asset links and the
    modules' own imports), so a phone never mixes files from two releases.
    firebase.json runs this before every Hosting deploy. */
@@ -14,7 +14,8 @@ import { fileURLToPath } from 'node:url';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const outAt = process.argv.indexOf('--out');
-const dist = outAt === -1 ? path.join(repo, 'dist') : path.resolve(process.argv[outAt + 1]);
+const defaultDist = path.join(repo, 'dist');
+const dist = outAt === -1 ? defaultDist : path.resolve(process.argv[outAt + 1]);
 const stamp = process.env.RELEASE_STAMP || 'r' + Date.now();
 const maintenance = process.env.WDS_MAINTENANCE === '1';
 const draftMode = process.env.WDS_DRAFT_ONLY == null ? true : process.env.WDS_DRAFT_ONLY === '1';
@@ -42,15 +43,21 @@ function stampImports(text) {
   return text.replace(IMPORT, (_all, lead, quote, file) => lead + quote + file + '?v=' + stamp + quote);
 }
 
-await fs.rm(dist, { recursive: true, force: true });
 const files = FILES.concat(...await Promise.all(FOLDERS.map(listFiles)));
+if (dist === defaultDist) {
+  await fs.rm(dist, { recursive: true, force: true });
+} else {
+  // A custom output may be a user's working directory. Never clear it.
+  await fs.mkdir(dist, { recursive: true });
+  if ((await fs.readdir(dist)).length) throw new Error('--out needs a new or empty folder.');
+}
 for (const file of files) {
   const target = path.join(dist, file);
   await fs.mkdir(path.dirname(target), { recursive: true });
   if (!/\.(js|css|html|json)$/.test(file)) { await fs.copyFile(path.join(repo, file), target); continue; }
   let text = (await fs.readFile(path.join(repo, file), 'utf8')).replaceAll('?v=DEV', '?v=' + stamp);
   if (file === 'app/preview.js') {
-    text = text.replace('export const draftOnly = true;', 'export const draftOnly = ' + draftMode + ';');
+    text = 'export const draftOnly = ' + draftMode + ';\n';
   }
   if (file.startsWith('app' + path.sep)) text = stampImports(text);
   if (file === 'sw.js') text = text.replace("const RELEASE = 'DEV';", "const RELEASE = '" + stamp + "';");
@@ -60,7 +67,6 @@ for (const file of files) {
   }
   if (file === 'index.html' && !draftMode) {
     text = text.replace(/\s*<aside class="luna-preview-notice">[\s\S]*?<\/aside>/, '');
-    text = text.replace('Draft preview · Changes last until reload', 'Suggestions stay in review until you add them to the schedule.');
   }
   if (text.includes('?v=DEV') || text.includes("RELEASE = 'DEV'")) throw new Error(file + ' still has an unstamped reference.');
   if (file.startsWith('app' + path.sep) && /(\bfrom\s*|\bimport\s*\(?\s*)['"]\.{1,2}\/[^'"?]+\.js['"]/.test(text)) throw new Error(file + ' has an unstamped import.');
