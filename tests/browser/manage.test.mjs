@@ -168,6 +168,59 @@ test('a Fill save stops after its leader changes and cannot overwrite the next m
   await context.close();
 });
 
+test('a pending Fill clears only its original plan and drops results after a reset or owner change', async () => {
+  const { context, page, errors } = await as('S. Grace', { viewport: DESKTOP, fixture: { patch: emptyMornings } });
+  await monthPlan(page);
+  await page.evaluate(async () => {
+    const [{ fb }, { departments }, { ui }] = await Promise.all([
+      import('/app/firebase.js'), import('/app/services/rosters.js'), import('/app/store.js')
+    ]);
+    const original = fb.callable;
+    window.__rosterWaiters = [];
+    fb.callable = name => name === 'listDepartmentRoster' ? payload => new Promise(resolve => {
+      window.__rosterWaiters.push({ departmentId: payload.departmentId, resolve: () => resolve({ data: { departmentId: payload.departmentId, members: [] } }) });
+    }) : original(name);
+    departments.rosters = {};
+    departments.loading = {};
+    departments.loadedAt = {};
+    window.__startFill = async () => {
+      window.__fillDone = false;
+      const { draftEmptyDuties } = await import('/app/screens/manage/plan-fill.js');
+      window.__fillPromise = draftEmptyDuties().then(() => { window.__fillDone = true; });
+    };
+    window.__getPlan = () => ui.plan;
+  });
+
+  await page.evaluate(() => window.__startFill());
+  await page.waitForFunction(() => window.__rosterWaiters.length === 1);
+  await page.evaluate(async () => {
+    const { forgetMemberState, ui } = await import('/app/store.js');
+    window.__oldFillPlan = ui.plan;
+    forgetMemberState();
+    window.__resetFillPlan = ui.plan;
+    window.__rosterWaiters[0].resolve();
+  });
+  await page.waitForFunction(() => window.__fillDone);
+  assert.equal(await page.evaluate(() => window.__oldFillPlan.filling), false, 'the original fill lock is cleared');
+  assert.deepEqual(await page.evaluate(() => ({ filling: window.__resetFillPlan.filling, proposals: window.__resetFillPlan.proposals })),
+    { filling: false, proposals: {} }, 'a same-member plan reset is not overwritten by the pending Fill');
+
+  await page.evaluate(async () => {
+    const { session, ui } = await import('/app/store.js');
+    window.__ownerFillPlan = ui.plan;
+    session.user = { uid: 'member:next-leader' };
+    session.status = 'verified';
+    window.__startFill();
+  });
+  await page.waitForFunction(() => window.__rosterWaiters.length === 2);
+  await page.evaluate(() => window.__rosterWaiters[1].resolve());
+  await page.waitForFunction(() => window.__fillDone);
+  assert.deepEqual(await page.evaluate(() => ({ filling: window.__ownerFillPlan.filling, proposals: window.__ownerFillPlan.proposals })),
+    { filling: false, proposals: {} }, 'a response from the prior owner cannot add proposals');
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
 test('a single-duty save cannot update the previous member schedule after an account switch', async () => {
   const { context, page, errors } = await as('S. Grace', { viewport: DESKTOP, fixture: { patch: emptyMornings } });
   await monthPlan(page);
