@@ -18,8 +18,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
           cache: npm
@@ -29,13 +29,19 @@ jobs:
       - run: npm ci
       - run: npm ci
         working-directory: functions
-      - run: npx playwright install --with-deps chromium
       - name: Module imports and exports
         run: npm run check
+      - name: Dependabot build and SDK checks
+        if: github.event_name == 'pull_request' && github.event.pull_request.user.login == 'dependabot[bot]'
+        run: node --test tests/unit/basics.test.mjs tests/unit/build-profile.test.mjs
+      - name: Dependabot Functions compatibility checks
+        if: github.event_name == 'pull_request' && github.event.pull_request.user.login == 'dependabot[bot]'
+        run: node --test functions/test/index.test.js functions/test/sheet-sync.test.js
       - name: Unit and rules tests
         if: github.event_name == 'workflow_dispatch' && inputs.full_suite_approved
         run: npm test
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        if: github.event_name == 'workflow_dispatch' && inputs.full_suite_approved
         with:
           distribution: temurin
           java-version: 21
@@ -45,6 +51,9 @@ jobs:
       - name: Cloud Functions tests
         if: github.event_name == 'workflow_dispatch' && inputs.full_suite_approved
         run: npm run test:functions
+      - name: Install Chromium for browser tests
+        if: github.event_name == 'workflow_dispatch' && inputs.full_suite_approved
+        run: npx playwright install --with-deps chromium
       - name: Browser flows
         if: github.event_name == 'workflow_dispatch' && inputs.full_suite_approved
         run: npm run test:browser
