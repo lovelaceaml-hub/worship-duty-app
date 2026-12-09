@@ -4,34 +4,45 @@ dialog.assistant-sheet[open] {
   --chat-surface: #212124;
   --chat-muted: #b6b6c0;
   color-scheme: dark;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   color: #fafafa;
   position: fixed;
-  inset: auto 20px 20px auto;
+  inset: auto 18px max(18px, env(safe-area-inset-bottom)) auto;
   display: grid;
   grid-template-rows: auto minmax(0,1fr) auto auto;
-  width: min(440px, calc(100vw - 40px));
-  height: min(700px, calc(100dvh - 40px));
+  width: min(374px, calc(100vw - 36px));
+  height: min(510px, 63dvh);
   max-height: 100dvh;
   margin: 0;
   padding: 0;
   border: 1px solid #39393f;
   border-radius: 28px;
-  background: #0c0c0e;
+  background: #080809;
   box-shadow: 0 18px 70px #09091255;
   overflow: hidden;
 }
-.assistant-sheet::backdrop { background: #10121d45; }
-.assistant-grip { display: none; }
-.assistant-header { position: relative; padding: 17px 56px 14px; text-align: center; border-bottom: 1px solid #ffffff12; background: linear-gradient(#232327,#171719); }
-.assistant-header h2 { margin: 0; font-size: 18px; font-weight: 650; line-height: 1.25; letter-spacing: -.025em; color: inherit; }
+dialog.assistant-sheet[open]::backdrop { background: #10121d12; }
+/* A compact blue companion above the name, with a paired eye detail. */
+.assistant-identity { display: grid; justify-items: center; }
+.assistant-avatar { position: relative; width: 33px; height: 29px; margin: 1px 0 4px; border-radius: 43% 55% 48% 38%; transform: rotate(-7deg); background: radial-gradient(at 30% 16%, #87c2ff, #467ff2 54%, #2854bb); box-shadow: inset 0 -2px 3px #19377466; }
+.assistant-avatar::before, .assistant-avatar::after { content: ""; position: absolute; top: 11px; width: 3px; height: 5px; border-radius: 50%; background: #11182b; }
+.assistant-avatar::before { left: 10px; }
+.assistant-avatar::after { right: 10px; }
+.assistant-header .assistant-identity h2 { width: fit-content; padding: 3px 10px; border: 1px solid #ffffff26; border-radius: 30px; background: #28282b; font-size: 14px; }
+.assistant-body { display: flex; flex-direction: column; }
+.assistant-body > :first-child { margin-top: auto; }
+.assistant-body > * { flex-shrink: 0; }
+.assistant-header { position: relative; padding: 9px 50px 3px; text-align: center; background: transparent; }
+.assistant-header h2 { font-family: inherit; margin: 0; font-size: 18px; font-weight: 650; line-height: 1.25; letter-spacing: -.025em; color: inherit; }
 .assistant-header p, .assistant-footer { margin: 4px 0 0; color: var(--chat-muted); font-size: 12px; line-height: 1.4; }
 .assistant-dismiss { position: absolute; right: 9px; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; border: 0; border-radius: 50%; background: transparent; color: #eee; font-size: 25px; }
 .assistant-body { overflow: auto; overscroll-behavior: contain; padding: 20px 16px; min-height: 0; }
 .assistant-thread, .assistant-message, .assistant-welcome { display: grid; gap: 12px; }
 .assistant-thread { gap: 22px; }
-.assistant-answer, .assistant-question { width: fit-content; max-width: 92%; margin: 0; padding: 11px 15px; font-size: 16px; line-height: 1.5; overflow-wrap: anywhere; }
-.assistant-question { justify-self: end; background: #235dcc; color: white; border-radius: 21px 21px 6px 21px; white-space: pre-wrap; }
-.assistant-answer { justify-self: start; display: grid; gap: 8px; background: var(--chat-surface); border-radius: 21px 21px 21px 6px; }
+.assistant-answer, .assistant-question { width: fit-content; max-width: 87%; margin: 0; padding: 11px 15px; font-size: 16px; line-height: 1.5; overflow-wrap: anywhere; }
+.assistant-question { justify-self: end; background: #2365d1; color: white; border-radius: 20px; white-space: pre-wrap; }
+.assistant-answer { justify-self: start; display: grid; gap: 8px; background: var(--chat-surface); border-radius: 20px; }
+.assistant-welcome p.assistant-answer { display: block; }
 .assistant-answer p, .assistant-answer ul { margin: 0; }
 .assistant-answer ul { padding-inline-start: 19px; }
 .assistant-schedule, .assistant-rows { display: grid; list-style: none; }
@@ -78,10 +89,11 @@ dialog.assistant-sheet[open] {
 .assistant-drop .assistant-drop-hint { position: absolute; inset: 8px; z-index: 3; display: grid; place-content: center; justify-items: center; gap: 12px; pointer-events: none; background: #16213c; color: white; border: 2px dashed #8bb3ff; border-radius: 20px; }
 .assistant-drop-hint svg { width: 32px; height: 32px; }
 @media (max-width: 640px) {
-  dialog.assistant-sheet[open] { inset: auto 0 0; width: 100%; max-width: none; height: min(90dvh,760px); border-radius: 24px 24px 0 0; }
+  dialog.assistant-sheet[open] { right: 12px; bottom: calc(68px + env(safe-area-inset-bottom)); width: min(350px, calc(100vw - 32px)); height: min(400px, 55dvh); border-radius: 24px; }
 }
 @media (max-height: 540px) {
-  dialog.assistant-sheet[open] { height: 100dvh; }
+  dialog.assistant-sheet[open] { height: 70dvh; bottom: 10px; }
+  .assistant-avatar { display: none; }
   .assistant-header { padding-block: 7px; }
   .assistant-attachments { max-height: 45dvh; }
 }
@@ -90,3 +102,6 @@ dialog.assistant-sheet[open] {
 .assistant-tools summary::-webkit-details-marker { display: none; }
 .assistant-tools .assistant-starters { position: absolute; top: 100%; left: 0; width: 205px; display: grid; padding: 6px; border: 1px solid #525257; border-radius: 18px; background: #29292e; }
 .assistant-tools .assistant-starters button { justify-content: space-between; border: 0; }
+
+.assistant-dismiss, .assistant-tools summary { border-radius: 50%; border: 1px solid #ffffff1c; background: #202022; }
+.assistant-attachments { max-height: min(43dvh, 300px); }
