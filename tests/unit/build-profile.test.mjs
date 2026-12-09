@@ -62,7 +62,7 @@ test('custom output cannot overlap the repository root or source folders', async
     assert.notEqual(result.status, 0, overlapping);
     assert.match(result.stderr, /cannot overlap the repository root or source folders/);
   }
-  const safeOutput = path.join(repo, '.build-test-output');
+  const safeOutput = await fs.mkdtemp(path.join(repo, '.build-test-output-'));
   t.after(() => fs.rm(safeOutput, { recursive: true, force: true }));
   const safe = spawnSync(process.execPath, ['scripts/build.mjs', '--out', safeOutput], { cwd: repo, encoding: 'utf8' });
   assert.equal(safe.status, 0, safe.stderr);
