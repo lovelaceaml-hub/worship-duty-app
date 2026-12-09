@@ -22,16 +22,22 @@ test('draft preview identifies the signed-in leader, formats answers and stages 
       return { data: { kind: 'import', rows: [{ serviceId: '2026-07-18_morning', duty: 'Usher Door', memberName: 'S. Leah' }], skipped: 0 } };
     };
   });
-  await page.getByRole('button', { name: 'Schedule assistant', exact: true }).click();
+  await page.getByRole('button', { name: 'Ask Luna, schedule assistant', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Luna' });
   await dialog.getByText('S. Grace', { exact: true }).waitFor();
   await dialog.getByRole('button', { name: 'When am I serving?' }).click();
   await dialog.locator('li strong', { hasText: 'Saturday morning' }).waitFor();
-  await dialog.getByRole('button', { name: 'Import', exact: true }).click();
+  await dialog.getByRole('textbox', { name: 'Message Luna' }).fill('Saved question');
+  await page.setViewportSize({ width: 1200, height: 800 });
+  await dialog.getByRole('button', { name: 'Close assistant' }).click();
+  await page.getByRole('button', { name: 'Ask Luna, schedule assistant' }).click();
+  await dialog.locator('li strong', { hasText: 'Saturday morning' }).waitFor();
   await dialog.locator('#assistant-file').setInputFiles({
     name: 'schedule.png', mimeType: 'image/png',
     buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aWBkAAAAASUVORK5CYII=', 'base64')
   });
+  await dialog.getByRole('button', { name: 'Review in month plan' }).waitFor();
+  assert.equal(await dialog.getByRole('textbox', { name: 'Message Luna' }).inputValue(), 'Saved question');
   await dialog.getByRole('button', { name: 'Review in month plan' }).click();
   await page.locator('.plan-actions').getByText('Draft only.', { exact: false }).waitFor();
   assert.equal(await page.locator('[data-act="plan-save"]').count(), 0);
