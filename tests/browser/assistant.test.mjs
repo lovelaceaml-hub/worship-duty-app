@@ -20,8 +20,9 @@ test('draft preview identifies the signed-in leader, formats answers and stages 
     const callable = fb.callable;
     window.__assistantCalls = [];
     fb.callable = name => name !== 'plannerAssistant' ? callable(name) : async payload => {
-      window.__assistantCalls.push({ kind: payload.kind, source: payload.source });
+      window.__assistantCalls.push({ kind: payload.kind, source: payload.source, sheetId: payload.sheetId, gid: payload.gid });
       if (payload.kind === 'question') return { data: { kind: 'answer', answer: 'Your next service\n- **Saturday morning**' } };
+      if (payload.kind === 'sheetUrl') return { data: { kind: 'import', rows: [], skipped: 0, reasons: [], skippedDetails: [] } };
       if (payload.kind === 'table') return { data: { kind: 'import', rows: [], skipped: 0, reasons: [], skippedDetails: [] } };
       return { data: { kind: 'import', rows: [{ serviceId: '2026-07-18_morning', duty: 'Usher Door', memberName: 'S. Leah', sourceDate: '2026-07-18', sourceService: 'Morning Service', sourceDuty: 'Usher Door', sourceName: 'S. Leah' }], skipped: 1, reasons: [['member-unmatched', 1]], skippedDetails: [{ sourceDate: '2026-07-18', sourceService: 'Morning Service', sourceDuty: 'Usher Door', sourceName: 'S. Mistry', status: 'needs-review', reason: 'member-unmatched' }] } };
     };
@@ -42,9 +43,19 @@ test('draft preview identifies the signed-in leader, formats answers and stages 
   assert.equal(tableCallsBeforeSelection, 0);
   await workbookPicker.getByLabel('Choose worksheet').selectOption('Songs');
   await workbookPicker.getByRole('button', { name: 'Import worksheet' }).click();
-  await dialog.getByText('assistant-multitab.xlsx · Songs', { exact: true }).waitFor();
+  await dialog.locator('.assistant-message:last-child .assistant-question').getByText(/assistant-multitab\.xlsx · Songs/).waitFor();
   const tableCallsAfterSelection = await page.evaluate(() => window.__assistantCalls.filter(call => call.kind === 'table').length);
   assert.equal(tableCallsAfterSelection, 1);
+  await add.click();
+  const pasteRows = dialog.getByText('Paste rows or a Sheets link', { exact: true });
+  await pasteRows.click();
+  const rowsInput = dialog.getByRole('textbox', { name: 'Rows with column headers or a Sheets link' });
+  const sheetLink = 'https://docs.google.com/spreadsheets/d/1aBcdefghijklmnopqrstuvWxYZ_123/edit?gid=987#gid=987';
+  await rowsInput.fill(sheetLink);
+  await dialog.getByRole('button', { name: 'Review rows' }).click();
+  await dialog.locator('.assistant-message:last-child .assistant-question').getByText(/Google Sheets link/).waitFor();
+  const sheetCall = await page.evaluate(() => window.__assistantCalls.findLast(call => call.kind === 'sheetUrl'));
+  assert.deepEqual({ sheetId: sheetCall.sheetId, gid: sheetCall.gid }, { sheetId: '1aBcdefghijklmnopqrstuvWxYZ_123', gid: '987' });
   await page.setViewportSize({ width: 1200, height: 800 });
   await dialog.getByRole('button', { name: 'Close assistant' }).click();
   await page.getByRole('button', { name: 'Open Duty Assistant' }).click();
@@ -61,11 +72,12 @@ test('draft preview identifies the signed-in leader, formats answers and stages 
     buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aWBkAAAAASUVORK5CYII=', 'base64')
   });
   await dialog.getByRole('button', { name: 'Review in month plan' }).waitFor();
-  await dialog.getByText('1 source row needs review').waitFor();
+  await dialog.locator('p.assistant-skips').filter({ hasText: /1 source row not added/ }).waitFor();
   await dialog.getByRole('button', { name: 'Correct 1 row with unclear matches' }).click();
-  const correctionTable = dialog.getByRole('textbox', { name: 'Rows with column headers' });
+  const correctionTable = dialog.getByRole('textbox', { name: 'Rows with column headers or a Sheets link' });
   assert.equal(await correctionTable.inputValue(), 'Date\tService\tDuty\tMember Name\n2026-07-18\tMorning Service\tUsher Door\tS. Mistry');
   assert.equal(await dialog.getByRole('textbox', { name: 'Message Duty Assistant' }).inputValue(), 'Saved question');
+  await add.click();
   await dialog.getByRole('button', { name: 'Review in month plan' }).click();
   await page.locator('.plan-actions').getByText('Draft only.', { exact: false }).waitFor();
   assert.equal(await page.locator('[data-act="plan-save"]').count(), 0);

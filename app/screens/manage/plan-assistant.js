@@ -22,7 +22,7 @@ import { googleSheetFromUrl, parseXlsx, SpreadsheetImportError } from '../../ser
 import { prepareSongImportReview } from '../../presider/import-review.js';
 
 const dialog = () => document.getElementById('schedule-assistant-dialog');
-const emptyState = scope => ({ scope, busy: '', error: '', question: '', table: '', xlsxChoice: null, messages: [] });
+const emptyState = scope => ({ scope, busy: '', error: '', announcement: '', question: '', table: '', xlsxChoice: null, messages: [] });
 let state = null;
 let previous = null;
 
@@ -161,9 +161,9 @@ function askPanel() {
         ${fileOption('Files', 'assistant-file', images + ',.csv,.tsv,.xlsx,text/csv,text/tab-separated-values,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'M8 14l8-8a3 3 0 0 1 4 4L10 20a5 5 0 0 1-7-7L14 2')}
         <div class="assistant-sheet-options">
           ${data.settings.sheetId ? html`<button type="button" data-act="assistant-sheet">Use linked Google Sheet</button>` : ''}
-          <details${state.table ? ' open' : ''}><summary>Paste spreadsheet rows</summary>
+          <details${state.table ? ' open' : ''}><summary>Paste rows or a Sheets link</summary>
             <form class="assistant-form" data-act="assistant-table">
-              <textarea aria-label="Rows with column headers" name="table" rows="3" maxlength="60000" data-input="assistant-table-edit" placeholder="Paste rows with column headers">${state.table}</textarea>
+              <textarea aria-label="Rows with column headers or a Sheets link" name="table" rows="3" maxlength="60000" data-input="assistant-table-edit" placeholder="Paste rows with column headers or a Google Sheets link">${state.table}</textarea>
               <button type="submit">Review rows ${arrow}</button>
             </form>
           </details>
@@ -182,7 +182,7 @@ function xlsxPicker() {
   if (!choice) return '';
   return html`<form class="assistant-xlsx-picker" data-act="assistant-xlsx-import">
     <strong>Choose the schedule worksheet</strong>
-    <p>${choice.fileName} has multiple visible tabs. Select the one with member assignments.</p>
+    <p>${choice.fileName} has multiple visible tabs. Select the tab you want to import.</p>
     <label>Worksheet
       <select name="sheet" aria-label="Choose worksheet" required>
         ${choice.sheetNames.map(name => html`<option value="${name}">${name}</option>`)}
@@ -218,7 +218,7 @@ function answerMarkup(answer) {
 }
 
 function shortcuts() {
-  return html`<div class="assistant-starters" aria-label="Suggested questions">
+  return html`<div class="assistant-starters" role="group" aria-label="Suggested questions">
         <button type="button" data-act="assistant-mine">When am I serving? ${arrow}</button>
         <button type="button" data-act="assistant-gaps">Show gaps ${arrow}</button>
         ${proposalCount() ? html`<button type="button" data-act="assistant-existing">Review current draft ${arrow}</button>`
@@ -269,6 +269,16 @@ const importReason = code => ({
   'already-assigned': 'Already assigned to this person',
   'already-filled': 'This duty is already filled by someone else',
   'pending-save': 'Another change to this duty is still saving',
+  'duplicate-conflict': 'More than one source row claims this duty',
+  'target-unavailable': 'Member is unavailable at this time',
+  'target-ineligible': 'Member is not eligible for this duty',
+  'target-not-schedulable': 'Member is not set to be scheduled',
+  'target-inactive': 'Member is inactive in this department',
+  'already-serving': 'Member has a conflicting duty at this service',
+  'no-profile': 'Member is not on this department roster',
+  'invalid-target-profile': 'Member profile needs correction',
+  'manual-assignment-only': 'This duty needs a leader to assign it manually',
+  'no-unique-roster-match': 'Name needs a unique roster match',
   'additional source rows need review': 'Additional rows need review',
   permission: 'You cannot edit this duty',
   'no unique roster match': 'Name did not match one roster member',
@@ -351,7 +361,7 @@ function results(result, index) {
         })}</section>` : ''}
       ${result.documentType === 'songs' && !(result.items || result.songs)?.length ? html`<p class="assistant-skips">This looks like a song schedule. The image did not yield song rows that can be reviewed yet.</p>` : ''}
       ${result.notice ? html`<p class="assistant-skips">${result.notice}</p>` : ''}
-      ${skipped ? html`<p class="assistant-skips">${plural(skipped, 'source row needs review', 'source rows need review')}${reasonSummary ? ' · ' + reasonSummary : ''}</p>` : ''}
+      ${skipped ? html`<p class="assistant-skips">${plural(skipped, 'source row not added', 'source rows not added')}${reasonSummary ? ' · ' + reasonSummary : ''}</p>` : ''}
       ${rows.length ? html`<ol class="assistant-rows" aria-label="Assignments ready for review">${rows.map(row => {
         const source = importRowLabel(row);
         return html`<li><span><strong>${dutyName(row.duty)}</strong><small>${row.when || [source.date, source.service].filter(Boolean).join(' · ')}</small></span><b>${row.memberName}</b></li>`;
@@ -371,6 +381,11 @@ function paint() {
   const sheet = dialog();
   if (!sheet || !state) return;
   const scope = state.scope;
+  const liveStatus = document.getElementById('assistant-live-status');
+  if (liveStatus) {
+    liveStatus.textContent = state.error || state.busy || state.announcement || '';
+    if (!state.busy) state.announcement = '';
+  }
   replaceMarkup(sheet, String(html`
     <header class="assistant-header">
 
@@ -382,7 +397,7 @@ function paint() {
     <div class="assistant-body assistant-chat">
       ${conversation()}
       ${xlsxPicker()}
-      <div class="assistant-feedback" role="status">${state.busy ? html`<p class="assistant-progress"><span></span>${state.busy}</p>` :
+      <div class="assistant-feedback">${state.busy ? html`<p class="assistant-progress"><span></span>${state.busy}</p>` :
         state.error ? html`<p class="assistant-error" tabindex="-1">${state.error}
         ${state.error === draftWarning && proposalCount() ? html`<button class="assistant-primary" data-act="assistant-existing">Open current draft ${arrow}</button>` : ''}</p>` : ''}</div>
     </div>
@@ -430,6 +445,7 @@ async function request(kind, payload, pending, source = '') {
     if (!active(snapshot)) return;
     if (kind === 'question') {
       finish(snapshot.question, result.answer, result);
+      snapshot.announcement = 'Duty Assistant replied.';
       snapshot.question = '';
     } else {
       const rosterDepartments = Array.from(new Set((result.rows || []).map(row => departmentOf(row.duty)?.name)
@@ -440,8 +456,17 @@ async function request(kind, payload, pending, source = '') {
         await refreshRosters(rosterDepartments);
       }
       if (active(snapshot)) {
-        finish(source, '', checkedImports(result));
+        const reviewed = checkedImports(result);
+        finish(source, '', reviewed);
+        snapshot.announcement = reviewed.items?.length
+          ? plural(reviewed.items.length, 'song row found', 'song rows found')
+          : [plural(reviewed.rows.length, 'assignment ready', 'assignments ready'), reviewed.skipped ? plural(reviewed.skipped, 'source row not added', 'source rows not added') : ''].filter(Boolean).join('. ');
+        if (result.documentType === 'songs' && !reviewed.items?.length) snapshot.announcement = 'No song rows were recognized.';
         if (source === 'Pasted sheet range') snapshot.table = '';
+        if (kind === 'sheetUrl') {
+          snapshot.table = '';
+          if (googleSheetFromUrl(snapshot.question)) snapshot.question = '';
+        }
       }
     }
   } catch (error) {
@@ -484,7 +509,9 @@ function checkedImports(result, previousReasons) {
   const listedSkipped = skippedDetails.length;
   let localSkipped = 0;
   const checked = new Map();
-  const reasons = new Map(previousReasons || result.reasons || []);
+  const initialReasons = new Map(previousReasons || result.reasons || []);
+  const initialReasonCount = Array.from(initialReasons.values()).reduce((sum, count) => sum + (Number(count) || 0), 0);
+  const reasons = new Map(initialReasons);
   const skip = reason => reasons.set(reason, (reasons.get(reason) || 0) + 1);
   const addIssue = (entry, reason, status = 'skipped') => {
     localSkipped++;
@@ -515,17 +542,16 @@ function checkedImports(result, previousReasons) {
     const profile = members.length === 1 ? members[0] : null;
     const reason = whyNot(profile, service, duty, assignments);
     if (reason || isManualOnly(duty, profile?.memberName)) {
-      const note = !profile ? 'no unique roster match' : reason ? reasonNote(reason) : 'manual assignment only';
-      addIssue(entry, note, 'needs-review');
+      const reasonCode = !profile ? 'member-unmatched' : reason || 'manual-assignment-only';
+      addIssue(entry, reasonCode, 'needs-review');
       continue;
     }
     checked.set(serviceId, assignments);
     assignments[duty] = profile.memberName;
     rows.push({ ...entry, source: entry.source || { date: service.date, service: service.service, duty, memberName }, serviceId, duty, memberName: profile.memberName, memberUid: profile.memberUid, when: shortDate(service.date) + ' ' + service.service, status: 'ready' });
   }
-  const reasonCount = Array.from(reasons.values()).reduce((sum, count) => sum + (Number(count) || 0), 0);
-  const reportedSkipped = Math.max(Number(result.skipped) || 0, listedSkipped, reasonCount);
-  const reportedRows = Math.max(listedSkipped, reasonCount);
+  const reportedSkipped = Math.max(Number(result.skipped) || 0, listedSkipped, initialReasonCount);
+  const reportedRows = Math.max(listedSkipped, initialReasonCount);
   if (reportedSkipped > reportedRows) reasons.set('additional source rows need review', reportedSkipped - reportedRows);
   const skipped = reportedSkipped + localSkipped;
   return { ...result, kind: 'import', rows, skipped, reasons, skippedDetails };
@@ -700,7 +726,7 @@ defineActions({
     const groupIndex = Number(el.dataset.group);
     const groups = songGroups(result.items || result.songs);
     const group = groups[groupIndex];
-    if (!group || !mayOpenMonthPlan()) return;
+    if (!group) return;
     const snapshot = state;
     snapshot.busy = 'Checking song titles against the catalog…';
     snapshot.error = '';
@@ -722,6 +748,16 @@ defineActions({
   'assistant-table': { allowed: ready, run: form => {
     const table = formValue(form, 'table');
     if (!table) { form.elements.table.focus(); return; }
+    const sheet = googleSheetFromUrl(table);
+    if (sheet) {
+      state.table = '';
+      return request('sheetUrl', async () => sheet, 'Reading the linked schedule…', 'Google Sheets link');
+    }
+    if (/docs\.google\.com\/spreadsheets/i.test(table)) {
+      state.error = 'Paste a Google Sheets link ending in /edit or /view.';
+      paint();
+      return;
+    }
     state.table = table;
     return request('table', async () => ({ source: table }), 'Matching sheet rows…', 'Pasted sheet range');
   } },
