@@ -1,3 +1,4 @@
+import { draftOnly } from '../../preview.js';
 /* Manage, month plan: a service's details, opened from its heading. Date,
    time, worship and choir song, members who can no longer make a duty, double
    duties, each duty of the departments shown (the same control as the grid,
@@ -23,7 +24,7 @@ import { updateService, deleteService, markDoubleDuty, canSetOkPair, setOkPair }
 import { replaceDuty } from '../../services/requests.js';
 import { overrideDuty, keepOnDuty } from '../../services/planner.js';
 import { problem } from '../../firebase.js';
-import { departmentsShown, serviceById, mayShow, mayMove } from './scope.js';
+import { departmentsShown, serviceById, mayShow, mayMove, managedDepartment } from './scope.js';
 import { field, planned, atService, showsPrayers, prayers } from './plan-cell.js';
 
 const KEEP = '__keep', OPEN = '__open', OTHER = '__other';
@@ -121,12 +122,14 @@ function doubleDutyNotes(service) {
 
 export function details(service, context) {
   const id = serviceId(service);
-  const admin = isAdmin();
+  const admin = !draftOnly && isAdmin();
   const upcoming = isUpcoming(service);
   const input = (label, control) => html`<label class="field"><span>${label}</span>${control}</label>`;
-  const songs = canEditSongsFor(service) && (hasChoir(service.worship || 'Sabbath Day') || service.choirSong);
+  const songs = !draftOnly && canEditSongsFor(service) && (hasChoir(service.worship || 'Sabbath Day') || service.choirSong);
   return html`<div class="service-editor plan-detail" data-service="${id}">
     <div class="card-title-row"><h3 class="card-subtitle">${longDate(service.date)} · ${service.worship || 'Service'} ${service.service} · ${serviceClock(service)}</h3>
+      ${ui.manageReturn?.serviceId === id && ui.manageReturn.department === managedDepartment() ? html`<button type="button" class="link" data-act="plan-back-checks">Back to checks</button>` : ''}
+      ${ui.scheduleReturn?.serviceId === id && ui.scheduleReturn.department === managedDepartment() ? html`<button type="button" class="link" data-act="plan-back-schedule">Back to Schedule</button>` : ''}
       <button type="button" class="link" data-act="plan-close">Close</button></div>
     ${upcoming ? '' : html`<p class="hint">This service has started, so it shows what happened and nothing here can be changed.</p>`}
     ${upcoming && (admin || songs) ? html`<div class="field-grid">
@@ -135,8 +138,8 @@ export function details(service, context) {
         ${input('Worship', worshipControl(service.worship || 'Sabbath Day', html`data-change="service-field" data-service="${id}" data-field="worship"`))}` : ''}
       ${songs ? input('Choir song', html`<input type="text" value="${service.choirSong || ''}" placeholder="e.g. 311 I Repent of My Sin" data-change="service-field" data-service="${id}" data-field="choirSong">`) : ''}
     </div>` : (service.choirSong ? html`<p class="hint">Choir song: ${service.choirSong}</p>` : '')}
-    ${upcoming ? replacementPanel(service) : ''}
-    ${upcoming ? doubleDutyNotes(service) : ''}
+    ${upcoming && !draftOnly ? replacementPanel(service) : ''}
+    ${upcoming && !draftOnly ? doubleDutyNotes(service) : ''}
     ${showsPrayers() && prayers(service) ? html`<p class="plan-praying">Praying: ${prayers(service)}</p>` : ''}
     ${departmentsShown().map(department => {
       const duties = department.duties.filter(duty => atService(service, duty));
@@ -162,6 +165,8 @@ defineActions({
         // The planner follows the service to its new month.
         if (!mayShow({ month: value.slice(0, 7) }) || !mayMove(service)) { redraw(); return; }
         const moved = Object.assign({}, service, { date: value });
+        if (ui.scheduleReturn?.serviceId === el.dataset.service) ui.scheduleReturn = null;
+        if (ui.manageReturn?.serviceId === el.dataset.service) ui.manageReturn = null;
         Object.assign(ui.plan, { open: serviceId(moved), month: value.slice(0, 7) });
       }
       updateService(service, el.dataset.field, value);
@@ -176,6 +181,9 @@ defineActions({
       if (service && confirm('Delete the ' + service.service + ' service on ' + longDate(service.date) + '? ' +
         (people ? 'Its ' + plural(people, 'duty', 'duties') + ' are deleted with it.' : 'It has no duties filled.'))) {
         ui.plan.open = '';
+        ui.plan.scroll = false;
+        if (ui.scheduleReturn?.serviceId === el.dataset.service) ui.scheduleReturn = null;
+        if (ui.manageReturn?.serviceId === el.dataset.service) ui.manageReturn = null;
         deleteService(service);
       }
     }

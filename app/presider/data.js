@@ -5,18 +5,51 @@
    A song list is "confirmed" when confirmedAt is at least updatedAt: any
    later change, from here or from Signal, moves updatedAt ahead of it. */
 import { fb } from '../firebase.js';
-import { data, ui } from '../store.js';
+import { draftOnly } from '../preview.js';
+import { data, ui, onMemberChange } from '../store.js';
 import { renderSoon } from '../render.js';
 import { notice } from '../ui/banners.js';
 import { planner } from './state.js';
 import { canEdit } from './access.js';
 import { serviceId, isUpcoming, isInProgress, byStart } from '../lib/services.js';
 
+export function getSetlist(id) {
+  if (draftOnly) {
+    return planner.drafts.setlists[id] || planner.setlists[id] || data.setlists[id] || null;
+  }
+  return planner.setlists[id] || data.setlists[id] || null;
+}
+
+export function isDraftSetlist(id) {
+  return draftOnly && !!planner.drafts.setlists[id];
+}
+
 const lib = () => window.SongLib;
 
 /* Lists made on this device that the next snapshot may not include yet. */
 const pending = {};
 const creating = {};
+let listenGeneration = 0;
+
+onMemberChange(() => {
+  listenGeneration += 1;
+  stopListening.forEach(stop => stop());
+  stopListening = [];
+  planner.listening = false;
+  planner.setlists = {};
+  data.setlists = {};
+  planner.stats = {};
+  planner.loaded = { setlists: false, stats: false };
+  planner.drafts = { setlists: {} };
+  Object.keys(pending).forEach(id => delete pending[id]);
+  Object.keys(creating).forEach(id => delete creating[id]);
+});
+
+function displayedSetlists(serverSetlists) {
+  if (!draftOnly) return serverSetlists;
+  return Object.assign({}, serverSetlists, planner.drafts.setlists);
+}
+
 
 /* Only signed-in members may read the song data. When either listener
    fails (the session ended), both stop, and the next time the planner is
@@ -25,7 +58,9 @@ let stopListening = [];
 export function listen() {
   if (planner.listening || !fb.db) return;
   planner.listening = true;
+  const generation = ++listenGeneration;
   const stopped = message => error => {
+    if (generation !== listenGeneration) return;
     console.warn(message, error);
     stopListening.forEach(stop => stop());
     stopListening = [];
@@ -33,15 +68,17 @@ export function listen() {
   };
   stopListening = [
     fb.onSnapshot(fb.collection(fb.db, 'setlists'), snapshot => {
+      if (generation !== listenGeneration) return;
       const setlists = {};
       snapshot.docs.forEach(doc => { setlists[doc.id] = doc.data(); });
       Object.keys(pending).forEach(id => { if (setlists[id]) delete pending[id]; else setlists[id] = pending[id]; });
-      planner.setlists = setlists;
+      planner.setlists = displayedSetlists(setlists);
       planner.loaded.setlists = true;
       createMine();
       renderSoon();
     }, stopped('Song lists stopped updating:')),
     fb.onSnapshot(fb.collection(fb.db, 'songStats'), snapshot => {
+      if (generation !== listenGeneration) return;
       const stats = {};
       snapshot.docs.forEach(doc => { stats[doc.id] = doc.data(); });
       planner.stats = stats;
@@ -71,7 +108,12 @@ function failed(message) {
    else already filled. */
 export function ensureSetlist(service, source = 'manual', { noService = false } = {}) {
   const id = serviceId(service);
-  if (planner.setlists[id]) return id;
+  const existing = getSetlist(id);
+  if (existing) {
+    planner.setlists[id] = existing;
+    return id;
+  }
+  if (draftOnly && !planner.loaded.setlists) return id;
   const setlist = stamp(Object.assign({
     id, date: service.date, worshipType: service.worship || 'Sabbath Day', serviceLabel: service.service,
     // Only the service's own Presider: a song editor who makes the list is not one.
@@ -81,6 +123,11 @@ export function ensureSetlist(service, source = 'manual', { noService = false } 
   // (functions/workflows.js recordSongHistory).
   }, source === 'manual' ? { noService } : {}));
   planner.setlists[id] = setlist;
+  if (draftOnly) {
+    planner.drafts.setlists[id] = setlist;
+    renderSoon();
+    return id;
+  }
   pending[id] = setlist;
   const ref = fb.doc(fb.db, 'setlists', id);
   creating[id] = fb.runTransaction(fb.db, async transaction => {
@@ -100,6 +147,13 @@ function change(id, patch, { quiet = false } = {}) {
   const setlist = planner.setlists[id];
   if (!setlist) return;
   if (patch.updatedAt == null && !quiet) stamp(patch); // a confirm stamps its own, equal to confirmedAt
+  if (draftOnly) {
+    const draft = Object.assign({}, setlist, patch, { songs: patch.songs || (setlist.songs || []).slice() });
+    planner.drafts.setlists[id] = draft;
+    planner.setlists[id] = draft;
+    renderSoon();
+    return;
+  }
   Object.assign(setlist, patch);
   renderSoon();
   const ref = fb.doc(fb.db, 'setlists', id);
@@ -161,7 +215,7 @@ export function clearSlot(id, slot) {
 
 export function confirmSongs(id) {
   const setlist = planner.setlists[id];
-  if (!setlist || !canEdit(setlist) || !(setlist.songs || []).length) return;
+  if (draftOnly || !setlist || !canEdit(setlist) || !(setlist.songs || []).length) return;
   const patch = stamp({ confirmedBy: ui.me });
   patch.confirmedAt = patch.updatedAt;
   change(id, patch);
@@ -177,6 +231,7 @@ export function changedSinceConfirmed(setlist) {
 export async function deleteSetlist(id) {
   const setlist = planner.setlists[id];
   if (!setlist || !canEdit(setlist)) return;
+  if (draftOnly) return;
   try { await fb.deleteDoc(fb.doc(fb.db, 'setlists', id)); }
   catch (error) { failed('The song list was not deleted.')(error); }
 }
@@ -190,6 +245,7 @@ async function statsDoc(songId) {
 }
 
 export async function addPastDate(songId, date) {
+  if (draftOnly) return false;
   try {
     const doc = lib().applyBackfill(await statsDoc(songId), songId, date, { by: ui.me || 'Someone', markedAt: Date.now() });
     if (doc) await fb.setDoc(fb.doc(fb.db, 'songStats', songId), doc, { merge: true });
@@ -201,6 +257,7 @@ export async function addPastDate(songId, date) {
 }
 
 export async function removePastEntry(songId, service) {
+  if (draftOnly) return;
   try {
     const result = lib().removeHistoryEntry(await statsDoc(songId), songId, service);
     if (result.removed) await fb.deleteDoc(fb.doc(fb.db, 'songStats', songId));

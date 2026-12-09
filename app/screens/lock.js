@@ -26,8 +26,8 @@ function error(text) {
 export function pinForm(extra = '') {
   const busy = ui.signIn.busy;
   return html`<form class="inline-form pin-form" data-act="change-pin">
-      <input type="password" id="new-pin" inputmode="numeric" pattern="[0-9]*" minlength="4" maxlength="6" autocomplete="new-password" aria-label="New PIN" placeholder="New PIN" required>
-      <input type="password" id="new-pin-again" inputmode="numeric" pattern="[0-9]*" minlength="4" maxlength="6" autocomplete="new-password" aria-label="New PIN again" placeholder="New PIN again" required>
+      <input type="password" id="new-pin" inputmode="numeric" enterkeyhint="next" pattern="[0-9]*" minlength="4" maxlength="6" autocomplete="new-password" aria-label="New PIN" placeholder="New PIN" required>
+      <input type="password" id="new-pin-again" inputmode="numeric" enterkeyhint="done" pattern="[0-9]*" minlength="4" maxlength="6" autocomplete="new-password" aria-label="New PIN again" placeholder="New PIN again" required>
       <button class="primary" type="submit"${busy ? ' disabled' : ''}>${busy ? 'Saving…' : 'Save PIN'}</button>
       ${extra}
     </form>
@@ -44,7 +44,7 @@ export const sitePasscode = {
   render: () => box('Enter the passcode', html`
     <p class="hint">This schedule is for LV Zion members. Enter the 4-digit passcode you were given.</p>
     <form class="inline-form" data-act="site-unlock">
-      <input type="password" id="site-passcode" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" aria-label="Passcode" required>
+      <input type="password" id="site-passcode" inputmode="numeric" enterkeyhint="go" pattern="[0-9]*" maxlength="4" autocomplete="off" aria-label="Passcode" required>
       <button class="primary" type="submit">Open</button>
     </form>
     ${error(ui.sitePinError)}`),
@@ -67,7 +67,7 @@ export const signIn = {
           <option value="">Your name</option>
           ${members.map(name => html`<option value="${name}"${name === ui.signIn.member ? ' selected' : ''}>${nameOf(name)}</option>`)}
         </select>
-        <input type="password" id="sign-in-pin" inputmode="numeric" pattern="[0-9]*" minlength="4" maxlength="6" autocomplete="current-password" aria-label="PIN" placeholder="PIN" required>
+        <input type="password" id="sign-in-pin" inputmode="numeric" enterkeyhint="go" pattern="[0-9]*" minlength="4" maxlength="6" autocomplete="current-password" aria-label="PIN" placeholder="PIN" required>
         <button class="primary" type="submit"${busy ? ' disabled' : ''}>${busy ? 'Signing in…' : 'Sign in'}</button>
       </form>
       ${error(ui.signIn.error)}

@@ -1,3 +1,4 @@
+import { draftOnly } from '../preview.js';
 /* The header: the LV badge (goes home), the name of the current screen, the
    sync status, and the member chip with the account menu (Availability,
    Settings, View as for an administrator, Feedback about the app, Sign out). Text is only written when it changes, so a screen reader does not
@@ -21,7 +22,7 @@ function screenName(inApp) {
 const all = selector => document.querySelectorAll(selector);
 
 const SYNC = {
-  live: ['Live', 'Changes show up for everyone right away.'],
+  live: ['Live', 'Connected to the live schedule.'],
   connecting: ['Connecting…', 'Showing the schedule saved on this device while the app connects.'],
   offline: ['Offline', 'Showing the schedule saved on this device.']
 };
@@ -30,7 +31,10 @@ function setText(el, text) { if (el.textContent !== text) el.textContent = text;
 
 /* `link` is 'live', 'connecting' or 'offline'. */
 export function paintHeader(inApp, link) {
-  all('[data-slot="screen"]').forEach(el => setText(el, screenName(inApp)));
+  const name = screenName(inApp);
+  const pageTitle = inApp ? name + ' · LV Zion Worship Duty' : 'LV Zion · Worship Service';
+  if (document.title !== pageTitle) document.title = pageTitle;
+  all('[data-slot="screen"]').forEach(el => setText(el, name));
   const [label, title] = SYNC[link] || SYNC.offline;
   all('[data-slot="sync"]').forEach(el => {
     setText(el, label);
@@ -43,6 +47,7 @@ export function paintHeader(inApp, link) {
     button.hidden = !person;
     button.setAttribute('aria-label', person ? 'Account menu for ' + person : 'Account menu');
   });
+  all('.account-feedback, [data-slot="menu"] [data-view="availability"], [data-slot="menu"] [data-view="settings"]').forEach(item => { item.hidden = draftOnly; });
   all('[data-slot="view-as"]').forEach(item => {
     item.hidden = !(inApp && canViewAs());
     setText(item, viewingAs() ? 'Back to me' : 'View as someone');

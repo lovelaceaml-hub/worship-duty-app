@@ -1,3 +1,4 @@
+import { draftOnly } from '../preview.js';
 /* A daily usage count: pulse/{YYYY-MM-DD} holds plain counters of how many
    devices opened the app and each tab that day. Nothing identifies a person.
    A device counts itself once per event per day (the church's Pacific day,
@@ -9,7 +10,7 @@ import { todayISO } from '../lib/dates.js';
 const sending = new Set();
 
 export function countOnce(event) {
-  if (!fb.db || session.status !== 'verified') return;
+  if (draftOnly || !fb.db || session.status !== 'verified') return;
   const day = todayISO();
   const key = 'wd-pulse-' + day;
   const counted = readText(key).split(',').filter(Boolean);

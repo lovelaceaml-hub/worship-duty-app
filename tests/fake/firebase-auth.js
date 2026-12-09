@@ -22,6 +22,8 @@ function setUser(user) {
   if (changed) listener(user);
 }
 
+export const browserSessionPersistence = {};
+export const initializeAuth = () => auth;
 export const getAuth = () => auth;
 export function onAuthStateChanged(_auth, callback) {
   listener = callback;

@@ -23,9 +23,9 @@ function freePort() {
   });
 }
 
-export async function startServer(root = '.') {
+export async function startServer(root = '.', { draftOnly = false } = {}) {
   const port = await freePort();
-  const child = spawn(process.execPath, [path.join(repo, 'scripts/serve.mjs'), '--fake', '--port', String(port), '--root', root], { stdio: ['ignore', 'pipe', 'inherit'] });
+  const child = spawn(process.execPath, [path.join(repo, 'scripts/serve.mjs'), '--fake', ...(draftOnly ? ['--draft-only'] : []), '--port', String(port), '--root', root], { stdio: ['ignore', 'pipe', 'inherit'] });
   await new Promise((resolve, reject) => {
     child.stdout.on('data', chunk => { if (String(chunk).includes('Serving')) resolve(); });
     child.on('exit', code => reject(new Error('Server stopped: ' + code)));

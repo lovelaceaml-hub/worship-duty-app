@@ -108,7 +108,9 @@ function changesFor(listener, snapshot) {
   return Object.assign({}, snapshot, { docChanges: () => changes });
 }
 
-export function onSnapshot(ref, callback, error) {
+export function onSnapshot(ref, options, next, fail) {
+  const callback = typeof options === 'function' ? options : next;
+  const error = typeof options === 'function' ? next : fail;
   const listener = { ref, callback: snapshot => callback(changesFor(listener, snapshot)) };
   if ((fixture.denied || []).includes(ref.path)) {
     setTimeout(() => error && error(Object.assign(new Error('Missing or insufficient permissions.'), { code: 'permission-denied' })), 20);

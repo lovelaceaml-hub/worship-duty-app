@@ -448,6 +448,10 @@ button.service-head { cursor: pointer; }
 .duty-availability .link { padding: 6px 2px; }
 .duty-body { min-width: 0; min-height: 62px; padding-left: 14px; border-left: 1px solid var(--hairline); display: flex; flex-direction: column; justify-content: center; }
 .duty-when { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; color: var(--heading); }
+.duty-service-link { position: relative; z-index: 1; align-content: center; width: 100%; min-height: 44px; padding: 0 26px 0 0; border: 0; background: transparent; font: inherit; text-align: left; cursor: pointer; }
+.duty-service-link::after { content: "›"; position: absolute; right: 4px; top: 50%; transform: translateY(-50%); color: var(--faint); font-size: 22px; font-weight: 500; }
+.duty-service-link:hover .duty-worship { color: var(--accent); }
+.duty-service-link:focus-visible { outline-offset: -2px; }
 .duty-time { font-size: 16px; font-weight: 750; white-space: nowrap; }
 .duty-worship { color: var(--muted); font-size: 14px; }
 .duty-line { display: flex; align-items: center; gap: 8px; margin-top: 3px; font-size: 15px; font-weight: 650; }
@@ -655,4 +659,65 @@ dialog h2 { margin-bottom: 4px; font-size: 19px; }
 }
 @media print {
   .tabs, .feedback-button, .header-tools, .toasts { display: none !important; }
+}
+
+/* Personal assignment changes in the phone's My Duties view. */
+.duty-changes { display: none; }
+@media (max-width: 640px) {
+  .duty-changes {
+    display: block;
+    margin: 0 0 14px;
+    padding: 12px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface);
+  }
+  .duty-changes-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 5px 12px; }
+  .duty-changes h3 { margin: 0; color: var(--ink); font-size: 15px; }
+  .duty-changes-head > span, .duty-changes-next, .duty-change-copy small { color: var(--muted); font-size: 12px; }
+  .duty-changes-next { margin: 5px 0 9px; }
+  .duty-changes-next strong { color: var(--ink); padding-right: 4px; }
+  .duty-changes ul { margin: 7px 0 0; padding: 0; list-style: none; }
+  .duty-change-row {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    width: 100%;
+    min-height: 45px;
+    padding: 6px 0;
+    border: 0;
+    border-top: 1px solid var(--line);
+    color: var(--ink);
+    background: transparent;
+    text-align: left;
+  }
+  .duty-change-symbol, .duty-change-arrow { flex: none; width: 22px; height: 22px; color: var(--ok); }
+  .duty-change-symbol[data-change-kind="removed"] { color: var(--warn); }
+  .duty-change-symbol svg, .duty-change-arrow { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .duty-change-arrow { margin-left: auto; color: var(--muted); }
+  .duty-change-copy { display: grid; gap: 1px; min-width: 0; overflow-wrap: anywhere; font-size: 13px; }
+  .duty-changes-more { margin-top: 4px; min-height: 44px; }
+  .day-panel-title { scroll-margin-top: calc(var(--head-h, 64px) + 10px); }
+}
+
+/* This notice is built only for the Firebase test channel. */
+.luna-preview-notice {
+  display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;
+  gap: 4px 12px; margin: 2px 0 12px; padding: 8px 12px;
+  border: 1px solid var(--line); border-radius: 10px;
+  background: var(--surface); color: var(--ink); font-size: 12px;
+}
+.luna-preview-notice span { color: var(--muted); }
+
+.skip-link {
+  position: fixed; top: 8px; left: 8px; z-index: 100;
+  padding: 10px 14px; border-radius: 12px; background: #fff; color: #182961;
+  transform: translateY(calc(-100% - 16px));
+}
+.skip-link:focus { transform: none; }
+@media (max-width: 640px) {
+  html[data-keyboard="open"] dialog.assistant-sheet[open] {
+    bottom: calc(var(--keyboard-inset, 0px) + 6px);
+    max-height: calc(var(--visible-height, 100dvh) - 18px);
+  }
 }

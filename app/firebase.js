@@ -1,5 +1,6 @@
 /* The one connection to Firebase. connect() loads the SDK from Google's CDN
    and fills in `fb`; until then fb.db is null and nothing reads or writes. */
+import { draftOnly } from './preview.js';
 import { session } from './store.js';
 import { reasonText } from './lib/reasons.js';
 
@@ -17,6 +18,11 @@ export const fb = {
   callable: null
 };
 
+/* This Firebase test channel uses live reads and keeps assignments as drafts. */
+const testReads = new Set(['verifyMemberPin', 'listDepartmentRoster', 'plannerAssistant']);
+const testOnly = () => Object.assign(new Error('This Firebase test channel keeps drafts on this device.'), { code: 'failed-precondition' });
+const testBlocked = () => Promise.reject(testOnly());
+
 export async function connect(config) {
   const [appSdk, firestore, auth, functions] = await Promise.all([
     import(SDK + 'firebase-app.js'),
@@ -29,16 +35,18 @@ export async function connect(config) {
   const cloud = functions.getFunctions(app, 'us-central1');
   Object.assign(fb, {
     db: firestore.getFirestore(app),
-    auth: auth.getAuth(app),
+    auth: auth.initializeAuth(app, { persistence: auth.browserSessionPersistence }),
     doc: firestore.doc, collection: firestore.collection, query: firestore.query,
     where: firestore.where, orderBy: firestore.orderBy, limit: firestore.limit,
     onSnapshot: firestore.onSnapshot, getDoc: firestore.getDoc, getDocs: firestore.getDocs,
-    setDoc: firestore.setDoc, updateDoc: firestore.updateDoc, deleteDoc: firestore.deleteDoc,
-    writeBatch: firestore.writeBatch, runTransaction: firestore.runTransaction,
+    setDoc: draftOnly ? testBlocked : firestore.setDoc, updateDoc: draftOnly ? testBlocked : firestore.updateDoc,
+    deleteDoc: draftOnly ? testBlocked : firestore.deleteDoc,
+    writeBatch: draftOnly ? () => { throw testOnly(); } : firestore.writeBatch,
+    runTransaction: draftOnly ? testBlocked : firestore.runTransaction,
     arrayUnion: firestore.arrayUnion, arrayRemove: firestore.arrayRemove, increment: firestore.increment,
     signInWithCustomToken: auth.signInWithCustomToken, signOut: auth.signOut,
     onAuthStateChanged: auth.onAuthStateChanged,
-    callable: name => functions.httpsCallable(cloud, name)
+    callable: name => !draftOnly || testReads.has(name) ? functions.httpsCallable(cloud, name) : testBlocked
   });
 }
 

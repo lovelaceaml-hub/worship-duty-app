@@ -1,0 +1,416 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { memoryDb } = require('./memory-db');
+const { fakeSheets } = require('./fake-sheets');
+const { isoToSerial } = require('../entry-grid');
+const { createPlannerAssistant, delimitedRows, parseDelimitedDocument, imagePart, matchRows } = require('../planner-assistant');
+
+const scope = { month: '2026-07', department: 'Worship' };
+const actor = { uid: 'leader', memberName: 'F. Leader' };
+const service = { id: '2026-07-18_morning', date: '2026-07-18', service: 'Morning', time: '09:00',
+  assignments: { Presider: 'P. Example', 'Usher Door': 'U. Example' } };
+const entry = { date: '7/18/2026', service: 'Morning', duty: 'Opening Prayer', memberName: 'A. Member' };
+
+function assistant(ai) {
+  const docs = {
+    'app/leaderConfig': { departmentLeaders: { Worship: ['F. Leader'] } },
+    'schedule/2026-07-18_morning': service,
+    'schedule/2026-07-01_morning': { ...service, date: '2026-07-01' },
+    'schedule/2026-08-01_morning': { ...service, date: '2026-08-01' }
+  };
+  const run = createPlannerAssistant({ db: memoryDb(docs, { live: true }), ai, now: () => Date.parse('2026-07-08T00:00:00Z') });
+  return { run: (data, auth = actor) => run({ auth, data: { ...scope, ...data } }), docs };
+}
+
+test('imports long CSV and pasted wide ranges with quoted, tab-delimited cells', () => {
+  const expected = [{ ...entry, memberName: 'Member, A.' }];
+  const projected = rows => rows.map(({ date, service, duty, memberName }) => ({ date, service, duty, memberName }));
+  assert.deepEqual(projected(delimitedRows('Date,Service,Duty,Member\r\n7/18/2026,Morning,Opening Prayer,"Member, A."')),
+    [{ ...expected[0], date: '2026-07-18', memberName: 'Member, A.' }]);
+  assert.deepEqual(projected(delimitedRows('Date\tService Time\tOpening Prayer\tClosing Prayer\n7/18/2026\tMorning\tMember, A.\t')),
+    [{ ...expected[0], date: '2026-07-18', duty: 'Sermon', memberName: 'Member, A.' }]);
+  assert.deepEqual(delimitedRows('Worship Schedule\nDate,Service,Duty,Member\n7/18/26,Morning,Opening Prayer,A. Member').map(row => row.duty), ['Opening Prayer']);
+  assert.deepEqual(delimitedRows('Date,Service,Usher #1,Ushers #2,Lobby Security\n12/12/2026,A,D. Chris K,B. Davidson,B. Irvin').map(row => row.duty),
+    ['Usher #1', 'Usher #2', 'Lobby Security']);
+  assert.throws(() => delimitedRows('Date,Member\n7/18/2026,Nobody'), { code: 'invalid-argument' });
+});
+
+test('parses titled song tables, expands merged dates and keeps blank source cells', () => {
+  const document = parseDelimitedDocument([
+    'December 2026',
+    'Date,Service,Song Number,Title',
+    '12/1,E,194,This Earthly and Incomplete',
+    ',M,App 33,I Reminisce About Your Love',
+    '12/5,A,,Our Mother Saves the World'
+  ].join('\n'), { selectedMonth: '2026-07' });
+  assert.equal(document.documentType, 'songs');
+  assert.deepEqual(document.items.map(({ date, service, songNumber, songTitle }) => ({ date, service, songNumber, songTitle })), [
+    { date: '2026-12-01', service: 'Evening', songNumber: '194', songTitle: 'This Earthly and Incomplete' },
+    { date: '2026-12-01', service: 'Morning', songNumber: 'App 33', songTitle: 'I Reminisce About Your Love' },
+    { date: '2026-12-05', service: 'Afternoon', songNumber: '', songTitle: 'Our Mother Saves the World' }
+  ]);
+  assert.equal(document.items[1].source.date, '');
+  assert.equal(document.items[1].source.mergedDate, '12/1');
+  assert.equal(document.items[2].source.songNumber, '');
+});
+
+test('parses headerless song calendar rows and dates that include a weekday suffix', () => {
+  const document = parseDelimitedDocument([
+    'August 2026',
+    '08/01 Saturday,E,194,This Earthly and Incomplete',
+    ',M,App 33,I Reminisce About Your Love',
+    ',A,,Our Mother Saves the World'
+  ].join('\n'), { selectedMonth: '2026-12' });
+  assert.equal(document.documentType, 'songs');
+  assert.equal(document.items.length, 3);
+  assert.equal(document.items[0].date, '2026-08-01');
+  assert.deepEqual(document.items.map(item => item.service), ['Evening', 'Morning', 'Afternoon']);
+  assert.equal(document.items[1].date, '2026-08-01');
+  assert.equal(document.items[2].songNumber, '');
+  assert.equal(document.items[0].sourceDate, '08/01 Saturday');
+});
+
+test('accepts alternate duty headers, carries merged dates, and never moves a Tuesday row to Saturday', () => {
+  const document = parseDelimitedDocument([
+    'August 2026',
+    'Service Date,Period,Role,Volunteer',
+    '08/04 Tuesday,Evening Service,Closing Prayer,D. James',
+    ',Morning Service,Usher #1,B. Jason'
+  ].join('\n'), { selectedMonth: '2026-12' });
+  assert.deepEqual(document.rows.map(row => [row.date, row.service, row.duty, row.memberName]), [
+    ['2026-08-04', 'Evening Service', 'Closing Prayer', 'D. James'],
+    ['2026-08-04', 'Morning Service', 'Usher #1', 'B. Jason']
+  ]);
+  assert.equal(document.rows[1].source.mergedDate, '08/04 Tuesday');
+  const services = [
+    { id: '2026-08-04_evening', date: '2026-08-04', service: 'Evening', assignments: {} },
+    { id: '2026-08-08_morning', date: '2026-08-08', service: 'Morning', assignments: {} }
+  ];
+  const result = matchRows(document.rows, services, new Set(['Closing Prayer', 'Usher #1']), {}, '2026-08');
+  assert.equal(result.rows.length, 1);
+  assert.equal(result.rows[0].serviceId, '2026-08-04_evening');
+  assert.equal(result.skippedDetails[0].reason, 'service-unmatched');
+});
+
+test('uses a centered Saturday afternoon date for blank morning only in a Third Day bracketed cycle', () => {
+  const document = parseDelimitedDocument([
+    'Date,Service,Usher #1',
+    'Third Day 12/01/2026,Evening Service,B. Delvin',
+    ',Morning Service,D. Chris K',
+    'Sabbath Day 12/05/2026,Afternoon Service,D. Chris K',
+    ',Evening Service,B. Giamar',
+    'Third Day 12/08/2026,Evening Service,B. Davidson'
+  ].join('\n'), { sourceScopeMonth: '2026-12' });
+  assert.deepEqual(document.rows.map(row => [row.date, row.service, row.memberName]), [
+    ['2026-12-01', 'Evening Service', 'B. Delvin'],
+    ['2026-12-05', 'Morning Service', 'D. Chris K'],
+    ['2026-12-05', 'Afternoon Service', 'D. Chris K'],
+    ['2026-12-05', 'Evening Service', 'B. Giamar'],
+    ['2026-12-08', 'Evening Service', 'B. Davidson']
+  ]);
+  assert.equal(document.rows[1].source.rawDate, '');
+  assert.equal(document.rows[1].source.mergedDate, 'Sabbath Day 12/05/2026');
+
+  const unsafe = parseDelimitedDocument([
+    'Date,Service,Usher #1',
+    'Third Day 12/01,Evening Service,B. Delvin',
+    ',Morning Service,D. Chris K'
+  ].join('\n'), { source: { scope: { month: '2026-12' } } });
+  assert.equal(unsafe.rows[1].date, '2026-12-01');
+  assert.equal(unsafe.rows[0].date, '2026-12-01');
+});
+
+test('filters dash placeholders before creating CSV assignments and skipped-row counts', () => {
+  const document = parseDelimitedDocument('Date,Service,Usher #1,Usher #2\n12/12/2026,Afternoon,-,B. Davidson');
+  assert.deepEqual(document.rows.map(row => row.duty), ['Usher #2']);
+  const result = matchRows([
+    { date: '2026-07-18', service: 'Morning', duty: 'Closing Prayer', memberName: '-' }
+  ], [service], new Set(['Closing Prayer']), {}, '2026-07');
+  assert.equal(result.rows.length, 0);
+  assert.equal(result.skipped, 0);
+});
+
+test('reports ambiguous fallback columns rather than guessing', () => {
+  assert.throws(() => parseDelimitedDocument('Date,Service Date,Service,Role,Volunteer\n12/12/2026,12/12/2026,Afternoon,Usher #1,B. Davidson'),
+    { code: 'invalid-argument' });
+});
+
+test('preserves populated unfamiliar duty columns for explicit unmatched review', () => {
+  const document = parseDelimitedDocument([
+    'Date,Service,Announcer,Player of Thanks,Closing Prayer',
+    '08/01 Saturday,Morning,B. Davidson,B. Brent,D. Chloe'
+  ].join('\n'), { selectedMonth: '2026-08' });
+  assert.deepEqual(document.rows.map(row => [row.duty, row.memberName]), [
+    ['Announcer', 'B. Davidson'], ['Player of Thanks', 'B. Brent'], ['Closing Prayer', 'D. Chloe']
+  ]);
+  const result = matchRows(document.rows, [
+    { id: '2026-08-01_morning', date: '2026-08-01', service: 'Morning', assignments: {} }
+  ], new Set(['Prayer of Thanks', 'Closing Prayer']), {}, '2026-08');
+  assert.equal(result.rows.length, 1);
+  assert.deepEqual(result.skippedDetails.map(row => [row.sourceDuty, row.reason]), [
+    ['Announcer', 'duty-unmatched'], ['Player of Thanks', 'duty-unmatched']
+  ]);
+});
+
+test('returns spreadsheet song rows through the assistant import response', async () => {
+  const { run } = assistant(() => assert.fail('song tables do not call OpenAI'));
+  const result = await run({ kind: 'table', source: 'December 2026\n12/1,E,194,This Earthly and Incomplete\n,M,App 33,I Reminisce About Your Love' });
+  assert.equal(result.documentType, 'songs');
+  assert.equal(result.rows.length, 0);
+  assert.equal(result.items.length, 2);
+  assert.equal(result.items[1].date, '2026-12-01');
+  assert.equal(result.items[1].source.mergedDate, '12/1');
+});
+
+test('matches exact upcoming slots and provides a reason for every row it cannot use', () => {
+  const result = matchRows([
+    entry, { ...entry, date: '2026-07-18' }, { ...entry, memberName: 'A different person' },
+    { ...entry, duty: 'Closing Prayer', date: '2026-07-31' }, { ...entry, duty: 'Presider' },
+    { ...entry, duty: 'Usher Door' }, { ...entry, duty: 'Closing Prayer', date: '2026-07-18' }
+  ], [service], new Set(['Presider', 'Sermon', 'Closing Prayer']), {});
+  assert.deepEqual(result.rows.map(({ serviceId, duty, memberName }) => ({ serviceId, duty, memberName })),
+    [{ serviceId: service.id, duty: 'Closing Prayer', memberName: 'A. Member' }]);
+  assert.equal(result.skipped, 5);
+  assert.deepEqual(Object.fromEntries(result.reasons), {
+    'duplicate-conflict': 2, 'service-unmatched': 1, 'already-filled': 1, 'not-in-scope': 1
+  });
+  assert.ok(result.skippedDetails.every(item => item.sourceDate && item.sourceDuty && item.sourceName && item.reason));
+});
+
+test('recognizes day labels and dotted dates, and separates a past service from a missing service', () => {
+  const past = { ...service, id: '2026-07-01_morning', date: '2026-07-01', assignments: {} };
+  const result = matchRows([
+    { ...entry, date: 'Sabbath Day 07.01.26' },
+    { ...entry, date: '08/01/2026' }
+  ], [], new Set(['Sermon']), {}, '2026-07', [past]);
+  assert.deepEqual(result.skippedDetails.map(item => item.reason), ['past-service', 'outside-month']);
+});
+
+test('normalizes common service labels while requiring an exact available service date', () => {
+  const services = ['Morning', 'Afternoon', 'Evening'].map(label => ({ ...service,
+    id: '2026-07-18_' + label.toLowerCase(), service: label, assignments: {} }));
+  const rows = [
+    { ...entry, date: '7/18/26', service: 'Morning Service', duty: 'Opening Prayer', memberName: 'D. Chris K' },
+    { ...entry, date: '7/18/26', service: 'A', duty: 'Usher #1', memberName: 'B. Davidson' },
+    { ...entry, date: '7/18/26', service: 'E', duty: 'Ushers #2', memberName: 'B. Irvin' }
+  ];
+  const result = matchRows(rows, services, new Set(['Sermon', 'Usher #1', 'Usher #2']), {}, '2026-07');
+  assert.equal(result.rows.length, 3);
+  assert.equal(result.rows[0].memberName, 'D. Chris');
+  assert.deepEqual(result.rows.map(row => row.serviceId), ['2026-07-18_morning', '2026-07-18_afternoon', '2026-07-18_evening']);
+});
+
+test('matches an event label only through its unique service-period label', () => {
+  const saturdayMorning = { ...service, date: '2026-07-18', service: 'Morning', assignments: {} };
+  const result = matchRows([{ ...entry, date: '07/18/2026', service: 'Sabbath Day · Morning Service', duty: 'Usher #1' }],
+    [saturdayMorning], new Set(['Usher #1']), {}, '2026-07');
+  assert.equal(result.rows[0].serviceId, service.id);
+  assert.equal(result.rows[0].sourceService, 'Sabbath Day · Morning Service');
+});
+
+test('AI questions use scoped upcoming services and mask assignment names before calling the model', async () => {
+  const { run, docs } = assistant(async (parts, _instructions, schema) => {
+    const context = JSON.parse(parts[0].text);
+    assert.equal(context.today, '2026-07-07');
+    assert.equal(context.question, 'Is MEMBER_1 the presider?');
+    assert.equal(context.previousQuestion, 'Who is serving?');
+    assert.equal(context.signedInMember, 'MEMBER_2');
+    assert.equal(context.schedule.length, 1);
+    assert.deepEqual(context.schedule[0].assignments, [['Presider', 'MEMBER_1']]);
+    assert.equal(schema.type, 'object');
+    assert.equal(schema.additionalProperties, false);
+    return { answer: 'MEMBER_1 is the presider.', action: 'draft', date: '2026-07-18', service: 'Morning', duty: 'Closing Prayer' };
+  });
+  const result = await run({ kind: 'question', question: 'Is P. Example the presider?', previousQuestion: 'Who is serving?' });
+  assert.deepEqual(result, { kind: 'draft', answer: 'P. Example is the presider.', date: '2026-07-18', service: 'Morning', duty: 'Closing Prayer' });
+  assert.deepEqual(docs['schedule/2026-07-18_morning'].assignments, service.assignments);
+  await assert.rejects(run({ kind: 'question', department: 'Media', question: 'Who is serving?' }), { code: 'permission-denied' });
+  await assert.rejects(run({ kind: 'question', department: 'All', question: 'Who is serving?' }), { code: 'permission-denied' });
+});
+
+test('first-person schedule questions use the verified member and former-name map without an AI call', async () => {
+  const { run, docs } = assistant(() => assert.fail('personal schedule answers are deterministic'));
+  docs['app/nameMap'] = { map: { 'F. Former': 'F. Leader' } };
+  docs['schedule/2026-07-18_morning'] = { ...service, assignments: { ...service.assignments, 'Closing Prayer': 'F. Former' } };
+  assert.deepEqual(await run({ kind: 'question', question: 'When am I serving?', previousQuestion: 'Is F. Former serving?', memberName: 'Impostor' }),
+    { kind: 'answer', answer: 'You are assigned to Closing Prayer at Morning Service on Saturday, July 18 at 9:00 AM.' });
+});
+
+test('personal schedule question does not claim another member’s assigned duty', async () => {
+  const { run } = assistant(() => assert.fail('personal schedule response must not call the model'));
+  const result = await run({ kind: 'question', question: 'When am I serving?' });
+  assert.deepEqual(result, { kind: 'answer', answer: 'I don’t see any upcoming assignments for you in the selected month.' });
+});
+
+test('bounds billed calls and validates image content before starting extraction', async () => {
+  let billed = 0;
+  const { run } = assistant(async parts => {
+    billed++;
+    assert.equal(parts[0].inlineData.mimeType, 'image/png');
+    return { rows: [entry, { ...entry, date: '2026-08-01' }] };
+  });
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j/BsAAAAASUVORK5CYII=', 'base64').toString('base64');
+  const source = { mimeType: 'image/png', data: png };
+  assert.throws(() => imagePart({ ...source, mimeType: 'image/jpeg' }), { code: 'invalid-argument' });
+  await assert.rejects(run({ kind: 'image', source: { ...source, data: 'file' } }), { code: 'invalid-argument' });
+  for (let attempts = 0; attempts < 6; attempts++) {
+    const result = await run({ kind: 'image', source });
+    assert.deepEqual(result.rows.map(({ serviceId, duty, memberName }) => ({ serviceId, duty, memberName })),
+      [{ serviceId: service.id, duty: 'Sermon', memberName: 'A. Member' }]);
+    assert.equal(result.skipped, 1);
+  }
+  await assert.rejects(run({ kind: 'image', source }), { code: 'resource-exhausted' });
+  assert.equal(billed, 6);
+});
+
+test('classifies a song-only image separately from duty imports', async () => {
+  const { run } = assistant(async (_parts, _instructions, schema) => {
+    assert.ok(schema.properties.items);
+    return { documentType: 'songs', documentNote: 'Song selections do not map to member duties.', sourceMonth: '2026-12', rows: [],
+      items: [{ date: '2026-12-05', service: 'Morning', songNumber: '33', songTitle: 'I Reminisce About Your Love' }] };
+  });
+  const source = { mimeType: 'image/png', data: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j/BsAAAAASUVORK5CYII=', 'base64').toString('base64') };
+  const result = await run({ kind: 'image', source });
+  assert.equal(result.documentType, 'songs');
+  assert.deepEqual(result.rows, []);
+  assert.equal(result.items[0].songNumber, '33');
+});
+
+test('still transcribes an image when the month has no future services and explains that rows are past', async () => {
+  const docs = {
+    'app/leaderConfig': { departmentLeaders: { Worship: ['F. Leader'] } },
+    'schedule/2026-07-01_morning': { ...service, id: undefined, date: '2026-07-01', assignments: {} }
+  };
+  let called = false;
+  const run = createPlannerAssistant({ db: memoryDb(docs, { live: true }),
+    ai: async (_parts, _instructions, schema) => {
+      called = true;
+      assert.equal(schema.properties.documentType.enum[0], 'duties');
+      return { documentType: 'duties', documentNote: '', sourceMonth: '2026-07', items: [],
+        rows: [{ date: '07/01/2026', service: 'Morning Service', duty: 'Closing Prayer', memberName: 'A. Member' }] };
+    }, now: () => Date.parse('2026-07-08T00:00:00Z') });
+  const result = await run({ auth: actor, data: { ...scope, kind: 'image', source: {
+    mimeType: 'image/png', data: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j/BsAAAAASUVORK5CYII=', 'base64').toString('base64')
+  } } });
+  assert.equal(called, true);
+  assert.equal(result.skippedDetails[0].reason, 'past-service');
+});
+
+test('uses only the image document sourceMonth to classify month-only OCR dates', async () => {
+  const { run } = assistant(async (_parts, _instructions, schema) => {
+    assert.ok(schema.properties.sourceMonth);
+    return { documentType: 'duties', documentNote: 'August 2026', sourceMonth: '2026-08', items: [],
+      rows: [{ date: '08/01 Saturday', service: 'Morning Service', duty: 'Announcer', memberName: 'B. Davidson' }] };
+  });
+  const source = { mimeType: 'image/png', data: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j/BsAAAAASUVORK5CYII=', 'base64').toString('base64') };
+  const result = await run({ kind: 'image', source });
+  assert.equal(result.skippedDetails[0].sourceDate, '08/01 Saturday');
+  assert.equal(result.skippedDetails[0].reason, 'outside-month');
+});
+
+
+test('reads only the configured linked Sheet year and returns scoped, unfilled duties without writing', async () => {
+  const docs = {
+    'app/settings': { sheetId: 'organization-sheet' },
+    'app/leaderConfig': { departmentLeaders: { Worship: ['F. Leader'] } },
+    'schedule/2026-07-18_morning': service
+  };
+  const sheets = fakeSheets({
+    '2026 Entry': [
+      ['Worship schedule'], ['Date', 'Service', 'Worship', 'Presider', 'Closing Prayer', 'Media Booth #2'],
+      ['July 2026'], [isoToSerial(service.date), 'Morning', 'Sabbath Day', 'Other Person', 'A. Member', 'U. Example']
+    ],
+    '2025 Entry': []
+  });
+  const read = sheets.values;
+  sheets.values = async title => {
+    assert.equal(title, '2026 Entry');
+    return read(title);
+  };
+  const handler = createPlannerAssistant({
+    db: memoryDb(docs),
+    createSheets: id => {
+      assert.equal(id, 'organization-sheet');
+      return sheets;
+    },
+    ai: () => assert.fail('linked imports do not use the model'),
+    now: () => Date.parse('2026-07-08T00:00:00Z')
+  });
+  const result = await handler({ auth: actor, data: { ...scope, kind: 'sheet', sheetId: 'untrusted' } });
+  assert.deepEqual(result.rows.map(({ serviceId, duty, memberName }) => ({ serviceId, duty, memberName })),
+    [{ serviceId: service.id, duty: 'Closing Prayer', memberName: 'A. Member' }]);
+  assert.equal(result.skippedDetails[0].reason, 'already-filled');
+  assert.deepEqual(sheets.log, []);
+});
+
+test('validates a pasted Sheet URL and requires its selected tab to match the plan year', async () => {
+  const docs = {
+    'app/settings': { sheetId: 'organization-sheet' },
+    'app/leaderConfig': { departmentLeaders: { Worship: ['F. Leader'] } },
+    'schedule/2026-07-18_morning': service
+  };
+  const sheets = fakeSheets({ '2026 Entry': [[''], ['Date', 'Service', 'Closing Prayer'], [isoToSerial(service.date), 'Morning', 'A. Member']],
+    '2025 Entry': [[''], ['Date', 'Service', 'Closing Prayer']] });
+  const handler = createPlannerAssistant({ db: memoryDb(docs), createSheets: () => sheets,
+    ai: () => assert.fail('sheet URL does not use the model'), fetchSheet: async () => assert.fail('linked sheet uses Sheets API'),
+    now: () => Date.parse('2026-07-08T00:00:00Z') });
+  const linked = await handler({ auth: actor, data: { ...scope, kind: 'sheetUrl', sheetId: 'organization-sheet', gid: '100' } });
+  assert.equal(linked.rows.length, 1);
+  await assert.rejects(handler({ auth: actor, data: { ...scope, kind: 'sheetUrl', sheetId: 'organization-sheet', gid: '101' } }),
+    error => error.code === 'failed-precondition' && /2026 Entry/.test(error.message));
+  await assert.rejects(handler({ auth: actor, data: { ...scope, kind: 'sheetUrl', sheetId: 'organization-sheet', gid: '999' } }),
+    { code: 'failed-precondition' });
+  await assert.rejects(handler({ auth: actor, data: { ...scope, kind: 'sheetUrl', sheetId: 'different-sheet', gid: '100' } }),
+    { code: 'failed-precondition' });
+});
+
+test('public Sheet URL export uses a fixed endpoint, disables redirects and caps response size', async () => {
+  const { publicSheetRows } = require('../planner-assistant');
+  const calls = [];
+  const fakeFetch = async (url, options) => {
+    calls.push({ url: String(url), options });
+    return { ok: true, status: 200, headers: { get: () => 'text/csv' }, text: async () =>
+      'Date,Service,Closing Prayer\n7/18/2026,Morning,A. Member' };
+  };
+  const rows = await publicSheetRows('public_sheet_id_12345678901234567890', '123', fakeFetch);
+  assert.equal(rows[0].memberName, 'A. Member');
+  assert.match(calls[0].url, /^https:\/\/docs\.google\.com\/spreadsheets\/d\//);
+  assert.equal(calls[0].options.redirect, 'manual');
+  await assert.rejects(publicSheetRows('x/evil.example', '', fakeFetch), { code: 'invalid-argument' });
+  await assert.rejects(publicSheetRows('public_sheet_id_12345678901234567890', 'nope', fakeFetch), { code: 'invalid-argument' });
+});
+
+test('follows only the bounded public Google Sheets CSV redirect and preserves layout errors', async () => {
+  const { publicSheetRows } = require('../planner-assistant');
+  const id = '1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms';
+  const calls = [];
+  const fakeFetch = async (url, options) => {
+    calls.push(String(url));
+    if (calls.length === 1) return { status: 307, ok: false, headers: { get: name => name === 'location'
+      ? 'https://doc-08-4o-sheets.googleusercontent.com/export.csv' : null } };
+    return { status: 200, ok: true, headers: { get: name => name === 'content-type' ? 'text/csv' : null },
+      text: async () => 'unrecognized,worksheet\nvalue,value' };
+  };
+  await assert.rejects(publicSheetRows(id, '0', fakeFetch), { code: 'invalid-argument' });
+  assert.equal(calls.length, 2);
+  assert.match(calls[0], /^https:\/\/docs\.google\.com\//);
+  assert.match(calls[1], /^https:\/\/doc-08-4o-sheets\.googleusercontent\.com\//);
+  const unsafe = async () => ({ status: 307, ok: false, headers: { get: () => 'https://evil.example/data' } });
+  await assert.rejects(publicSheetRows(id, '0', unsafe), { code: 'failed-precondition' });
+});
+
+test('returns public Sheet song rows and identifies the default tab when a gid is absent', async () => {
+  const docs = { 'app/leaderConfig': { departmentLeaders: { Worship: ['F. Leader'] } } };
+  const source = 'December 2026\nDate,Service,Song Number,Title\n12/1,E,194,This Earthly and Incomplete';
+  const handler = createPlannerAssistant({ db: memoryDb(docs), ai: () => assert.fail('CSV does not use OpenAI'),
+    fetchSheet: async () => ({ ok: true, status: 200, headers: { get: () => 'text/csv' }, text: async () => source }),
+    now: () => Date.parse('2026-07-08T00:00:00Z') });
+  const result = await handler({ auth: actor, data: { ...scope, kind: 'sheetUrl', sheetId: 'public_sheet_id_12345678901234567890', gid: '7' } });
+  assert.equal(result.documentType, 'songs');
+  assert.equal(result.items[0].songNumber, '194');
+  const defaultTab = await handler({ auth: actor, data: { ...scope, kind: 'sheetUrl', sheetId: 'public_sheet_id_12345678901234567890' } });
+  assert.equal(defaultTab.items.length, 1);
+  assert.match(defaultTab.documentNote, /first sheet tab/);
+});
