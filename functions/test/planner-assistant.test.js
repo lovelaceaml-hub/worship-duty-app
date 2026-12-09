@@ -94,6 +94,34 @@ test('accepts alternate duty headers, carries merged dates, and never moves a Tu
   assert.equal(result.skippedDetails[0].reason, 'service-unmatched');
 });
 
+test('uses a centered Saturday afternoon date for blank morning only in a Third Day bracketed cycle', () => {
+  const document = parseDelimitedDocument([
+    'Date,Service,Usher #1',
+    'Third Day 12/01/2026,Evening Service,B. Delvin',
+    ',Morning Service,D. Chris K',
+    'Sabbath Day 12/05/2026,Afternoon Service,D. Chris K',
+    ',Evening Service,B. Giamar',
+    'Third Day 12/08/2026,Evening Service,B. Davidson'
+  ].join('\n'), { sourceScopeMonth: '2026-12' });
+  assert.deepEqual(document.rows.map(row => [row.date, row.service, row.memberName]), [
+    ['2026-12-01', 'Evening Service', 'B. Delvin'],
+    ['2026-12-05', 'Morning Service', 'D. Chris K'],
+    ['2026-12-05', 'Afternoon Service', 'D. Chris K'],
+    ['2026-12-05', 'Evening Service', 'B. Giamar'],
+    ['2026-12-08', 'Evening Service', 'B. Davidson']
+  ]);
+  assert.equal(document.rows[1].source.rawDate, '');
+  assert.equal(document.rows[1].source.mergedDate, 'Sabbath Day 12/05/2026');
+
+  const unsafe = parseDelimitedDocument([
+    'Date,Service,Usher #1',
+    'Third Day 12/01,Evening Service,B. Delvin',
+    ',Morning Service,D. Chris K'
+  ].join('\n'), { source: { scope: { month: '2026-12' } } });
+  assert.equal(unsafe.rows[1].date, '2026-12-01');
+  assert.equal(unsafe.rows[0].date, '2026-12-01');
+});
+
 test('filters dash placeholders before creating CSV assignments and skipped-row counts', () => {
   const document = parseDelimitedDocument('Date,Service,Usher #1,Usher #2\n12/12/2026,Afternoon,-,B. Davidson');
   assert.deepEqual(document.rows.map(row => row.duty), ['Usher #2']);
@@ -107,6 +135,23 @@ test('filters dash placeholders before creating CSV assignments and skipped-row 
 test('reports ambiguous fallback columns rather than guessing', () => {
   assert.throws(() => parseDelimitedDocument('Date,Service Date,Service,Role,Volunteer\n12/12/2026,12/12/2026,Afternoon,Usher #1,B. Davidson'),
     { code: 'invalid-argument' });
+});
+
+test('preserves populated unfamiliar duty columns for explicit unmatched review', () => {
+  const document = parseDelimitedDocument([
+    'Date,Service,Announcer,Player of Thanks,Closing Prayer',
+    '08/01 Saturday,Morning,B. Davidson,B. Brent,D. Chloe'
+  ].join('\n'), { selectedMonth: '2026-08' });
+  assert.deepEqual(document.rows.map(row => [row.duty, row.memberName]), [
+    ['Announcer', 'B. Davidson'], ['Player of Thanks', 'B. Brent'], ['Closing Prayer', 'D. Chloe']
+  ]);
+  const result = matchRows(document.rows, [
+    { id: '2026-08-01_morning', date: '2026-08-01', service: 'Morning', assignments: {} }
+  ], new Set(['Prayer of Thanks', 'Closing Prayer']), {}, '2026-08');
+  assert.equal(result.rows.length, 1);
+  assert.deepEqual(result.skippedDetails.map(row => [row.sourceDuty, row.reason]), [
+    ['Announcer', 'duty-unmatched'], ['Player of Thanks', 'duty-unmatched']
+  ]);
 });
 
 test('returns spreadsheet song rows through the assistant import response', async () => {
