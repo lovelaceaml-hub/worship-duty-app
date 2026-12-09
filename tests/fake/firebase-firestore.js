@@ -40,11 +40,12 @@ function matchesFilters(data, filters) {
   });
 }
 
-function snapshotOf(ref) {
+function snapshotOf(ref, cacheOnly = false) {
   if (ref.type === 'collection') {
     const depth = ref.path.split('/').length + 1;
     let docs = [...store].filter(([path, data]) => path.startsWith(ref.path + '/') && path.split('/').length === depth && matchesFilters(data, ref.filters))
       .map(([path, data]) => ({ id: path.split('/').pop(), ref: { type: 'doc', path }, data: () => clone(data), exists: () => true }));
+    if (cacheOnly && ref.path === 'schedule' && fixture.cacheScheduleLimit != null) docs = docs.slice(0, fixture.cacheScheduleLimit);
     const order = (ref.filters || []).find(filter => filter.type === 'orderBy');
     if (order) docs.sort((a, b) => (a.data()[order.field] > b.data()[order.field] ? 1 : -1) * (order.direction === 'desc' ? -1 : 1));
     const limit = (ref.filters || []).find(filter => filter.type === 'limit');
@@ -59,7 +60,7 @@ function notify(path) {
   listeners.forEach(listener => {
     const ref = listener.ref;
     if (ref.path === path || (ref.type === 'collection' && path.startsWith(ref.path + '/') && path.split('/').length === ref.path.split('/').length + 1)) {
-      listener.callback(snapshotOf(ref));
+      listener.deliver(false);
     }
   });
 }
@@ -75,7 +76,8 @@ window.__fake = {
   get: path => clone(store.get(path)),
   set: (path, value) => write(path, clone(value), 'test'),
   remove: path => write(path, undefined, 'test'),
-  paths: prefix => [...store.keys()].filter(path => path.startsWith(prefix))
+  paths: prefix => [...store.keys()].filter(path => path.startsWith(prefix)),
+  confirmScheduleServer: () => Array.from(listeners).filter(listener => listener.ref.path === 'schedule').forEach(listener => listener.deliver(false))
 };
 
 export const getFirestore = () => ({ fake: true });
@@ -111,13 +113,20 @@ function changesFor(listener, snapshot) {
 export function onSnapshot(ref, options, next, fail) {
   const callback = typeof options === 'function' ? options : next;
   const error = typeof options === 'function' ? next : fail;
-  const listener = { ref, callback: snapshot => callback(changesFor(listener, snapshot)) };
+  const listener = {
+    ref,
+    deliver: fromCache => {
+      const snapshot = changesFor(listener, snapshotOf(ref, fromCache));
+      snapshot.metadata = { fromCache };
+      callback(snapshot);
+    }
+  };
   if ((fixture.denied || []).includes(ref.path)) {
     setTimeout(() => error && error(Object.assign(new Error('Missing or insufficient permissions.'), { code: 'permission-denied' })), 20);
     return () => {};
   }
   listeners.add(listener);
-  setTimeout(() => { if (listeners.has(listener)) listener.callback(snapshotOf(ref)); }, (fixture.delays || {})[ref.path] ?? 10);
+  setTimeout(() => { if (listeners.has(listener)) listener.deliver(ref.path === 'schedule' && fixture.cacheScheduleLimit != null); }, (fixture.delays || {})[ref.path] ?? 10);
   return () => listeners.delete(listener);
 }
 
