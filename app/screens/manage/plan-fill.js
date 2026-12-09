@@ -159,11 +159,14 @@ defineActions({
     else notice((result.saved.length ? 'Saved ' + result.saved.length + ' of ' + plural(total, 'duty', 'duties') + '.' : 'Nothing was saved.') +
       (skipped.length ? ' Not saved: ' + skippedList(skipped) + '.' : '') + (failed.length ? ' ' + failed.join(' ') : ''), true);
   },
-  'plan-discard': () => {
-    const count = proposalCount();
-    if (count > 3 && !confirm('Discard the ' + plural(count, 'filled duty', 'filled duties') + '? Nothing was saved yet.')) return;
-    discardProposals();
-    redraw();
+  'plan-discard': {
+    allowed: () => !ui.plan.busy && !ui.plan.filling,
+    run: () => {
+      const count = proposalCount();
+      if (count > 3 && !confirm('Discard the ' + plural(count, 'filled duty', 'filled duties') + '? Nothing was saved yet.')) return;
+      discardProposals();
+      redraw();
+    }
   },
   'plan-show': () => {
     selectDraftScope();
