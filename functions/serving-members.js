@@ -132,4 +132,4 @@ async function addServingMembers(db, { today, now = Date.now(), canonicalName, l
   return result;
 }
 
-module.exports = { RECENT_DAYS, servingRecords, statusFor, addServingMembers };
+module.exports = { RECENT_DAYS, statusFor, addServingMembers };

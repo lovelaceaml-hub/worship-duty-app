@@ -5,7 +5,9 @@ const assert = require('node:assert/strict');
 const { memoryDb } = require('./memory-db');
 const { fakeSheets } = require('./fake-sheets');
 const { isoToSerial } = require('../entry-grid');
-const { createPlannerAssistant, delimitedRows, parseDelimitedDocument, imagePart, matchRows } = require('../planner-assistant');
+const { createPlannerAssistant, parseDelimitedDocument, imagePart, matchRows, publicSheetDocument } = require('../planner-assistant');
+const delimitedRows = source => parseDelimitedDocument(source).rows;
+const publicSheetRows = async (id, gid, fetchResponse) => (await publicSheetDocument(id, gid, {}, fetchResponse)).rows;
 
 const scope = { month: '2026-07', department: 'Worship' };
 const actor = { uid: 'leader', memberName: 'F. Leader' };
@@ -414,7 +416,6 @@ test('validates a pasted Sheet URL and requires its selected tab to match the pl
 });
 
 test('public Sheet URL export uses a fixed endpoint, disables redirects and caps response size', async () => {
-  const { publicSheetRows } = require('../planner-assistant');
   const calls = [];
   const fakeFetch = async (url, options) => {
     calls.push({ url: String(url), options });
@@ -430,7 +431,6 @@ test('public Sheet URL export uses a fixed endpoint, disables redirects and caps
 });
 
 test('follows only the bounded public Google Sheets CSV redirect and preserves layout errors', async () => {
-  const { publicSheetRows } = require('../planner-assistant');
   const id = '1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms';
   const calls = [];
   const fakeFetch = async (url, options) => {

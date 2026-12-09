@@ -174,7 +174,7 @@ function a1(title, row, column) {
 }
 
 module.exports = {
-  HEADER_ROW, FIRST_ROW, CHOIR_SONG, GRID_DUTIES, SERVICE_ORDER, MONTHS, TIME_CHANGE_ISO,
+  HEADER_ROW, FIRST_ROW, CHOIR_SONG, SERVICE_ORDER,
   timeFor, bannerMonth, bannerText, serialToISO, isoToSerial, yearTab, isEntryTab, parseTab, servicesFromTabs,
   findRow, insertRowFor, rowValues, changedCells, a1
 };

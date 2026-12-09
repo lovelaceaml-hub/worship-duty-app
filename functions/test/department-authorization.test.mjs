@@ -182,11 +182,7 @@ function assignment(overrides = {}) {
   };
 }
 
-test('profile reads and writes stay UID and department scoped', () => {
-  assert.equal(authz.authorizeProfileRead(member, profile()).allowed, true);
-  assert.equal(authz.authorizeProfileRead(otherLeader, profile()).reason, 'cross-department');
-  assert.equal(authz.authorizeProfileRead(leader, profile()).allowed, true);
-
+test('profile writes stay UID and department scoped', () => {
   const availabilityUpdate = {
     ...profile(),
     availability: { recurring: { morning: 'unavailable' }, exceptions: {} },

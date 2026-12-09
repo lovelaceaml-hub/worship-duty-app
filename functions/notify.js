@@ -298,4 +298,4 @@ function createNotifier({ db, messaging, logger, now = () => Date.now() }) {
   });
 }
 
-module.exports = { createNotifier, bodyFor, dutyList };
+module.exports = { createNotifier };
