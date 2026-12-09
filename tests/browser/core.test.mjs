@@ -579,6 +579,29 @@ test('a list counted as sung stays as it was sung, even for a song editor', asyn
   await context.close();
 });
 
+test('adding a past song date keeps history newer than the planner snapshot', async t => {
+  const { context, page } = await as('M. Ruth', { viewport: DESKTOP });
+  t.after(() => context.close());
+  await tab(page, 'songs');
+  await page.locator('#song-root .planner-role').waitFor();
+  await section(page, 'song-section', 'history');
+  await page.locator('[data-act="song-past-date"]').click();
+  const form = page.locator('form[data-act="song-past-save"]');
+  await form.locator('[name="song"]').selectOption('001');
+  await form.locator('[name="date"]').fill('2026-07-01');
+  await page.evaluate(async () => {
+    const { planner } = await import('/app/presider/state.js');
+    const history = [{ date: '2026-07-04', service: '2026-07-04_morning', by: 'S. Hannah', markedAt: 1 }];
+    window.__fake.set('songStats/001', { songId: '001', timesSung: 1, lastSung: '2026-07-04', history });
+    planner.stats['001'] = { timesSung: 0, history: [] };
+  });
+  await form.locator('button[type="submit"]').click();
+  await page.getByText('Past date saved.').waitFor();
+  const saved = await fakeDoc(page, 'songStats/001');
+  assert.equal(saved.timesSung, 2);
+  assert.deepEqual(saved.history.map(entry => entry.date), ['2026-07-04', '2026-07-01']);
+});
+
 test('on a new device, the passcode waits for the settings, so a changed passcode works', async () => {
   // The passcode was changed to 1357 in Manage; the settings arrive a moment after the app opens.
   const fixture = { patch: { 'app/settings': { sitePinHash: 'f3e055913a0b1eb0f07317896f9a1bc466b9a50db85a7f882f3ffde9ffb23aca' } },
@@ -698,6 +721,12 @@ test('the first visit, and the first visit after a release, leave a working offl
     await page.locator('#site-passcode').waitFor();
     await settled(page, 'r1');
     assert.ok((await stored(page))[0][1] > 40, 'the whole release is stored: ' + JSON.stringify(await stored(page)));
+
+    await page.goto(url + '&check=offline-copy');
+    await page.locator('#site-passcode').waitFor();
+    assert.ok(await page.evaluate(async () => (await fetch('release.json', { cache: 'no-store' })).ok));
+    const cachedURLs = await page.evaluate(async () => (await (await caches.open('wds-r1')).keys()).map(request => request.url));
+    assert.ok(cachedURLs.every(url => !/check=|release\.json/.test(url)), 'the cache only contains release files');
 
     await page.evaluate(() => caches.open('other-app').then(() => true));
     // Offline on the second open: the stored copy opens.
@@ -835,7 +864,7 @@ test('the dev server serves only the app, inside its folder, and survives a bad 
   assert.equal(await get('/'), 200);
   assert.equal(await get('/app/main.js'), 200);
   assert.equal(await get('/tests/fake/fixture.js'), 200);
-  for (const address of ['/.git/config', '/functions/index.js', '/package.json', '/.claude/settings.json', '/app/../.git/config']) {
+  for (const address of ['/.git/config', '/functions/index.js', '/package.json', '/app/package.json', '/.claude/settings.json', '/app/../.git/config']) {
     assert.equal(await get(address), 404, address);
   }
   assert.equal(await get('/%E0%A4%A'), 400);

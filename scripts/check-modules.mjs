@@ -132,7 +132,11 @@ const wanted = new Set([...markup.matchAll(/data-(?:act|change|input)="([^"$]+)"
 const handled = new Map();
 for (const [file, source] of sources) {
   for (const block of source.matchAll(/^defineActions\(\{\n([\s\S]*?)^\}\);/gm)) {
-    for (const key of block[1].matchAll(/^  '?([A-Za-z][\w-]*)'?\s*:/gm)) handled.set(key[1], path.relative(repo, file));
+    for (const [, name] of block[1].matchAll(/^  '?([A-Za-z][\w-]*)'?\s*:/gm)) {
+      const location = path.relative(repo, file);
+      if (handled.has(name)) problems.push(location + ': action "' + name + '" is already defined in ' + handled.get(name));
+      handled.set(name, location);
+    }
   }
 }
 for (const name of wanted) if (!handled.has(name)) problems.push('No handler for data-act/change/input "' + name + '"');
