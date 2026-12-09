@@ -7,6 +7,7 @@ import { renderSoon } from './render.js';
 import { notice } from './ui/banners.js';
 import { afterScheduleChange, afterDutySettings } from './services/notifications.js';
 import { todayISO } from './lib/dates.js';
+import { serviceId } from './lib/services.js';
 
 function listen(path, apply, failed = () => {}) {
   const target = path.includes('/') ? fb.doc(fb.db, ...path.split('/')) : fb.collection(fb.db, path);
@@ -17,17 +18,32 @@ function listen(path, apply, failed = () => {}) {
 /* Services by document id. A snapshot after the first carries only the
    services that changed, so only those are read and respelled. */
 const services = new Map();
+let scheduleSnapshotSeen = false;
+let lastScheduleFromCache = false;
 
 export function startSync() {
   fb.onSnapshot(fb.collection(fb.db, 'schedule'), { includeMetadataChanges: true }, snapshot => {
-    snapshot.docChanges().forEach(change => {
+    const fromCache = snapshot.metadata?.fromCache === true;
+    const changes = snapshot.docChanges();
+    const sourceChanged = !scheduleSnapshotSeen || fromCache !== lastScheduleFromCache;
+    if (!changes.length && !sourceChanged) return;
+    changes.forEach(change => {
       if (change.type === 'removed') services.delete(change.doc.id);
       else services.set(change.doc.id, canonicalizeService(change.doc.data()));
     });
-    data.services = Array.from(services.values());
+    const received = Array.from(services.values());
+    if (fromCache) {
+      const merged = new Map(data.services.map(service => [serviceId(service), service]));
+      received.forEach(service => merged.set(serviceId(service), service));
+      data.services = Array.from(merged.values());
+    } else {
+      data.services = received;
+      saveCache();
+    }
+    scheduleSnapshotSeen = true;
+    lastScheduleFromCache = fromCache;
     loaded.schedule = true;
-    saveCache();
-    afterScheduleChange(snapshot.metadata?.fromCache !== true);
+    afterScheduleChange(!fromCache);
     renderSoon();
   }, error => {
     afterScheduleChange(false);

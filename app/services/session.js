@@ -117,6 +117,8 @@ export async function onAuthChange(user) {
   } catch (_error) {
     member = null;
   }
+  // Claims may arrive after another member signs in or the device signs out.
+  if (fb.auth.currentUser !== user) return;
   // A fresh sign-in reaches here twice (the auth observer, and signInWith),
   // a PIN change once; the work after a sign-in runs once per member.
   const before = session.status === 'verified' ? realMember() : null;
@@ -257,9 +259,13 @@ export function watchSessionEnd() {
   const callable = fb.callable;
   fb.callable = name => {
     const run = callable(name);
-    return payload => run(payload).catch(error => {
-      if (error && error.details && error.details.reason === 'session-ended') endSession();
-      throw error;
-    });
+    return async payload => {
+      const user = fb.auth.currentUser;
+      try { return await run(payload); }
+      catch (error) {
+        if (user && fb.auth.currentUser === user && error?.details?.reason === 'session-ended') endSession();
+        throw error;
+      }
+    };
   };
 }

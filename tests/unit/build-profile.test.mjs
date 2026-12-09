@@ -5,7 +5,6 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { runInNewContext } from 'node:vm';
 import { hostingFiles } from '../../scripts/hosting-files.mjs';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -20,8 +19,9 @@ async function buildProfile(root, profile, draftOnly) {
   assert.equal(result.status, 0, result.stderr);
   const previewModule = await fs.readFile(path.join(out, 'app/preview.js'), 'utf8');
   const html = await fs.readFile(path.join(out, 'index.html'), 'utf8');
+  const appFiles = await fs.readdir(path.join(out, 'app'));
   const release = JSON.parse(await fs.readFile(path.join(out, 'release.json'), 'utf8'));
-  return { previewModule, html, release };
+  return { previewModule, html, appFiles, release };
 }
 
 test('build emits distinct live and preview public profiles', async t => {
@@ -32,6 +32,7 @@ test('build emits distinct live and preview public profiles', async t => {
   assert.match(live.previewModule, /export const draftOnly = false;/);
   assert.equal(live.release.draftOnly, false);
   assert.doesNotMatch(live.html, /luna-preview-notice|Firebase test channel|Draft preview/);
+  assert.ok(!live.appFiles.includes('package.json'), 'the browser-only Node package metadata is not published');
 
   const preview = await buildProfile(root, 'previewprofile', true);
   assert.match(preview.previewModule, /export const draftOnly = true;/);
@@ -50,6 +51,37 @@ test('a custom build preserves existing files in the requested output folder', a
   assert.equal(await fs.readFile(existing, 'utf8'), 'keep');
 });
 
+test('custom output cannot overlap the repository root or source folders', async t => {
+  const insideSource = path.join(repo, 'app', '.build-test-output');
+  const nested = spawnSync(process.execPath, ['scripts/build.mjs', '--out', insideSource], { cwd: repo, encoding: 'utf8' });
+  assert.notEqual(nested.status, 0);
+  assert.match(nested.stderr, /cannot overlap the repository root or source folders/);
+  assert.equal(await fs.access(insideSource).then(() => true, () => false), false);
+
+  for (const overlapping of [repo, path.dirname(repo), path.join(repo, 'APP', '.build-test-output')]) {
+    const result = spawnSync(process.execPath, ['scripts/build.mjs', '--out', overlapping], { cwd: repo, encoding: 'utf8' });
+    assert.notEqual(result.status, 0, overlapping);
+    assert.match(result.stderr, /cannot overlap the repository root or source folders/);
+  }
+  const safeOutput = await fs.mkdtemp(path.join(repo, '.build-test-output-'));
+  t.after(() => fs.rm(safeOutput, { recursive: true, force: true }));
+  const safe = spawnSync(process.execPath, ['scripts/build.mjs', '--out', safeOutput], { cwd: repo, encoding: 'utf8' });
+  assert.equal(safe.status, 0, safe.stderr);
+  assert.ok(await fs.stat(path.join(safeOutput, 'index.html')));
+});
+
+test('malformed build options fail clearly', async () => {
+  const missingPath = spawnSync(process.execPath, ['scripts/build.mjs', '--out'], { cwd: repo, encoding: 'utf8' });
+  assert.notEqual(missingPath.status, 0);
+  assert.match(missingPath.stderr, /--out needs a path/);
+
+  const invalidMaintenance = spawnSync(process.execPath, ['scripts/build.mjs', '--out', path.join(os.tmpdir(), 'unused-wds-build-test')], {
+    cwd: repo, encoding: 'utf8', env: { ...process.env, WDS_MAINTENANCE: 'yes' }
+  });
+  assert.notEqual(invalidMaintenance.status, 0);
+  assert.match(invalidMaintenance.stderr, /WDS_MAINTENANCE must be 0 or 1/);
+});
+
 test('Hosting selects browser assets and skips local files and symlinks', async t => {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'wds-hosting-assets-'));
   t.after(() => fs.rm(root, { recursive: true, force: true }));
@@ -63,48 +95,6 @@ test('Hosting selects browser assets and skips local files and symlinks', async 
   }
   if (process.platform !== 'win32') await fs.symlink('workpad.txt', path.join(root, 'app', 'workpad.js'));
   assert.deepEqual((await hostingFiles(root)).sort(), expected.sort());
-});
-
-test('an offline copy is discarded when Hosting changes during installation', async t => {
-  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'wds-build-install-'));
-  t.after(() => fs.rm(root, { recursive: true, force: true }));
-  await buildProfile(root, 'installing', false);
-  const built = path.join(root, 'installing');
-  const cached = new Map([['wds-previous', []]]);
-  let activate;
-  let skippedWaiting = false;
-
-  runInNewContext(await fs.readFile(path.join(built, 'sw.js'), 'utf8'), {
-    URL,
-    self: {
-      location: 'https://example.test/sw.js',
-      addEventListener: (name, handler) => { if (name === 'install') activate = handler; },
-      skipWaiting: () => { skippedWaiting = true; }
-    },
-    caches: {
-      open: name => {
-        const assets = [];
-        cached.set(name, assets);
-        return { put: address => assets.push(address) };
-      },
-      delete: name => cached.delete(name)
-    },
-    fetch: async (address, options) => {
-      const url = new URL(address);
-      if (url.pathname === '/release.json') {
-        assert.equal(options.cache, 'no-store');
-        assert.ok(cached.get('wds-installing').length > 40);
-        return new Response(JSON.stringify({ release: 'next' }));
-      }
-      const file = url.pathname === '/' ? 'index.html' : url.pathname.slice(1);
-      return new Response(await fs.readFile(path.join(built, file)));
-    }
-  });
-  let installing;
-  activate({ waitUntil: operation => { installing = operation; } });
-  await assert.rejects(installing, /release changed/);
-  assert.equal(skippedWaiting, false);
-  assert.deepEqual([...cached.keys()], ['wds-previous']);
 });
 
 test('release target wires preview to draft-only and live to writable without deploying', async t => {

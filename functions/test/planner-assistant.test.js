@@ -72,6 +72,39 @@ test('parses headerless song calendar rows and dates that include a weekday suff
   assert.equal(document.items[0].sourceDate, '08/01 Saturday');
 });
 
+test('limits month-title inference to the title preamble and clears invalid merged song dates', () => {
+  const scoped = parseDelimitedDocument([
+    'Date,Service,Song Number,Title',
+    '08/01 Saturday,E,194,See December 2026',
+    ',M,App 33,I Reminisce About Your Love'
+  ].join('\n'), { selectedMonth: '2026-08' });
+  assert.deepEqual(scoped.items.map(item => item.date), ['2026-08-01', '2026-08-01']);
+  const headerless = parseDelimitedDocument([
+    '08/01 Saturday,E,194,See December 2026',
+    ',M,App 33,I Reminisce About Your Love'
+  ].join('\n'), { selectedMonth: '2026-08' });
+  assert.deepEqual(headerless.items.map(item => item.date), ['2026-08-01', '2026-08-01']);
+
+  const invalid = parseDelimitedDocument([
+    'December 2026',
+    'Date,Service,Song Number,Title',
+    '12/1,E,194,This Earthly and Incomplete',
+    'not a date,M,App 33,I Reminisce About Your Love',
+    ',A,187,O Garden Where I Lived'
+  ].join('\n'), { selectedMonth: '2026-12' });
+  assert.deepEqual(invalid.items.map(item => item.date), ['2026-12-01', '', '']);
+  assert.equal(invalid.items[2].source.mergedDate, '');
+
+  const invalidDutyDate = parseDelimitedDocument([
+    'December 2026',
+    'Date,Service,Usher #1',
+    '12/1,Evening Service,B. Davidson',
+    'not a date,Morning Service,D. Chris K',
+    ',Afternoon Service,B. Anthony'
+  ].join('\n'));
+  assert.deepEqual(invalidDutyDate.rows.map(row => row.date), ['2026-12-01', '', '']);
+});
+
 test('accepts alternate duty headers, carries merged dates, and never moves a Tuesday row to Saturday', () => {
   const document = parseDelimitedDocument([
     'August 2026',
@@ -120,6 +153,20 @@ test('uses a centered Saturday afternoon date for blank morning only in a Third 
   ].join('\n'), { source: { scope: { month: '2026-12' } } });
   assert.equal(unsafe.rows[1].date, '2026-12-01');
   assert.equal(unsafe.rows[0].date, '2026-12-01');
+});
+
+test('does not infer a missing year from the selected month when it conflicts with the source title', () => {
+  const document = parseDelimitedDocument([
+    'December 2026',
+    'Date,Service,Usher #1',
+    '08/01 Saturday,Morning Service,B. Davidson'
+  ].join('\n'), { selectedMonth: '2026-08' });
+  const result = matchRows(document.rows, [
+    { id: '2026-08-01_morning', date: '2026-08-01', service: 'Morning', assignments: {} }
+  ], new Set(['Usher #1']), {}, '2026-08');
+  assert.equal(result.rows.length, 0);
+  assert.equal(result.skippedDetails[0].reason, 'date-unreadable');
+  assert.equal(result.skippedDetails[0].sourceDate, '08/01 Saturday');
 });
 
 test('filters dash placeholders before creating CSV assignments and skipped-row counts', () => {
