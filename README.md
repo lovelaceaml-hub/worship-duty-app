@@ -146,7 +146,7 @@ rules) each have their own button; the Mac commands below stay as a fallback.
 
 **From GitHub** (also works from a cloud session):
 
-- App changes pushed to a working branch get a seven-day preview link in the Actions run summary. Preview builds read the real schedule and keep proposed schedule changes on the device. Dependency-bot branches and documentation-only pushes skip preview deployment.
+- App changes pushed to a working branch get a seven-day preview link in the Actions run summary. Previews use real Firebase sign-in and data, so inspect them read-only. Planner assignment proposals are browser drafts and clear on reload. Dependency-bot branches and documentation-only pushes skip preview deployment.
 - To go live, run **Firebase release** on `main`
   (https://github.com/lovelaceaml-hub/worship-duty-app/actions/workflows/firebase-release.yml).
   It runs the module check first, and the unit and browser tests too when

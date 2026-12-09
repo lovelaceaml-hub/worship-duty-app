@@ -4,8 +4,8 @@ name: Firebase preview (Hosting only)
 # preview channel, built and deployed by scripts/release.mjs. Branch previews
 # never use design-gallery-review (Anthony's approval channel) or the live
 # site. Nothing here deploys Functions, Firestore rules or indexes.
-# Previews use real sign-in and schedule reads. Assignment edits stay as
-# browser drafts until reload; no Firestore schedule writes are available.
+# Previews use real Firebase sign-in and data. Planner assignment proposals
+# are browser drafts; inspect the live-backed preview read-only.
 
 on:
   push:
@@ -104,7 +104,7 @@ jobs:
             echo ""
             echo "Branch \`$GITHUB_REF_NAME\` at \`${GITHUB_SHA::7}\`: $url"
             echo ""
-            echo "Expires in 7 days. Sign-in and schedule reads use Firebase; assignment changes stay in draft and clear on reload."
+            echo "Expires in 7 days. Sign-in and data use Firebase. Inspect read-only; planner assignment proposals are browser drafts and clear on reload."
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Remove deploy credentials
