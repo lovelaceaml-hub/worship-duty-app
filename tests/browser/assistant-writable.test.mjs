@@ -104,7 +104,7 @@ test('rejected spreadsheet files stay local and replace an old worksheet choice'
   assert.deepEqual(await page.evaluate(() => window.__assistantCalls), [], 'a CSV over the decoded character limit never reaches the callable');
 
   await file.setInputFiles({ name: 'large.csv', mimeType: 'text/csv', buffer: Buffer.from('a'.repeat(180_001)) });
-  await dialog.locator('.assistant-error').getByText(/under 60,000 characters/).waitFor();
+  await dialog.locator('.assistant-error').getByText(/up to 180 KB/).waitFor();
   assert.deepEqual(await page.evaluate(() => window.__assistantCalls), [], 'a CSV over the byte limit never reaches the callable');
   assert.deepEqual(errors, []);
 });

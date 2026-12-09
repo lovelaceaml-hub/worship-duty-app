@@ -9,7 +9,6 @@ function fileOption(label, id, accept, path, camera = false) {
 }
 
 export function attachmentPanel(state, sheetLinked) {
-  const disabled = state.busy ? ' disabled' : '';
   const images = 'image/png,image/jpeg,image/webp';
   return html`<div class="assistant-attachments" id="assistant-attachments" hidden>
     ${fileOption('Camera', 'assistant-camera', images, 'M3 7h4l2-3h6l2 3h4v13H3ZM16 13a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z', true)}
@@ -109,7 +108,7 @@ export function createAttachmentActions({ ready, active, getState, paint, reques
     }
     if (/\.(csv|tsv)$/i.test(file.name)) {
       return request('table', async () => {
-        if (file.size > 180_000) throw new SpreadsheetImportError('Choose a CSV or TSV under 60,000 characters.');
+        if (file.size > 180_000) throw new SpreadsheetImportError('Choose a CSV or TSV up to 180 KB.');
         const source = await file.text();
         if (source.length > 60_000) throw new SpreadsheetImportError('Choose a CSV or TSV under 60,000 characters.');
         return { source, sourceName: file.name };
