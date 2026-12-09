@@ -11,11 +11,13 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { hostingFiles } from './hosting-files.mjs';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const outAt = process.argv.indexOf('--out');
-const defaultDist = path.join(repo, 'dist');
-const dist = outAt === -1 ? defaultDist : path.resolve(process.argv[outAt + 1]);
+const customOut = outAt === -1 ? null : process.argv[outAt + 1];
+if (outAt !== -1 && (!customOut || customOut.startsWith('--'))) throw new Error('--out needs a folder.');
+const dist = outAt === -1 ? path.join(repo, 'dist') : path.resolve(customOut);
 const stamp = process.env.RELEASE_STAMP || 'r' + Date.now();
 const maintenance = process.env.WDS_MAINTENANCE === '1';
 const draftMode = process.env.WDS_DRAFT_ONLY == null ? true : process.env.WDS_DRAFT_ONLY === '1';
@@ -24,27 +26,14 @@ if (process.env.WDS_DRAFT_ONLY != null && !['0', '1'].includes(process.env.WDS_D
 }
 if (!/^[A-Za-z0-9]+$/.test(stamp)) throw new Error('The release stamp may use letters and digits only.');
 
-const FILES = ['index.html', 'permissions-data.js', 'permissions.js', 'firebase-config.js', 'song-lib.js', 'song-seed.js', 'sw.js', 'manifest.json', 'icon.svg'];
-const FOLDERS = ['app', 'styles'];
-
-async function listFiles(folder) {
-  const out = [];
-  for (const entry of await fs.readdir(path.join(repo, folder), { withFileTypes: true })) {
-    const relative = path.join(folder, entry.name);
-    if (entry.isDirectory()) out.push(...await listFiles(relative));
-    else if (entry.name !== 'package.json') out.push(relative);
-  }
-  return out;
-}
-
 /* Stamp relative module imports: from './x.js', import './x.js', import('../x.js'). */
 const IMPORT = /(\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)(['"])(\.{1,2}\/[^'"?]+\.js)\2/g;
 function stampImports(text) {
   return text.replace(IMPORT, (_all, lead, quote, file) => lead + quote + file + '?v=' + stamp + quote);
 }
 
-const files = FILES.concat(...await Promise.all(FOLDERS.map(listFiles)));
-if (dist === defaultDist) {
+const files = await hostingFiles(repo);
+if (outAt === -1) {
   await fs.rm(dist, { recursive: true, force: true });
 } else {
   // A custom output may be a user's working directory. Never clear it.

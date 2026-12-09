@@ -49,8 +49,6 @@ function displayedSetlists(serverSetlists) {
   if (!draftOnly) return serverSetlists;
   return Object.assign({}, serverSetlists, planner.drafts.setlists);
 }
-
-
 /* Only signed-in members may read the song data. When either listener
    fails (the session ended), both stop, and the next time the planner is
    shown they start again. */
@@ -157,12 +155,15 @@ function change(id, patch, { quiet = false } = {}) {
   Object.assign(setlist, patch);
   renderSoon();
   const ref = fb.doc(fb.db, 'setlists', id);
-  // The whole list is written only when the document is missing. Any other
-  // failure is reported: writing the device's copy over a list someone else
-  // changed a moment ago would undo their change.
+  // A missing list may have been recreated between the failed update and
+  // the retry. Check again inside the transaction before writing a full list.
   const run = () => fb.updateDoc(ref, patch).catch(error => {
     if (String(error && error.code || '').replace(/^firestore\//, '') !== 'not-found') throw error;
-    return fb.setDoc(ref, Object.assign({}, setlist));
+    return fb.runTransaction(fb.db, async transaction => {
+      const snapshot = await transaction.get(ref);
+      if (snapshot.exists()) transaction.update(ref, patch);
+      else transaction.set(ref, { ...setlist });
+    });
   });
   (creating[id] ? creating[id].then(run) : run()).catch(failed('That change was not saved.'));
 }
@@ -238,17 +239,16 @@ export async function deleteSetlist(id) {
 
 /* ---- song history (song editors and administrators) ---- */
 
-async function statsDoc(songId) {
-  if (planner.stats[songId]) return { [songId]: planner.stats[songId] };
-  const snapshot = await fb.getDoc(fb.doc(fb.db, 'songStats', songId));
-  return snapshot.exists() ? { [songId]: snapshot.data() } : {};
-}
-
 export async function addPastDate(songId, date) {
   if (draftOnly) return false;
+  const changeBy = { by: ui.me || 'Someone', markedAt: Date.now() };
   try {
-    const doc = lib().applyBackfill(await statsDoc(songId), songId, date, { by: ui.me || 'Someone', markedAt: Date.now() });
-    if (doc) await fb.setDoc(fb.doc(fb.db, 'songStats', songId), doc, { merge: true });
+    const ref = fb.doc(fb.db, 'songStats', songId);
+    await fb.runTransaction(fb.db, async transaction => {
+      const snapshot = await transaction.get(ref);
+      const doc = lib().applyBackfill({ [songId]: snapshot.data() }, songId, date, changeBy);
+      if (doc) transaction.set(ref, doc, { merge: true });
+    });
     return true;
   } catch (error) {
     failed('The past date was not saved.')(error);
@@ -259,9 +259,13 @@ export async function addPastDate(songId, date) {
 export async function removePastEntry(songId, service) {
   if (draftOnly) return;
   try {
-    const result = lib().removeHistoryEntry(await statsDoc(songId), songId, service);
-    if (result.removed) await fb.deleteDoc(fb.doc(fb.db, 'songStats', songId));
-    else if (result.changed) await fb.setDoc(fb.doc(fb.db, 'songStats', songId), result.changed);
+    const ref = fb.doc(fb.db, 'songStats', songId);
+    await fb.runTransaction(fb.db, async transaction => {
+      const snapshot = await transaction.get(ref);
+      const result = lib().removeHistoryEntry({ [songId]: snapshot.data() }, songId, service);
+      if (result.removed) transaction.delete(ref);
+      else if (result.changed) transaction.set(ref, result.changed);
+    });
   } catch (error) {
     failed('That entry was not removed.')(error);
   }

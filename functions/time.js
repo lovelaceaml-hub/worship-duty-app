@@ -6,16 +6,18 @@ const TIME_ZONE = 'America/Los_Angeles';
 // Usual start times since 2026-09-12, as in app/config/duties.js.
 const DEFAULT_TIMES = Object.freeze({ 'Early Morning': '05:00', Morning: '10:00', Afternoon: '14:30', Evening: '19:30' });
 const DAY_MS = 24 * 60 * 60 * 1000;
+const PACIFIC_DATE = new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit' });
+const LONG_DATE = new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' });
 
 /* Today's Pacific date (or `date`'s), as YYYY-MM-DD. */
 function pacificDate(date = new Date()) {
-  const parts = new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(date);
+  const parts = PACIFIC_DATE.formatToParts(date);
   const value = Object.fromEntries(parts.map(part => [part.type, part.value]));
   return `${value.year}-${value.month}-${value.day}`;
 }
 
 const PACIFIC_PARTS = new Intl.DateTimeFormat('en-US', {
-  timeZone: TIME_ZONE, hour12: false, year: 'numeric', month: '2-digit', day: '2-digit',
+  timeZone: TIME_ZONE, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit',
   hour: '2-digit', minute: '2-digit', second: '2-digit'
 });
 
@@ -23,7 +25,7 @@ const PACIFIC_PARTS = new Intl.DateTimeFormat('en-US', {
 function pacificOffset(instant) {
   const parts = {};
   PACIFIC_PARTS.formatToParts(new Date(instant)).forEach(part => { parts[part.type] = part.value; });
-  return Date.UTC(+parts.year, +parts.month - 1, +parts.day, +parts.hour % 24, +parts.minute, +parts.second) - instant;
+  return Date.UTC(+parts.year, +parts.month - 1, +parts.day, +parts.hour, +parts.minute, +parts.second) - instant;
 }
 
 /* A Pacific date and HH:MM time as epoch milliseconds, daylight saving
@@ -64,7 +66,8 @@ function hasStarted(service, now = Date.now()) {
 
 /* "Wednesday, July 1" */
 function longDate(iso) {
-  return new Date(iso + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: TIME_ZONE });
+  const date = new Date(iso + 'T12:00:00Z');
+  return Number.isNaN(date.getTime()) ? 'Invalid Date' : LONG_DATE.format(date);
 }
 
 /* "9:00 AM" */

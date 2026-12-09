@@ -9,7 +9,8 @@
    deleted only after that. */
 const RELEASE = 'DEV';
 const CACHE = 'wds-' + RELEASE;
-const SHELL = new URL('./', self.location).href;
+const SCOPE = new URL('./', self.location);
+const SHELL = SCOPE.href;
 
 /* Addresses this release's files name: "styles/base.css?v=r1",
    "./store.js?v=r1", "../presider/index.js?v=r1". Those starting with ./ or
@@ -42,6 +43,14 @@ async function storeRelease() {
       named.forEach(next => { if (!seen.has(next)) { seen.add(next); queue.push(next); } });
     }
     await cache.put(url, response);
+  }
+
+  // Hosting can serve a new deploy's files even at old stamped addresses.
+  // Check again after copying so a deploy during install cannot activate a
+  // cache containing files from different releases.
+  const marker = await fetch(new URL('release.json', SCOPE), { cache: 'no-store' });
+  if (!marker.ok || (await marker.json())?.release !== RELEASE) {
+    throw new Error('The release changed while its files were being stored.');
   }
 }
 
@@ -89,25 +98,16 @@ self.addEventListener('notificationclick', event => {
 
 async function fromCache(request) {
   const cache = await caches.open(CACHE);
-  const hit = await cache.match(request);
-  if (hit) return hit;
-  const response = await fetch(request);
-  if (response && response.ok) cache.put(request, response.clone()).catch(() => {});
-  return response;
+  return await cache.match(request) || fetch(request);
 }
 
-/* The network first, then this release's copy. Any address of the app's
-   page (with ?today= or a #link) opens the stored page offline. */
-async function fromNetwork(request) {
+/* A navigation uses the freshest page online and the complete release's
+   shell offline. Query strings do not need their own cached pages. */
+async function appPage(request) {
   try {
-    const response = await fetch(request);
-    if (response && response.ok) {
-      const copy = response.clone();
-      caches.open(CACHE).then(cache => cache.put(request, copy)).catch(() => {});
-    }
-    return response;
+    return await fetch(request);
   } catch (error) {
-    const hit = await caches.match(request) || (request.mode === 'navigate' && await caches.match(SHELL));
+    const hit = await (await caches.open(CACHE)).match(SHELL);
     if (hit) return hit;
     throw error;
   }
@@ -117,6 +117,11 @@ self.addEventListener('fetch', event => {
   const request = event.request;
   if (RELEASE === 'DEV' || request.method !== 'GET') return;
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin) return; // Firebase and the CDN handle their own
-  event.respondWith(url.searchParams.get('v') === RELEASE ? fromCache(request) : fromNetwork(request));
+  if (!url.href.startsWith(SHELL)) return;
+  const file = url.pathname.slice(SCOPE.pathname.length);
+  if (request.mode === 'navigate' && (file === '' || file === 'index.html')) {
+    event.respondWith(appPage(request));
+  } else if (url.search === '?v=' + RELEASE || file === 'manifest.json' || file === 'icon.svg') {
+    event.respondWith(fromCache(request));
+  }
 });

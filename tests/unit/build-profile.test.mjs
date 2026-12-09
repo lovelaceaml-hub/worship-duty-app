@@ -5,6 +5,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { runInNewContext } from 'node:vm';
+import { hostingFiles } from '../../scripts/hosting-files.mjs';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -46,6 +48,63 @@ test('a custom build preserves existing files in the requested output folder', a
   assert.notEqual(result.status, 0);
   assert.match(result.stderr, /new or empty folder/);
   assert.equal(await fs.readFile(existing, 'utf8'), 'keep');
+});
+
+test('Hosting selects browser assets and skips local files and symlinks', async t => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'wds-hosting-assets-'));
+  t.after(() => fs.rm(root, { recursive: true, force: true }));
+  const expected = await hostingFiles(repo);
+  for (const file of expected) {
+    await fs.mkdir(path.dirname(path.join(root, file)), { recursive: true });
+    await fs.writeFile(path.join(root, file), '');
+  }
+  for (const file of ['app/package.json', 'app/.private.js', 'app/workpad.txt', 'styles/repair.js']) {
+    await fs.writeFile(path.join(root, file), 'keep local');
+  }
+  if (process.platform !== 'win32') await fs.symlink('workpad.txt', path.join(root, 'app', 'workpad.js'));
+  assert.deepEqual((await hostingFiles(root)).sort(), expected.sort());
+});
+
+test('an offline copy is discarded when Hosting changes during installation', async t => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'wds-build-install-'));
+  t.after(() => fs.rm(root, { recursive: true, force: true }));
+  await buildProfile(root, 'installing', false);
+  const built = path.join(root, 'installing');
+  const cached = new Map([['wds-previous', []]]);
+  let activate;
+  let skippedWaiting = false;
+
+  runInNewContext(await fs.readFile(path.join(built, 'sw.js'), 'utf8'), {
+    URL,
+    self: {
+      location: 'https://example.test/sw.js',
+      addEventListener: (name, handler) => { if (name === 'install') activate = handler; },
+      skipWaiting: () => { skippedWaiting = true; }
+    },
+    caches: {
+      open: name => {
+        const assets = [];
+        cached.set(name, assets);
+        return { put: address => assets.push(address) };
+      },
+      delete: name => cached.delete(name)
+    },
+    fetch: async (address, options) => {
+      const url = new URL(address);
+      if (url.pathname === '/release.json') {
+        assert.equal(options.cache, 'no-store');
+        assert.ok(cached.get('wds-installing').length > 40);
+        return new Response(JSON.stringify({ release: 'next' }));
+      }
+      const file = url.pathname === '/' ? 'index.html' : url.pathname.slice(1);
+      return new Response(await fs.readFile(path.join(built, file)));
+    }
+  });
+  let installing;
+  activate({ waitUntil: operation => { installing = operation; } });
+  await assert.rejects(installing, /release changed/);
+  assert.equal(skippedWaiting, false);
+  assert.deepEqual([...cached.keys()], ['wds-previous']);
 });
 
 test('release target wires preview to draft-only and live to writable without deploying', async t => {
