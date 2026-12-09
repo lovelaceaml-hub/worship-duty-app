@@ -335,6 +335,54 @@ test('a session the server ended (PIN reset, role change, name fix) signs the me
   await context.close();
 });
 
+test('a late claims response cannot restore the previous member after sign-out', async t => {
+  const { context, page, errors } = await as('S. Naomi');
+  t.after(() => context.close());
+  await page.evaluate(async () => {
+    const { fb } = await import('/app/firebase.js');
+    const { onAuthChange } = await import('/app/services/session.js');
+    const user = fb.auth.currentUser;
+    const token = await user.getIdTokenResult();
+    user.getIdTokenResult = () => new Promise(resolve => { window.finishClaims = () => resolve(token); });
+    window.pendingClaims = onAuthChange(user);
+  });
+  await signOut(page);
+  const status = await page.evaluate(async () => {
+    window.finishClaims();
+    await window.pendingClaims;
+    const { session } = await import('/app/store.js');
+    return [session.status, localStorage.getItem('wds-me')];
+  });
+  assert.deepEqual(status, ['signedOut', null]);
+  assert.deepEqual(errors, []);
+});
+
+test('a delayed refusal from the previous account leaves the current member signed in', async t => {
+  const { context, page, errors } = await as('S. Naomi');
+  t.after(() => context.close());
+  await page.evaluate(async () => {
+    const { fb } = await import('/app/firebase.js');
+    const { watchSessionEnd } = await import('/app/services/session.js');
+    const callable = fb.callable;
+    fb.callable = () => () => new Promise((resolve, reject) => {
+      window.refusePreviousCall = () => reject(Object.assign(new Error('Session ended'), { details: { reason: 'session-ended' } }));
+    });
+    watchSessionEnd();
+    window.previousCall = fb.callable('delayed')({}).catch(error => error.details.reason);
+    fb.callable = callable;
+  });
+  await signOut(page);
+  await signIn(page, 'S. Grace');
+  const result = await page.evaluate(async () => {
+    window.refusePreviousCall();
+    const reason = await window.previousCall;
+    const { fb } = await import('/app/firebase.js');
+    return [reason, fb.auth.currentUser?.uid];
+  });
+  assert.deepEqual(result, ['session-ended', 'member:S. Grace']);
+  assert.deepEqual(errors, []);
+});
+
 test('a session Firebase ends by itself asks the member to sign in again, and the device forgets them', async () => {
   const { context, page, errors } = await as('S. Naomi');
   // A session the server revoked (PIN reset, role change, name fix) ends in

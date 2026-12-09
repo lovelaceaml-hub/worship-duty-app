@@ -9,6 +9,7 @@
    deleted only after that. */
 const RELEASE = 'DEV';
 const CACHE = 'wds-' + RELEASE;
+const PREFETCH_LIMIT = 6;
 const SHELL = new URL('./', self.location).href;
 
 /* Addresses this release's files name: "styles/base.css?v=r1",
@@ -30,18 +31,26 @@ async function storeRelease() {
   const queue = [SHELL].concat(['manifest.json', 'icon.svg'].map(file => new URL(file, SHELL).href));
   const seen = new Set(queue);
   while (queue.length) {
-    const url = queue.shift();
-    const response = await fetch(url, { cache: 'no-cache' }).catch(() => null);
-    // All of the release or nothing: a partial copy must never take over.
-    if (!response || !response.ok) throw new Error('A file of the release did not load: ' + url);
-    if (/\.(js|css)\?|\/$|\.html$/.test(url)) {
-      const text = await response.clone().text();
-      const named = stampedIn(text, url);
-      // A deploy between this worker and its page serves the next release's page.
-      if (url === SHELL && !named.size) throw new Error('The app page belongs to another release.');
-      named.forEach(next => { if (!seen.has(next)) { seen.add(next); queue.push(next); } });
-    }
-    await cache.put(url, response);
+    const batch = queue.splice(0, PREFETCH_LIMIT);
+    const results = await Promise.allSettled(batch.map(async url => {
+      const response = await fetch(url, { cache: 'no-cache' }).catch(() => null);
+      // All of the release or nothing: a partial copy must never take over.
+      if (!response || !response.ok) throw new Error('A file of the release did not load: ' + url);
+      let named = new Set();
+      if (/\.(js|css)\?|\/$|\.html$/.test(url)) {
+        const text = await response.clone().text();
+        named = stampedIn(text, url);
+        // A deploy between this worker and its page serves the next release's page.
+        if (url === SHELL && !named.size) throw new Error('The app page belongs to another release.');
+      }
+      await cache.put(url, response);
+      return named;
+    }));
+    const failure = results.find(result => result.status === 'rejected');
+    if (failure) throw failure.reason;
+    results.forEach(result => result.value.forEach(next => {
+      if (!seen.has(next)) { seen.add(next); queue.push(next); }
+    }));
   }
 }
 

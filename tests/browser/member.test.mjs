@@ -40,6 +40,16 @@ async function swipeRight(page) {
   await page.waitForTimeout(300);
 }
 
+async function swipeLeft(page) {
+  await page.evaluate(() => {
+    const view = document.getElementById('view');
+    const touch = x => new Touch({ identifier: 1, target: view, clientX: x, clientY: 400 });
+    view.dispatchEvent(new TouchEvent('touchstart', { touches: [touch(320)], changedTouches: [touch(320)], bubbles: true }));
+    view.dispatchEvent(new TouchEvent('touchend', { touches: [], changedTouches: [touch(60)], bubbles: true }));
+  });
+  await page.waitForTimeout(300);
+}
+
 const banner = (page, text) => page.locator('#banners .banner, #toasts .toast', { hasText: text }).first().waitFor();
 const fakeDoc = (page, docPath) => page.evaluate(docPath => window.__fake.get(docPath), docPath);
 const calls = (page, name) => page.evaluate(name => window.__fakeCalls.filter(call => call.name === name).map(call => call.payload), name);
@@ -51,6 +61,24 @@ const editService = (page, id, change) => page.evaluate(({ id, change }) => {
   window.__fake.set('schedule/' + id, service);
 }, { id, change });
 const weekly = (page, key) => page.locator(`select[data-change="availability-week"][data-key="${key}"]`);
+
+test('swiping into My Duties marks new duties as seen', async () => {
+  const { context, page, errors } = await as('S. Leah', { viewport: PHONE });
+  await page.evaluate(async () => {
+    localStorage.setItem('wds-unread-S. Leah', '2');
+    const { render } = await import('/app/render.js');
+    render();
+  });
+  const dot = page.locator('nav.tabs [data-tab="my"] .tab-dot');
+  await page.waitForFunction(() => localStorage.getItem('wds-unread-S. Leah') === '2');
+  assert.equal(await dot.isVisible(), true);
+  await swipeLeft(page);
+  assert.equal(await page.evaluate(() => document.documentElement.dataset.screen), 'my');
+  assert.equal(await page.evaluate(() => localStorage.getItem('wds-unread-S. Leah')), '0');
+  assert.equal(await dot.isVisible(), false);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
 
 test('availability says which services each row covers, and unsaved changes are kept apart', async () => {
   const { context, page, errors } = await as('S. Naomi');
