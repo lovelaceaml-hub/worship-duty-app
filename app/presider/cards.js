@@ -68,7 +68,7 @@ function roles(setlist, service) {
 }
 
 /* The songs of a service, in the card's format. */
-function songList(setlist, service) {
+function songList(setlist) {
   return html`<div class="order">${songSections(setlist).map(section => html`<h4 class="order-head">${section.title}</h4>
     ${section.ids.map(id => planner.songById[id]).filter(Boolean).map(song => html`<div class="order-step"><span class="num">${songNumber(song)}</span>
       <span class="step">${song.title}</span><span class="who">${minutes(song.durationSec)}</span></div>`)}`)}</div>`;
@@ -76,7 +76,7 @@ function songList(setlist, service) {
 
 /* Who prays and what is sung, for the runsheet and a view-only list. */
 export function serviceSheet(setlist, service) {
-  return html`${service ? roles(setlist, service) : ''}${songList(setlist, service)}`;
+  return html`${service ? roles(setlist, service) : ''}${songList(setlist)}`;
 }
 
 /* The songs show once they are confirmed, until the presider hides them. */
@@ -123,7 +123,7 @@ export function serviceCard(service, setlist, { home = false } = {}) {
       <span>${songs.length ? plural(songs.length, 'song') + ' · ' + minutes(totalTime(setlist)) + ' · ' : ''}<span class="song-state is-${statusClass}">${statusLabel}</span></span></p>
     ${service ? roles(setlist, service) : ''}
     <div class="button-row">${actions}</div>
-    ${open ? songList(setlist, service) : ''}
+    ${open ? songList(setlist) : ''}
   </article>`;
 }
 
