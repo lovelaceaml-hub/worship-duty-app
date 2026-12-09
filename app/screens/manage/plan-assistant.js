@@ -4,23 +4,25 @@ import { call, problem } from '../../firebase.js';
 import { canonical, data, session, ui } from '../../store.js';
 import { goTo, mayLeave, render as redraw } from '../../render.js';
 import { replaceMarkup } from '../../ui/replace.js';
-import { departmentOf, dutyName } from '../../config/duties.js';
+import { DEPARTMENTS, departmentOf, dutyName } from '../../config/duties.js';
 import { monthName, shortDate, todayISO } from '../../lib/dates.js';
 import { byStart, isUpcoming } from '../../lib/services.js';
 import { fillDuties } from '../../lib/fill.js';
 import { whyNot } from '../../lib/availability.js';
 import { isManualOnly } from '../../lib/manual-only.js';
 import { reasonNote } from '../../lib/reasons.js';
-import { canEditDuty } from '../../services/access.js';
+import { canEditDuty, managedDepartments } from '../../services/access.js';
 import { refreshRosters, roster } from '../../services/rosters.js';
 import { viewingAs } from '../../services/view-as.js';
-import { propose, proposalCount, savingName } from '../../services/planner.js';
+import { propose, proposalCount, savingName, waitingScope } from '../../services/planner.js';
 import { atService } from './plan-cell.js';
 import { draftEmptyDuties, selectDraftScope } from './plan-fill.js';
 import { currentScope, departmentsShown, serviceById } from './scope.js';
+import { googleSheetFromUrl, parseXlsx, SpreadsheetImportError } from '../../services/spreadsheet.js';
+import { prepareSongImportReview } from '../../presider/import-review.js';
 
 const dialog = () => document.getElementById('schedule-assistant-dialog');
-const emptyState = scope => ({ scope, busy: '', error: '', question: '', table: '', messages: [] });
+const emptyState = scope => ({ scope, busy: '', error: '', question: '', table: '', xlsxChoice: null, messages: [] });
 let state = null;
 let previous = null;
 
@@ -28,12 +30,26 @@ const arrow = html`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path
 const upload = html`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M12 16V4m-4 4 4-4 4 4M5 15v4a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
 const editable = () => departmentsShown().flatMap(item => item.duties).filter(canEditDuty);
+const editableIn = department => (department === 'All' ? DEPARTMENTS : DEPARTMENTS.filter(item => item.name === department))
+  .flatMap(item => item.duties).filter(canEditDuty);
 export function planAssistantAvailable() {
   return session.status === 'verified' && !viewingAs() && editable().length > 0;
 }
 
 function descriptor() {
-  const scope = currentScope();
+  const waiting = waitingScope();
+  const current = currentScope();
+  const allowed = managedDepartments();
+  const filteredDepartment = ui.departmentFilter;
+  const department = filteredDepartment !== 'All' && allowed.includes(filteredDepartment)
+    ? filteredDepartment
+    : filteredDepartment === 'All' && allowed.includes('All') ? 'All'
+      : allowed.includes(current.department) ? current.department : (allowed[0] || '');
+  const scope = waiting || {
+    ...current,
+    department,
+    month: ui.tab === 'schedule' && ui.schedule.month ? ui.schedule.month : current.month
+  };
   return { ...scope, uid: session.user?.uid };
 }
 function active(snapshot) {
@@ -142,10 +158,10 @@ function askPanel() {
       <div class="assistant-attachments" id="assistant-attachments" hidden>
         ${fileOption('Camera', 'assistant-camera', images, 'M3 7h4l2-3h6l2 3h4v13H3ZM16 13a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z', true)}
         ${fileOption('Photos', 'assistant-photos', images, 'M3 4h18v16H3ZM3 17l6-6 4 4 3-3 5 5M16 8h.01')}
-        ${fileOption('Files', 'assistant-file', images + ',.csv,.tsv,text/csv,text/tab-separated-values', 'M8 14l8-8a3 3 0 0 1 4 4L10 20a5 5 0 0 1-7-7L14 2')}
+        ${fileOption('Files', 'assistant-file', images + ',.csv,.tsv,.xlsx,text/csv,text/tab-separated-values,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'M8 14l8-8a3 3 0 0 1 4 4L10 20a5 5 0 0 1-7-7L14 2')}
         <div class="assistant-sheet-options">
           ${data.settings.sheetId ? html`<button type="button" data-act="assistant-sheet">Use linked Google Sheet</button>` : ''}
-          <details><summary>Paste spreadsheet rows</summary>
+          <details${state.table ? ' open' : ''}><summary>Paste spreadsheet rows</summary>
             <form class="assistant-form" data-act="assistant-table">
               <textarea aria-label="Rows with column headers" name="table" rows="3" maxlength="60000" data-input="assistant-table-edit" placeholder="Paste rows with column headers">${state.table}</textarea>
               <button type="submit">Review rows ${arrow}</button>
@@ -159,6 +175,22 @@ function askPanel() {
       </form>
     </div>
   </div>`;
+}
+
+function xlsxPicker() {
+  const choice = state.xlsxChoice;
+  if (!choice) return '';
+  return html`<form class="assistant-xlsx-picker" data-act="assistant-xlsx-import">
+    <strong>Choose the schedule worksheet</strong>
+    <p>${choice.fileName} has multiple visible tabs. Select the one with member assignments.</p>
+    <label>Worksheet
+      <select name="sheet" aria-label="Choose worksheet" required>
+        ${choice.sheetNames.map(name => html`<option value="${name}">${name}</option>`)}
+      </select>
+    </label>
+    <div><button type="submit" class="assistant-primary">Import worksheet ${arrow}</button>
+      <button type="button" data-act="assistant-xlsx-cancel">Cancel</button></div>
+  </form>`;
 }
 
 function inlineAnswer(text) {
@@ -220,18 +252,112 @@ function draftAction(action, index, label) {
       : html`<button class="assistant-primary" type="button" data-act="assistant-review" data-index="${index}">${label} ${arrow}</button>`;
 }
 
+const importReason = code => ({
+  'outside-month': 'Outside the selected month',
+  'service-unmatched': 'Service could not be matched',
+  'duty-unmatched': 'Duty could not be matched',
+  'member-unmatched': 'Name did not match one roster member',
+  'ambiguous-member': 'Name could match more than one roster member',
+  'ambiguous-service': 'Date matches more than one service',
+  'ambiguous-duty': 'Duty could match more than one role',
+  'needs-review': 'Needs a leader review',
+  'unknown-month': 'Could not read the service date',
+  'date-unreadable': 'Could not read the service date',
+  'past-service': 'Service has already passed',
+  'not-in-scope': 'Duty is outside the selected department',
+  'member-unreadable': 'Could not read the member name',
+  'already-assigned': 'Already assigned to this person',
+  'already-filled': 'This duty is already filled by someone else',
+  'pending-save': 'Another change to this duty is still saving',
+  'additional source rows need review': 'Additional rows need review',
+  permission: 'You cannot edit this duty',
+  'no unique roster match': 'Name did not match one roster member',
+  'already assigned or saving': 'This duty is already filled',
+  'outside this plan': 'Outside the selected month or department',
+  'manual assignment only': 'This duty needs a leader to assign it manually'
+}[code] || reasonNote(code) || String(code || 'Needs a leader review'));
+const songMatchLabel = status => ({ matched: 'Exact catalog match', mismatch: 'Possible catalog match', ambiguous: 'Multiple catalog matches', unresolved: 'No catalog match' }[status] || 'Needs review');
+
+function importRowLabel(row) {
+  const source = row.source || row;
+  return {
+    date: source.date || row.sourceDate || '',
+    service: source.service || row.sourceService || '',
+    duty: source.duty || row.sourceDuty || row.duty || 'Duty unclear',
+    person: source.memberName || row.sourceName || row.memberName || 'Name unclear'
+  };
+}
+
+function importDetails(result) {
+  const rows = result.skippedDetails || [];
+  if (!rows.length) return '';
+  const limit = 120;
+  return html`<details class="assistant-skipped">
+    <summary>See ${rows.length} source row${rows.length === 1 ? '' : 's'} not added</summary>
+    <ol class="assistant-rows">${rows.slice(0, limit).map(row => {
+      const source = importRowLabel(row);
+      return html`<li>
+        <span><strong>${source.duty}</strong><small>${[source.date, source.service].filter(Boolean).join(' · ')}</small></span>
+        <b>${source.person}</b>
+        <small class="assistant-row-reason">${row.status === 'already-assigned' ? 'Already assigned to this person' : importReason(row.reason)}</small>
+      </li>`;
+    })}</ol>
+    ${rows.length > limit ? html`<p class="assistant-skips">Showing first ${limit} rows.</p>` : ''}
+  </details>`;
+}
+
+const editableIssues = new Set(['service-unmatched', 'duty-unmatched', 'member-unmatched', 'member-unreadable', 'date-unreadable', 'duplicate-conflict', 'no unique roster match']);
+const repairableRows = result => (result.skippedDetails || []).filter(row => editableIssues.has(row.reason));
+const quoteCell = value => {
+  const text = String(value || '');
+  return /[\t\r\n"]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
+};
+
+function songGroups(items = []) {
+  const groups = new Map();
+  for (const item of items) {
+    const key = [item.date, item.service].join('|');
+    if (!groups.has(key)) groups.set(key, { date: item.date, service: item.service, items: [] });
+    groups.get(key).items.push(item);
+  }
+  return Array.from(groups.values());
+}
+
 function results(result, index) {
   if (result.kind === 'import') {
-    const { rows, skipped, reasons } = result;
+    const { rows = [], skipped = 0, reasons = new Map() } = result;
+    const reasonPairs = reasons instanceof Map ? Array.from(reasons) : Array.isArray(reasons) ? reasons : [];
+    const reasonSummary = reasonPairs.map(([why, count]) => importReason(why) + ' · ' + count).join('  ');
     return html`<section class="assistant-result" aria-label="Import review">
-      <div><h3 class="assistant-matches" tabindex="-1">${rows.length ? plural(rows.length, 'assignment ready', 'assignments ready') : 'No assignments ready'}</h3>
-        </div>
-      ${skipped ? html`<p class="assistant-skips">${plural(skipped, 'row skipped', 'rows skipped')}${reasons.size ? ' · ' + Array.from(reasons, ([why, n]) => why + ' (' + n + ')').join(' · ') : ''}</p>` : ''}
-
-      ${rows.length ? html`<ol class="assistant-rows">${rows.map(row => html`<li>
-        <span><strong>${dutyName(row.duty)}</strong><small>${row.when}</small></span><b>${row.memberName}</b>
-      </li>`)}</ol>` : ''}
-
+      <div><h3 class="assistant-matches" tabindex="-1">${result.documentType === 'songs' ? (result.items || result.songs || []).length ? plural((result.items || result.songs).length, 'song row found', 'song rows found') : 'No song rows recognized' : result.documentType === 'unknown' ? 'Schedule rows could not be read' : rows.length ? plural(rows.length, 'assignment ready', 'assignments ready') : 'No assignments ready'}</h3>
+        <p class="assistant-import-scope">${monthName(state.scope.month)} · ${state.scope.department === 'All' ? 'All departments' : state.scope.department}</p></div>
+      ${result.documentNote ? html`<p class="assistant-skips">${result.documentNote}</p>` : ''}
+      ${(result.items || result.songs)?.length ? html`<section class="assistant-song-review" aria-label="Songs found in the schedule">
+        <h4>${plural((result.items || result.songs).length, 'song found', 'songs found')}</h4>
+        <p class="assistant-skips">Read from the source schedule. Each review checks titles against the song catalog.</p>
+        ${songGroups(result.items || result.songs).map((group, groupIndex) => {
+          const review = result.songReviews?.[groupIndex];
+          return html`<div class="assistant-song-group">
+          <strong>${[group.date, group.service].filter(Boolean).join(' · ')}</strong>
+          <ol class="assistant-rows">${(review?.rows || group.items).slice(0, 20).map(song => html`<li>
+            <span><strong>${review ? song.sourceTitle || 'Title not recognized' : song.songTitle || 'Title not recognized'}</strong>
+              <small>${review && song.sourceNumber ? 'Source no. ' + song.sourceNumber : ''}</small></span>
+            <b>${review ? songMatchLabel(song.status) : song.songNumber ? 'No. ' + song.songNumber : ''}</b>
+            ${review && song.reason ? html`<small class="assistant-row-reason">${song.reason}</small>` : ''}
+            ${review && song.songTitle ? html`<small class="assistant-catalog-match">Catalog ${song.songNumber} · ${song.songTitle}</small>` : ''}
+          </li>`)}</ol>
+          ${!review ? html`<button class="assistant-primary" type="button" data-act="assistant-song-review" data-index="${index}" data-group="${groupIndex}">Check against song catalog</button>` : ''}
+        </div>`;
+        })}</section>` : ''}
+      ${result.documentType === 'songs' && !(result.items || result.songs)?.length ? html`<p class="assistant-skips">This looks like a song schedule. The image did not yield song rows that can be reviewed yet.</p>` : ''}
+      ${result.notice ? html`<p class="assistant-skips">${result.notice}</p>` : ''}
+      ${skipped ? html`<p class="assistant-skips">${plural(skipped, 'source row needs review', 'source rows need review')}${reasonSummary ? ' · ' + reasonSummary : ''}</p>` : ''}
+      ${rows.length ? html`<ol class="assistant-rows" aria-label="Assignments ready for review">${rows.map(row => {
+        const source = importRowLabel(row);
+        return html`<li><span><strong>${dutyName(row.duty)}</strong><small>${row.when || [source.date, source.service].filter(Boolean).join(' · ')}</small></span><b>${row.memberName}</b></li>`;
+      })}</ol>` : ''}
+      ${importDetails(result)}
+      ${repairableRows(result).length ? html`<button class="assistant-retry" type="button" data-act="assistant-correct-rows" data-index="${index}">Correct ${plural(repairableRows(result).length, 'row', 'rows')} with unclear matches</button>` : ''}
       ${rows.length ? draftAction('stage', index, 'Review in month plan') : ''}
     </section>`;
   }
@@ -255,6 +381,7 @@ function paint() {
     </header>
     <div class="assistant-body assistant-chat">
       ${conversation()}
+      ${xlsxPicker()}
       <div class="assistant-feedback" role="status">${state.busy ? html`<p class="assistant-progress"><span></span>${state.busy}</p>` :
         state.error ? html`<p class="assistant-error" tabindex="-1">${state.error}
         ${state.error === draftWarning && proposalCount() ? html`<button class="assistant-primary" data-act="assistant-existing">Open current draft ${arrow}</button>` : ''}</p>` : ''}</div>
@@ -275,11 +402,13 @@ const ready = () => active(state) && !state.busy;
 const canStage = () => !proposalCount() && !ui.plan.filling && !ui.plan.busy;
 const draftWarning = 'A month-plan draft is already open.';
 function explain(error) {
+  if (error instanceof SpreadsheetImportError) return error.message;
   const reason = error?.details?.reason || '';
   if (reason === 'assistant-unavailable') {
     return 'AI is temporarily unavailable. You can still check gaps, draft empty duties, or import a sheet range.';
   }
   if (reason === 'assistant-limit' || reason === 'assistant-key-missing' || reason.startsWith('assistant-openai-')) return error.message;
+  if (!error?.code) return 'Could not read that file. Try a CSV or a supported Excel workbook.';
   return problem(error, 'The assistant did not finish. Try again.');
 }
 
@@ -303,9 +432,13 @@ async function request(kind, payload, pending, source = '') {
       finish(snapshot.question, result.answer, result);
       snapshot.question = '';
     } else {
-      snapshot.busy = 'Checking the department rosters…';
-      paint();
-      await refreshRosters(departmentsShown().map(item => item.name));
+      const rosterDepartments = Array.from(new Set((result.rows || []).map(row => departmentOf(row.duty)?.name)
+        .filter(name => name && (snapshot.scope.department === 'All' || snapshot.scope.department === name))));
+      if (rosterDepartments.length) {
+        snapshot.busy = 'Checking the department rosters…';
+        paint();
+        await refreshRosters(rosterDepartments);
+      }
       if (active(snapshot)) {
         finish(source, '', checkedImports(result));
         if (source === 'Pasted sheet range') snapshot.table = '';
@@ -330,7 +463,7 @@ async function request(kind, payload, pending, source = '') {
 
 function localGaps() {
   const scope = state.scope;
-  const duties = editable();
+  const duties = editableIn(scope.department);
   const typical = fillDuties(data.services, todayISO());
   const upcoming = data.services.filter(service => service.date.startsWith(scope.month) && isUpcoming(service)).sort(byStart);
   const gaps = upcoming.map(service => ({
@@ -347,38 +480,55 @@ function localGaps() {
 
 function checkedImports(result, previousReasons) {
   const rows = [];
+  const skippedDetails = [...(result.skippedDetails || [])];
+  const listedSkipped = skippedDetails.length;
+  let localSkipped = 0;
   const checked = new Map();
-  const reasons = new Map(previousReasons);
+  const reasons = new Map(previousReasons || result.reasons || []);
   const skip = reason => reasons.set(reason, (reasons.get(reason) || 0) + 1);
+  const addIssue = (entry, reason, status = 'skipped') => {
+    localSkipped++;
+    skip(reason);
+    skippedDetails.push({ ...(entry.source || entry), source: entry.source || entry, status, reason });
+  };
   for (const entry of result.rows || []) {
     const { serviceId, duty, memberName } = entry;
     const service = serviceById(serviceId);
     const department = departmentOf(duty)?.name;
-    if (!service || !isUpcoming(service) || !service.date.startsWith(state.scope.month) || !department ||
-        (state.scope.department !== 'All' && state.scope.department !== department) || !canEditDuty(duty) ||
-        !atService(service, duty)) {
-      skip('outside this plan');
+    if (!service) { addIssue(entry, 'service-unmatched', 'needs-review'); continue; }
+    if (!isUpcoming(service)) { addIssue(entry, 'not-upcoming'); continue; }
+    if (!service.date.startsWith(state.scope.month)) { addIssue(entry, 'outside-month'); continue; }
+    if (!department || (state.scope.department !== 'All' && state.scope.department !== department)) { addIssue(entry, 'not-in-scope'); continue; }
+    if (!canEditDuty(duty)) { addIssue(entry, 'permission'); continue; }
+    if (!atService(service, duty)) { addIssue(entry, 'duty-unmatched', 'needs-review'); continue; }
+    const assignments = checked.get(serviceId) || { ...service.assignments };
+    if (savingName(service, duty) !== null) {
+      addIssue(entry, 'pending-save', 'pending');
       continue;
     }
-    const assignments = checked.get(serviceId) || { ...service.assignments };
-    if (assignments[duty] || savingName(service, duty) !== null) {
-      skip('already assigned or saving');
+    if (assignments[duty]) {
+      const samePerson = canonical(assignments[duty]) === canonical(memberName);
+      addIssue(entry, samePerson ? 'already-assigned' : 'already-filled', samePerson ? 'already-assigned' : 'skipped');
       continue;
     }
     const members = roster(department).filter(profile => canonical(profile.memberName) === canonical(memberName));
     const profile = members.length === 1 ? members[0] : null;
     const reason = whyNot(profile, service, duty, assignments);
     if (reason || isManualOnly(duty, profile?.memberName)) {
-      skip(!profile ? 'no unique roster match' : reason ? reasonNote(reason) : 'manual assignment only');
+      const note = !profile ? 'no unique roster match' : reason ? reasonNote(reason) : 'manual assignment only';
+      addIssue(entry, note, 'needs-review');
       continue;
     }
     checked.set(serviceId, assignments);
     assignments[duty] = profile.memberName;
-    rows.push({ serviceId, duty, memberName: profile.memberName, memberUid: profile.memberUid, when: shortDate(service.date) + ' ' + service.service });
+    rows.push({ ...entry, source: entry.source || { date: service.date, service: service.service, duty, memberName }, serviceId, duty, memberName: profile.memberName, memberUid: profile.memberUid, when: shortDate(service.date) + ' ' + service.service, status: 'ready' });
   }
-  if (result.skipped) reasons.set('filled, conflicting or unmatched in source', result.skipped);
-  const skipped = Array.from(reasons.values()).reduce((sum, count) => sum + count, 0);
-  return { kind: 'import', rows, skipped, reasons };
+  const reasonCount = Array.from(reasons.values()).reduce((sum, count) => sum + (Number(count) || 0), 0);
+  const reportedSkipped = Math.max(Number(result.skipped) || 0, listedSkipped, reasonCount);
+  const reportedRows = Math.max(listedSkipped, reasonCount);
+  if (reportedSkipped > reportedRows) reasons.set('additional source rows need review', reportedSkipped - reportedRows);
+  const skipped = reportedSkipped + localSkipped;
+  return { ...result, kind: 'import', rows, skipped, reasons, skippedDetails };
 }
 
 function formValue(form, name) { return String(new FormData(form).get(name) || '').trim(); }
@@ -391,10 +541,37 @@ async function importFiles(files) {
   }
   const file = files[0];
   if (!file || !ready()) return;
+  if (/\.xlsx$/i.test(file.name)) {
+    const snapshot = state;
+    snapshot.busy = 'Reading the Excel workbook…';
+    snapshot.error = '';
+    paint();
+    try {
+      if (file.size > 4 * 1024 * 1024) throw new SpreadsheetImportError('Choose an Excel workbook under 4 MB.');
+      const buffer = await file.arrayBuffer();
+      const workbook = await parseXlsx(buffer);
+      if (!active(snapshot)) return;
+      snapshot.busy = '';
+      if (!workbook.source) {
+        snapshot.xlsxChoice = { buffer, fileName: file.name, sheetNames: workbook.sheetNames };
+        paint();
+        dialog().querySelector('.assistant-xlsx-picker select')?.focus({ preventScroll: true });
+        return;
+      }
+      snapshot.xlsxChoice = null;
+      return request('table', async () => ({ source: workbook.source, sourceName: file.name, sheetName: workbook.sheetName }), 'Reading the Excel worksheet…', file.name + ' · ' + workbook.sheetName);
+    } catch (error) {
+      if (active(snapshot)) {
+        snapshot.busy = '';
+        snapshot.error = explain(error);
+        paint();
+      }
+    }
+  }
   if (/\.(csv|tsv)$/i.test(file.name)) {
     return request('table', async () => {
       if (file.size > 180_000) throw Object.assign(new Error('Choose a CSV or TSV under 60,000 characters.'), { code: 'invalid-argument' });
-      return { source: await file.text() };
+      return { source: await file.text(), sourceName: file.name };
     }, 'Reading the sheet file…', file.name);
   }
   return request('image', async () => {
@@ -421,9 +598,15 @@ function showMonthPlan() {
   else goTo('manage', { asked: true });
 }
 
+function setMonthPlanScope() {
+  ui.plan.month = state.scope.month;
+  ui.manageDepartment = state.scope.department;
+}
+
 function startDraft(selection) {
   if (!canStage()) { state.error = proposalCount() ? draftWarning : 'The month plan is busy. Try again in a moment.'; paint(); return; }
   if (!mayOpenMonthPlan()) return;
+  setMonthPlanScope();
   close(false);
   showMonthPlan();
   return draftEmptyDuties(selection);
@@ -433,6 +616,19 @@ function askQuestion(question) {
   const previousQuestion = state.messages.filter(message => message.result?.kind !== 'import' && message.question !== 'Show gaps').at(-1)?.question || '';
   state.question = question;
   return request('question', async () => ({ question, previousQuestion }), 'Checking this month’s schedule…');
+}
+
+function sendMessage(question) {
+  const sheet = googleSheetFromUrl(question);
+  if (sheet) {
+    return request('sheetUrl', async () => sheet, 'Reading the linked schedule…', 'Google Sheets link');
+  }
+  if (/docs\.google\.com\/spreadsheets/i.test(question)) {
+    state.error = 'Paste a Google Sheets link ending in /edit or /view.';
+    paint();
+    return;
+  }
+  return askQuestion(question);
 }
 
 const selected = el => state.messages[Number(el.dataset.index)]?.result;
@@ -449,10 +645,44 @@ defineActions({
   'assistant-close': () => close(),
   'assistant-edit': { allowed: ready, run: el => { state.question = el.value; el.form.querySelector('.assistant-send').disabled = !el.value.trim(); } },
   'assistant-table-edit': { allowed: ready, run: el => { state.table = el.value; } },
+  'assistant-xlsx-cancel': { allowed: () => ready() && !!state.xlsxChoice, run: () => { state.xlsxChoice = null; paint(); } },
+  'assistant-xlsx-import': { allowed: () => ready() && !!state.xlsxChoice, run: async form => {
+    const choice = state.xlsxChoice;
+    const sheetName = formValue(form, 'sheet');
+    const snapshot = state;
+    snapshot.busy = 'Reading the selected worksheet…';
+    snapshot.error = '';
+    paint();
+    try {
+      const workbook = await parseXlsx(choice.buffer, sheetName);
+      if (!active(snapshot)) return;
+      snapshot.xlsxChoice = null;
+      snapshot.busy = '';
+      return request('table', async () => ({ source: workbook.source, sourceName: choice.fileName, sheetName: workbook.sheetName }), 'Reading the Excel worksheet…', choice.fileName + ' · ' + workbook.sheetName);
+    } catch (error) {
+      if (active(snapshot)) {
+        snapshot.busy = '';
+        snapshot.error = explain(error);
+        paint();
+      }
+    }
+  } },
+  'assistant-correct-rows': { allowed: el => ready() && repairableRows(selected(el)).length > 0, run: el => {
+    const issues = repairableRows(selected(el));
+    const records = [['Date', 'Service', 'Duty', 'Member Name'], ...issues.map(row => {
+      const source = importRowLabel(row);
+      return [source.date, source.service, source.duty === 'Duty unclear' ? '' : source.duty, source.person === 'Name unclear' ? '' : source.person];
+    })];
+    state.table = records.map(record => record.map(quoteCell).join('\t')).join('\n');
+    state.error = '';
+    paint();
+    setAttachments(true);
+    dialog().querySelector('.assistant-form textarea')?.focus({ preventScroll: true });
+  } },
   'assistant-ask': { allowed: ready, run: form => {
     const question = formValue(form, 'question');
     if (!question) { form.elements.question.focus(); return; }
-    return askQuestion(question);
+    return sendMessage(question);
   } },
   'assistant-mine': { allowed: ready, run: () => askQuestion('When am I serving?') },
   'assistant-gaps': { allowed: ready, run: () => {
@@ -465,6 +695,30 @@ defineActions({
   } },
   'assistant-draft': { allowed: ready, run: () => startDraft() },
   'assistant-review': { allowed: el => ready() && selected(el)?.kind === 'draft', run: el => startDraft(selected(el)) },
+  'assistant-song-review': { allowed: el => ready() && !!(selected(el)?.items || selected(el)?.songs)?.length, run: async el => {
+    const result = selected(el);
+    const groupIndex = Number(el.dataset.group);
+    const groups = songGroups(result.items || result.songs);
+    const group = groups[groupIndex];
+    if (!group || !mayOpenMonthPlan()) return;
+    const snapshot = state;
+    snapshot.busy = 'Checking song titles against the catalog…';
+    snapshot.error = '';
+    paint();
+    try {
+      const prepared = await prepareSongImportReview(group.items);
+      if (!active(snapshot)) return;
+      if (!prepared.ok) snapshot.error = prepared.reason;
+      else result.songReviews = { ...result.songReviews, [groupIndex]: prepared.review };
+    } catch (_error) {
+      if (active(snapshot)) snapshot.error = 'Could not check the song catalog. Try again when you are online.';
+    } finally {
+      if (active(snapshot)) {
+        snapshot.busy = '';
+        paint();
+      }
+    }
+  } },
   'assistant-table': { allowed: ready, run: form => {
     const table = formValue(form, 'table');
     if (!table) { form.elements.table.focus(); return; }
@@ -476,7 +730,7 @@ defineActions({
   'assistant-stage': { allowed: el => ready() && selected(el)?.kind === 'import', run: el => {
     if (!canStage()) { state.error = proposalCount() ? draftWarning : 'The month plan is busy. Try again in a moment.'; paint(); return; }
     const existing = selected(el);
-    const latest = checkedImports({ rows: existing.rows }, existing.reasons);
+    const latest = checkedImports({ ...existing, rows: existing.rows }, existing.reasons);
     if (latest.rows.length !== existing.rows.length || latest.rows.some((row, index) => row.memberUid !== existing.rows[index].memberUid)) {
       state.messages[Number(el.dataset.index)].result = latest;
       state.error = 'The schedule changed. Check the updated rows before continuing.';
@@ -485,6 +739,7 @@ defineActions({
     }
     if (!latest.rows.length || !mayOpenMonthPlan()) return;
     const { month, department } = state.scope;
+    setMonthPlanScope();
     propose({ proposals: latest.rows, unfilled: [] }, { month, department }, 'import');
     ui.plan.scrollTo = 'proposal';
     close(false);
