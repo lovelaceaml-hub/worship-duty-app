@@ -110,8 +110,8 @@ export function monthNav(month) {
    The list has the same name in every appearance. */
 export function modeToggle(dayLabel) {
   return html`<div class="segmented" role="group" aria-label="View">
-    <button type="button" data-act="schedule-mode" data-mode="day" aria-pressed="${ui.schedule.mode !== 'all'}">${dayLabel}</button>
-    <button type="button" data-act="schedule-mode" data-mode="all" aria-pressed="${ui.schedule.mode === 'all'}">All services</button>
+    <button type="button" data-act="schedule-mode" data-mode="day" aria-pressed="${!ui.schedule.query && ui.schedule.mode !== 'all'}">${dayLabel}</button>
+    <button type="button" data-act="schedule-mode" data-mode="all" aria-pressed="${!!ui.schedule.query || ui.schedule.mode === 'all'}">All services</button>
   </div>`;
 }
 
@@ -219,7 +219,7 @@ defineActions({
   },
   'schedule-today': {
     public: true,
-    run: () => { Object.assign(ui.schedule, { chosen: false, query: '', size: PAGE }); redraw(); }
+    run: () => { Object.assign(ui.schedule, { chosen: false, mode: 'day', query: '', size: PAGE }); redraw(); }
   },
   'schedule-date': {
     public: true,
@@ -239,7 +239,12 @@ defineActions({
       choose({ month: service.date.slice(0, 7), date: service.date, service: el.dataset.service, mode: 'day' });
     }
   },
-  'schedule-mode': { public: true, run: el => { ui.schedule.mode = el.dataset.mode === 'all' ? 'all' : 'day'; ui.schedule.size = PAGE; redraw(); } },
+  'schedule-mode': { public: true, run: el => {
+    ui.schedule.mode = el.dataset.mode === 'all' ? 'all' : 'day';
+    if (ui.schedule.mode === 'day') ui.schedule.query = '';
+    ui.schedule.size = PAGE;
+    redraw();
+  } },
   'schedule-search': {
     public: true,
     run: el => {
