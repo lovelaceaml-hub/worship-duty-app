@@ -257,7 +257,8 @@ test('My Duties leads with the next duty, shows the month on each date, and ends
 });
 
 test('a member opens the exact personal service from My Duties on phone and desktop', async () => {
-  const { context, page, errors } = await as('S. Hannah', { viewport: PHONE });
+  const member = 'S. Hannah';
+  const { context, page, errors } = await as(member, { viewport: PHONE });
   for (const viewport of [PHONE, DESKTOP]) {
     await page.setViewportSize(viewport);
     await tab(page, 'my');
@@ -265,7 +266,6 @@ test('a member opens the exact personal service from My Duties on phone and desk
     const serviceLink = page.locator('.duty-service-link').first();
     const service = await serviceLink.getAttribute('data-service');
     const label = await serviceLink.getAttribute('aria-label');
-    const member = await page.locator('[data-slot="person"]').innerText();
     const departments = await page.evaluate(({ service, member }) => {
       const schedule = window.__fake.get('schedule/' + service);
       return Object.entries(window.WorshipDutyPermissions.DEPARTMENT_DUTIES)

@@ -787,7 +787,7 @@ test('a phone can review a started service and return to its Schedule result', a
   await context.close();
 });
 
-test('draft-only Schedule hides edits outside the pending fill scope', async () => {
+test('Schedule hides edits outside the pending fill scope', async () => {
   const fixture = { patch: {
     'schedule/2026-07-18_morning': { assignments: {} },
     'schedule/2026-07-25_morning': { assignments: {} }
