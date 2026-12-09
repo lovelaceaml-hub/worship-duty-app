@@ -13,6 +13,7 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const repoReal = await fs.realpath(repo);
 const outAt = process.argv.indexOf('--out');
 const defaultDist = path.join(repo, 'dist');
 if (process.argv.filter(argument => argument === '--out').length > 1) {
@@ -34,9 +35,39 @@ if (process.env.WDS_DRAFT_ONLY != null && !['0', '1'].includes(process.env.WDS_D
 if (!/^[A-Za-z0-9]+$/.test(stamp)) throw new Error('The release stamp may use letters and digits only.');
 
 const FILES = ['index.html', 'permissions-data.js', 'permissions.js', 'firebase-config.js', 'song-lib.js', 'song-seed.js', 'sw.js', 'manifest.json', 'icon.svg'];
-const sourceFolders = ['app', 'styles'];
-if (sourceFolders.some(folder => dist === path.join(repo, folder) || dist.startsWith(path.join(repo, folder) + path.sep))) {
-  throw new Error('A custom --out path must be outside the source tree (app and styles).');
+async function canonicalPath(candidate) {
+  let current = path.resolve(candidate);
+  const suffix = [];
+  while (true) {
+    try {
+      const actual = await fs.realpath(current);
+      return path.join(actual, ...suffix);
+    } catch (error) {
+      if (error.code !== 'ENOENT' && error.code !== 'ENOTDIR') throw error;
+      const parent = path.dirname(current);
+      if (parent === current) throw error;
+      suffix.unshift(path.basename(current));
+      current = parent;
+    }
+  }
+}
+function sameOrNested(left, right) {
+  const a = path.resolve(left).toLowerCase();
+  const b = path.resolve(right).toLowerCase();
+  return a === b || a.startsWith(b + path.sep) || b.startsWith(a + path.sep);
+}
+if (dist !== defaultDist) {
+  const canonicalDist = await canonicalPath(dist);
+  const sourceRoots = await Promise.all(['app', 'styles'].map(folder => fs.realpath(path.join(repo, folder))));
+  // Preserve safe empty output folders elsewhere in the checkout. Reject the
+  // repository itself/ancestors and any destination overlapping source trees,
+  // including symlink aliases and case aliases on macOS.
+  const outLower = path.resolve(canonicalDist).toLowerCase();
+  const repoLower = path.resolve(repoReal).toLowerCase();
+  const isRepoOrAncestor = outLower === repoLower || repoLower.startsWith(outLower + path.sep);
+  if (isRepoOrAncestor || sourceRoots.some(source => sameOrNested(canonicalDist, source))) {
+    throw new Error('A custom --out path cannot overlap the repository root or source folders.');
+  }
 }
 
 async function listFiles(folder, extension) {

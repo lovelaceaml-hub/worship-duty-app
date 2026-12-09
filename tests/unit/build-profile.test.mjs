@@ -50,13 +50,26 @@ test('a custom build preserves existing files in the requested output folder', a
   assert.equal(await fs.readFile(existing, 'utf8'), 'keep');
 });
 
-test('custom output cannot overwrite source files and malformed build options fail clearly', async () => {
+test('custom output cannot overlap the repository root or source folders', async t => {
   const insideSource = path.join(repo, 'app', '.build-test-output');
   const nested = spawnSync(process.execPath, ['scripts/build.mjs', '--out', insideSource], { cwd: repo, encoding: 'utf8' });
   assert.notEqual(nested.status, 0);
-  assert.match(nested.stderr, /outside the source tree/);
+  assert.match(nested.stderr, /cannot overlap the repository root or source folders/);
   assert.equal(await fs.access(insideSource).then(() => true, () => false), false);
 
+  for (const overlapping of [repo, path.dirname(repo), path.join(repo, 'APP', '.build-test-output')]) {
+    const result = spawnSync(process.execPath, ['scripts/build.mjs', '--out', overlapping], { cwd: repo, encoding: 'utf8' });
+    assert.notEqual(result.status, 0, overlapping);
+    assert.match(result.stderr, /cannot overlap the repository root or source folders/);
+  }
+  const safeOutput = path.join(repo, '.build-test-output');
+  t.after(() => fs.rm(safeOutput, { recursive: true, force: true }));
+  const safe = spawnSync(process.execPath, ['scripts/build.mjs', '--out', safeOutput], { cwd: repo, encoding: 'utf8' });
+  assert.equal(safe.status, 0, safe.stderr);
+  assert.ok(await fs.stat(path.join(safeOutput, 'index.html')));
+});
+
+test('malformed build options fail clearly', async () => {
   const missingPath = spawnSync(process.execPath, ['scripts/build.mjs', '--out'], { cwd: repo, encoding: 'utf8' });
   assert.notEqual(missingPath.status, 0);
   assert.match(missingPath.stderr, /--out needs a path/);
