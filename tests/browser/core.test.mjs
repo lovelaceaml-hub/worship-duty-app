@@ -267,6 +267,14 @@ test('offline, a member action says so in plain words, and the app says it is of
   await page.reload();
   await page.locator('#banners .banner', { hasText: 'You are offline. This is the schedule saved on this device.' }).waitFor();
   await tab(page, 'my');
+  const serviceLink = page.locator('#view .duty-service-link').first();
+  const service = await serviceLink.getAttribute('data-service');
+  await serviceLink.click();
+  await page.locator(`.day-panel .service-card[data-service="${service}"]`).waitFor();
+  assert.equal(await page.locator('nav.tabs [data-tab="schedule"]').getAttribute('aria-current'), 'page');
+  assert.equal(await page.locator('#banners .banner.is-alert').count(), 0, 'personal read-only navigation works from the cached session');
+
+  await tab(page, 'my');
   await page.locator('#view [data-act="request-open"]').first().click();
   const refusal = page.locator('#banners .banner.is-alert', { hasText: 'You are offline. Connect to do that.' });
   await refusal.waitFor();
