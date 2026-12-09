@@ -38,9 +38,9 @@ export function shownDepartment() {
 /* Search looks at what the screen shows: duty names as members know them
    ("Opening Prayer", not the stored "Sermon"), names, dates and services. */
 function matches(service, query) {
-  const only = onlyDepartment();
-  const duties = only ? departmentNamed(only).duties : null;
-  const text = [service.worship, service.service, service.date, longDate(service.date), shortDate(service.date), only ? '' : service.choirSong]
+  const department = shownDepartment();
+  const duties = department === 'All' ? null : departmentNamed(department).duties;
+  const text = [service.worship, service.service, service.date, longDate(service.date), shortDate(service.date), feature('choirSong') && ['All', 'Worship'].includes(department) ? service.choirSong : '']
     .concat(Object.entries(service.assignments || {}).flatMap(([duty, name]) => name && (!duties || duties.includes(duty)) ? [dutyName(duty), name, nameOf(name)] : []))
     .join(' ').toLowerCase();
   return query.toLowerCase().split(/\s+/).filter(Boolean).every(word => text.includes(word));
@@ -183,7 +183,7 @@ export function allServicesList(sel, { skip = null } = {}) {
   const where = skip && skip.date >= from ? 'after this one' : 'in ' + monthName(sel.month) + ' or later';
   return html`<section class="month-list" aria-label="All services">
     ${query && services.length ? html`<p class="schedule-count">${plural(services.length, 'service')} ${services.length === 1 ? 'matches' : 'match'} your search.</p>` : ''}
-    ${shown.length ? serviceList(shown, shownDepartment()) : noServices(emptyText(where))}
+    ${shown.length ? serviceList(shown, shownDepartment(), editLink) : noServices(emptyText(where))}
     ${services.length > shown.length ? html`<div class="center"><button type="button" class="ghost" data-act="schedule-more">Show more services</button></div>` : ''}
   </section>`;
 }
