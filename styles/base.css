@@ -170,7 +170,6 @@ p { margin: 0; }
 .primary, .ghost { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 10px 17px; border-radius: 7px; font-size: 14px; font-weight: 700; transition: transform 0.12s, background 0.15s; }
 .primary { border: 1px solid var(--accent); background: var(--accent); color: var(--on-accent); box-shadow: 0 5px 12px color-mix(in srgb, var(--accent) 18%, transparent); }
 .ghost { border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--surface)); background: var(--surface); color: var(--accent); }
-.ghost.is-on { border-color: color-mix(in srgb, var(--ok) 45%, var(--surface)); color: var(--ok); }
 .primary:active, .ghost:active { transform: translateY(1px); }
 .primary.small, .ghost.small { min-height: var(--small-h); padding: 6px 12px; font-size: 13px; }
 .link { min-height: 36px; padding: 6px 0; border: 0; background: none; color: var(--accent); font-size: 14px; font-weight: 650; text-align: left; }
@@ -395,7 +394,6 @@ button.service-head { cursor: pointer; }
 .schedule-filters .schedule-past { flex: none; margin-left: auto; }
 .schedule-toolbar > .schedule-filters, .schedule-toolbar > .chips { flex: 1 1 100%; margin: 0; }
 .schedule-count { margin: 4px 2px 0; color: var(--muted); font-size: 14px; }
-.schedule-all .month-title { font-size: 18px; }
 .schedule-empty .link { display: inline-block; margin-top: 8px; text-align: center; }
 .search { position: relative; flex: 1 1 240px; }
 .search kbd { position: absolute; top: 50%; right: 10px; transform: translateY(-50%); padding: 1px 6px; border: 1px solid var(--line); border-radius: 5px; color: var(--faint); font: 12px var(--font); }
