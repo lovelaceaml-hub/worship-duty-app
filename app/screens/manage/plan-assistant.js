@@ -197,7 +197,7 @@ function shortcuts() {
 function conversation() {
   if (!state.messages.length && !state.busy) {
     return html`<section class="assistant-welcome">
-      <p class="assistant-answer">Hi, ${session.member?.memberName}. What would you like to check on the schedule?</p>
+      <p class="assistant-answer">Hi, <strong>${session.member?.memberName}</strong>. What would you like to check on the schedule?</p>
       ${shortcuts()}</section>`;
   }
   return html`<div class="assistant-thread" role="log" aria-label="Conversation">
