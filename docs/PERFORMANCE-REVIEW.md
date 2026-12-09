@@ -1,9 +1,8 @@
 # Performance review
 
-Reviewed 2026-10-18. This review identifies ten opportunities in the current
-code. Item 1 was shipped in PR #43; item 8 was merged in PR #47 on 2026-10-23
-(not yet released to the live site as of 2026-11-04).
-Impact and effort are qualitative estimates, not measurements of the live app.
+The table records the October 2026 review. The estimates describe expected effects. For observed timings, see the measurements below.
+
+The December 2026 pass addressed items 5 and 10. Schedule sync skips repeated metadata notifications when neither documents nor the cache/server source changed. The service worker fetches up to six release assets at once and finishes the current batch before discarding an incomplete cache. Browser and service-worker tests exercise the cache-to-server transition and failed installs.
 
 ## Ten opportunities
 

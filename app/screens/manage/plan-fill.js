@@ -110,15 +110,27 @@ function skippedList(skipped) {
 export async function draftEmptyDuties({ date = '', service: label = '', duty: requested = '' } = {}) {
   if (proposalCount() || ui.plan.filling || ui.plan.busy) return;
   const memberId = session.user?.uid;
+  const plan = ui.plan;
+  const ownsPlan = () => ui.plan === plan && session.status === 'verified' && !!memberId && session.user?.uid === memberId;
+  if (!ownsPlan()) return;
   const scope = currentScope();
   const departments = departmentsShown().filter(department => department.duties.some(canEditDuty));
   // The lists as they are now: a member may have marked a day off since.
-  ui.plan.filling = true;
+  plan.filling = true;
   redraw();
-  try { await refreshRosters(departments.map(department => department.name)); }
-  finally { ui.plan.filling = false; }
+  try {
+    await refreshRosters(departments.map(department => department.name));
+  } catch (error) {
+    if (!ownsPlan()) return;
+    plan.filling = false;
+    redraw();
+    throw error;
+  } finally {
+    plan.filling = false;
+  }
+  if (!ownsPlan()) return;
   const now = currentScope();
-  if (session.status !== 'verified' || session.user?.uid !== memberId || now.department !== scope.department || now.month !== scope.month) { redraw(); return; }
+  if (now.department !== scope.department || now.month !== scope.month) { redraw(); return; }
   const ready = departments.filter(department => roster(department.name).length);
   const left = departments.filter(department => !roster(department.name).length).map(department => department.name);
   const leftNote = left.length ? ' Fill skipped ' + left.join(', ') + ': no one is on ' + (left.length === 1 ? 'its list' : 'their lists') + ' yet, or ' + (left.length === 1 ? 'it' : 'they') + ' did not load.' : '';
@@ -159,11 +171,14 @@ defineActions({
     else notice((result.saved.length ? 'Saved ' + result.saved.length + ' of ' + plural(total, 'duty', 'duties') + '.' : 'Nothing was saved.') +
       (skipped.length ? ' Not saved: ' + skippedList(skipped) + '.' : '') + (failed.length ? ' ' + failed.join(' ') : ''), true);
   },
-  'plan-discard': () => {
-    const count = proposalCount();
-    if (count > 3 && !confirm('Discard the ' + plural(count, 'filled duty', 'filled duties') + '? Nothing was saved yet.')) return;
-    discardProposals();
-    redraw();
+  'plan-discard': {
+    allowed: () => !ui.plan.busy && !ui.plan.filling,
+    run: () => {
+      const count = proposalCount();
+      if (count > 3 && !confirm('Discard the ' + plural(count, 'filled duty', 'filled duties') + '? Nothing was saved yet.')) return;
+      discardProposals();
+      redraw();
+    }
   },
   'plan-show': () => {
     selectDraftScope();

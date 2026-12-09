@@ -14,7 +14,7 @@
    held as the expected one, so another leader's change is never written
    over. An administrator's override has its own callable, with a reason. */
 import { call, problem } from '../firebase.js';
-import { ui, nameOf } from '../store.js';
+import { ui, session, nameOf } from '../store.js';
 import { renderSoon } from '../render.js';
 import { notice } from '../ui/banners.js';
 import { departmentOf, dutyName } from '../config/duties.js';
@@ -27,6 +27,8 @@ import { loadRoster } from './rosters.js';
 export const keyOf = (id, duty) => id + '|' + duty;
 const splitKey = key => { const at = key.indexOf('|'); return [key.slice(0, at), key.slice(at + 1)]; };
 const sameScope = (a, b) => !!a && !!b && a.department === b.department && a.month === b.month;
+const planOwner = (plan, userId = session.user?.uid) => () =>
+  ui.plan === plan && session.status === 'verified' && !!userId && session.user?.uid === userId;
 
 /* ---- Fill's proposals ---- */
 
@@ -76,7 +78,7 @@ export function forgetNotes() {
 /* changes: [{ serviceId, duty, memberUid ('' to empty it), expectedMemberName }].
    Returns { saved: [...], skipped: [{ serviceId, duty, reason }], failed: [{ departmentId, message }] };
    a department whose call failed has its changes skipped with reason 'error'. */
-async function saveChanges(changes) {
+async function saveChanges(changes, isCurrent) {
   const byDepartment = {};
   changes.forEach(change => {
     const department = departmentOf(change.duty).name;
@@ -85,17 +87,21 @@ async function saveChanges(changes) {
   const saved = [], skipped = [], failed = [];
   for (const [departmentId, list] of Object.entries(byDepartment)) {
     for (let start = 0; start < list.length; start += 200) {
+      if (!isCurrent()) return null;
       const part = list.slice(start, start + 200);
       try {
         const result = await call('saveDepartmentAssignments', { departmentId, changes: part });
+        if (!isCurrent()) return null;
         saved.push(...result.saved);
         skipped.push(...result.skipped);
       } catch (error) {
+        if (!isCurrent()) return null;
         failed.push({ departmentId, message: problem(error) });
         skipped.push(...part.map(change => ({ serviceId: change.serviceId, duty: change.duty, reason: 'error' })));
       }
     }
   }
+  if (!isCurrent()) return null;
   // A refusal about a member means the list on this device is out of date.
   const stale = new Set(skipped.filter(item => /^target-|^no-profile$/.test(item.reason)).map(item => departmentOf(item.duty).name));
   stale.forEach(department => loadRoster(department, true));
@@ -106,16 +112,29 @@ async function saveChanges(changes) {
    server could not be reached for stays; what it skipped is marked with the
    reason. Returns the result, with each skip's proposed member. */
 export async function saveProposals() {
-  const waiting = proposals();
+  if (ui.plan.busy) return null;
+  const plan = ui.plan;
+  const isCurrent = planOwner(plan);
+  if (!isCurrent()) return null;
+  const waiting = plan.proposals || {};
   const changes = Object.entries(waiting).map(([key, proposal]) => {
     const [id, duty] = splitKey(key);
     return { serviceId: id, duty, memberUid: proposal.memberUid, expectedMemberName: '' };
   });
   if (!changes.length) return null;
-  ui.plan.busy = true;
+  plan.busy = true;
   renderSoon();
-  const result = await saveChanges(changes);
-  ui.plan.busy = false;
+  let result;
+  try {
+    result = await saveChanges(changes, isCurrent);
+  } catch (error) {
+    if (!isCurrent()) return null;
+    throw error;
+  } finally {
+    plan.busy = false;
+    if (isCurrent()) renderSoon();
+  }
+  if (!result || !isCurrent()) return null;
   result.skipped.forEach(item => { item.memberName = (waiting[keyOf(item.serviceId, item.duty)] || {}).memberName || ''; });
   const kept = {};
   result.skipped.filter(item => item.reason === 'error').forEach(item => {
@@ -141,15 +160,18 @@ export function savingName(service, duty) {
 }
 
 async function whileSaving(service, duty, name, run) {
+  if (ui.plan.busy || session.status !== 'verified' || !session.user?.uid) return false;
+  const plan = ui.plan;
+  const isCurrent = planOwner(plan);
   const key = keyOf(serviceId(service), duty);
   if (savingName(service, duty) !== null) return false;
-  ui.plan.saving[key] = name;
-  delete ui.plan.skipped[key];
+  plan.saving[key] = name;
+  delete plan.skipped[key];
   renderSoon();
-  try { return await run(key); }
+  try { return await run(key, isCurrent); }
   finally {
-    delete ui.plan.saving[key];
-    renderSoon();
+    delete plan.saving[key];
+    if (isCurrent()) renderSoon();
   }
 }
 
@@ -158,9 +180,10 @@ const when = service => shortDate(service.date) + ' ' + service.service;
 /* One duty, saved at once: `profile` takes it, or no one when null.
    Resolves to whether it was saved. */
 export function saveDuty(service, duty, profile) {
-  return whileSaving(service, duty, profile ? profile.memberName : '', async key => {
+  return whileSaving(service, duty, profile ? profile.memberName : '', async (key, isCurrent) => {
     const change = { serviceId: serviceId(service), duty, memberUid: profile ? profile.memberUid : '', expectedMemberName: (service.assignments || {})[duty] || '' };
-    const result = await saveChanges([change]);
+    const result = await saveChanges([change], isCurrent);
+    if (!result || !isCurrent()) return false;
     const skip = result.skipped[0];
     if (result.saved.length) service.assignments = Object.assign({}, service.assignments, { [duty]: profile ? profile.memberName : '' });
     if (!skip) return true;
@@ -174,16 +197,18 @@ export function saveDuty(service, duty, profile) {
 /* An administrator puts someone on a duty they could not normally take, with
    a reason the server keeps with the change. */
 export function overrideDuty(service, duty, profile, reason) {
-  return whileSaving(service, duty, profile.memberName, async () => {
+  return whileSaving(service, duty, profile.memberName, async (_key, isCurrent) => {
     try {
       await call('overrideDepartmentAssignment', {
         departmentId: departmentOf(duty).name, duty, serviceId: serviceId(service), serviceDate: service.date, serviceTime: timeKey(service),
         memberUid: profile.memberUid, memberName: profile.memberName, override: true, overrideReason: reason
       });
+      if (!isCurrent()) return false;
       service.assignments = Object.assign({}, service.assignments, { [duty]: profile.memberName });
       notice('Override recorded: ' + nameOf(profile.memberName) + ' is on ' + dutyName(duty) + '.');
       return true;
     } catch (error) {
+      if (!isCurrent()) return false;
       notice('The assignment was not saved: ' + problem(error), true);
       return false;
     }
@@ -196,9 +221,19 @@ export function overrideDuty(service, duty, profile, reason) {
    (not-holder) once someone else has the duty, even when the flag went with
    that change. */
 export async function keepOnDuty(service, duty) {
+  const plan = ui.plan;
+  const isCurrent = planOwner(plan);
+  if (!isCurrent()) return {};
   const marker = (service.needsReplacement || {})[duty] || {};
-  const result = await call('resolveDutyAttention', { departmentId: departmentOf(duty).name, serviceId: serviceId(service), duty, decision: 'keep',
-    expectedMemberName: marker.memberName || (service.assignments || {})[duty] || '' });
+  let result;
+  try {
+    result = await call('resolveDutyAttention', { departmentId: departmentOf(duty).name, serviceId: serviceId(service), duty, decision: 'keep',
+      expectedMemberName: marker.memberName || (service.assignments || {})[duty] || '' });
+  } catch (error) {
+    if (!isCurrent()) return {};
+    throw error;
+  }
+  if (!isCurrent()) return {};
   if (result && result.markedAvailable) loadRoster(departmentOf(duty).name, true);
   return result || {};
 }

@@ -209,7 +209,9 @@ defineActions({
     run: async form => {
       const values = new FormData(form);
       if (!values.get('song') || !values.get('date')) return;
-      if (await addPastDate(String(values.get('song')), String(values.get('date')))) { view.backfill = null; notice('Past date saved.'); draw(); }
+      const result = await addPastDate(String(values.get('song')), String(values.get('date')));
+      if (result === 'saved') { view.backfill = null; notice('Past date saved.'); draw(); }
+      else if (result === 'exists') { view.backfill = null; notice('That song is already recorded for that date.', true); draw(); }
     }
   },
   'song-history-remove': {
