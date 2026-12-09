@@ -1,0 +1,68 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+
+async function buildProfile(root, profile, draftOnly) {
+  const out = path.join(root, profile);
+  const result = spawnSync(process.execPath, ['scripts/build.mjs', '--out', out], {
+    cwd: repo,
+    encoding: 'utf8',
+    env: { ...process.env, RELEASE_STAMP: profile, WDS_DRAFT_ONLY: draftOnly ? '1' : '0' }
+  });
+  assert.equal(result.status, 0, result.stderr);
+  const previewModule = await fs.readFile(path.join(out, 'app/preview.js'), 'utf8');
+  const html = await fs.readFile(path.join(out, 'index.html'), 'utf8');
+  const assistant = await fs.readFile(path.join(out, 'app/screens/manage/plan-assistant.js'), 'utf8');
+  const release = JSON.parse(await fs.readFile(path.join(out, 'release.json'), 'utf8'));
+  return { previewModule, html, assistant, release };
+}
+
+test('build emits distinct live and preview public profiles', async t => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'wds-build-profile-'));
+  t.after(() => fs.rm(root, { recursive: true, force: true }));
+
+  const live = await buildProfile(root, 'liveprofile', false);
+  assert.match(live.previewModule, /export const draftOnly = false;/);
+  assert.equal(live.release.draftOnly, false);
+  assert.doesNotMatch(live.html, /luna-preview-notice|Firebase test channel|Draft preview/);
+  assert.match(live.html, /data-assistant-footer>Suggestions stay in review until you add them to the schedule\./);
+  assert.match(live.assistant, /Suggestions stay in review until you add them to the schedule\./);
+
+  const preview = await buildProfile(root, 'previewprofile', true);
+  assert.match(preview.previewModule, /export const draftOnly = true;/);
+  assert.equal(preview.release.draftOnly, true);
+  assert.match(preview.html, /Firebase test channel/);
+  assert.match(preview.html, /data-assistant-footer>Draft preview · Changes last until reload/);
+});
+
+test('release target wires preview to draft-only and live to writable without deploying', async t => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'wds-release-profile-'));
+  t.after(() => fs.rm(root, { recursive: true, force: true }));
+  const capture = path.join(root, 'capture.json');
+  const bin = path.join(root, 'bin');
+  await fs.mkdir(bin);
+  const npx = path.join(bin, 'npx');
+  await fs.writeFile(npx, '#!/usr/bin/env node\nconst fs = require("node:fs");\nfs.writeFileSync(process.env.WDS_CAPTURE, JSON.stringify({ args: process.argv.slice(2), draftOnly: process.env.WDS_DRAFT_ONLY, maintenance: process.env.WDS_MAINTENANCE }));\n');
+  await fs.chmod(npx, 0o755);
+
+  for (const [target, expectedDraftOnly] of [['preview', '1'], ['live', '0']]) {
+    const result = spawnSync(process.execPath, ['scripts/release.mjs', target], {
+      cwd: repo,
+      encoding: 'utf8',
+      env: { ...process.env, PATH: bin + path.delimiter + process.env.PATH, WDS_CAPTURE: capture, WDS_FIREBASE_TOOLS: 'firebase-tools@15' }
+    });
+    assert.equal(result.status, 0, result.stderr);
+    const invocation = JSON.parse(await fs.readFile(capture, 'utf8'));
+    assert.equal(invocation.draftOnly, expectedDraftOnly);
+    assert.equal(invocation.maintenance, '0');
+    assert.ok(invocation.args.includes('--project'));
+    assert.ok(invocation.args.includes('lv-zion-duties'));
+    assert.ok(invocation.args.includes(target === 'live' ? 'deploy' : 'hosting:channel:deploy'));
+  }
+});

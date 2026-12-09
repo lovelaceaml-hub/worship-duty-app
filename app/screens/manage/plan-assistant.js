@@ -19,8 +19,12 @@ import { draftEmptyDuties, selectDraftScope } from './plan-fill.js';
 import { currentScope, departmentsShown, serviceById } from './scope.js';
 import { googleSheetFromUrl, parseXlsx, SpreadsheetImportError } from '../../services/spreadsheet.js';
 import { prepareSongImportReview } from '../../presider/import-review.js';
+import { draftOnly } from '../../preview.js';
 
 const dialog = () => document.getElementById('schedule-assistant-dialog');
+const footerCopy = () => draftOnly
+  ? 'Draft preview · Changes last until reload'
+  : 'Suggestions stay in review until you add them to the schedule.';
 const emptyState = scope => ({ scope, busy: '', error: '', announcement: '', question: '', table: '', xlsxChoice: null, messages: [] });
 let state = null;
 let previous = null;
@@ -68,6 +72,8 @@ function close(refocus = true) {
   if (sheet?.open) sheet.close();
   if (sheet) {
     sheet.classList.remove('assistant-drop');
+    const footer = sheet.querySelector('[data-assistant-footer]');
+    if (footer) footer.textContent = footerCopy();
     for (const part of sheet.querySelectorAll('[data-assistant-content]')) part.replaceChildren();
   }
   if (refocus) document.querySelector('.feedback-button')?.focus({ preventScroll: true });
@@ -396,6 +402,8 @@ function updateConversation(thread) {
 function paint() {
   const sheet = dialog();
   if (!sheet || !state) return;
+  const footer = sheet.querySelector('[data-assistant-footer]');
+  if (footer) footer.textContent = footerCopy();
   const scope = state.scope;
   const liveStatus = document.getElementById('assistant-live-status');
   if (liveStatus) {
