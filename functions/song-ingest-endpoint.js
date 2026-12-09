@@ -32,7 +32,7 @@ function createSongIngestEndpoint({ db, logger, token }) {
       const given = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
       if (!sameToken(given, token())) return reply(401, { error: 'unauthorized' });
       const body = request.body && typeof request.body === 'object' ? request.body : {};
-      if (JSON.stringify(body).length > MAX_BODY_BYTES) return reply(413, { error: 'too-large' });
+      if (Buffer.byteLength(JSON.stringify(body), 'utf8') > MAX_BODY_BYTES) return reply(413, { error: 'too-large' });
       const collection = String(body.collection || '');
       const id = String(body.id || '');
       if (!COLLECTIONS.includes(collection) || !id || id.includes('/') || id.length > 200 || id === '.' || id === '..') {

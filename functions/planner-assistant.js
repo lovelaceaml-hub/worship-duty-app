@@ -114,8 +114,9 @@ function parseDelimitedDocument(source, context = {}) {
   const explicitMonth = context.sheetName ? monthFromTitle(context.sheetName) : '';
   const bannerMonth = parsed.flat().map(monthFromTitle).find(Boolean) || '';
   const suppliedSourceMonth = context.sourceScopeMonth || context.source?.scope?.month || sourceObject?.scope?.month || '';
-  const sourceMonth = bannerMonth || explicitMonth || monthFromTitle(context.sourceName || '') ||
-    (scopeMonth(suppliedSourceMonth) ? suppliedSourceMonth : '') || context.selectedMonth || '';
+  const declaredSourceMonth = bannerMonth || explicitMonth || monthFromTitle(context.sourceName || '') ||
+    (scopeMonth(suppliedSourceMonth) ? suppliedSourceMonth : '');
+  const sourceMonth = declaredSourceMonth || context.selectedMonth || '';
   const dateHeaders = ['date', 'service date', 'day'];
   const serviceHeaders = ['service', 'service time', 'time of day', 'period', 'time'];
   const headIndex = parsed.slice(0, 20).findIndex(row => row.map(key).some(label => dateHeaders.includes(label)) && row.map(key).some(label => serviceHeaders.includes(label)));
@@ -208,7 +209,7 @@ function parseDelimitedDocument(source, context = {}) {
         resolvedDate = nextRawDate;
       }
     }
-    const slot = { date: calendarDate(resolvedDate, sourceMonth) || resolvedDate, service: rawService };
+    const slot = { date: calendarDate(resolvedDate, sourceMonth) || (declaredSourceMonth ? '' : resolvedDate), service: rawService };
     const source = { date: resolvedDate, rawDate, mergedDate: rawDate ? '' : resolvedDate, service: rawService, row: headIndex + rowIndex + 2 };
     if (long) {
       const memberName = clean(cells[member]);
@@ -551,7 +552,7 @@ function createPlannerAssistant({ db, createSheets, ai, fetchSheet = globalThis.
       rows = rows.filter(row => !dashCell(row?.memberName));
       const sourceMonth = scopeMonth(result?.sourceMonth) ? result.sourceMonth : '';
       rows = rows.map(row => ({ ...row, sourceDate: clean(row?.date),
-        date: calendarDate(row?.date, sourceMonth) || clean(row?.date) }));
+        date: calendarDate(row?.date, sourceMonth) || (sourceMonth ? '' : clean(row?.date)) }));
       documentType = result?.documentType || (result?.rows?.length ? 'duties' : 'unknown');
       documentNote = clean(result?.documentNote).slice(0, 300);
       items = Array.isArray(result?.items) ? result.items : [];
