@@ -48,10 +48,12 @@ function importsOf(source) {
 const all = await files(path.join(repo, 'app'));
 const sources = new Map(await Promise.all(all.map(async file => [file, await fs.readFile(file, 'utf8')])));
 
-/* Comments that start a line removed, so a name or an action mentioned only
-   in a comment does not count as used. (A trailing comment can hold "/*" in
-   a path such as schedule/*, so only those at the start of a line go.) */
-const withoutComments = text => text.replace(/^\s*\/\*[\s\S]*?\*\//gm, '').replace(/^\s*\/\/.*$/gm, '');
+/* Comments removed, so a name or an action mentioned only in a comment does
+   not count as used. A block comment counts only after a space, a bracket or
+   punctuation, because a path such as schedule/* in a line comment is not
+   one; line comments go only when they start a line, because // also
+   appears in URLs. */
+const withoutComments = text => text.replace(/(^|[\s(){}[\];,=:])\/\*[\s\S]*?\*\//gm, '$1').replace(/^\s*\/\/.*$/gm, '');
 
 const dependencies = new Map();
 for (const [file, source] of sources) {
