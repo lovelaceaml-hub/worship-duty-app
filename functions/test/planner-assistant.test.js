@@ -287,6 +287,16 @@ test('first-person schedule questions use the verified member and former-name ma
     { kind: 'answer', answer: 'You are assigned to Closing Prayer at Morning Service on Saturday, July 18 at 9:00 AM.' });
 });
 
+test('personal schedule answers name prayers as the app shows them, not as they are stored', async () => {
+  const { run, docs } = assistant(() => assert.fail('personal schedule answers are deterministic'));
+  docs['schedule/2026-07-18_morning'] = { ...service, assignments: { Sermon: 'F. Leader' } };
+  docs['schedule/2026-07-21_evening'] = { date: '2026-07-21', service: 'Evening', time: '19:30', assignments: { 'Prayer of Thanks': 'F. Leader' } };
+  const result = await run({ kind: 'question', question: 'When am I serving?' });
+  assert.match(result.answer, /- Opening Prayer · Morning Service, Saturday, July 18 at 9:00 AM/);
+  assert.match(result.answer, /- Thanks Prayer · Evening Service, Tuesday, July 21 at 7:30 PM/);
+  assert.doesNotMatch(result.answer, /Sermon|Prayer of Thanks/);
+});
+
 test('personal schedule question does not claim another member’s assigned duty', async () => {
   const { run } = assistant(() => assert.fail('personal schedule response must not call the model'));
   const result = await run({ kind: 'question', question: 'When am I serving?' });
