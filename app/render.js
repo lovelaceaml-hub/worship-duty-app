@@ -24,6 +24,7 @@ import * as myDuties from './screens/my-duties.js';
 import * as account from './screens/account.js';
 import * as presider from './screens/presider.js';
 import * as manage from './screens/manage/index.js';
+import { openPlanAssistant, planAssistantAvailable, syncPlanAssistant } from './screens/manage/plan-assistant.js';
 
 let frame = 0, waiting = false, shown = '', clock = null;
 
@@ -145,7 +146,7 @@ export function render({ live = false } = {}) {
     // The song planner draws itself; the app only asks it to refresh.
     if (current.keep && current.keep(view)) current.refresh(view);
     else {
-      replaceMarkup(view, String(current.render()), { keep: same });
+      replaceMarkup(view, String(current === myDuties ? myDuties.render({ entering: !same }) : current.render()), { keep: same });
       if (current.mounted) current.mounted(view);
       if (inApp) countOnce('tab_' + ui.tab);
     }
@@ -153,7 +154,8 @@ export function render({ live = false } = {}) {
   if (inApp && link === 'offline') banner('You are offline. This is the schedule saved on this device.', { id: 'offline', close: false });
   else dismiss('offline');
   paintBanners(inApp || front === lock.offline);
-  syncFeedbackButton(inApp && verified);
+  syncFeedbackButton(inApp && verified, inApp && planAssistantAvailable() ? openPlanAssistant : null);
+  syncPlanAssistant(inApp);
   armClock();
 }
 

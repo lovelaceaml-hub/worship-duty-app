@@ -7,16 +7,21 @@
 import { html, raw, plural } from '../html.js';
 import { defineActions } from '../actions.js';
 import { data, session, ui, feature, canonical, loaded } from '../store.js';
-import { render as redraw, goTo } from '../render.js';
+import { render as redraw, renderSoon, goTo } from '../render.js';
 import { banner } from '../ui/banners.js';
 import { dutyGroups, statusChip, empty, isCurrent, nowTag } from '../ui/components.js';
 import { dutiesOf, serviceId, serviceClock, isUpcoming, isNow } from '../lib/services.js';
 import { longDate, dayBadge, dayOfMonth, monthShort, weekdayShort, shortDate, addDays, todayISO } from '../lib/dates.js';
 import { openRequestFor, shownStatus, isOpen } from '../lib/requests.js';
 import { sendRequest, withdrawRequest } from '../services/requests.js';
-import { recentUpdates, clearRecentUpdates, notificationsOn, turnOn, turnOff } from '../services/notifications.js';
+import { recentUpdates, clearRecentUpdates, lastDutyVisit, recordDutyVisit, notificationsOn, turnOn, turnOff } from '../services/notifications.js';
 import { canEditSongsFor, onlyDepartment } from '../services/access.js';
 import { dutyName } from '../config/duties.js';
+import { viewingAs } from '../services/view-as.js';
+
+const phone = matchMedia('(max-width: 640px)');
+phone.addEventListener('change', renderSoon);
+let visit = null;
 
 const SWAP_ICON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4 3 8l4 4"/><path d="M3 8h13"/><path d="m17 20 4-4-4-4"/><path d="M21 16H8"/></svg>';
 
@@ -180,6 +185,47 @@ function recent() {
   </section>`;
 }
 
+// Freeze the previous visit's cursor while this screen is open, so a live
+// redraw can add a change without losing the ones already on screen.
+function dutyChanges(next, entering) {
+  if (!phone.matches || session.status !== 'verified' || viewingAs() || !feature('notifications')) {
+    visit = null;
+    return '';
+  }
+  if (entering || visit?.member !== ui.me) visit = { member: ui.me, since: lastDutyVisit(), through: 0, expanded: false };
+  const changes = recentUpdates().filter(entry =>
+    entry?.t > visit.since && entry.serviceId && entry.dutyId && ['added', 'removed'].includes(entry.change)
+  );
+  visit.through = changes.reduce((through, entry) => Math.max(through, entry.t), 0);
+  if (!changes.length) return '';
+  const visible = visit.expanded ? changes : changes.slice(0, 2);
+  const services = new Map(data.services.map(service => [serviceId(service), service]));
+  return html`<section class="duty-changes" aria-labelledby="duty-changes-title">
+    <div class="duty-changes-head">
+      <h3 id="duty-changes-title">Since your last visit</h3>
+      <span>${plural(changes.length, 'change', 'changes')}</span>
+    </div>
+    ${next ? html`<p class="duty-changes-next"><strong>Next service</strong> ${shortDate(next.date)} · ${serviceClock(next)}</p>` : ''}
+    <ul id="duty-change-list">${visible.map(entry => {
+      const service = services.get(entry.serviceId);
+      const added = entry.change === 'added';
+      const label = dutyName(entry.dutyId);
+      const inner = html`<span class="duty-change-symbol" data-change-kind="${entry.change}">
+        <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8"/><path d="${added ? 'M6 10h8m-4-4v8' : 'M6 10h8'}"/></svg>
+      </span><span class="duty-change-copy"><strong>${added ? 'Added' : 'Removed'} · ${label}</strong>
+        ${service ? html`<small>${shortDate(service.date)} · ${serviceClock(service)}</small>` : html`<small>${entry.txt}</small>`}
+      </span>`;
+      const canOpen = service && (isCurrent(service) || feature('pastServices'));
+      return html`<li>${canOpen ? html`<button type="button" class="duty-change-row" data-act="duty-change-service" data-service="${entry.serviceId}" data-duty="${entry.dutyId}">
+        ${inner}<svg class="duty-change-arrow" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="m8 5 5 5-5 5"/></svg>
+      </button>` : html`<div class="duty-change-row">${inner}</div>`}</li>`;
+    })}</ul>
+    ${changes.length > 2 ? html`<button class="duty-changes-more link" type="button" data-act="duty-changes-more" aria-expanded="${visit.expanded}" aria-controls="duty-change-list">
+      ${visit.expanded ? 'Show fewer' : 'Show all ' + changes.length + ' changes'}
+    </button>` : ''}
+  </section>`;
+}
+
 function availabilityLink() {
   return html`<p class="duty-availability">Can't make a date? <button type="button" class="link" data-act="account" data-view="availability">Set your availability</button></p>`;
 }
@@ -215,7 +261,7 @@ function dayCard({ date, services }, duties, next = false) {
   </article>`;
 }
 
-export function render() {
+export function render({ entering = false } = {}) {
   if (!ui.me) return empty('Sign in to see your duties.');
   const duties = dutiesOf(ui.me, data.services.filter(isCurrent));
   const days = [];
@@ -228,6 +274,7 @@ export function render() {
   const requests = myRequests();
   return html`
     <h2 class="screen-title">My Duties</h2>
+    ${dutyChanges(duties[0]?.service, entering)}
     ${first ? html`
       <p class="hint duty-count">You have ${plural(duties.length, 'upcoming duty', 'upcoming duties')}.</p>
       ${dayCard(first, duties, true)}
@@ -243,6 +290,7 @@ export function render() {
 }
 
 export function mounted(view) {
+  if (visit?.through && view.querySelector('.duty-changes')) recordDutyVisit(visit.through);
   if (!focusNext) return;
   const target = view.querySelector(focusNext);
   focusNext = '';
@@ -259,6 +307,24 @@ defineActions({
     else banner('Your calendar link: ' + url);
   },
   'clear-updates': () => { clearRecentUpdates(); redraw(); },
+  'duty-changes-more': () => { if (visit) { visit.expanded = !visit.expanded; redraw(); } },
+  'duty-change-service': el => {
+    const service = data.services.find(item => serviceId(item) === el.dataset.service);
+    if (!service || (!isCurrent(service) && !feature('pastServices'))) return;
+    if (!isCurrent(service)) ui.showPast = true;
+    ui.departmentFilter = 'All';
+    Object.assign(ui.schedule, {
+      chosen: true, month: service.date.slice(0, 7), date: service.date,
+      service: serviceId(service), query: '', mode: 'day'
+    });
+    if (!goTo('schedule')) return;
+    const title = document.querySelector('.day-panel-title');
+    if (title) {
+      title.tabIndex = -1;
+      title.focus({ preventScroll: true });
+      title.scrollIntoView({ block: 'start' });
+    }
+  },
   'open-songs': {
     allowed: el => !!data.services.find(service => serviceId(service) === el.dataset.service) || canEditSongsFor({}),
     run: el => goTo('songs', { service: el.dataset.service })

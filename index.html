@@ -13,6 +13,7 @@
 <link rel="icon" href="icon.svg">
 <link rel="stylesheet" href="styles/base.css?v=DEV">
 <link rel="stylesheet" href="styles/prism.css?v=DEV">
+<link rel="stylesheet" href="styles/assistant.css?v=DEV">
 </head>
 <body>
 <div class="app">
@@ -62,9 +63,11 @@
   </nav>
 
   <div id="banners" aria-live="polite"></div>
+  <aside class="luna-preview-notice"><strong>Firebase test channel</strong><span>Live schedule · Drafts only</span></aside>
   <main id="view"></main>
   <div id="toasts" class="toasts" role="status" aria-live="polite" aria-atomic="false"></div>
 </div>
+<dialog id="schedule-assistant-dialog" class="assistant-sheet" aria-labelledby="schedule-assistant-title"></dialog>
 <script src="permissions-data.js?v=DEV"></script>
 <script src="permissions.js?v=DEV"></script>
 <script src="firebase-config.js?v=DEV"></script>

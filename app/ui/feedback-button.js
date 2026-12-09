@@ -1,7 +1,5 @@
-/* The round feedback button and the form it opens. Both sit outside #view,
-   so live updates never touch a message while it is being typed. On phones
-   the button is smaller and sits above the floating tabs; the account
-   menu's "Feedback about the app" opens the same form too. */
+/* The shared chat bubble and feedback form live outside #view so live
+   redraws leave open dialogs alone. The account menu also opens feedback. */
 import { html, raw } from '../html.js';
 import { defineActions } from '../actions.js';
 import { KINDS, sendFeedback } from '../services/feedback.js';
@@ -9,20 +7,25 @@ import { notice } from './banners.js';
 
 const ICON = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H9l-4.5 2.5 1.2-4.2A7.5 7.5 0 0 1 12.5 4 7.5 7.5 0 0 1 20 11.5Z"/><path d="M9 10h7M9 13.5h4.5"/></svg>';
 
-let button = null, dialog = null, sending = false;
+let button = null, dialog = null, sending = false, openAssistant = null;
 
-export function syncFeedbackButton(show) {
+export function syncFeedbackButton(show, assistant = null) {
+  openAssistant = assistant;
   if (show && !button) {
     button = document.createElement('button');
     button.type = 'button';
     button.className = 'feedback-button';
-    button.setAttribute('aria-label', 'Feedback about the app');
-    button.title = 'Feedback about the app';
+    button.setAttribute('aria-haspopup', 'dialog');
     button.innerHTML = ICON;
-    button.addEventListener('click', open);
+    button.addEventListener('click', () => (openAssistant || open)());
     document.body.appendChild(button);
   }
-  if (button) button.hidden = !show;
+  if (button) {
+    const label = openAssistant ? 'Schedule assistant' : 'Feedback about the app';
+    button.setAttribute('aria-label', label);
+    button.title = label;
+    button.hidden = !show;
+  }
   if (!show && dialog && dialog.open) dialog.close();
 }
 
