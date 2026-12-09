@@ -3,15 +3,17 @@
 import { html, plural } from '../../html.js';
 import { ui } from '../../store.js';
 import { departmentSelect } from '../../ui/components.js';
-import { serviceClock } from '../../lib/services.js';
-import { toISO, longDate, monthName } from '../../lib/dates.js';
+import { serviceClock, dutiesOf } from '../../lib/services.js';
+import { toISO, longDate, monthName, todayISO } from '../../lib/dates.js';
 import {
   selection, serves, monthNav, modeToggle, todayButton, searchBox, pastControl, timeButtons, servicePanel,
   allServicesList, noServices, emptyText, shownDepartment
 } from './index.js';
 import { onlyDepartment } from '../../services/access.js';
+import { dutyName } from '../../config/duties.js';
 
 function monthGrid(month, services, selected) {
+  const today = todayISO();
   const servicesByDate = new Map();
   services.forEach(service => {
     const onDay = servicesByDate.get(service.date) || [];
@@ -33,12 +35,14 @@ function monthGrid(month, services, selected) {
     <div class="calendar-weekdays" aria-hidden="true">${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(day => html`<span>${day}</span>`)}</div>
     <div class="calendar-grid">${days.map(iso => {
       const onDay = servicesByDate.get(iso) || [];
-      const mine = onDay.some(serves);
+      const mine = dutiesOf(ui.me, onDay).map(({ duty }) => dutyName(duty));
       const outside = !iso.startsWith(month);
-      const label = longDate(iso) + ', ' + plural(onDay.length, 'service') + (mine ? ', you serve' : '');
+      const label = [longDate(iso), onDay.length
+        ? onDay.map(service => serviceClock(service) + ' ' + service.service).join(', ')
+        : 'No services', mine.length ? 'you serve ' + mine.join(', ') : ''].filter(Boolean).join(', ');
       return html`<button type="button" class="calendar-day${outside ? ' is-outside' : ''}${iso === selected ? ' is-selected' : ''}${onDay.length ? ' has-services' : ''}"
-        data-act="schedule-date" data-date="${iso}" aria-pressed="${iso === selected}" aria-label="${label}">
-        <span class="calendar-date">${Number(iso.slice(8))}${mine ? html`<span class="calendar-you">You</span>` : ''}</span>
+        data-act="schedule-date" data-date="${iso}" aria-pressed="${iso === selected}" aria-label="${label}" aria-current="${iso === today ? 'date' : 'false'}">
+        <span class="calendar-date">${Number(iso.slice(8))}${mine.length ? html`<span class="calendar-you">You</span>` : ''}</span>
         <span class="calendar-services">${onDay.map(service => html`<span class="calendar-service is-${String(service.service || '').toLowerCase().replace(/\s+/g, '-')}${serves(service) ? ' is-mine' : ''}">${serviceClock(service)}</span>`)}</span>
       </button>`;
     })}</div>
