@@ -3,7 +3,7 @@
 const permissions = require('./permissions');
 const { parseCSV } = require('./sheet-lib');
 const entry = require('./entry-grid');
-const { canonicalName } = require('./names');
+const { canonicalName, cleanName } = require('./names');
 const { hasStarted, pacificDate, startClock } = require('./time');
 const { loadSettings, loadNameMap, runtimePermissionConfig } = require('./app-docs');
 const { refusal } = require('./refusals');
@@ -162,13 +162,13 @@ function matchRows(rows, services, allowed, nameMap, month = services[0]?.date?.
       continue;
     }
     if (service.assignments?.[duty]) {
-      const alreadyAssigned = canonicalName(service.assignments[duty], nameMap) === canonicalName(member, nameMap);
+      const alreadyAssigned = cleanName(service.assignments[duty], nameMap).toLowerCase() === cleanName(member, nameMap).toLowerCase();
       skip(row, alreadyAssigned ? 'already-assigned' : 'already-filled', alreadyAssigned ? 'already-assigned' : 'skipped', {
-        serviceId: service.id, duty, memberName: canonicalName(member, nameMap)
+        serviceId: service.id, duty, memberName: cleanName(member, nameMap)
       });
       continue;
     }
-    const memberName = canonicalName(member, nameMap);
+    const memberName = cleanName(member, nameMap);
     const slot = service.id + '|' + duty;
     const previous = candidates.get(slot);
     if (ambiguous.has(slot)) {
