@@ -16,12 +16,13 @@ export function syncFeedbackButton(show, assistant = null) {
     button.type = 'button';
     button.className = 'feedback-button';
     button.setAttribute('aria-haspopup', 'dialog');
-    button.innerHTML = ICON;
+    button.innerHTML = ICON + '<span class="assistant-launch-label">Ask Luna</span>';
     button.addEventListener('click', () => (openAssistant || open)());
     document.body.appendChild(button);
   }
   if (button) {
-    const label = openAssistant ? 'Schedule assistant' : 'Feedback about the app';
+    button.classList.toggle('assistant-launch', !!openAssistant);
+    const label = openAssistant ? 'Ask Luna, schedule assistant' : 'Feedback about the app';
     button.setAttribute('aria-label', label);
     button.title = label;
     button.hidden = !show;

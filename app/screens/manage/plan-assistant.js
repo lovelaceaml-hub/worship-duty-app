@@ -19,18 +19,18 @@ import { atService } from './plan-cell.js';
 import { draftEmptyDuties } from './plan-fill.js';
 import { currentScope, departmentsShown, serviceById } from './scope.js';
 
-const mobile = window.matchMedia('(max-width: 640px)');
 const dialog = () => document.getElementById('schedule-assistant-dialog');
-const emptyState = scope => ({ scope, mode: 'ask', busy: '', error: '', question: '', table: '', messages: [], result: null });
+const emptyState = scope => ({ scope, busy: '', error: '', question: '', table: '', messages: [] });
 let state = null;
+let previous = null;
 
-const lines = html`<svg aria-hidden="true" viewBox="0 0 32 32" fill="none"><path d="M17.5 6H7a3 3 0 0 0-3 3v15a3 3 0 0 0 3 3h15a3 3 0 0 0 3-3v-9M10 6v5m6 9h4m-10-4h8m-8 4h2" stroke="currentColor" stroke-width="1.55" stroke-linecap="round"/><path d="M24.5 2.5c.64 3.88 1.62 4.86 5.5 5.5-3.88.64-4.86 1.62-5.5 5.5C23.86 9.62 22.88 8.64 19 8c3.88-.64 4.86-1.62 5.5-5.5Z" fill="currentColor"/></svg>`;
+const lines = html`<svg aria-hidden="true" viewBox="0 0 32 32" fill="none"><path d="M24.8 20.8A11.3 11.3 0 0 1 11.2 6.4a11.3 11.3 0 1 0 13.6 14.4Z" fill="currentColor"/><path d="m23 4 1.4 4.4L29 10l-4.6 1.6L23 16l-1.5-4.4L17 10l4.5-1.6Z" fill="currentColor"/></svg>`;
 const arrow = html`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M5 12h13m-5-5 5 5-5 5" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const upload = html`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M12 16V4m-4 4 4-4 4 4M5 15v4a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
 const editable = () => departmentsShown().flatMap(item => item.duties).filter(canEditDuty);
 export function planAssistantAvailable() {
-  return mobile.matches && session.status === 'verified' && !viewingAs() && editable().length > 0;
+  return session.status === 'verified' && !viewingAs() && editable().length > 0;
 }
 
 function descriptor() {
@@ -44,23 +44,54 @@ function active(snapshot) {
 }
 
 export function syncPlanAssistant(inApp) {
+  if (!inApp || !planAssistantAvailable() || previous?.scope.uid !== session.user?.uid) previous = null;
   if (dialog()?.open && (!inApp || !active(state))) close(false);
 }
 
 function close(refocus = true) {
   const sheet = dialog();
+  previous = refocus && state ? { ...state, pending: '', busy: '', error: '' } : null;
   state = null;
   if (sheet?.open) sheet.close();
-  if (sheet) sheet.replaceChildren();
+  if (sheet) { sheet.classList.remove('assistant-drop'); sheet.replaceChildren(); }
   if (refocus) document.querySelector('.feedback-button')?.focus({ preventScroll: true });
 }
 
 export function openPlanAssistant() {
   const sheet = dialog();
   if (!planAssistantAvailable() || !sheet || sheet.open) return;
-  state = emptyState(descriptor());
+  const scope = descriptor();
+  const saved = previous?.scope;
+  state = saved && scope.uid === saved.uid && scope.month === saved.month && scope.department === saved.department
+    ? previous : emptyState(scope);
+  previous = null;
   paint();
   sheet.showModal();
+  sheet.ondragover = event => {
+    if (!event.dataTransfer.types.includes('Files')) return;
+    event.preventDefault();
+    sheet.classList.toggle('assistant-drop', ready());
+  };
+  sheet.ondragleave = event => {
+    if (!sheet.contains(event.relatedTarget)) sheet.classList.remove('assistant-drop');
+  };
+  sheet.ondrop = event => {
+    if (!event.dataTransfer.types.includes('Files')) return;
+    event.preventDefault();
+    sheet.classList.remove('assistant-drop');
+    if (ready()) importFiles(event.dataTransfer.files);
+  };
+  sheet.onpaste = event => {
+    if (!ready() || !event.clipboardData.files.length) return;
+    event.preventDefault();
+    importFiles(event.clipboardData.files);
+  };
+  sheet.onkeydown = event => {
+    if (event.target.id === 'assistant-question' && event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
+      event.preventDefault();
+      if (ready()) event.target.form.requestSubmit();
+    }
+  };
   sheet.querySelector('.assistant-dismiss').focus({ preventScroll: true });
   sheet.oncancel = event => {
     event.preventDefault();
@@ -68,21 +99,25 @@ export function openPlanAssistant() {
   };
 }
 
-function modes() {
-  return html`<div class="assistant-switch" role="group" aria-label="Assistant tools">
-    ${[['ask', 'Ask & draft'], ['import', 'Import']].map(([id, label]) => html`<button
-      type="button" data-act="assistant-mode" data-mode="${id}" aria-pressed="${state.mode === id}"
-      ${state.busy ? 'disabled' : ''}>${label}</button>`)}
-  </div>`;
-}
-
 function askPanel() {
-  return html`<form class="assistant-form assistant-composer" data-act="assistant-ask">
-    <div class="assistant-compose">
-      <textarea id="assistant-question" name="question" aria-label="Ask about this schedule" rows="2" maxlength="500" placeholder="When am I serving?"${state.busy ? ' disabled' : ''}>${state.question}</textarea>
-      <button class="assistant-send" aria-label="Ask assistant" type="submit"${state.busy ? ' disabled' : ''}>${arrow}</button>
-    </div>
-  </form>`;
+  const disabled = state.busy ? ' disabled' : '';
+  return html`<div class="assistant-dock">
+    <details class="assistant-sheets"><summary>Google Sheets & pasted rows</summary>
+      <button class="assistant-linked" type="button" data-act="assistant-sheet"${disabled}>Use linked Google Sheet ${arrow}</button>
+      <form class="assistant-form" data-act="assistant-table">
+        <label for="assistant-table">Paste rows with column headers</label>
+        <textarea id="assistant-table" name="table" rows="2" maxlength="60000" data-input="assistant-table-edit"${disabled}>${state.table}</textarea>
+        <button class="assistant-secondary" type="submit"${disabled}>Review pasted rows ${arrow}</button>
+      </form>
+    </details>
+    <form class="assistant-form assistant-composer" data-act="assistant-ask">
+      <textarea id="assistant-question" name="question" aria-label="Message Luna" data-input="assistant-edit" rows="1" maxlength="500" placeholder="Message Luna…"${disabled}>${state.question}</textarea>
+      <div class="assistant-toolbar"><label class="assistant-upload">${upload}Upload file
+        <input id="assistant-file" title="Upload a PNG, JPEG, WebP, CSV or TSV" aria-label="Upload screenshot or schedule file" type="file" data-change="assistant-file"
+          accept="image/png,image/jpeg,image/webp,.csv,.tsv,text/csv,text/tab-separated-values"${disabled}></label>
+      <button class="assistant-send" aria-label="Send message" type="submit"${disabled}>${arrow}</button></div>
+    </form>
+  </div>`;
 }
 
 function inlineAnswer(text) {
@@ -92,6 +127,11 @@ function inlineAnswer(text) {
 
 function answerMarkup(answer) {
   const lines = String(answer || '').split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+  const schedule = lines.map(line => /^[-•*]?\s*(\d{4}-\d{2}-\d{2})\s+(.+?)\s+[—–-]\s+(.+)$/.exec(line));
+  if (schedule.length && schedule.every(Boolean)) {
+    return html`<ul class="assistant-schedule">${schedule.map(([, date, service, duty]) => html`
+      <li><time datetime="${date}">${shortDate(date)}</time><span><strong>${duty}</strong><small>${service}</small></span></li>`)}</ul>`;
+  }
   const blocks = [];
   for (const line of lines) {
     const bullet = /^[-*•]\s+(.+)$/.exec(line);
@@ -107,8 +147,8 @@ function answerMarkup(answer) {
 function conversation() {
   if (!state.messages.length && !state.busy) {
     return html`<section class="assistant-welcome">
-      <h3>Your schedule</h3>
-      <p>${session.member?.memberName}</p>
+      <h3>How can I help?</h3>
+      <p>Planning for <strong>${session.member?.memberName}</strong></p>
       <div class="assistant-starters" aria-label="Suggested questions">
         <button type="button" data-act="assistant-mine">When am I serving? ${arrow}</button>
         <button type="button" data-act="assistant-gaps">Show gaps ${arrow}</button>
@@ -118,49 +158,33 @@ function conversation() {
   return html`<div class="assistant-thread" aria-label="Conversation">
     ${state.messages.map((message, index) => html`<div class="assistant-message">
       <p class="assistant-question">${message.question}</p>
+      <div class="assistant-author"><span>${lines}</span>Luna</div>
       <div class="assistant-answer" tabindex="-1">${answerMarkup(message.answer)}
-        ${index === state.messages.length - 1 && state.result?.kind === 'draft' ? results() : ''}
+        ${message.result ? results(message.result, index) : ''}
       </div>
     </div>`)}
-    ${state.busy && state.question ? html`<p class="assistant-question">${state.question}</p>` : ''}
+    ${state.busy && state.pending ? html`<p class="assistant-question">${state.pending}</p>` : ''}
   </div>`;
 }
 
-function importPanel() {
-  return html`<div class="assistant-sources">
-    <label class="assistant-upload">${upload}<span><strong>Upload a screenshot or file</strong>
-    <small>Images up to 4 MB · CSV or TSV</small></span>
-    <input id="assistant-file" aria-label="Upload a screenshot or file" type="file" data-change="assistant-file"
-      accept="image/png,image/jpeg,image/webp,.csv,.tsv,text/csv,text/tab-separated-values"${state.busy ? ' disabled' : ''}></label>
-    <button class="assistant-linked" type="button" data-act="assistant-sheet"${state.busy ? ' disabled' : ''}>Use linked Google Sheet ${arrow}</button>
-  </div>
-  <form class="assistant-form" data-act="assistant-table">
-    <label for="assistant-table">Or paste a sheet range</label>
-    <textarea id="assistant-table" name="table" rows="3" maxlength="60000" placeholder="Include the column headers"${state.busy ? ' disabled' : ''}>${state.table}</textarea>
-    <button class="assistant-secondary" type="submit"${state.busy ? ' disabled' : ''}>Review pasted rows ${arrow}</button>
-  </form>`;
-}
-
-function results() {
-  const result = state.result;
-  if (!result || state.busy) return '';
+function results(result, index) {
   if (result.kind === 'import') {
     const { rows, skipped, reasons } = result;
-    return html`<section class="assistant-result" aria-labelledby="assistant-matches">
-      <div><h3 id="assistant-matches" tabindex="-1">${rows.length ? plural(rows.length, 'assignment ready', 'assignments ready') : 'No assignments ready'}</h3>
-        <p class="assistant-source">${result.source}</p></div>
+    return html`<section class="assistant-result" aria-label="Import review">
+      <div><h3 class="assistant-matches" tabindex="-1">${rows.length ? plural(rows.length, 'assignment ready', 'assignments ready') : 'No assignments ready'}</h3>
+        </div>
       ${skipped ? html`<p class="assistant-skips">${plural(skipped, 'row skipped', 'rows skipped')}${reasons.length ? ' · ' + reasons.join(' · ') : ''}</p>` : ''}
-      ${rows.length ? html`<button class="assistant-primary" type="button" data-act="assistant-stage">Review in month plan ${arrow}</button>` : ''}
+      ${rows.length ? html`<button class="assistant-primary" type="button" data-act="assistant-stage" data-index="${index}">Review in month plan ${arrow}</button>` : ''}
       ${rows.length ? html`<ol class="assistant-rows">${rows.map(row => html`<li>
         <span><strong>${dutyName(row.duty)}</strong><small>${row.when}</small></span><b>${row.memberName}</b>
       </li>`)}</ol>` : ''}
-      <button class="assistant-retry" type="button" data-act="assistant-retry">Import another source</button>
+
     </section>`;
   }
   if (result.kind !== 'draft') return '';
   const when = [result.date ? shortDate(result.date) : '', result.service].filter(Boolean).join(' ') || 'this month';
   const filter = result.duty ? dutyName(result.duty) + ' · ' : '';
-  return html`<button class="assistant-primary" type="button" data-act="assistant-review">Review draft <span>${filter + when}</span>${arrow}</button>`;
+  return html`<button class="assistant-primary" type="button" data-act="assistant-review" data-index="${index}">Review draft <span>${filter + when}</span>${arrow}</button>`;
 }
 
 function paint() {
@@ -174,14 +198,14 @@ function paint() {
         <p>${monthName(scope.month)} <span aria-hidden="true">·</span> ${scope.department === 'All' ? 'All departments' : scope.department}</p></div>
       <button class="assistant-dismiss" aria-label="Close assistant" type="button" data-act="assistant-close">×</button>
     </header>
-    ${modes()}
-    <div class="assistant-body${state.mode === 'ask' ? ' assistant-chat' : ''}">
-      ${state.mode === 'ask' ? conversation() : state.result?.kind === 'import' ? '' : importPanel()}
-      <div class="assistant-feedback" role="status" aria-live="polite">${state.busy ? html`<p class="assistant-progress"><span></span>${state.busy}</p>` :
-        html`${state.error ? html`<p class="assistant-error">${state.error}</p>` : ''}${state.mode === 'import' ? results() : ''}`}</div>
+    <div class="assistant-body assistant-chat">
+      ${conversation()}
+      <div class="assistant-feedback" role="status">${state.busy ? html`<p class="assistant-progress"><span></span>${state.busy}</p>` :
+        state.error ? html`<p class="assistant-error">${state.error}</p>` : ''}</div>
     </div>
-    ${state.mode === 'ask' ? askPanel() : ''}
-    <footer class="assistant-footer">Draft only · Shared schedule stays unchanged</footer>`), { keep: false });
+    ${askPanel()}
+    <div class="assistant-drop-hint" aria-hidden="true">${upload} Drop your schedule here</div>
+    <footer class="assistant-footer">Draft preview · Nothing is published</footer>`), { keep: false });
   const chat = sheet.querySelector('.assistant-chat');
   if (chat) {
     const answer = chat.querySelector('.assistant-message:last-child .assistant-answer');
@@ -203,14 +227,13 @@ function explain(error) {
 }
 
 function finish(question, answer, result = null) {
-  state.messages = [...state.messages, { question, answer }].slice(-3);
-  state.result = result;
+  state.messages.push({ question, answer, result });
 }
 
 async function request(kind, payload, pending, source = '') {
   const snapshot = state;
   snapshot.error = '';
-  snapshot.result = null;
+  snapshot.pending = source || snapshot.question;
   snapshot.busy = pending;
   paint();
   try {
@@ -227,7 +250,7 @@ async function request(kind, payload, pending, source = '') {
       snapshot.busy = 'Checking the department rosters…';
       paint();
       await refreshRosters(departmentsShown().map(item => item.name));
-      if (active(snapshot)) snapshot.result = { ...checkedImports(result), source };
+      if (active(snapshot)) finish(source, '', { ...checkedImports(result), source });
     }
   } catch (error) {
     if (active(snapshot)) snapshot.error = explain(error);
@@ -236,8 +259,8 @@ async function request(kind, payload, pending, source = '') {
       snapshot.busy = '';
       paint();
       const feedback = dialog().querySelector('.assistant-feedback');
-      if (snapshot.result?.kind === 'import') {
-        dialog().querySelector('#assistant-matches')?.focus({ preventScroll: true });
+      if (kind !== 'question' && !snapshot.error) {
+        dialog().querySelector('.assistant-message:last-child .assistant-matches')?.focus({ preventScroll: true });
       } else if (kind === 'question' && !snapshot.error) {
         dialog().querySelector('.assistant-message:last-child .assistant-answer')?.focus({ preventScroll: true });
       }
@@ -301,8 +324,13 @@ function checkedImports(result) {
 
 function formValue(form, name) { return String(new FormData(form).get(name) || '').trim(); }
 
-async function fileSource(input) {
-  const file = input.files[0];
+async function importFiles(files) {
+  if (files.length > 1) {
+    state.error = 'Upload one schedule at a time.';
+    paint();
+    return;
+  }
+  const file = files[0];
   if (!file || !ready()) return;
   if (/\.(csv|tsv)$/i.test(file.name)) {
     state.table = '';
@@ -344,26 +372,17 @@ function startDraft(selection) {
 }
 
 function askQuestion(question) {
-  const previousQuestion = state.messages.filter(message => message.question !== 'Show gaps').at(-1)?.question || '';
+  const previousQuestion = state.messages.filter(message => message.result?.kind !== 'import' && message.question !== 'Show gaps').at(-1)?.question || '';
   state.question = question;
   return request('question', async () => ({ question, previousQuestion }), 'Checking this month’s schedule…');
 }
 
+const selected = el => state.messages[Number(el.dataset.index)]?.result;
+
 defineActions({
   'assistant-close': () => close(),
-  'assistant-mode': { allowed: ready, run: el => {
-    const next = el.dataset.mode;
-    if (next === state.mode) return;
-    const question = dialog().querySelector('#assistant-question');
-    const table = dialog().querySelector('#assistant-table');
-    if (question) state.question = question.value;
-    if (table) state.table = table.value;
-    state.mode = next;
-    state.result = null;
-    state.error = '';
-    paint();
-    dialog().querySelector('[aria-pressed="true"]')?.focus({ preventScroll: true });
-  } },
+  'assistant-edit': { allowed: ready, run: el => { state.question = el.value; } },
+  'assistant-table-edit': { allowed: ready, run: el => { state.table = el.value; } },
   'assistant-ask': { allowed: ready, run: form => {
     const question = formValue(form, 'question');
     if (!question) { form.elements.question.focus(); return; }
@@ -377,27 +396,21 @@ defineActions({
     paint();
   } },
   'assistant-draft': { allowed: ready, run: () => startDraft() },
-  'assistant-review': { allowed: () => ready() && state.result?.kind === 'draft', run: () => startDraft(state.result) },
+  'assistant-review': { allowed: el => ready() && selected(el)?.kind === 'draft', run: el => startDraft(selected(el)) },
   'assistant-table': { allowed: ready, run: form => {
     const table = formValue(form, 'table');
     if (!table) { form.elements.table.focus(); return; }
     state.table = table;
     return request('table', async () => ({ source: table }), 'Matching sheet rows…', 'Pasted sheet range');
   } },
-  'assistant-file': { allowed: ready, run: fileSource },
+  'assistant-file': { allowed: ready, run: input => importFiles(input.files) },
   'assistant-sheet': { allowed: ready, run: () => request('sheet', async () => ({}), 'Reading the linked Sheet…', 'Linked Google Sheet') },
-  'assistant-retry': { allowed: ready, run: () => {
-    state.result = null;
-    state.error = '';
-    paint();
-    dialog().querySelector('#assistant-file')?.focus({ preventScroll: true });
-  } },
-  'assistant-stage': { allowed: () => ready() && state.result?.kind === 'import', run: () => {
+  'assistant-stage': { allowed: el => ready() && selected(el)?.kind === 'import', run: el => {
     if (!canStage()) { state.error = draftWarning; paint(); return; }
-    const existing = state.result;
+    const existing = selected(el);
     const latest = checkedImports({ rows: existing.rows, skipped: 0 });
     if (latest.rows.length !== existing.rows.length || latest.rows.some((row, index) => row.memberUid !== existing.rows[index].memberUid)) {
-      state.result = { ...latest, source: existing.source, skipped: latest.skipped + existing.skipped, reasons: [...existing.reasons, ...latest.reasons] };
+      state.messages[Number(el.dataset.index)].result = { ...latest, source: existing.source, skipped: latest.skipped + existing.skipped, reasons: [...existing.reasons, ...latest.reasons] };
       state.error = 'The schedule changed. Check the updated rows before continuing.';
       paint();
       return;
@@ -411,5 +424,3 @@ defineActions({
     document.querySelector('.plan-actions button:not([disabled])')?.focus({ preventScroll: true });
   } }
 });
-
-mobile.addEventListener('change', () => redraw());
