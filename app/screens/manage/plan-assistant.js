@@ -3,7 +3,6 @@ import { defineActions } from '../../actions.js';
 import { call, problem } from '../../firebase.js';
 import { canonical, data, session, ui } from '../../store.js';
 import { goTo, mayLeave, render as redraw } from '../../render.js';
-import { replaceMarkup } from '../../ui/replace.js';
 import { DEPARTMENTS, departmentOf, dutyName } from '../../config/duties.js';
 import { monthName, shortDate, todayISO } from '../../lib/dates.js';
 import { byStart, isUpcoming } from '../../lib/services.js';
@@ -27,7 +26,6 @@ let state = null;
 let previous = null;
 
 const arrow = html`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M5 12h13m-5-5 5 5-5 5" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-const upload = html`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M12 16V4m-4 4 4-4 4 4M5 15v4a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
 const editable = () => departmentsShown().flatMap(item => item.duties).filter(canEditDuty);
 const editableIn = department => (department === 'All' ? DEPARTMENTS : DEPARTMENTS.filter(item => item.name === department))
@@ -68,7 +66,10 @@ function close(refocus = true) {
   previous = refocus && state ? { ...state, pending: '', busy: '', error: '' } : null;
   state = null;
   if (sheet?.open) sheet.close();
-  if (sheet) { sheet.classList.remove('assistant-drop'); sheet.replaceChildren(); }
+  if (sheet) {
+    sheet.classList.remove('assistant-drop');
+    for (const part of sheet.querySelectorAll('[data-assistant-content]')) part.replaceChildren();
+  }
   if (refocus) document.querySelector('.feedback-button')?.focus({ preventScroll: true });
 }
 
@@ -228,20 +229,19 @@ function shortcuts() {
 
 function conversation() {
   if (!state.messages.length && !state.busy) {
-    return html`<section class="assistant-welcome">
+    return [html`<section class="assistant-welcome">
       <p class="assistant-answer">Hi, <strong>${session.member?.memberName}</strong>. What would you like to check on the schedule?</p>
-      ${shortcuts()}</section>`;
+      ${shortcuts()}</section>`];
   }
-  return html`<div class="assistant-thread" role="log" aria-label="Conversation">
-    ${state.messages.map((message, index) => html`<div class="assistant-message">
+  const messages = state.messages.map((message, index) => html`<div class="assistant-message">
       <p class="assistant-question"><span class="sr-only">You: </span>${message.question}</p>
 
       <div class="assistant-answer" tabindex="-1"><span class="sr-only">Duty Assistant: </span>${answerMarkup(message.answer)}
         ${message.result ? results(message.result, index) : ''}
       </div>
-    </div>`)}
-    ${state.busy && state.pending ? html`<p class="assistant-question">${state.pending}</p>` : ''}
-  </div>`;
+    </div>`);
+  if (state.busy && state.pending) messages.push(html`<p class="assistant-question">${state.pending}</p>`);
+  return messages;
 }
 
 function draftAction(action, index, label) {
@@ -377,33 +377,44 @@ function results(result, index) {
   return draftAction('review', index, 'Review draft · ' + filter + when);
 }
 
+// Keep existing bubbles mounted so an open source row or a reader’s place
+// survives progress updates and later replies.
+const bubbleMarkup = new WeakMap();
+function updateConversation(thread) {
+  const messages = conversation();
+  messages.forEach((message, index) => {
+    const markup = String(message);
+    const existing = thread.children[index];
+    if (existing && bubbleMarkup.get(existing) === markup) return;
+    if (existing) existing.outerHTML = markup;
+    else thread.insertAdjacentHTML('beforeend', markup);
+    bubbleMarkup.set(thread.children[index], markup);
+  });
+  while (thread.children.length > messages.length) thread.lastElementChild.remove();
+}
+
 function paint() {
   const sheet = dialog();
   if (!sheet || !state) return;
   const scope = state.scope;
   const liveStatus = document.getElementById('assistant-live-status');
   if (liveStatus) {
-    liveStatus.textContent = state.error || state.busy || state.announcement || '';
+    const announcement = state.error || state.busy || state.announcement || '';
+    if (liveStatus.textContent !== announcement) liveStatus.textContent = announcement;
     if (!state.busy) state.announcement = '';
   }
-  replaceMarkup(sheet, String(html`
-    <header class="assistant-header">
-
+  sheet.querySelector('.assistant-header').innerHTML = String(html`
       ${state.messages.length && !state.busy ? html`<details class="assistant-tools"><summary aria-label="Schedule shortcuts">☰</summary>${shortcuts()}</details>` : ''}
       <div class="assistant-identity"><span class="assistant-avatar" aria-hidden="true"></span><h2 id="schedule-assistant-title">Duty Assistant</h2>
         <p>${monthName(scope.month)} <span aria-hidden="true">·</span> ${scope.department === 'All' ? 'All departments' : scope.department}</p></div>
       <button class="assistant-dismiss" aria-label="Close assistant" type="button" data-act="assistant-close">×</button>
-    </header>
-    <div class="assistant-body assistant-chat">
-      ${conversation()}
-      ${xlsxPicker()}
-      <div class="assistant-feedback">${state.busy ? html`<p class="assistant-progress"><span></span>${state.busy}</p>` :
+    `);
+  updateConversation(sheet.querySelector('.assistant-thread'));
+  sheet.querySelector('.assistant-import-tools').innerHTML = String(xlsxPicker());
+  sheet.querySelector('.assistant-feedback').innerHTML = String(state.busy ? html`<p class="assistant-progress"><span></span>${state.busy}</p>` :
         state.error ? html`<p class="assistant-error" tabindex="-1">${state.error}
-        ${state.error === draftWarning && proposalCount() ? html`<button class="assistant-primary" data-act="assistant-existing">Open current draft ${arrow}</button>` : ''}</p>` : ''}</div>
-    </div>
-    ${askPanel()}
-    <div class="assistant-drop-hint" aria-hidden="true">${upload} Drop your schedule here</div>
-    <footer class="assistant-footer">Draft preview · Changes last until reload</footer>`), { keep: false });
+        ${state.error === draftWarning && proposalCount() ? html`<button class="assistant-primary" data-act="assistant-existing">Open current draft ${arrow}</button>` : ''}</p>` : '');
+  sheet.querySelector('.assistant-composer-slot').innerHTML = String(askPanel());
   if (state.error) sheet.querySelector('.assistant-error')?.focus({ preventScroll: true });
   const chat = sheet.querySelector('.assistant-chat');
   if (chat) {

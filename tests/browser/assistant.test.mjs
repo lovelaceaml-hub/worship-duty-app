@@ -34,6 +34,9 @@ test('draft preview identifies the signed-in leader, formats answers and stages 
   await dialog.getByRole('button', { name: 'When am I serving?' }).click();
   await dialog.locator('li strong', { hasText: 'Saturday morning' }).waitFor();
   await dialog.getByRole('textbox', { name: 'Message Duty Assistant' }).fill('Saved question');
+  const transcript = await dialog.getByRole('log', { name: 'Conversation' }).elementHandle();
+  const firstMessage = await dialog.locator('.assistant-message').first().elementHandle();
+  const status = await dialog.getByRole('status').elementHandle();
   const add = dialog.getByRole('button', { name: 'Add attachment' });
   await add.click();
   await dialog.locator('#assistant-file').setInputFiles(path.resolve('tests/fixtures/assistant-multitab.xlsx'));
@@ -46,6 +49,9 @@ test('draft preview identifies the signed-in leader, formats answers and stages 
   await dialog.locator('.assistant-message:last-child .assistant-question').getByText(/assistant-multitab\.xlsx · Songs/).waitFor();
   const tableCallsAfterSelection = await page.evaluate(() => window.__assistantCalls.filter(call => call.kind === 'table').length);
   assert.equal(tableCallsAfterSelection, 1);
+  for (const element of [transcript, firstMessage, status]) {
+    assert.equal(await element.evaluate(node => node.isConnected && !!node.closest('dialog[open]')), true);
+  }
   await add.click();
   const pasteRows = dialog.getByText('Paste rows or a Sheets link', { exact: true });
   await pasteRows.click();
