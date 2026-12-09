@@ -17,7 +17,7 @@ import { openRequestFor, shownStatus, isOpen } from '../lib/requests.js';
 import { sendRequest, withdrawRequest } from '../services/requests.js';
 import { recentUpdates, clearRecentUpdates, lastDutyVisit, recordDutyVisit, notificationsOn, turnOn, turnOff } from '../services/notifications.js';
 import { canEditSongsFor, onlyDepartment } from '../services/access.js';
-import { dutyName } from '../config/duties.js';
+import { dutyName, departmentOf } from '../config/duties.js';
 import { viewingAs } from '../services/view-as.js';
 
 const phone = matchMedia('(max-width: 640px)');
@@ -254,11 +254,17 @@ function dayCard({ date, services }, duties, next = false) {
     <div class="duty-date" aria-hidden="true"><small class="duty-month">${monthShort(date)}</small><b>${dayOfMonth(date)}</b><small>${weekdayShort(date)}</small></div>
     <div class="duty-body">
       <h3 class="sr-only">${longDate(date)}${badge ? ', ' + badge : ''}</h3>
-      ${services.map((service, index) => html`${index ? html`<hr class="duty-divider">` : ''}
-        <div class="duty-when"><span class="duty-time">${serviceClock(service)}</span><span class="duty-worship">${service.worship || service.service}</span>${isNow(service)
-          ? nowTag(service) : index === 0 && badge ? html`<span class="tag">${badge}</span>` : ''}</div>
-        ${duties.filter(item => item.service === service).map(item => dutyLine(item, open))}
-        ${open && feature('whoElse') ? html`<div class="duty-team">${dutyGroups(service, { only: onlyDepartment() })}</div>` : ''}`)}
+      ${services.map((service, index) => {
+        const serviceDuties = duties.filter(item => item.service === service);
+        return html`${index ? html`<hr class="duty-divider">` : ''}
+        <button type="button" class="duty-when duty-service-link" data-act="duty-change-service" data-service="${serviceId(service)}"
+          aria-label="View ${longDate(service.date)}, ${serviceClock(service)} ${service.worship || service.service} on Schedule">
+          <span class="duty-time">${serviceClock(service)}</span><span class="duty-worship">${service.worship || service.service}</span>${isNow(service)
+          ? nowTag(service) : index === 0 && badge ? html`<span class="tag">${badge}</span>` : ''}
+        </button>
+        ${serviceDuties.map(item => dutyLine(item, open))}
+        ${open && feature('whoElse') ? html`<div class="duty-team">${dutyGroups(service, { only: onlyDepartment() })}</div>` : ''}`;
+      })}
     </div>
   </article>`;
 }
@@ -315,7 +321,12 @@ defineActions({
     const service = data.services.find(item => serviceId(item) === el.dataset.service);
     if (!service || (!isCurrent(service) && !feature('pastServices'))) return;
     if (!isCurrent(service)) ui.showPast = true;
-    ui.departmentFilter = 'All';
+    const filter = ui.departmentFilter;
+    const memberHasDutyInFilter = filter !== 'All' && Object.entries(service.assignments || {}).some(([duty, name]) =>
+      name === ui.me && (!el.dataset.duty || el.dataset.duty === duty) && departmentOf(duty)?.name === filter);
+    if (filter !== 'All' && !memberHasDutyInFilter) {
+      ui.departmentFilter = 'All';
+    }
     Object.assign(ui.schedule, {
       chosen: true, month: service.date.slice(0, 7), date: service.date,
       service: serviceId(service), query: '', mode: 'day'

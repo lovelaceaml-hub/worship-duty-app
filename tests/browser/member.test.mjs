@@ -3,7 +3,7 @@
    Firebase). Run: node --test tests/browser/member.test.mjs */
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { startServer, launch, openPage, unlock, signIn, tab, DESKTOP } from './harness.mjs';
+import { startServer, launch, openPage, unlock, signIn, tab, DESKTOP, PHONE } from './harness.mjs';
 
 let server, browser;
 before(async () => { server = await startServer(); browser = await launch(); });
@@ -253,6 +253,54 @@ test('My Duties leads with the next duty, shows the month on each date, and ends
   await view.locator('[data-act="account"][data-view="availability"]', { hasText: 'Set your availability' }).click();
   await page.locator('#view .availability').waitFor();
   assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test('a member opens the exact personal service from My Duties on phone and desktop', async () => {
+  const { context, page, errors } = await as('S. Hannah', { viewport: PHONE });
+  for (const viewport of [PHONE, DESKTOP]) {
+    await page.setViewportSize(viewport);
+    await tab(page, 'my');
+
+    const serviceLink = page.locator('.duty-service-link').first();
+    const service = await serviceLink.getAttribute('data-service');
+    const label = await serviceLink.getAttribute('aria-label');
+    const member = await page.locator('[data-slot="person"]').innerText();
+    const departments = await page.evaluate(({ service, member }) => {
+      const schedule = window.__fake.get('schedule/' + service);
+      return Object.entries(window.WorshipDutyPermissions.DEPARTMENT_DUTIES)
+        .filter(([, duties]) => duties.some(duty => schedule.assignments[duty] === member))
+        .map(([department]) => department);
+    }, { service, member });
+    assert.match(label, /^View .* on Schedule$/);
+    assert.ok(departments[0]);
+    const expectedDate = label.match(/^View (.*), \d{1,2}:\d{2} (?:AM|PM) /)?.[1];
+    assert.ok(expectedDate);
+
+    await tab(page, 'schedule');
+    await page.locator('[data-change="department-filter"]').selectOption(departments[0]);
+    await tab(page, 'my');
+    await page.locator('.duty-service-link').first().focus();
+    await page.keyboard.press('Enter');
+    await page.locator(`.day-panel .service-card[data-service="${service}"]`).waitFor();
+    assert.equal(await page.locator('.day-panel-title').innerText(), expectedDate);
+    assert.equal(await page.locator('[data-change="department-filter"]').inputValue(), departments[0]);
+    assert.equal(await page.locator('.day-panel-title').evaluate(element => element === document.activeElement), true);
+
+    await tab(page, 'my');
+    await tab(page, 'schedule');
+    const mismatch = await page.locator('[data-change="department-filter"] option').evaluateAll((options, compatible) =>
+      options.map(option => option.value || option.textContent.trim()).find(value => value !== 'All' && !compatible.includes(value)), departments);
+    assert.ok(mismatch);
+    await page.locator('[data-change="department-filter"]').selectOption(mismatch);
+    await tab(page, 'my');
+    await page.locator('.duty-service-link').first().focus();
+    await page.keyboard.press('Enter');
+    await page.locator(`.day-panel .service-card[data-service="${service}"]`).waitFor();
+    assert.equal(await page.locator('[data-change="department-filter"]').inputValue(), 'All');
+    assert.equal(await page.locator('#view [data-act="schedule-edit"]').count(), 0);
+    assert.deepEqual(errors, []);
+  }
   await context.close();
 });
 
