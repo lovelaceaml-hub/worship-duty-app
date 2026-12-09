@@ -210,4 +210,4 @@ async function writeState(sheets, service, options = {}) {
   return cells.length + ' cells written';
 }
 
-module.exports = { entryTabs, readServices, addServices, writeService, writeState };
+module.exports = { readServices, addServices, writeService, writeState };

@@ -279,17 +279,6 @@ function decision(allowed, reason, extra = {}) {
   return Object.freeze({ allowed: !!allowed, reason: allowed ? '' : reason, ...extra });
 }
 
-function authorizeProfileRead(actor, profile) {
-  if (!isAuthenticated(actor)) return decision(false, 'unauthenticated');
-  const identity = profileIdentity(profile);
-  if (!identity) return decision(false, 'invalid-profile-identity');
-  if (isAdministrator(actor) || actorUid(actor) === identity.memberUid ||
-      managesDepartment(actor, identity.departmentId)) {
-    return decision(true, '', { departmentId: identity.departmentId, memberUid: identity.memberUid });
-  }
-  return decision(false, 'cross-department');
-}
-
 function authorizeProfileCreate(actor, profile, context = {}) {
   if (!isAuthenticated(actor)) return decision(false, 'unauthenticated');
   const identity = profileIdentity(profile);
@@ -591,20 +580,13 @@ function profilePath(department, memberUid) {
 
 module.exports = {
   PROFILE_MUTABLE_FIELDS,
-  PROFILE_METADATA_FIELDS,
-  PROFILE_IDENTITY_FIELDS,
   PROFILE_ALLOWED_FIELDS,
-  ASSIGNMENT_INPUT_FIELDS,
   profileIdentity,
-  profileIdentityMatches,
-  profileIdentityImmutable,
   actorUid,
   isAuthenticated,
   isCurrentRoleVersion,
   isAdministrator,
-  isMemberActor,
   managesDepartment,
-  authorizeProfileRead,
   authorizeProfileCreate,
   authorizeProfileUpdate,
   normalizeProfilePatch,

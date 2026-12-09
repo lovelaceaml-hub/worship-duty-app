@@ -230,8 +230,6 @@ function parseDelimitedDocument(source, context = {}) {
   return { documentType: 'duties', documentNote: '', rows, items: [] };
 }
 
-function delimitedRows(source) { return parseDelimitedDocument(source).rows; }
-
 function imagePart(source) {
   const mimeType = source?.mimeType;
   const data = source?.data;
@@ -392,10 +390,6 @@ async function publicSheetDocument(sheetId, gid, context = {}, fetchResponse = g
     document.documentNote = [document.documentNote, 'The link did not name a tab, so this reads the first sheet tab.'].filter(Boolean).join(' ');
   }
   return document;
-}
-
-async function publicSheetRows(sheetId, gid, fetchResponse = globalThis.fetch) {
-  return (await publicSheetDocument(sheetId, gid, {}, fetchResponse)).rows;
 }
 
 function questionContext(services, allowed, memberName, nameMap) {
@@ -572,4 +566,4 @@ function createPlannerAssistant({ db, createSheets, ai, fetchSheet = globalThis.
   };
 }
 
-module.exports = { createPlannerAssistant, delimitedRows, parseDelimitedDocument, imagePart, matchRows, publicSheetRows, publicSheetDocument };
+module.exports = { createPlannerAssistant, parseDelimitedDocument, imagePart, matchRows, publicSheetDocument };
