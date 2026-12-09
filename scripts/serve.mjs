@@ -70,6 +70,7 @@ http.createServer(async (request, response) => {
     const type = TYPES[path.extname(file)] || 'application/octet-stream';
     let body;
     if (fake && path.basename(file) === 'firebase-config.js') body = 'window.FIREBASE_CONFIG = { projectId: "fake" };\n';
+    else if (fake && file === path.join(root, 'app', 'preview.js') && !args.includes('--draft-only')) body = 'export const draftOnly = false;';
     else if (path.extname(file) === '.html') body = await page(file);
     else body = await fs.readFile(file);
     response.writeHead(200, { 'Content-Type': type + (type.startsWith('text/') ? '; charset=utf-8' : ''), 'Cache-Control': 'no-store' });

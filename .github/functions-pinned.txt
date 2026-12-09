@@ -17,6 +17,7 @@ overrideDepartmentAssignment
 saveMemberAvailability
 resolveDutyAttention
 saveDepartmentAssignments
+plannerAssistant
 searchDepartmentCandidates
 createDepartmentMember
 createDepartmentInvitation

@@ -35,8 +35,8 @@ function loadExports() {
 test('exports exactly the functions the app and the public site use', () => {
   assert.deepEqual(Object.keys(loadExports()).sort(), [
     'acceptDepartmentInvitation', 'addServiceYear', 'assignDepartmentDuty', 'changeMemberPin', 'checkSheet',
-    'createDepartmentInvitation', 'createDepartmentProfile', 'dutyReminders', 'ics', 'listDepartmentRoster',
-    'onFeedbackDone', 'onRequestCreated', 'onRequestResolved', 'onScheduleWrite', 'overrideDepartmentAssignment', 'publicSchedule',
+    'createDepartmentInvitation', 'createDepartmentMember', 'createDepartmentProfile', 'dutyReminders', 'ics', 'listDepartmentRoster',
+    'onFeedbackDone', 'onRequestCreated', 'onRequestResolved', 'onScheduleWrite', 'overrideDepartmentAssignment', 'plannerAssistant', 'publicSchedule',
     'renameMember', 'resetMemberPin', 'resolveDutyAttention', 'revokeDepartmentInvitation', 'saveDepartmentAssignments',
     'saveMemberAvailability', 'scheduledSheetSync', 'searchDepartmentCandidates', 'servingMembers', 'setDutyDefault', 'setManualOnly', 'setOkPair', 'songHistoryRecorder', 'songIngest',
     'syncSheetNow', 'unassignDepartmentDuty', 'updateDepartmentProfile', 'updateMemberAvailability',

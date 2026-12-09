@@ -35,7 +35,7 @@ set -euo pipefail
 PROJECT="lv-zion-duties"
 FIREBASE_TOOLS="firebase-tools@15"
 # Secret Manager names used by the song ingest and member PIN functions.
-ALLOWED_SECRETS=(SONG_INGEST_TOKEN MEMBER_SETUP_PIN)
+ALLOWED_SECRETS=(SONG_INGEST_TOKEN MEMBER_SETUP_PIN WORSHIP_DUTY_OPENAI_API_KEY)
 # The LV Zion sender functions live in this project but are deployed from
 # elsewhere on purpose. This repository must never deploy or delete them.
 REFUSED_FUNCTIONS=(onVercelScheduleWrite worshipVercelReconcile)

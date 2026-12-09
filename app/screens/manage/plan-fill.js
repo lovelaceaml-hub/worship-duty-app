@@ -1,3 +1,4 @@
+import { draftOnly } from '../../preview.js';
 /* Manage, month plan: Fill. It reads the department lists again, then
    proposes a member for each empty duty the services usually have; the
    leader checks the proposals (they show in blue), then saves or discards
@@ -36,7 +37,7 @@ export function fillControls() {
 
 /* One line under the toolbar: what the chosen way does, and what Fill fills. */
 export function fillHint() {
-  return html`<p class="hint fill-hint">${mode()[2]} Fill fills the empty duties these services usually have, and changes nothing until you save.</p>`;
+  return html`<p class="hint fill-hint">${mode()[2]} ${draftOnly ? 'Review proposed assignments below.' : 'Review your proposed assignments before saving.'}</p>`;
 }
 
 /* The proposals as the bar counts them: duties, people, and ushers who also
@@ -59,7 +60,7 @@ export function fillBar() {
   const here = scope && scope.department === currentScope().department && scope.month === currentScope().month;
   const busy = ui.plan.busy;
   const buttons = html`<div class="button-row">
-    ${here ? html`<button type="button" class="primary" data-act="plan-save" disabled>Preview draft</button>`
+    ${here ? (draftOnly ? '' : html`<button type="button" class="primary" data-act="plan-save"${busy ? ' disabled' : ''}>Save</button>`)
       : html`<button type="button" class="primary" data-act="plan-show">Show them</button>`}
     <button type="button" class="ghost" data-act="plan-discard"${busy ? ' disabled' : ''}>Discard</button>
   </div>`;
@@ -74,7 +75,7 @@ export function fillBar() {
   if (unfilled) notes.push(plural(unfilled, 'duty has', 'duties have') + ' no one free.');
   return html`<div class="sticky-actions plan-actions" role="status">
     <span><strong>${ui.plan.source === 'import' ? 'Import proposed' : 'Fill proposed'} ${plural(count.duties, 'duty', 'duties')} for ${plural(count.people, 'person', 'people')}.</strong>
-      ${notes.join(' ')} Review the assignments in this test draft.</span>${buttons}</div>`;
+      ${notes.join(' ')} ${draftOnly ? 'Draft only.' : 'Review before saving.'}</span>${buttons}</div>`;
 }
 
 /* "Sat, Jul 18 Morning" for a service, read from its id ("2026-07-18_morning")
@@ -139,6 +140,7 @@ defineActions({
     run: () => draftEmptyDuties()
   },
   'plan-save': async () => {
+    if (draftOnly) return;
     const result = await saveProposals();
     if (!result) return;
     // Redraw now, so the month shows what was saved before the message says so.

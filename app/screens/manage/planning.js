@@ -1,3 +1,4 @@
+import { draftOnly } from '../../preview.js';
 /* Manage, Checks: double duties to sort out (with people who could take one
    of the duties instead), duties the services of the next four weeks
    usually have that are still empty, and how much each member is serving. */
@@ -27,10 +28,10 @@ function conflicts(stats) {
   return html`<div class="card conflict-list">${list.map(({ service, conflict }) => html`<article class="conflict">
     <div class="conflict-head">
       <h3 class="conflict-who">${nameOf(conflict.name)} <span>${conflict.duties.map(dutyName).join(' + ')}</span></h3>
-      <button type="button" class="link small" data-act="double-duty" data-service="${serviceId(service)}" data-name="${conflict.name}" data-ok="true">Mark OK</button>
+      ${draftOnly ? '' : html`<button type="button" class="link small" data-act="double-duty" data-service="${serviceId(service)}" data-name="${conflict.name}" data-ok="true">Mark OK</button>`}
     </div>
     <button type="button" class="link small conflict-when" data-act="planning-open" data-service="${serviceId(service)}">${shortDate(service.date)} · ${service.worship} ${service.service}</button>
-    ${conflict.duties.filter(canEditDuty).map(duty => {
+    ${draftOnly ? '' : conflict.duties.filter(canEditDuty).map(duty => {
       const options = suggestReplacements(service, duty, roster(departmentOf(duty).name), stats, { exclude: conflict.name, limit: 2 });
       return html`<div class="conflict-swap"><span class="conflict-duty">Give ${dutyName(duty)} to</span>
         ${options.length ? options.map(profile => html`<button type="button" class="chip" data-act="planning-assign"
@@ -126,7 +127,7 @@ function okPairs() {
     ${saved.map(key => {
       const duties = key.split(' + ');
       return html`<p class="card-note">${duties.map(dutyName).join(' and ')}
-        ${canSetOkPair(duties) ? html` · <button type="button" class="link" data-act="ok-pair" data-duties="${duties.join('|')}" data-ok="false">Remove</button>` : ''}</p>`;
+        ${!draftOnly && canSetOkPair(duties) ? html` · <button type="button" class="link" data-act="ok-pair" data-duties="${duties.join('|')}" data-ok="false">Remove</button>` : ''}</p>`;
     })}
   </section>`;
 }

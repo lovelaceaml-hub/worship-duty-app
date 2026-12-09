@@ -1,3 +1,4 @@
+import { draftOnly } from '../../preview.js';
 /* Manage, Month plan: every service of a month, with the duties of the
    department being managed. On a wide screen it is a grid like the Sheet
    (duties down the side, services across); on a phone, the month's services
@@ -50,10 +51,10 @@ function notes() {
   const out = [];
   // While the app does not write to the Sheet, the two can differ: the app
   // keeps its changes until the Sheet changes that duty (see sheet-lib.js).
-  if (feature('sheetSync') && !feature('sheetWrite')) {
+  if (!draftOnly && feature('sheetSync') && !feature('sheetWrite')) {
     out.push(html`<p class="card-note">Changes made here stay in the app, but the Google Sheet is not updated. Change the Sheet too if people use it. A later change to the same duty in the Sheet replaces the app's.</p>`);
   }
-  if (settings.sheetStatus && settings.sheetStatus.ok === false) {
+  if (!draftOnly && settings.sheetStatus && settings.sheetStatus.ok === false) {
     out.push(html`<p class="card-note is-warning">Changes are not reaching the Google Sheet: ${settings.sheetStatus.message}${isAdmin() ? ' See Manage, Data.' : ''}</p>`);
   }
   // The count on Month plan is every duty someone can no longer make; the
@@ -62,7 +63,7 @@ function notes() {
   replacementsNeeded().filter(({ service, duty }) => !service.date.startsWith(planMonth()) || !shown.includes(departmentOf(duty).name))
     .forEach(({ service, duty, marker }) => out.push(html`<p class="card-note is-warning">${nameOf(canonical(marker.memberName))} can no longer make ${dutyName(duty)} on ${shortDate(service.date)} ${service.service}.
       <button type="button" class="link" data-act="planning-open" data-service="${serviceId(service)}">Open</button></p>`));
-  if (isAdmin() && settings.feastNotice && settings.feastNotice.year) {
+  if (!draftOnly && isAdmin() && settings.feastNotice && settings.feastNotice.year) {
     out.push(html`<p class="card-note">The regular services for ${settings.feastNotice.year} are in. Add that year's feast services.
       <button type="button" class="link" data-act="feast-done">Done</button></p>`);
   }
@@ -70,7 +71,7 @@ function notes() {
 }
 
 function addForm() {
-  if (!canCreateService()) return '';
+  if (draftOnly || !canCreateService()) return '';
   return html`<details class="plan-add"${ui.plan.adding ? ' open' : ''}>
     <summary data-act="plan-add-toggle">Add a service</summary>
     <form class="inline-form add-service" data-act="service-add">
@@ -112,7 +113,7 @@ export function render() {
     ${services.length ? legend() : ''}
     ${open && wide() ? html`<section class="card">${details(open, context)}</section>` : ''}
     ${services.length ? (wide() ? grid(services, context) : list(services, context))
-      : empty('No services in ' + monthName(current) + '.' + (isAdmin() ? ' Add a year of services in Manage, Data, or add one above.' : ''))}
+      : empty('No services in ' + monthName(current) + '.' + (!draftOnly && isAdmin() ? ' Add a year of services in Manage, Data, or add one above.' : ''))}
     ${fillBar()}`;
 }
 

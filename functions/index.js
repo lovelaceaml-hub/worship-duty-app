@@ -40,11 +40,14 @@ const { createNotifier } = require('./notify');
 const { reconcileScheduleAssignmentProjection } = require('./schedule-projection');
 const { createPublicEndpoints } = require('./public-endpoints');
 const { createSheetIo } = require('./sheet-io');
+const { createPlannerAssistant } = require('./planner-assistant');
+const { createPlannerOpenAi } = require('./planner-openai');
 const { createSongIngestEndpoint } = require('./song-ingest-endpoint');
 const { defineSecret } = require('firebase-functions/params');
 
 const SONG_INGEST_TOKEN = defineSecret('SONG_INGEST_TOKEN');
 const MEMBER_SETUP_PIN = defineSecret('MEMBER_SETUP_PIN');
+const WORSHIP_DUTY_OPENAI_API_KEY = defineSecret('WORSHIP_DUTY_OPENAI_API_KEY');
 
 initializeApp();
 const db = getFirestore();
@@ -171,8 +174,8 @@ function asHttpsError(error, unavailable) {
    'session' (a current session, also one that must still choose its PIN),
    'member' (a current member with their own PIN) or 'admin' (an
    administrator). Handlers get the verified caller as request.auth. */
-function callable(access, handler, { unavailable = 'The server could not finish that. Try again.', refused, secrets = [] } = {}) {
-  return onCall({ region: REGION, secrets }, async request => {
+function callable(access, handler, { unavailable = 'The server could not finish that. Try again.', refused, secrets = [], options = {} } = {}) {
+  return onCall({ region: REGION, secrets, ...options }, async request => {
     try {
       if (access === 'anyone') return await handler(request);
       if (access === 'session') {
@@ -229,6 +232,23 @@ exports.saveDepartmentAssignments = callable('member', async request => {
   }
   return result;
 }, DEPARTMENT);
+
+// This deployment serves only the approved Firebase Hosting test channel.
+const LUNA_TEST_ORIGIN = 'https://lv-zion-duties--codex-worship-duty-l-0edb28-l1bsijon.web.app';
+const handlePlannerAssistant = createPlannerAssistant({
+  db, createSheets,
+  ai: createPlannerOpenAi({ getKey: () => WORSHIP_DUTY_OPENAI_API_KEY.value() })
+});
+exports.plannerAssistant = callable('member', request => {
+  if (request.rawRequest?.headers?.origin !== LUNA_TEST_ORIGIN) {
+    throw refusal('permission-denied', 'not-allowed', 'The schedule assistant is available on the Firebase test channel.');
+  }
+  return handlePlannerAssistant(request);
+}, {
+  secrets: [WORSHIP_DUTY_OPENAI_API_KEY],
+  unavailable: 'The schedule assistant is temporarily unavailable.',
+  options: { cors: [LUNA_TEST_ORIGIN], timeoutSeconds: 60, maxInstances: 4, concurrency: 8 }
+});
 
 /* Adding members by name search or invite link. callable() only
    establishes the verified, active, current-role, no-forced-PIN caller; each

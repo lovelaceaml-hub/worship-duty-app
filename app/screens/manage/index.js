@@ -1,3 +1,4 @@
+import { draftOnly } from '../../preview.js';
 /* Manage: the leaders' tab. Leaders work in the departments they lead;
    administrators can also pick "All departments" and see the whole app.
    Each section is its own module; a section's opened() runs when the leader
@@ -29,6 +30,7 @@ function sections(counts = {}) {
     ['planning', 'Checks', planning, counts.conflicts, true],
     ['departments', 'Departments', departments, 0, true]
   ];
+  if (draftOnly) return list.filter(([id]) => id === 'services' || id === 'planning');
   if (canManageLeaders()) list.push(['leaders', 'Leaders', leaders]);
   if (isAdmin()) list.push(['features', 'Features', features], ['data', 'Data', dataSection], ['feedback', 'Feedback', feedback]);
   // Leaders see Data too, with only the Sheet import and check.
@@ -59,7 +61,7 @@ export function render() {
       <select data-change="manage-department">${allowed.map(name => html`<option value="${name}"${name === department ? ' selected' : ''}>${name === 'All' ? 'All departments' : name}</option>`)}</select>
     </label>` : current[0] === 'departments' ? '' : html`<p class="picker-single">${department}</p>`;
   return html`
-    ${current[0] === 'data' ? '' : dataSection.sheetBar()}
+    ${draftOnly || current[0] === 'data' ? '' : dataSection.sheetBar()}
     ${picker}
     <nav class="sections scroll-x" aria-label="Manage sections" data-subnav>
       ${list.map(([id, label, , count]) => html`<button type="button" class="${id === current[0] ? 'is-active' : ''}" data-act="manage-section" data-section="${id}"
