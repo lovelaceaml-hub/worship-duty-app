@@ -19,6 +19,7 @@ import { recentUpdates, clearRecentUpdates, lastDutyVisit, recordDutyVisit, noti
 import { canEditSongsFor, onlyDepartment } from '../services/access.js';
 import { dutyName, departmentOf } from '../config/duties.js';
 import { viewingAs } from '../services/view-as.js';
+import { getSetlist, isDraftSetlist } from '../presider/data.js';
 
 const phone = matchMedia('(max-width: 640px)');
 phone.addEventListener('change', renderSoon);
@@ -68,7 +69,7 @@ function reminders() {
 /* ---- songs for a Presider duty ---- */
 
 function songState(id) {
-  const setlist = data.setlists[id];
+  const setlist = getSetlist(id);
   if (!setlist) return null;
   const count = (setlist.songs || []).length;
   const confirmedAt = setlist.confirmedAt || 0, updatedAt = setlist.updatedAt || 0;
@@ -78,14 +79,15 @@ function songState(id) {
 /* The one name for opening the song planner from My Duties. */
 function songLabel(id) {
   const state = songState(id);
-  return state && state.confirmed ? 'See your songs' : 'Plan your songs';
+  return state && state.confirmed && !isDraftSetlist(id) ? 'See your songs' : 'Plan your songs';
 }
 
 function songTag(id) {
   const state = songState(id);
   if (!state || !state.count) return '';
   const songs = plural(state.count, 'song');
-  if (state.confirmed) return html`<span class="tag is-done">Songs confirmed</span>`;
+  if (isDraftSetlist(id)) return html`<span class="tag">${songs} · draft</span>`;
+  if (state.confirmed && !isDraftSetlist(id)) return html`<span class="tag is-done">Songs confirmed</span>`;
   return html`<span class="tag">${songs}${state.changed ? ', confirm again' : ', not confirmed'}</span>`;
 }
 
@@ -95,7 +97,8 @@ function songPrompt(duties) {
   const id = serviceId(first.service);
   const state = songState(id);
   const when = shortDate(first.service.date);
-  const note = state && state.confirmed ? 'Your songs for ' + when + ' are confirmed.'
+  const note = isDraftSetlist(id) ? 'Your song choices for ' + when + ' are saved as a preview draft.'
+    : state && state.confirmed ? 'Your songs for ' + when + ' are confirmed.'
     : state && state.changed ? 'You changed the songs for ' + when + ' after confirming them. Confirm them again.'
       : state && state.count ? 'You picked ' + plural(state.count, 'song') + ' for ' + when + ' but have not confirmed them.'
         : 'You preside on ' + when + '. Pick the songs for that service.';

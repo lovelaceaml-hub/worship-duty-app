@@ -1,6 +1,7 @@
 /* The planner's sections. */
 import { html, plural } from '../html.js';
 import { data, ui, nameOf } from '../store.js';
+import { draftOnly } from '../preview.js';
 import { planner, view, SECTIONS, SECTION_NAMES, SORTS, RECENT_DAYS } from './state.js';
 import { canEdit, canManageSongs } from './access.js';
 import { myServices, current, isConfirmed, changedSinceConfirmed, totalTime, countedSongs } from './data.js';
@@ -84,7 +85,10 @@ export function home() {
 /* How the Library works, until a list is open or the tip is hidden. */
 function help() {
   if (view.helpHidden || view.setlist) return '';
-  return html`<div class="banner"><span>Choose your service, add songs from the list below, then confirm them. Confirmed songs are counted as sung after the service.</span>
+  const text = draftOnly
+    ? 'Choose your service and add songs from the list below. Your choices stay as a draft in this preview and clear when you reload.'
+    : 'Choose your service, add songs from the list below, then confirm them. Confirmed songs are counted as sung after the service.';
+  return html`<div class="banner"><span>${text}</span>
     <button type="button" class="banner-close" data-act="song-help-hide" aria-label="Hide these tips">&times;</button></div>`;
 }
 
@@ -156,10 +160,10 @@ function builder(setlist) {
     })}
       ${slotRow('glory', planner.songById[setlist.glorySong])}
       ${thanks ? slotRow('thanks', planner.songById[setlist.thanksSong]) : ''}
-      ${kind.choir && service ? slotRow('choir', null, service.choirSong) : ''}
+      ${kind.choir && service ? (draftOnly ? html`<li class="set-row is-slot"><span></span><span class="title">Choir song · ${service.choirSong || 'Not set'}</span><span></span></li>` : slotRow('choir', null, service.choirSong)) : ''}
     </ol>
     ${main.length ? '' : html`<p class="hint">No preparation songs yet. Tap + next to a song below.</p>`}
-    ${sung ? '' : isConfirmed(setlist)
+    ${draftOnly ? html`<p class="card-note" role="status">Draft only. These song changes are not published.</p>` : sung ? '' : isConfirmed(setlist)
       ? html`<p class="confirm is-done">Songs confirmed${setlist.confirmedBy ? ' by ' + nameOf(setlist.confirmedBy) : ''}. Change them any time and confirm again.</p>`
       : songs.length ? html`<div class="confirm${changedSinceConfirmed(setlist) ? ' is-changed' : ''}">
           <p>${changedSinceConfirmed(setlist) ? 'You changed the songs after confirming. Confirm again so others see the final list.' : 'Ready? Confirm so the list shows as done.'}
@@ -270,7 +274,7 @@ export function history() {
     <section class="card"><h3 class="card-subtitle">Download</h3>
       <p class="hint">Every date each song was sung, as a spreadsheet file.</p>
       <button type="button" class="ghost small" data-act="song-download">Download history (CSV)</button></section>
-    ${canManageSongs() ? html`<section class="card"><h3 class="card-subtitle">Add a past date</h3>
+    ${canManageSongs() && !draftOnly ? html`<section class="card"><h3 class="card-subtitle">Add a past date</h3>
       <p class="hint">Record a song that was sung before this app was used. You can remove it later from that song in the Library.</p>
       ${backfill ? html`<form class="inline-form" data-act="song-past-save">
           <select name="song" aria-label="Song" required><option value="">Choose a song</option>
@@ -291,6 +295,7 @@ function runsheet() {
   if (!setlist && !service) { view.runsheet = null; return home(); }
   const date = (service || setlist).date;
   return html`<section class="runsheet">
+    ${draftOnly ? html`<p class="card-note" role="status">Song choices here stay in this preview as drafts. Reloading clears them.</p>` : ''}
     <div class="runsheet-head"><h2>${(setlist && setlist.worshipType) || service.worship} · ${(setlist && setlist.serviceLabel) || service.service}</h2>
       <button type="button" class="ghost small" data-act="song-runsheet-close">Close</button></div>
     <p class="hint">${longDate(date)}</p>
@@ -300,5 +305,5 @@ function runsheet() {
 
 export function frame(body) {
   if (view.runsheet) return runsheet();
-  return html`${header()}${sections()}<div class="planner-body">${body}</div>`;
+  return html`${header()}${draftOnly ? html`<p class="card-note" role="status">Song choices here stay in this preview as drafts. Reloading clears them.</p>` : ''}${sections()}<div class="planner-body">${body}</div>`;
 }

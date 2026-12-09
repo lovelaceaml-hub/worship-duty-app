@@ -18,6 +18,7 @@ import {
 import { frame, home, library, services, history } from './screens.js';
 import { serviceId } from '../lib/services.js';
 import { shortDate, todayISO } from '../lib/dates.js';
+import { draftOnly } from '../preview.js';
 
 let root = null, started = false;
 const wired = new WeakSet();
@@ -35,13 +36,13 @@ function findService(id) { return data.services.find(service => serviceId(servic
 /* Open a service's song list in the Library, making the list if needed. */
 function openList(id) {
   const service = findService(id);
-  const target = planner.setlists[id] || service;
+  const target = planner.setlists[id] || data.setlists[id] || service;
   if (!target || !canEdit(target)) {
     notice(target && target.status === 'sung' ? 'These songs were counted as sung after the service, so they stay as they are.'
       : 'Only the assigned Presider or a song editor can change these songs.', true);
     return false;
   }
-  if (!planner.setlists[id] && service) ensureSetlist(service, 'schedule');
+  if (!planner.setlists[id] && !data.setlists[id] && service) ensureSetlist(service, 'schedule');
   view.setlist = id;
   view.section = 'library';
   view.slot = null;
@@ -132,9 +133,9 @@ defineActions({
   'song-edit': el => { if (openList(el.dataset.id)) { draw(); window.scrollTo({ top: 0 }); } },
   'song-close-list': () => { view.setlist = null; view.slot = null; draw(); },
   'song-pick-service': el => { if (el.value && openList(el.value)) draw(); },
-  'song-other-open': { allowed: () => canManageSongs(), run: () => { view.otherDate = true; draw(); } },
+  'song-other-open': { allowed: () => !draftOnly && canManageSongs(), run: () => { view.otherDate = true; draw(); } },
   'song-other-date': {
-    allowed: () => canManageSongs(),
+    allowed: () => !draftOnly && canManageSongs(),
     run: form => {
       const values = new FormData(form);
       const service = { date: String(values.get('date')), service: String(values.get('label')), worship: String(values.get('worship')), assignments: {} };
@@ -153,11 +154,11 @@ defineActions({
   'song-more': () => { view.more += 1; draw(); },
   'song-open': el => { view.openSong = view.openSong === el.dataset.id ? null : el.dataset.id; draw(); },
   'song-add': {
-    allowed: () => !!view.setlist && canEdit(planner.setlists[view.setlist]),
+    allowed: () => !!view.setlist && canEdit(planner.setlists[view.setlist]) && !(draftOnly && view.slot === 'choir'),
     run: el => {
       if (view.slot === 'choir') {
         const service = findService(view.setlist);
-        if (service) updateService(service, 'choirSong', songLine(el.dataset.id));
+        if (service && !draftOnly) updateService(service, 'choirSong', songLine(el.dataset.id));
         view.slot = null;
       } else if (view.slot) { setSlot(view.setlist, view.slot, el.dataset.id); view.slot = null; }
       else addSong(view.setlist, el.dataset.id);
@@ -168,7 +169,7 @@ defineActions({
   'song-move': { allowed: () => !!view.setlist && canEdit(planner.setlists[view.setlist]), run: el => { moveSong(view.setlist, Number(el.dataset.from), Number(el.dataset.to)); draw(); } },
   'song-slot': el => { view.slot = view.slot === el.dataset.slot ? null : el.dataset.slot; draw(); },
   'song-slot-clear': {
-    allowed: () => !!view.setlist && canEdit(planner.setlists[view.setlist]),
+    allowed: el => !!view.setlist && canEdit(planner.setlists[view.setlist]) && !(draftOnly && el.dataset.slot === 'choir'),
     run: el => {
       if (el.dataset.slot !== 'choir') clearSlot(view.setlist, el.dataset.slot);
       else if (findService(view.setlist)) updateService(findService(view.setlist), 'choirSong', '');
@@ -177,7 +178,7 @@ defineActions({
   },
   'song-slot-cancel': () => { view.slot = null; draw(); },
   'song-confirm': {
-    allowed: canEditList,
+    allowed: el => !draftOnly && canEditList(el),
     run: el => {
       const missing = missingSongs(listOf(el), findService(el.dataset.id));
       if (missing.length && !confirm(missing.join(' ') + ' Confirm these songs anyway?')) return;
@@ -186,22 +187,25 @@ defineActions({
     }
   },
   'song-delete': {
-    allowed: canEditList,
+    allowed: el => !draftOnly && canEditList(el),
     run: el => {
       if (!confirm('Delete this song list? This cannot be undone. Songs already counted as sung keep their count.')) return;
       if (view.setlist === el.dataset.id) view.setlist = null;
       deleteSetlist(el.dataset.id);
     }
   },
-  'song-copy': el => {
-    const text = signalText(listOf(el));
-    navigator.clipboard.writeText(text).then(() => notice('Copied. Paste it into Signal.'), () => window.prompt('Copy this message:', text));
+  'song-copy': {
+    allowed: el => !draftOnly && !!listOf(el),
+    run: el => {
+      const text = signalText(listOf(el));
+      navigator.clipboard.writeText(text).then(() => notice('Copied. Paste it into Signal.'), () => window.prompt('Copy this message:', text));
+    }
   },
   'song-download': () => downloadHistory(),
-  'song-past-date': { allowed: () => canManageSongs(), run: el => { view.section = 'history'; view.backfill = { songId: el.dataset.id }; draw(); } },
+  'song-past-date': { allowed: () => !draftOnly && canManageSongs(), run: el => { view.section = 'history'; view.backfill = { songId: el.dataset.id }; draw(); } },
   'song-past-cancel': () => { view.backfill = null; draw(); },
   'song-past-save': {
-    allowed: () => canManageSongs(),
+    allowed: () => !draftOnly && canManageSongs(),
     run: async form => {
       const values = new FormData(form);
       if (!values.get('song') || !values.get('date')) return;
@@ -209,7 +213,7 @@ defineActions({
     }
   },
   'song-history-remove': {
-    allowed: () => canManageSongs(),
+    allowed: () => !draftOnly && canManageSongs(),
     run: el => { if (confirm('Remove this date from the song’s history? Its count goes down by one.')) removePastEntry(el.dataset.id, el.dataset.service); }
   }
 });
