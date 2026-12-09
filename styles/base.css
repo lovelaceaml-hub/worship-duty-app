@@ -448,6 +448,10 @@ button.service-head { cursor: pointer; }
 .duty-availability .link { padding: 6px 2px; }
 .duty-body { min-width: 0; min-height: 62px; padding-left: 14px; border-left: 1px solid var(--hairline); display: flex; flex-direction: column; justify-content: center; }
 .duty-when { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; color: var(--heading); }
+.duty-service-link { position: relative; z-index: 1; align-content: center; width: 100%; min-height: 44px; padding: 0 26px 0 0; border: 0; background: transparent; font: inherit; text-align: left; cursor: pointer; }
+.duty-service-link::after { content: "›"; position: absolute; right: 4px; top: 50%; transform: translateY(-50%); color: var(--faint); font-size: 22px; font-weight: 500; }
+.duty-service-link:hover .duty-worship { color: var(--accent); }
+.duty-service-link:focus-visible { outline-offset: -2px; }
 .duty-time { font-size: 16px; font-weight: 750; white-space: nowrap; }
 .duty-worship { color: var(--muted); font-size: 14px; }
 .duty-line { display: flex; align-items: center; gap: 8px; margin-top: 3px; font-size: 15px; font-weight: 650; }
