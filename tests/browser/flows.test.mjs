@@ -730,12 +730,83 @@ test('a department leader imports the Sheet and checks it, and sees nothing else
   await context.close();
 });
 
-test('Edit assignments on the Schedule opens that service in the planner', async () => {
+test('Schedule search opens a service and returns to the same result and focus', async () => {
   const { context, page, errors } = await as('B. Adam', { viewport: DESKTOP });
-  await page.locator('#view [data-act="schedule-date"][data-date="2026-07-18"]').click();
-  await page.locator('#view [data-act="schedule-edit"]').click();
-  await page.locator('#view .plan-detail[data-service^="2026-07-18"]').waitFor();
+  await page.locator('#view [data-input="schedule-search"]').fill('2026-07-18');
+  const edit = page.locator('#view [data-act="schedule-edit"][data-service="2026-07-18_morning"]');
+  await edit.waitFor();
+  await edit.click();
+  await page.locator('#view .plan-detail[data-service="2026-07-18_morning"]').waitFor();
   assert.equal(await page.locator('#view .plan-toolbar .month-title').innerText(), 'July 2026');
+  await page.locator('#view [data-act="plan-back-schedule"]').click();
+  await page.locator('#view [data-input="schedule-search"]').waitFor();
+  assert.equal(await page.locator('#view [data-input="schedule-search"]').inputValue(), '2026-07-18');
+  assert.equal(await page.locator('#view').evaluate(view => document.activeElement?.dataset?.service), '2026-07-18_morning');
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test('a scoped leader edits a service without reselecting department and returns to Schedule', async () => {
+  const { context, page, errors } = await as('S. Grace', { viewport: DESKTOP });
+  await page.locator('#view [data-act="schedule-date"][data-date="2026-07-18"]').click();
+  const edit = page.locator('#view [data-act="schedule-edit"][data-service="2026-07-18_morning"]');
+  await edit.waitFor();
+  await edit.click();
+  await page.locator('#view .plan-detail[data-service="2026-07-18_morning"]').waitFor();
+  assert.equal(await page.locator('#view .picker-single').innerText(), 'Usher Sisters');
+  await page.locator('#view [data-act="plan-back-schedule"]').click();
+  await page.locator('#view [data-act="schedule-edit"][data-service="2026-07-18_morning"]').waitFor();
+  assert.equal(await page.locator('#view').evaluate(view => document.activeElement?.dataset?.service), '2026-07-18_morning');
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test('Schedule does not offer a review action for a department the leader does not manage', async () => {
+  const { context, page, errors } = await as('E. Joseph');
+  await page.locator('#view select[data-change="department-filter"]').selectOption('Usher Sisters');
+  await page.locator('#view [data-act="schedule-date"][data-date="2026-07-18"]').click();
+  assert.equal(await page.locator('#view [data-act="schedule-edit"]').count(), 0);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test('a phone can review a started service and return to its Schedule result', async () => {
+  const { context, page, errors } = await as('S. Grace', { now: '2026-07-11T10:00:00-07:00' });
+  await page.locator('#view [data-act="toggle-past"]').click();
+  await page.locator('#view [data-input="schedule-search"]').fill('2026-07-07');
+  const review = page.locator('#view [data-act="schedule-edit"][data-service="2026-07-07_evening"]');
+  await review.waitFor();
+  assert.equal(await review.innerText(), 'Review assignments');
+  await review.click();
+  await page.locator('#view .plan-detail[data-service="2026-07-07_evening"]').waitFor();
+  await page.locator('#view [data-act="plan-back-schedule"]').click();
+  await page.locator('#view [data-input="schedule-search"]').waitFor();
+  assert.equal(await page.locator('#view [data-input="schedule-search"]').inputValue(), '2026-07-07');
+  assert.equal(await page.locator('#view').evaluate(view => document.activeElement?.dataset?.service), '2026-07-07_evening');
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test('draft-only Schedule hides edits outside the pending fill scope', async () => {
+  const fixture = { patch: {
+    'schedule/2026-07-18_morning': { assignments: {} },
+    'schedule/2026-07-25_morning': { assignments: {} }
+  } };
+  const { context, page, errors } = await as('S. Grace', { viewport: DESKTOP, fixture });
+  await tab(page, 'manage');
+  await section(page, 'manage-section', 'services');
+  await page.locator('#view [data-act="plan-fill"]').click();
+  await page.locator('#view .plan-cell.is-proposed').first().waitFor();
+  const future = await page.evaluate(() => window.__fake.paths('schedule/').map(path => window.__fake.get(path)).filter(service => service.date.startsWith('2026-08-')).sort((a, b) => a.date.localeCompare(b.date))[0]?.date);
+  assert.ok(future, 'fixture has a service in a different month');
+  await tab(page, 'schedule');
+  await page.locator('#view [data-input="schedule-search"]').fill(future);
+  await page.locator('#view .schedule-count').waitFor();
+  assert.equal(await page.locator('#view [data-act="schedule-edit"]').count(), 0);
+  assert.equal((await calls(page, 'saveDepartmentAssignments')).length, 0);
+  await tab(page, 'manage');
+  await page.locator('#view .plan-actions', { hasText: 'Fill proposed' }).waitFor();
+  assert.equal((await calls(page, 'saveDepartmentAssignments')).length, 0);
   assert.deepEqual(errors, []);
   await context.close();
 });

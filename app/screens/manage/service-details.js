@@ -129,6 +129,7 @@ export function details(service, context) {
   return html`<div class="service-editor plan-detail" data-service="${id}">
     <div class="card-title-row"><h3 class="card-subtitle">${longDate(service.date)} · ${service.worship || 'Service'} ${service.service} · ${serviceClock(service)}</h3>
       ${ui.manageReturn?.serviceId === id && ui.manageReturn.department === managedDepartment() ? html`<button type="button" class="link" data-act="plan-back-checks">Back to checks</button>` : ''}
+      ${ui.scheduleReturn?.serviceId === id && ui.scheduleReturn.department === managedDepartment() ? html`<button type="button" class="link" data-act="plan-back-schedule">Back to Schedule</button>` : ''}
       <button type="button" class="link" data-act="plan-close">Close</button></div>
     ${upcoming ? '' : html`<p class="hint">This service has started, so it shows what happened and nothing here can be changed.</p>`}
     ${upcoming && (admin || songs) ? html`<div class="field-grid">
