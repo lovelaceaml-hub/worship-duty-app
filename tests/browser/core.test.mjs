@@ -118,6 +118,22 @@ test('changing a planner cell with the keyboard keeps focus on that cell', async
   await context.close();
 });
 
+test('department search uses visible assignments and All services exits the search', async () => {
+  const { context, page, errors } = await as('S. Leah');
+  const view = page.locator('#view');
+  await view.locator('[data-change="department-filter"]').selectOption('Parking Lot');
+  await view.locator('#schedule-search').fill('Usher Door');
+  await view.getByText('No services match your search.').waitFor();
+  assert.equal(await view.locator('[data-act="schedule-month"]').count(), 0);
+  assert.equal(await view.locator('[data-act="schedule-mode"][aria-pressed="true"]').count(), 0);
+  await view.getByRole('button', { name: 'All services', exact: true }).click();
+  await view.locator('.month-list .service-card').first().waitFor();
+  assert.equal(await view.locator('#schedule-search').inputValue(), '');
+  assert.equal(await view.locator('[data-change="department-filter"]').inputValue(), 'Parking Lot');
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
 test('a tab still opens while the search box has focus', async () => {
   const { context, page, errors } = await as('B. Adam', { viewport: DESKTOP });
   await page.locator('#schedule-search').fill('Usher');
