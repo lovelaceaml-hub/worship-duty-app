@@ -16,7 +16,7 @@ import { refreshRosters, roster } from '../../services/rosters.js';
 import { viewingAs } from '../../services/view-as.js';
 import { propose, proposalCount, savingName } from '../../services/planner.js';
 import { atService } from './plan-cell.js';
-import { draftEmptyDuties } from './plan-fill.js';
+import { draftEmptyDuties, selectDraftScope } from './plan-fill.js';
 import { currentScope, departmentsShown, serviceById } from './scope.js';
 
 const dialog = () => document.getElementById('schedule-assistant-dialog');
@@ -24,7 +24,6 @@ const emptyState = scope => ({ scope, busy: '', error: '', question: '', table: 
 let state = null;
 let previous = null;
 
-const lines = html`<svg aria-hidden="true" viewBox="0 0 32 32" fill="none"><path d="M24.8 20.8A11.3 11.3 0 0 1 11.2 6.4a11.3 11.3 0 1 0 13.6 14.4Z" fill="currentColor"/><path d="m23 4 1.4 4.4L29 10l-4.6 1.6L23 16l-1.5-4.4L17 10l4.5-1.6Z" fill="currentColor"/></svg>`;
 const arrow = html`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M5 12h13m-5-5 5 5-5 5" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const upload = html`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M12 16V4m-4 4 4-4 4 4M5 15v4a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
@@ -86,37 +85,79 @@ export function openPlanAssistant() {
     event.preventDefault();
     importFiles(event.clipboardData.files);
   };
+  sheet.onclick = event => {
+    const tools = sheet.querySelector('.assistant-tools');
+    if (tools && !tools.contains(event.target)) tools.open = false;
+    if (!event.target.closest('.assistant-attachments, .assistant-add')) setAttachments(false);
+  };
+  sheet.onfocusout = event => {
+    if (event.relatedTarget && !event.relatedTarget.closest('.assistant-attachments, .assistant-add')) setAttachments(false);
+  };
   sheet.onkeydown = event => {
+    if (event.key === 'Escape' && sheet.querySelector('.assistant-tools[open]')) {
+      event.preventDefault();
+      const tools = sheet.querySelector('.assistant-tools');
+      tools.open = false;
+      tools.querySelector('summary').focus();
+      return;
+    }
+    if (event.key === 'Escape' && !sheet.querySelector('.assistant-attachments').hidden) {
+      event.preventDefault();
+      setAttachments(false, true);
+      return;
+    }
     if (event.target.id === 'assistant-question' && event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
       event.preventDefault();
       if (ready()) event.target.form.requestSubmit();
     }
   };
-  sheet.querySelector('.assistant-dismiss').focus({ preventScroll: true });
+  sheet.querySelector('#assistant-question').focus({ preventScroll: true });
   sheet.oncancel = event => {
     event.preventDefault();
     close();
   };
 }
 
+function setAttachments(open, refocus = false) {
+  const panel = dialog()?.querySelector('.assistant-attachments');
+  if (!panel || panel.hidden === !open) return;
+  panel.hidden = !open;
+  const trigger = dialog().querySelector('.assistant-add');
+  trigger.setAttribute('aria-expanded', String(open));
+  if (open) panel.querySelector('input').focus({ preventScroll: true });
+  else if (refocus) trigger.focus();
+}
+
+function fileOption(label, id, accept, path, camera = false) {
+  return html`<label class="assistant-option"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="${path}"/></svg>${label}
+    <input id="${id}" type="file" aria-label="${label}" accept="${accept}" data-change="assistant-file"${camera ? ' capture="environment"' : ''}></label>`;
+}
+
 function askPanel() {
   const disabled = state.busy ? ' disabled' : '';
+  const images = 'image/png,image/jpeg,image/webp';
   return html`<div class="assistant-dock">
-    <details class="assistant-sheets"><summary>Google Sheets & pasted rows</summary>
-      <button class="assistant-linked" type="button" data-act="assistant-sheet"${disabled}>Use linked Google Sheet ${arrow}</button>
-      <form class="assistant-form" data-act="assistant-table">
-        <label for="assistant-table">Paste rows with column headers</label>
-        <textarea id="assistant-table" name="table" rows="2" maxlength="60000" data-input="assistant-table-edit"${disabled}>${state.table}</textarea>
-        <button class="assistant-secondary" type="submit"${disabled}>Review pasted rows ${arrow}</button>
+    <div class="assistant-composer">
+      <button class="assistant-add" type="button" data-act="assistant-attachments" aria-label="Add attachment" aria-controls="assistant-attachments" aria-expanded="false"${disabled}>+</button>
+      <div class="assistant-attachments" id="assistant-attachments" hidden>
+        ${fileOption('Camera', 'assistant-camera', images, 'M3 7h4l2-3h6l2 3h4v13H3ZM16 13a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z', true)}
+        ${fileOption('Photos', 'assistant-photos', images, 'M3 4h18v16H3ZM3 17l6-6 4 4 3-3 5 5M16 8h.01')}
+        ${fileOption('Files', 'assistant-file', images + ',.csv,.tsv,text/csv,text/tab-separated-values', 'M8 14l8-8a3 3 0 0 1 4 4L10 20a5 5 0 0 1-7-7L14 2')}
+        <div class="assistant-sheet-options">
+          ${data.settings.sheetId ? html`<button type="button" data-act="assistant-sheet">Use linked Google Sheet</button>` : ''}
+          <details><summary>Paste spreadsheet rows</summary>
+            <form class="assistant-form" data-act="assistant-table">
+              <textarea aria-label="Rows with column headers" name="table" rows="3" maxlength="60000" data-input="assistant-table-edit" placeholder="Paste rows with column headers">${state.table}</textarea>
+              <button type="submit">Review rows ${arrow}</button>
+            </form>
+          </details>
+        </div>
+      </div>
+      <form class="assistant-entry" data-act="assistant-ask">
+        <textarea id="assistant-question" name="question" aria-label="Message Duty Assistant" data-input="assistant-edit" rows="1" maxlength="500" placeholder="Message Duty Assistant"${disabled}>${state.question}</textarea>
+        <button class="assistant-send" aria-label="Send message" type="submit"${state.busy || !state.question.trim() ? ' disabled' : ''}>${arrow}</button>
       </form>
-    </details>
-    <form class="assistant-form assistant-composer" data-act="assistant-ask">
-      <textarea id="assistant-question" name="question" aria-label="Message Luna" data-input="assistant-edit" rows="1" maxlength="500" placeholder="Message Luna…"${disabled}>${state.question}</textarea>
-      <div class="assistant-toolbar"><label class="assistant-upload">${upload}Upload file
-        <input id="assistant-file" title="Upload a PNG, JPEG, WebP, CSV or TSV" aria-label="Upload screenshot or schedule file" type="file" data-change="assistant-file"
-          accept="image/png,image/jpeg,image/webp,.csv,.tsv,text/csv,text/tab-separated-values"${disabled}></label>
-      <button class="assistant-send" aria-label="Send message" type="submit"${disabled}>${arrow}</button></div>
-    </form>
+    </div>
   </div>`;
 }
 
@@ -144,27 +185,39 @@ function answerMarkup(answer) {
     : html`<p>${inlineAnswer(block)}</p>`);
 }
 
+function shortcuts() {
+  return html`<div class="assistant-starters" aria-label="Suggested questions">
+        <button type="button" data-act="assistant-mine">When am I serving? ${arrow}</button>
+        <button type="button" data-act="assistant-gaps">Show gaps ${arrow}</button>
+        ${proposalCount() ? html`<button type="button" data-act="assistant-existing">Review current draft ${arrow}</button>`
+          : html`<button type="button" data-act="assistant-draft">Draft empty duties ${arrow}</button>`}
+      </div>`;
+}
+
 function conversation() {
   if (!state.messages.length && !state.busy) {
     return html`<section class="assistant-welcome">
-      <h3>How can I help?</h3>
-      <p>Planning for <strong>${session.member?.memberName}</strong></p>
-      <div class="assistant-starters" aria-label="Suggested questions">
-        <button type="button" data-act="assistant-mine">When am I serving? ${arrow}</button>
-        <button type="button" data-act="assistant-gaps">Show gaps ${arrow}</button>
-        <button type="button" data-act="assistant-draft">Draft empty duties ${arrow}</button>
-      </div></section>`;
+      <p class="assistant-answer">Hi, <strong>${session.member?.memberName}</strong>. What would you like to check on the schedule?</p>
+      ${shortcuts()}</section>`;
   }
-  return html`<div class="assistant-thread" aria-label="Conversation">
+  return html`<div class="assistant-thread" role="log" aria-label="Conversation">
     ${state.messages.map((message, index) => html`<div class="assistant-message">
-      <p class="assistant-question">${message.question}</p>
-      <div class="assistant-author"><span>${lines}</span>Luna</div>
-      <div class="assistant-answer" tabindex="-1">${answerMarkup(message.answer)}
+      <p class="assistant-question"><span class="sr-only">You: </span>${message.question}</p>
+
+      <div class="assistant-answer" tabindex="-1"><span class="sr-only">Duty Assistant: </span>${answerMarkup(message.answer)}
         ${message.result ? results(message.result, index) : ''}
       </div>
     </div>`)}
     ${state.busy && state.pending ? html`<p class="assistant-question">${state.pending}</p>` : ''}
   </div>`;
+}
+
+function draftAction(action, index, label) {
+  return proposalCount()
+    ? html`<button class="assistant-primary" type="button" data-act="assistant-existing">Open current draft ${arrow}</button>`
+    : action === 'stage'
+      ? html`<button class="assistant-primary" type="button" data-act="assistant-stage" data-index="${index}">${label} ${arrow}</button>`
+      : html`<button class="assistant-primary" type="button" data-act="assistant-review" data-index="${index}">${label} ${arrow}</button>`;
 }
 
 function results(result, index) {
@@ -173,18 +226,19 @@ function results(result, index) {
     return html`<section class="assistant-result" aria-label="Import review">
       <div><h3 class="assistant-matches" tabindex="-1">${rows.length ? plural(rows.length, 'assignment ready', 'assignments ready') : 'No assignments ready'}</h3>
         </div>
-      ${skipped ? html`<p class="assistant-skips">${plural(skipped, 'row skipped', 'rows skipped')}${reasons.length ? ' · ' + reasons.join(' · ') : ''}</p>` : ''}
-      ${rows.length ? html`<button class="assistant-primary" type="button" data-act="assistant-stage" data-index="${index}">Review in month plan ${arrow}</button>` : ''}
+      ${skipped ? html`<p class="assistant-skips">${plural(skipped, 'row skipped', 'rows skipped')}${reasons.size ? ' · ' + Array.from(reasons, ([why, n]) => why + ' (' + n + ')').join(' · ') : ''}</p>` : ''}
+
       ${rows.length ? html`<ol class="assistant-rows">${rows.map(row => html`<li>
         <span><strong>${dutyName(row.duty)}</strong><small>${row.when}</small></span><b>${row.memberName}</b>
       </li>`)}</ol>` : ''}
 
+      ${rows.length ? draftAction('stage', index, 'Review in month plan') : ''}
     </section>`;
   }
   if (result.kind !== 'draft') return '';
   const when = [result.date ? shortDate(result.date) : '', result.service].filter(Boolean).join(' ') || 'this month';
   const filter = result.duty ? dutyName(result.duty) + ' · ' : '';
-  return html`<button class="assistant-primary" type="button" data-act="assistant-review" data-index="${index}">Review draft <span>${filter + when}</span>${arrow}</button>`;
+  return draftAction('review', index, 'Review draft · ' + filter + when);
 }
 
 function paint() {
@@ -193,19 +247,22 @@ function paint() {
   const scope = state.scope;
   replaceMarkup(sheet, String(html`<div class="assistant-grip" aria-hidden="true"></div>
     <header class="assistant-header">
-      <span class="assistant-emblem">${lines}</span>
-      <div><h2 id="schedule-assistant-title">Luna</h2>
+
+      ${state.messages.length && !state.busy ? html`<details class="assistant-tools"><summary aria-label="Schedule shortcuts">☰</summary>${shortcuts()}</details>` : ''}
+      <div><h2 id="schedule-assistant-title">Duty Assistant</h2>
         <p>${monthName(scope.month)} <span aria-hidden="true">·</span> ${scope.department === 'All' ? 'All departments' : scope.department}</p></div>
       <button class="assistant-dismiss" aria-label="Close assistant" type="button" data-act="assistant-close">×</button>
     </header>
     <div class="assistant-body assistant-chat">
       ${conversation()}
       <div class="assistant-feedback" role="status">${state.busy ? html`<p class="assistant-progress"><span></span>${state.busy}</p>` :
-        state.error ? html`<p class="assistant-error">${state.error}</p>` : ''}</div>
+        state.error ? html`<p class="assistant-error" tabindex="-1">${state.error}
+        ${state.error === draftWarning && proposalCount() ? html`<button class="assistant-primary" data-act="assistant-existing">Open current draft ${arrow}</button>` : ''}</p>` : ''}</div>
     </div>
     ${askPanel()}
     <div class="assistant-drop-hint" aria-hidden="true">${upload} Drop your schedule here</div>
-    <footer class="assistant-footer">Draft preview · Nothing is published</footer>`), { keep: false });
+    <footer class="assistant-footer">Draft preview · Changes last until reload</footer>`), { keep: false });
+  if (state.error) sheet.querySelector('.assistant-error')?.focus({ preventScroll: true });
   const chat = sheet.querySelector('.assistant-chat');
   if (chat) {
     const answer = chat.querySelector('.assistant-message:last-child .assistant-answer');
@@ -216,7 +273,7 @@ function paint() {
 
 const ready = () => active(state) && !state.busy;
 const canStage = () => !proposalCount() && !ui.plan.filling && !ui.plan.busy;
-const draftWarning = 'Discard the current month-plan draft before starting another.';
+const draftWarning = 'A month-plan draft is already open.';
 function explain(error) {
   const reason = error?.details?.reason || '';
   if (reason === 'assistant-unavailable') {
@@ -246,11 +303,13 @@ async function request(kind, payload, pending, source = '') {
       finish(snapshot.question, result.answer, result);
       snapshot.question = '';
     } else {
-      snapshot.table = '';
       snapshot.busy = 'Checking the department rosters…';
       paint();
       await refreshRosters(departmentsShown().map(item => item.name));
-      if (active(snapshot)) finish(source, '', { ...checkedImports(result), source });
+      if (active(snapshot)) {
+        finish(source, '', checkedImports(result));
+        if (source === 'Pasted sheet range') snapshot.table = '';
+      }
     }
   } catch (error) {
     if (active(snapshot)) snapshot.error = explain(error);
@@ -278,18 +337,18 @@ function localGaps() {
     service, duties: typical(service).filter(duty => duties.includes(duty) && !service.assignments?.[duty])
   })).filter(entry => entry.duties.length);
   const count = gaps.reduce((sum, entry) => sum + entry.duties.length, 0);
-  if (!upcoming.length) return 'There are no upcoming services this month.';
-  if (!count) return 'The usual duties are filled for all ' + plural(upcoming.length, 'upcoming service') + '.';
+  if (!upcoming.length) return { answer: 'There are no upcoming services this month.' };
+  if (!count) return { answer: 'The usual duties are filled for all ' + plural(upcoming.length, 'upcoming service') + '.' };
   const examples = gaps.slice(0, 3).map(({ service, duties }) =>
     '• ' + shortDate(service.date) + ' ' + service.service + ' · ' + duties.slice(0, 2).map(dutyName).join(', ') +
       (duties.length > 2 ? ' +' + (duties.length - 2) : '')).join('\n');
-  return plural(count, 'open duty', 'open duties') + ' across ' + plural(gaps.length, 'service') + '.\n' + examples;
+  return { answer: plural(count, 'open duty', 'open duties') + ' across ' + plural(gaps.length, 'service') + '.\n' + examples, result: { kind: 'draft' } };
 }
 
-function checkedImports(result) {
+function checkedImports(result, previousReasons) {
   const rows = [];
   const checked = new Map();
-  const reasons = new Map();
+  const reasons = new Map(previousReasons);
   const skip = reason => reasons.set(reason, (reasons.get(reason) || 0) + 1);
   for (const entry of result.rows || []) {
     const { serviceId, duty, memberName } = entry;
@@ -319,7 +378,7 @@ function checkedImports(result) {
   }
   if (result.skipped) reasons.set('filled, conflicting or unmatched in source', result.skipped);
   const skipped = Array.from(reasons.values()).reduce((sum, count) => sum + count, 0);
-  return { kind: 'import', rows, skipped, reasons: Array.from(reasons, ([reason, count]) => reason[0].toUpperCase() + reason.slice(1) + ' (' + count + ')') };
+  return { kind: 'import', rows, skipped, reasons };
 }
 
 function formValue(form, name) { return String(new FormData(form).get(name) || '').trim(); }
@@ -333,7 +392,6 @@ async function importFiles(files) {
   const file = files[0];
   if (!file || !ready()) return;
   if (/\.(csv|tsv)$/i.test(file.name)) {
-    state.table = '';
     return request('table', async () => {
       if (file.size > 180_000) throw Object.assign(new Error('Choose a CSV or TSV under 60,000 characters.'), { code: 'invalid-argument' });
       return { source: await file.text() };
@@ -364,7 +422,7 @@ function showMonthPlan() {
 }
 
 function startDraft(selection) {
-  if (!canStage()) { state.error = draftWarning; paint(); return; }
+  if (!canStage()) { state.error = proposalCount() ? draftWarning : 'The month plan is busy. Try again in a moment.'; paint(); return; }
   if (!mayOpenMonthPlan()) return;
   close(false);
   showMonthPlan();
@@ -380,8 +438,16 @@ function askQuestion(question) {
 const selected = el => state.messages[Number(el.dataset.index)]?.result;
 
 defineActions({
+  'assistant-attachments': { allowed: ready, run: el => setAttachments(el.getAttribute('aria-expanded') === 'false') },
+  'assistant-existing': { allowed: () => ready() && proposalCount() > 0, run: () => {
+    if (!mayOpenMonthPlan()) return;
+    selectDraftScope();
+    ui.plan.scrollTo = 'proposal';
+    close(false);
+    showMonthPlan();
+  } },
   'assistant-close': () => close(),
-  'assistant-edit': { allowed: ready, run: el => { state.question = el.value; } },
+  'assistant-edit': { allowed: ready, run: el => { state.question = el.value; el.form.querySelector('.assistant-send').disabled = !el.value.trim(); } },
   'assistant-table-edit': { allowed: ready, run: el => { state.table = el.value; } },
   'assistant-ask': { allowed: ready, run: form => {
     const question = formValue(form, 'question');
@@ -392,8 +458,10 @@ defineActions({
   'assistant-gaps': { allowed: ready, run: () => {
     state.question = dialog().querySelector('#assistant-question').value;
     state.error = '';
-    finish('Show gaps', localGaps());
+    const gaps = localGaps();
+    finish('Show gaps', gaps.answer, gaps.result);
     paint();
+    dialog().querySelector('.assistant-message:last-child .assistant-answer')?.focus({ preventScroll: true });
   } },
   'assistant-draft': { allowed: ready, run: () => startDraft() },
   'assistant-review': { allowed: el => ready() && selected(el)?.kind === 'draft', run: el => startDraft(selected(el)) },
@@ -406,11 +474,11 @@ defineActions({
   'assistant-file': { allowed: ready, run: input => importFiles(input.files) },
   'assistant-sheet': { allowed: ready, run: () => request('sheet', async () => ({}), 'Reading the linked Sheet…', 'Linked Google Sheet') },
   'assistant-stage': { allowed: el => ready() && selected(el)?.kind === 'import', run: el => {
-    if (!canStage()) { state.error = draftWarning; paint(); return; }
+    if (!canStage()) { state.error = proposalCount() ? draftWarning : 'The month plan is busy. Try again in a moment.'; paint(); return; }
     const existing = selected(el);
-    const latest = checkedImports({ rows: existing.rows, skipped: 0 });
+    const latest = checkedImports({ rows: existing.rows }, existing.reasons);
     if (latest.rows.length !== existing.rows.length || latest.rows.some((row, index) => row.memberUid !== existing.rows[index].memberUid)) {
-      state.messages[Number(el.dataset.index)].result = { ...latest, source: existing.source, skipped: latest.skipped + existing.skipped, reasons: [...existing.reasons, ...latest.reasons] };
+      state.messages[Number(el.dataset.index)].result = latest;
       state.error = 'The schedule changed. Check the updated rows before continuing.';
       paint();
       return;
@@ -421,6 +489,7 @@ defineActions({
     ui.plan.scrollTo = 'proposal';
     close(false);
     showMonthPlan();
-    document.querySelector('.plan-actions button:not([disabled])')?.focus({ preventScroll: true });
+    const summary = document.querySelector('.plan-actions');
+    if (summary) { summary.tabIndex = -1; summary.focus({ preventScroll: true }); }
   } }
 });
