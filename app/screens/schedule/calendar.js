@@ -69,8 +69,9 @@ export function render() {
   const listView = ui.schedule.mode === 'all' || !!ui.schedule.query;
   return html`<div class="schedule-calendar">
     <div class="schedule-toolbar">
-      ${monthNav(month)}
-      <p class="month-count">${plural(inMonth.length, 'service')}</p>
+      ${ui.schedule.query ? html`<h2 class="month-title">Search results</h2>` : html`
+        ${monthNav(month)}
+        <p class="month-count">${plural(inMonth.length, 'service')}</p>`}
       ${todayButton()}
       ${modeToggle('Month')}
     </div>

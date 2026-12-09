@@ -69,12 +69,13 @@ function serviceHead(service, withDate) {
   </div>`;
 }
 
-export function serviceCard(service, { only = 'All', withDate = false } = {}) {
+export function serviceCard(service, { only = 'All', withDate = false, action = '' } = {}) {
   const groups = dutyGroups(service, { only });
   return html`<article class="card service-card" data-service="${serviceId(service)}">
     ${serviceHead(service, withDate)}
     ${choirLine(service, only)}
     ${groups.some(Boolean) ? groups : html`<p class="service-empty">Not planned yet.</p>`}
+    ${action}
   </article>`;
 }
 
@@ -84,12 +85,12 @@ function dateHeading(iso) {
 }
 
 /* Services grouped under date headings. */
-export function serviceList(services, only = 'All') {
+export function serviceList(services, only, actionFor) {
   let lastDate = '';
   return services.map(service => {
     const heading = service.date !== lastDate ? dateHeading(service.date) : '';
     lastDate = service.date;
-    return html`${heading}${serviceCard(service, { only })}`;
+    return html`${heading}${serviceCard(service, { only, action: actionFor(service) })}`;
   });
 }
 
