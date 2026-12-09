@@ -75,17 +75,21 @@ function firstDuty(page, name) {
 
 test('the passcode and the PIN keep the app closed; a reset PIN is changed first', async () => {
   const { context, page, errors } = await openPage(browser, server.url);
+  assert.equal(await page.locator('#site-passcode').getAttribute('enterkeyhint'), 'go');
   await page.locator('#site-passcode').fill('1111');
   await page.locator('form[data-act="site-unlock"] button').click();
   await page.locator('.gate .form-error').waitFor();
   await unlock(page);
   await page.locator('#sign-in-member').selectOption('B. Silas');
+  assert.equal(await page.locator('#sign-in-pin').getAttribute('enterkeyhint'), 'go');
   await page.locator('#sign-in-pin').fill('9999');
   await page.locator('form[data-act="sign-in"] button').click();
   await page.locator('.form-error', { hasText: 'That name and PIN do not match.' }).waitFor();
   assert.equal(await page.locator('nav.tabs').isHidden(), true);
 
   await signIn(page, 'B. Silas');
+  assert.equal(await page.locator('#new-pin').getAttribute('enterkeyhint'), 'next');
+  assert.equal(await page.locator('#new-pin-again').getAttribute('enterkeyhint'), 'done');
   await page.locator('#new-pin').fill('5678');
   await page.locator('#new-pin-again').fill('5679');
   await page.locator('form[data-act="change-pin"] button').click();
