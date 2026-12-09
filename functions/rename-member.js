@@ -63,14 +63,10 @@ async function renameMember(db, { from, to, newAccount, auth = null, now = Date.
   Object.keys(map).forEach(key => { if (map[key] === from) map[key] = to; });
   map[from] = to;
   delete map[to];
-  await db.runTransaction(async transaction => {
-    const currentTarget = await transaction.get(accounts.doc(to));
-    if (!toSnap.exists && currentTarget.exists) {
-      throw Object.assign(new Error('The destination member was added during the rename. Reload and review both names.'), { code: 'aborted' });
-    }
-    transaction.set(mapRef, { map });
-  });
-
+  const accounts = db.collection('accounts');
+  const fromRef = accounts.doc(from);
+  const toRef = accounts.doc(to);
+  const initialTarget = await toRef.get();
   // Department name lists and leader settings.
   const departmentsRef = db.collection('app').doc('departments');
   const departmentsSnap = await departmentsRef.get();
@@ -100,13 +96,14 @@ async function renameMember(db, { from, to, newAccount, auth = null, now = Date.
 
   // Transfer the credential and retire the source name in the same transaction.
   // Concurrent PIN changes are read on retry instead of being overwritten.
-  const accounts = db.collection('accounts');
-  const fromRef = accounts.doc(from);
-  const toRef = accounts.doc(to);
   const fresh = await newAccount(to);
   const { keptUid, targetUid, merge, endTargetSessions } = await db.runTransaction(async transaction => {
     const oldSnap = await transaction.get(fromRef);
     const toSnap = await transaction.get(toRef);
+    if (toSnap.exists && !initialTarget.exists && toSnap.data()?.renamedFrom !== from) {
+      throw Object.assign(new Error('The destination member was added during the rename. Reload and review both names.'), { code: 'aborted' });
+    }
+    transaction.set(mapRef, { map });
     const oldAccount = oldSnap.exists ? oldSnap.data() || {} : null;
     const toAccount = toSnap.exists ? toSnap.data() || {} : null;
     const keptUid = uidOf(oldAccount, from);

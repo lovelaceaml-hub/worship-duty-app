@@ -1,3 +1,4 @@
+import { draftOnly } from '../../preview.js';
 /* Manage, month plan: the month as a grid like the Sheet (duties down the
    side, services across) on a wide screen, or the month's services one under
    another on a phone. Each service's heading opens its details and counts
@@ -72,7 +73,7 @@ export function rosterNotes() {
         : 'These lists did not load: ' + joined(names(failed)) + '.'} Its duties can be changed once it loads.</p>
       <button type="button" class="ghost small" data-act="plan-roster-retry" data-departments="${names(failed).join('|')}">Try again</button></div>` : ''}
     ${empty.length ? html`<p class="card-note plan-status">No one is on the ${joined(names(empty))} ${empty.length === 1 ? 'list' : 'lists'} yet, so ${empty.length === 1 ? 'its' : 'their'} duties cannot be filled here.
-      <button type="button" class="link" data-act="plan-roster-open" data-department="${empty[0].name}">Add members in Departments</button></p>` : ''}`;
+      ${draftOnly ? '' : html`<button type="button" class="link" data-act="plan-roster-open" data-department="${empty[0].name}">Add members in Departments</button>`}</p>` : ''}`;
 }
 
 /* ---- the month ---- */

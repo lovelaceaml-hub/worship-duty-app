@@ -1,3 +1,4 @@
+import { draftOnly } from './preview.js';
 /* Everything the app knows, in one place. Modules read and change these
    objects directly; a change on screen is followed by render() or
    renderSoon() from render.js.
@@ -87,30 +88,33 @@ export function forgetMemberState() {
   });
 }
 
-export const feature = id => featureOn(data.settings, id);
+const unavailableInPreview = new Set(['songPicker', 'changeRequests', 'calendarExport', 'reminders']);
+export const feature = id => !(draftOnly && unavailableInPreview.has(id)) && featureOn(data.settings, id);
 export const canonical = name => canonicalName(name, data.nameMap);
 export const nameOf = name => displayName(name, data.members);
 
 /* ---- device storage ---- */
 
+const storage = () => draftOnly ? sessionStorage : localStorage;
+
 export function readJSON(key, fallback) {
   try {
-    const value = JSON.parse(sessionStorage.getItem(key));
+    const value = JSON.parse(storage().getItem(key));
     return value == null ? fallback : value;
   } catch (_error) {
     return fallback;
   }
 }
 export function writeJSON(key, value) {
-  try { sessionStorage.setItem(key, JSON.stringify(value)); } catch (_error) { /* storage full or blocked */ }
+  try { storage().setItem(key, JSON.stringify(value)); } catch (_error) { /* storage full or blocked */ }
 }
 export function readText(key, fallback = '') {
-  try { return sessionStorage.getItem(key) ?? fallback; } catch (_error) { return fallback; }
+  try { return storage().getItem(key) ?? fallback; } catch (_error) { return fallback; }
 }
 export function writeText(key, value) {
   try {
-    if (value == null) sessionStorage.removeItem(key);
-    else sessionStorage.setItem(key, String(value));
+    if (value == null) storage().removeItem(key);
+    else storage().setItem(key, String(value));
   } catch (_error) { /* storage blocked */ }
 }
 

@@ -36,7 +36,7 @@ html[data-appearance="prism"] {
   --shadow-soft: 0 3px 10px rgba(29, 56, 96, 0.05);
   --shadow-bar: 0 14px 34px rgba(24, 52, 102, 0.22), 0 3px 10px rgba(24, 52, 102, 0.12);
   --focus: #6a82ff;
-  --radius: 16px;
+  --radius: 18px;
   --radius-small: 9px;
   --field-radius: 10px;
   --font: "Inter", "Avenir Next", Avenir, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -261,7 +261,7 @@ html[data-appearance="prism"] .banner-close { color: var(--muted); }
 
 html[data-appearance="prism"] .card { margin-bottom: 16px; padding: 22px; border-color: var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
 html[data-appearance="prism"] .card.sheet-bar { padding: 10px 14px; }
-html[data-appearance="prism"] .card-title { font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
+html[data-appearance="prism"] .card-title { font-size: 17px; line-height: 1.3; font-weight: 680; letter-spacing: -0.025em; }
 html[data-appearance="prism"] .card-subtitle { margin: 2px 0 10px; font-size: 16px; font-weight: 700; letter-spacing: -0.015em; }
 html[data-appearance="prism"] .card > .card-subtitle:not(:first-child) { margin-top: 22px; }
 html[data-appearance="prism"] .screen-title { margin: 2px 2px 16px; font-size: 30px; font-weight: 700; letter-spacing: -0.035em; }
@@ -395,7 +395,7 @@ html[data-appearance="prism"] .service-editor .duty-group-name { margin-bottom: 
    share one row; the search and filters sit under it in the same card. */
 html[data-appearance="prism"] .schedule-toolbar { align-items: center; gap: 12px 14px; margin: 0; padding: 18px 22px 16px; border: 1px solid var(--line); border-radius: 17px 17px 0 0; background: var(--surface); }
 html[data-appearance="prism"] .schedule-toolbar .month-nav { display: contents; }
-html[data-appearance="prism"] .month-title { order: 1; font-size: 25px; font-weight: 700; letter-spacing: -0.035em; }
+html[data-appearance="prism"] .month-title { font-variant-numeric: tabular-nums; order: 1; font-size: 25px; font-weight: 700; letter-spacing: -0.035em; }
 html[data-appearance="prism"] .month-count { order: 2; margin-top: 4px; color: var(--muted); font-size: 12.5px; }
 html[data-appearance="prism"] .month-buttons { order: 3; margin-left: auto; gap: 6px; }
 html[data-appearance="prism"] .month-buttons .icon-button { width: 38px; min-width: 38px; min-height: 38px; padding: 0; border: 0; border-radius: 50%; background: var(--pill); color: var(--ink); font-size: 20px; }
@@ -658,7 +658,7 @@ html[data-appearance="prism"] #song-root .pager { padding: 6px; border: 1px soli
   html[data-appearance="prism"] .tab.is-active { background: var(--accent-grad); color: #fff; box-shadow: 0 6px 14px rgba(49, 83, 237, 0.3); }
   html[data-appearance="prism"] .tab-dot { top: 6px; right: calc(50% - 19px); width: 8px; height: 8px; background: var(--attention); box-shadow: 0 0 0 2px var(--surface); }
   html[data-appearance="prism"] .tab-dot.is-new { background: var(--ok); }
-  html[data-appearance="prism"] .feedback-button { right: 16px; }
+  html[data-appearance="prism"] .feedback-button { right: 16px; width: 46px; height: 46px; }
 
   /* A screen's section menu, right under the header. */
   html[data-appearance="prism"][data-subnav="on"] .header { margin-bottom: 0; }
@@ -666,8 +666,8 @@ html[data-appearance="prism"] #song-root .pager { padding: 6px; border: 1px soli
   html[data-appearance="prism"] .subnav-top button { flex: 1 0 auto; min-height: 42px; padding: 9px 14px; border: 0; border-radius: 10px; background: none; color: var(--muted); font-size: 13.5px; font-weight: 650; }
   html[data-appearance="prism"] .subnav-top button.is-active { background: var(--accent-fill); color: #fff; }
 
-  html[data-appearance="prism"] .card { padding: 18px 16px; }
-  html[data-appearance="prism"] .screen-title { font-size: 26px; }
+  html[data-appearance="prism"] .card { padding: 20px 16px; }
+  html[data-appearance="prism"] .screen-title { font-size: clamp(26px, 7vw, 30px); line-height: 1.15; }
   html[data-appearance="prism"] .picker { padding: 14px 16px; }
   html[data-appearance="prism"] .picker select { max-width: none; }
   html[data-appearance="prism"] .gate { margin-top: 24px; padding: 28px 20px 24px; }

@@ -1,5 +1,6 @@
 /* The one connection to Firebase. connect() loads the SDK from Google's CDN
    and fills in `fb`; until then fb.db is null and nothing reads or writes. */
+import { draftOnly } from './preview.js';
 import { session } from './store.js';
 import { reasonText } from './lib/reasons.js';
 
@@ -38,12 +39,14 @@ export async function connect(config) {
     doc: firestore.doc, collection: firestore.collection, query: firestore.query,
     where: firestore.where, orderBy: firestore.orderBy, limit: firestore.limit,
     onSnapshot: firestore.onSnapshot, getDoc: firestore.getDoc, getDocs: firestore.getDocs,
-    setDoc: testBlocked, updateDoc: testBlocked, deleteDoc: testBlocked,
-    writeBatch: () => { throw testOnly(); }, runTransaction: testBlocked,
+    setDoc: draftOnly ? testBlocked : firestore.setDoc, updateDoc: draftOnly ? testBlocked : firestore.updateDoc,
+    deleteDoc: draftOnly ? testBlocked : firestore.deleteDoc,
+    writeBatch: draftOnly ? () => { throw testOnly(); } : firestore.writeBatch,
+    runTransaction: draftOnly ? testBlocked : firestore.runTransaction,
     arrayUnion: firestore.arrayUnion, arrayRemove: firestore.arrayRemove, increment: firestore.increment,
     signInWithCustomToken: auth.signInWithCustomToken, signOut: auth.signOut,
     onAuthStateChanged: auth.onAuthStateChanged,
-    callable: name => testReads.has(name) ? functions.httpsCallable(cloud, name) : testBlocked
+    callable: name => !draftOnly || testReads.has(name) ? functions.httpsCallable(cloud, name) : testBlocked
   });
 }
 

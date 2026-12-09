@@ -1,3 +1,4 @@
+import { draftOnly } from '../../preview.js';
 /* Manage, month plan: a service's details, opened from its heading. Date,
    time, worship and choir song, members who can no longer make a duty, double
    duties, each duty of the departments shown (the same control as the grid,
@@ -121,10 +122,10 @@ function doubleDutyNotes(service) {
 
 export function details(service, context) {
   const id = serviceId(service);
-  const admin = isAdmin();
+  const admin = !draftOnly && isAdmin();
   const upcoming = isUpcoming(service);
   const input = (label, control) => html`<label class="field"><span>${label}</span>${control}</label>`;
-  const songs = canEditSongsFor(service) && (hasChoir(service.worship || 'Sabbath Day') || service.choirSong);
+  const songs = !draftOnly && canEditSongsFor(service) && (hasChoir(service.worship || 'Sabbath Day') || service.choirSong);
   return html`<div class="service-editor plan-detail" data-service="${id}">
     <div class="card-title-row"><h3 class="card-subtitle">${longDate(service.date)} · ${service.worship || 'Service'} ${service.service} · ${serviceClock(service)}</h3>
       <button type="button" class="link" data-act="plan-close">Close</button></div>
@@ -135,8 +136,8 @@ export function details(service, context) {
         ${input('Worship', worshipControl(service.worship || 'Sabbath Day', html`data-change="service-field" data-service="${id}" data-field="worship"`))}` : ''}
       ${songs ? input('Choir song', html`<input type="text" value="${service.choirSong || ''}" placeholder="e.g. 311 I Repent of My Sin" data-change="service-field" data-service="${id}" data-field="choirSong">`) : ''}
     </div>` : (service.choirSong ? html`<p class="hint">Choir song: ${service.choirSong}</p>` : '')}
-    ${upcoming ? replacementPanel(service) : ''}
-    ${upcoming ? doubleDutyNotes(service) : ''}
+    ${upcoming && !draftOnly ? replacementPanel(service) : ''}
+    ${upcoming && !draftOnly ? doubleDutyNotes(service) : ''}
     ${showsPrayers() && prayers(service) ? html`<p class="plan-praying">Praying: ${prayers(service)}</p>` : ''}
     ${departmentsShown().map(department => {
       const duties = department.duties.filter(duty => atService(service, duty));

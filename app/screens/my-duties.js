@@ -1,3 +1,4 @@
+import { draftOnly } from '../preview.js';
 /* My Duties: the signed-in member's duties, one card per day, starting with
    the next one. A duty stays here until 20 minutes after its service
    starts, shown as "Now" meanwhile. A member can ask for a change to a duty
@@ -38,6 +39,7 @@ function calendarUrl(scheme) {
 /* Android's browser cannot open a webcal: link, so there copying the link
    is the main way in. */
 export function notifyControls() {
+  if (draftOnly) return '';
   const canNotify = 'Notification' in window && (feature('notifications') || feature('reminders'));
   const calendar = feature('calendarExport');
   if (!canNotify && !calendar) return '';
@@ -264,13 +266,14 @@ function dayCard({ date, services }, duties, next = false) {
 export function render({ entering = false } = {}) {
   if (!ui.me) return empty('Sign in to see your duties.');
   const duties = dutiesOf(ui.me, data.services.filter(isCurrent));
-  const days = [];
+  const byDate = new Map();
   duties.forEach(item => {
-    let day = days.find(entry => entry.date === item.service.date);
-    if (!day) days.push(day = { date: item.service.date, services: [] });
+    const date = item.service.date;
+    if (!byDate.has(date)) byDate.set(date, { date, services: [] });
+    const day = byDate.get(date);
     if (!day.services.includes(item.service)) day.services.push(item.service);
   });
-  const [first, ...rest] = days;
+  const [first, ...rest] = byDate.values();
   const requests = myRequests();
   return html`
     <h2 class="screen-title">My Duties</h2>
@@ -285,7 +288,7 @@ export function render({ entering = false } = {}) {
         : empty('Loading the schedule…')}
     ${requests.waiting ? '' : requests.card}
     ${recent()}
-    ${availabilityLink()}
+    ${draftOnly ? '' : availabilityLink()}
     ${reminders()}`;
 }
 
