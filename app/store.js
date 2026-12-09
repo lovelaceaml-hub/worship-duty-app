@@ -92,8 +92,8 @@ export function forgetMemberState() {
   });
 }
 
-const unavailableInPreview = new Set(['songPicker', 'changeRequests', 'calendarExport', 'reminders']);
-export const feature = id => !(draftOnly && unavailableInPreview.has(id)) && featureOn(data.settings, id);
+const unavailableInPreview = new Set(['changeRequests', 'calendarExport', 'reminders']);
+export const feature = id => (draftOnly && id === 'songPicker') || (!(draftOnly && unavailableInPreview.has(id)) && featureOn(data.settings, id));
 export const canonical = name => canonicalName(name, data.nameMap);
 export const nameOf = name => displayName(name, data.members);
 

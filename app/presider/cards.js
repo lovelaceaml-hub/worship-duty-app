@@ -4,7 +4,8 @@ import { html, plural } from '../html.js';
 import { ui, nameOf } from '../store.js';
 import { planner, view } from './state.js';
 import { canEdit } from './access.js';
-import { isConfirmed, changedSinceConfirmed, totalTime } from './data.js';
+import { isDraftSetlist, isConfirmed, changedSinceConfirmed, totalTime } from './data.js';
+import { draftOnly } from '../preview.js';
 import { songNumber, minutes } from './catalog.js';
 import { dutyName } from '../config/duties.js';
 import { hasChoir, hasThanks } from '../lib/worship.js';
@@ -101,21 +102,22 @@ export function serviceCard(service, setlist, { home = false } = {}) {
   const label = (setlist && setlist.serviceLabel) || (service && service.service) || '';
   const needsConfirm = editable && setlist && !sung && songs.length && !isConfirmed(setlist);
   const actions = [];
-  if (home && today) actions.push(html`<button type="button" class="primary small" data-act="song-runsheet" data-id="${id}">Runsheet</button>`);
+  if (home && (today || (service && (service.assignments || {}).Presider === ui.me))) actions.push(html`<button type="button" class="primary small" data-act="song-runsheet" data-id="${id}">Runsheet</button>`);
   if (editable && !sung) {
-    if (needsConfirm) actions.push(html`<button type="button" class="primary small" data-act="song-confirm" data-id="${id}">${changedSinceConfirmed(setlist) ? 'Confirm again' : 'Confirm songs'}</button>`);
+    if (needsConfirm && !draftOnly) actions.push(html`<button type="button" class="primary small" data-act="song-confirm" data-id="${id}">${changedSinceConfirmed(setlist) ? 'Confirm again' : 'Confirm songs'}</button>`);
     actions.push(html`<button type="button" class="${needsConfirm || (home && today) ? 'ghost' : 'primary'} small" data-act="song-edit" data-id="${id}">${songs.length ? 'Edit songs' : 'Add songs'}</button>`);
   }
   if (!editable && !sung) actions.push(html`<span class="hint small">View only</span>`);
   if (songs.length) actions.push(html`<button type="button" class="ghost small" data-act="song-toggle-songs" data-id="${id}" aria-expanded="${open}">${open ? 'Hide songs' : 'Show songs'}</button>`);
-  if (songs.length) actions.push(html`<button type="button" class="ghost small" data-act="song-copy" data-id="${id}">Copy for Signal</button>`);
+  if (!draftOnly && songs.length) actions.push(html`<button type="button" class="ghost small" data-act="song-copy" data-id="${id}">Copy for Signal</button>`);
   // An empty list for a scheduled service comes back when the planner opens, so only a real list can be deleted.
-  if (editable && setlist && (songs.length || !service)) actions.push(html`<button type="button" class="link danger" data-act="song-delete" data-id="${id}">Delete</button>`);
+  if (!draftOnly && editable && setlist && (songs.length || !service)) actions.push(html`<button type="button" class="link danger" data-act="song-delete" data-id="${id}">Delete</button>`);
   return html`<article class="card svc-card${presider === ui.me ? '' : ' is-other'}">
     <div class="svc-head">
       <h3 class="svc-title">${worship} <span class="service-label">${label}</span></h3>
       ${presider ? html`<span class="presider"><span class="sr-only">Presider: </span>${nameOf(presider)}</span>` : ''}
       ${setlist && setlist.source === 'signal' ? html`<span class="tag">From Signal</span>` : ''}
+      ${draftOnly && isDraftSetlist(id) ? html`<span class="tag">Draft</span>` : ''}
     </div>
     <p class="svc-meta"><span>${shortDate(date)}${badge ? ' · ' + badge : ''}${service ? ' · ' + serviceClock(service) : ''}</span>
       <span>${songs.length ? plural(songs.length, 'song') + ' · ' + minutes(totalTime(setlist)) + ' · ' : ''}<span class="song-state is-${statusClass}">${statusLabel}</span></span></p>
