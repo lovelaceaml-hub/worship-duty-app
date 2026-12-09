@@ -575,9 +575,6 @@ html[data-appearance="prism"] dialog::backdrop { background: var(--backdrop); }
 html[data-appearance="prism"] dialog h2 { font-size: 20px; font-weight: 750; letter-spacing: -0.02em; }
 html[data-appearance="prism"] .choice-row span { min-height: 44px; border-color: var(--line); border-radius: 10px; font-size: 13px; }
 html[data-appearance="prism"] .choice-row input:checked + span { border-color: var(--accent-fill); background: var(--accent-fill); color: #fff; }
-html[data-appearance="prism"] .appearance-choice { border-color: var(--line); border-radius: 14px; }
-html[data-appearance="prism"] .appearance-choice:hover { border-color: color-mix(in srgb, var(--accent) 35%, var(--line)); }
-html[data-appearance="prism"] .appearance-choice[aria-pressed="true"] { border-color: var(--accent-fill); background: var(--accent-soft); }
 
 /* ---- Presider: the song planner ---- */
 

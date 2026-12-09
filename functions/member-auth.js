@@ -778,7 +778,6 @@ module.exports = {
   PRIVILEGED_ROLES,
   SONG_EDITOR_ROLES,
   validatePin,
-  isValidPin: validatePin,
   isPrivileged,
   isSongEditor,
   effectiveMustChangePin,
