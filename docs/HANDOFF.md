@@ -1,5 +1,7 @@
 # Handoff: LV Zion Worship Duty
 
+The deployed Hosting commit is available in the [live release record](https://lv-zion-duties.web.app/release.json). For backend versions, use the [Functions drift reports](https://github.com/lovelaceaml-hub/worship-duty-app/actions/workflows/functions-drift.yml). The dated notes below describe earlier releases.
+
 ## Released 2026-11-18: Create a member from department search
 
 - [Live Worship Duty](https://lv-zion-duties.web.app) serves release
@@ -146,7 +148,7 @@ Previously updated 2026-11-06 (leader added, release verified).
 
 Previously updated 2026-11-04.
 
-## Since the last release
+## Status recorded on 2026-11-04
 
 - [PR #47](https://github.com/lovelaceaml-hub/worship-duty-app/pull/47)
   (the calendar groups services by date once per screen, item 8 of the
@@ -240,7 +242,7 @@ Previously updated 2026-11-04.
 - October 2026 choir songs are entered for all 19 Sabbath Day and Third Day
   services, in the app and the Sheet.
 
-## Still to do
+## Follow-ups recorded on 2026-11-04
 
 - Watch the functions logs for a few hours after a deploy: reminders hourly,
   the Sheet check every 10 minutes, song counting every 30 minutes. The errors

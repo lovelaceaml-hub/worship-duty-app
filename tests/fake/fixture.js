@@ -120,5 +120,7 @@
   Object.entries(overrides.patch || {}).forEach(([path, fields]) => { docs[path] = Object.assign({}, docs[path], fields); });
   delete overrides.patch;
   delete overrides.childrensTeachers;
+  if (overrides.emptySchedule) Object.keys(docs).filter(path => path.startsWith('schedule/')).forEach(path => delete docs[path]);
+  delete overrides.emptySchedule;
   window.__fixture = Object.assign({ docs, accounts, denied: ['app/songSettings', 'app/presiders'], delays: { songStats: 40 } }, overrides);
 })();

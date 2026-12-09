@@ -14,7 +14,7 @@ duties they can take before turning on scheduling for them.
 ## Quick links
 
 - Live app: https://lv-zion-duties.web.app
-- Current status and what is next: [docs/HANDOFF.md](docs/HANDOFF.md)
+- [Live Hosting version](https://lv-zion-duties.web.app/release.json) and [historical handoffs](docs/HANDOFF.md)
 - Ten performance opportunities and selected improvements: [docs/PERFORMANCE-REVIEW.md](docs/PERFORMANCE-REVIEW.md)
 - Repository: https://github.com/lovelaceaml-hub/worship-duty-app
 - Duty Sheet ("LV Zion Worship Duty Schedule"): https://docs.google.com/spreadsheets/d/17YrNykmijnJ_LQPky512X47LZUDUot3KfiWJbeWnLuQ/edit
@@ -146,8 +146,7 @@ rules) each have their own button; the Mac commands below stay as a fallback.
 
 **From GitHub** (also works from a cloud session):
 
-- Every pushed branch except `main` gets its own 7-day preview link, shown in
-  the Actions run summary. Previews use the real data: look, do not tap.
+- App changes pushed to a working branch get a seven-day preview link in the Actions run summary. Previews use real Firebase sign-in and data, so inspect them read-only. Planner assignment proposals are browser drafts and clear on reload. Dependency-bot branches and documentation-only pushes skip preview deployment.
 - To go live, run **Firebase release** on `main`
   (https://github.com/lovelaceaml-hub/worship-duty-app/actions/workflows/firebase-release.yml).
   It runs the module check first, and the unit and browser tests too when
@@ -198,11 +197,10 @@ Cloud Functions, when `functions/` changed. Deploy them before the app when
 the app needs the new server code.
 
 ```bash
-node scripts/deploy-functions.mjs
+node scripts/deploy-functions.mjs plannerAssistant
 ```
 
-This deploys this app's functions by name with `firebase-tools@15` (name some
-to deploy only those). Never run a bare `firebase deploy`
+This example deploys only Duty Assistant. Pass the names approved for the release to deploy those functions with `firebase-tools@15`. Never run a bare `firebase deploy`
 or `firebase deploy --only functions`: the Firebase project also holds another
 app's functions (`onVercelScheduleWrite` and `worshipVercelReconcile`), and
 those commands would offer to delete them.

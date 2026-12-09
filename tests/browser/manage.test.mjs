@@ -110,6 +110,153 @@ test('a failed save keeps the proposals, with one banner; saving again works', a
   await context.close();
 });
 
+test('a rapid second Save does not send the same proposals twice', async () => {
+  const { context, page, errors } = await as('S. Grace', { viewport: DESKTOP, fixture: { patch: emptyMornings } });
+  await monthPlan(page);
+  await page.locator('#view [data-act="plan-fill"]').click();
+  await page.locator('#view .plan-cell.is-proposed').first().waitFor();
+  await page.evaluate(() => { window.__fakeDelay = { saveDepartmentAssignments: 250 }; });
+
+  await page.locator('#view [data-act="plan-save"]').evaluate(button => {
+    button.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    button.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+  });
+  await banner(page, 'Saved 4 duties.');
+  assert.equal((await calls(page, 'saveDepartmentAssignments')).length, 1, 'the in-flight save owns the proposal batch');
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test('a Fill save stops after its leader changes and cannot overwrite the next member plan', async () => {
+  const { context, page, errors } = await as('B. Adam', { viewport: DESKTOP, fixture: { patch: emptyMornings } });
+  await monthPlan(page);
+  await page.evaluate(async () => {
+    const [{ fb }, { propose, saveProposals }, { ui }] = await Promise.all([
+      import('/app/firebase.js'), import('/app/services/planner.js'), import('/app/store.js')
+    ]);
+    const original = fb.callable;
+    window.__ownerCalls = [];
+    fb.callable = name => name === 'saveDepartmentAssignments' ? payload => new Promise(resolve => {
+      window.__ownerCalls.push(payload.departmentId);
+      window.__releaseOwnerCall = resolve;
+    }) : original(name);
+    propose({ proposals: [
+      { serviceId: '2026-07-18_morning', duty: 'Usher Door', memberUid: 'member:S. Leah', memberName: 'S. Leah' },
+      { serviceId: '2026-07-18_morning', duty: 'Presider', memberUid: 'member:B. Samuel', memberName: 'B. Samuel' }
+    ], unfilled: [] }, { department: 'All', month: '2026-07' });
+    window.__ownerPlan = ui.plan;
+    window.__ownerDone = false;
+    window.__ownerSave = saveProposals().then(result => { window.__ownerResult = result; window.__ownerDone = true; });
+  });
+  await page.waitForFunction(() => window.__ownerCalls?.length === 1);
+  await page.evaluate(async () => {
+    const { ui, session, forgetMemberState } = await import('/app/store.js');
+    window.__oldOwnerPlan = window.__ownerPlan;
+    forgetMemberState();
+    session.user = { uid: 'member:next-leader' };
+    session.status = 'verified';
+    window.__nextOwnerPlan = ui.plan;
+    window.__releaseOwnerCall({ data: { saved: [{ serviceId: '2026-07-18_morning', duty: 'Usher Door' }], skipped: [] } });
+  });
+  await page.waitForFunction(() => window.__ownerDone);
+  assert.deepEqual(await page.evaluate(() => window.__ownerCalls), ['Usher Sisters'], 'the next department is not submitted after the owner changes');
+  assert.equal(await page.evaluate(() => window.__ownerResult), null, 'a stale response is discarded');
+  assert.equal(await page.evaluate(() => window.__oldOwnerPlan.busy), false, 'the old plan lock is cleaned up on its own plan');
+  assert.deepEqual(await page.evaluate(() => ({ proposals: window.__nextOwnerPlan.proposals, busy: window.__nextOwnerPlan.busy })),
+    { proposals: {}, busy: false }, 'the new member plan is untouched');
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test('a pending Fill clears only its original plan and drops results after a reset or owner change', async () => {
+  const { context, page, errors } = await as('S. Grace', { viewport: DESKTOP, fixture: { patch: emptyMornings } });
+  await monthPlan(page);
+  await page.evaluate(async () => {
+    const [{ fb }, { departments }, { ui }] = await Promise.all([
+      import('/app/firebase.js'), import('/app/services/rosters.js'), import('/app/store.js')
+    ]);
+    const original = fb.callable;
+    window.__rosterWaiters = [];
+    fb.callable = name => name === 'listDepartmentRoster' ? payload => new Promise(resolve => {
+      window.__rosterWaiters.push({ departmentId: payload.departmentId, resolve: () => resolve({ data: { departmentId: payload.departmentId, members: [] } }) });
+    }) : original(name);
+    departments.rosters = {};
+    departments.loading = {};
+    departments.loadedAt = {};
+    window.__startFill = async () => {
+      window.__fillDone = false;
+      const { draftEmptyDuties } = await import('/app/screens/manage/plan-fill.js');
+      window.__fillPromise = draftEmptyDuties().then(() => { window.__fillDone = true; });
+    };
+    window.__getPlan = () => ui.plan;
+  });
+
+  await page.evaluate(() => window.__startFill());
+  await page.waitForFunction(() => window.__rosterWaiters.length === 1);
+  await page.evaluate(async () => {
+    const { forgetMemberState, ui } = await import('/app/store.js');
+    window.__oldFillPlan = ui.plan;
+    forgetMemberState();
+    window.__resetFillPlan = ui.plan;
+    window.__rosterWaiters[0].resolve();
+  });
+  await page.waitForFunction(() => window.__fillDone);
+  assert.equal(await page.evaluate(() => window.__oldFillPlan.filling), false, 'the original fill lock is cleared');
+  assert.deepEqual(await page.evaluate(() => ({ filling: window.__resetFillPlan.filling, proposals: window.__resetFillPlan.proposals })),
+    { filling: false, proposals: {} }, 'a same-member plan reset is not overwritten by the pending Fill');
+
+  await page.evaluate(async () => {
+    const { session, ui } = await import('/app/store.js');
+    window.__ownerFillPlan = ui.plan;
+    session.user = { uid: 'member:next-leader' };
+    session.status = 'verified';
+    window.__startFill();
+  });
+  await page.waitForFunction(() => window.__rosterWaiters.length === 2);
+  await page.evaluate(() => window.__rosterWaiters[1].resolve());
+  await page.waitForFunction(() => window.__fillDone);
+  assert.deepEqual(await page.evaluate(() => ({ filling: window.__ownerFillPlan.filling, proposals: window.__ownerFillPlan.proposals })),
+    { filling: false, proposals: {} }, 'a response from the prior owner cannot add proposals');
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test('a single-duty save cannot update the previous member schedule after an account switch', async () => {
+  const { context, page, errors } = await as('S. Grace', { viewport: DESKTOP, fixture: { patch: emptyMornings } });
+  await monthPlan(page);
+  await page.evaluate(async () => {
+    const [{ fb }, { saveDuty }, { data, ui }] = await Promise.all([
+      import('/app/firebase.js'), import('/app/services/planner.js'), import('/app/store.js')
+    ]);
+    const original = fb.callable;
+    fb.callable = name => name === 'saveDepartmentAssignments' ? () => new Promise(resolve => { window.__releaseDutySave = resolve; }) : original(name);
+    window.__dutyService = data.services.find(service => service.date === '2026-07-18' && service.service.toLowerCase().includes('morning'));
+    window.__dutyService.assignments = {};
+    window.__dutyPlan = ui.plan;
+    window.__dutyDone = false;
+    window.__dutySave = saveDuty(window.__dutyService, 'Usher Door', { memberUid: 'member:S. Leah', memberName: 'S. Leah' })
+      .then(result => { window.__dutyResult = result; window.__dutyDone = true; });
+  });
+  await page.waitForFunction(() => typeof window.__releaseDutySave === 'function');
+  await page.evaluate(async () => {
+    const { ui, session, forgetMemberState } = await import('/app/store.js');
+    window.__oldDutyPlan = window.__dutyPlan;
+    forgetMemberState();
+    session.user = { uid: 'member:next-leader' };
+    session.status = 'verified';
+    window.__nextDutyPlan = ui.plan;
+    window.__releaseDutySave({ data: { saved: [{ serviceId: '2026-07-18_morning', duty: 'Usher Door' }], skipped: [] } });
+  });
+  await page.waitForFunction(() => window.__dutyDone);
+  assert.equal(await page.evaluate(() => window.__dutyResult), false, 'the stale single-duty response is discarded');
+  assert.equal(await page.evaluate(() => window.__dutyService.assignments['Usher Door']), undefined, 'the old data object is not updated');
+  assert.deepEqual(await page.evaluate(() => window.__oldDutyPlan.saving), {}, 'the saving marker is removed from the old plan');
+  assert.deepEqual(await page.evaluate(() => ({ saving: window.__nextDutyPlan.saving, busy: window.__nextDutyPlan.busy })),
+    { saving: {}, busy: false }, 'the next member plan is untouched');
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
 test('Fill reads the lists first; a duty the server skips says why, and the summary names it', async () => {
   const { context, page, errors } = await as('S. Grace', { viewport: DESKTOP, fixture: { patch: emptyMornings } });
   await monthPlan(page);
