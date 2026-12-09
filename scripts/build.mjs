@@ -13,7 +13,6 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const repoReal = await fs.realpath(repo);
 const outAt = process.argv.indexOf('--out');
 const defaultDist = path.join(repo, 'dist');
 if (process.argv.filter(argument => argument === '--out').length > 1) {
@@ -52,20 +51,15 @@ async function canonicalPath(candidate) {
   }
 }
 function sameOrNested(left, right) {
-  const a = path.resolve(left).toLowerCase();
-  const b = path.resolve(right).toLowerCase();
-  return a === b || a.startsWith(b + path.sep) || b.startsWith(a + path.sep);
+  const a = left.toLowerCase();
+  const b = right.toLowerCase();
+  return a === b || a.startsWith(path.join(b, path.sep)) || b.startsWith(path.join(a, path.sep));
 }
 if (dist !== defaultDist) {
   const canonicalDist = await canonicalPath(dist);
   const sourceRoots = await Promise.all(['app', 'styles'].map(folder => fs.realpath(path.join(repo, folder))));
-  // Preserve safe empty output folders elsewhere in the checkout. Reject the
-  // repository itself/ancestors and any destination overlapping source trees,
-  // including symlink aliases and case aliases on macOS.
-  const outLower = path.resolve(canonicalDist).toLowerCase();
-  const repoLower = path.resolve(repoReal).toLowerCase();
-  const isRepoOrAncestor = outLower === repoLower || repoLower.startsWith(outLower + path.sep);
-  if (isRepoOrAncestor || sourceRoots.some(source => sameOrNested(canonicalDist, source))) {
+  // Ancestors of these source trees include the checkout itself.
+  if (sourceRoots.some(source => sameOrNested(canonicalDist, source))) {
     throw new Error('A custom --out path cannot overlap the repository root or source folders.');
   }
 }
