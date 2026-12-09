@@ -167,13 +167,17 @@ function change(id, patch, { quiet = false } = {}) {
   renderSoon();
   const ref = fb.doc(fb.db, 'setlists', id);
   const owner = captureOwner();
-  // The whole list is written only when the document is missing. Any other
-  // failure is reported: writing the device's copy over a list someone else
-  // changed a moment ago would undo their change.
+  // Another editor may have recreated the list after the failed update.
+  // Recheck the document and session before restoring a missing list.
   const run = () => fb.updateDoc(ref, patch).catch(error => {
     if (String(error && error.code || '').replace(/^firestore\//, '') !== 'not-found') throw error;
     if (!ownsCurrentSession(owner)) throw error;
-    return fb.setDoc(ref, Object.assign({}, setlist));
+    return fb.runTransaction(fb.db, async transaction => {
+      const snapshot = await transaction.get(ref);
+      if (!ownsCurrentSession(owner)) return;
+      if (snapshot.exists()) transaction.update(ref, patch);
+      else transaction.set(ref, { ...setlist });
+    });
   });
   const save = () => {
     if (!ownsCurrentSession(owner)) return;

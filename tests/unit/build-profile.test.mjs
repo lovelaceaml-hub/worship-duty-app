@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { hostingFiles } from '../../scripts/hosting-files.mjs';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -79,6 +80,21 @@ test('malformed build options fail clearly', async () => {
   });
   assert.notEqual(invalidMaintenance.status, 0);
   assert.match(invalidMaintenance.stderr, /WDS_MAINTENANCE must be 0 or 1/);
+});
+
+test('Hosting selects browser assets and skips local files and symlinks', async t => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'wds-hosting-assets-'));
+  t.after(() => fs.rm(root, { recursive: true, force: true }));
+  const expected = await hostingFiles(repo);
+  for (const file of expected) {
+    await fs.mkdir(path.dirname(path.join(root, file)), { recursive: true });
+    await fs.writeFile(path.join(root, file), '');
+  }
+  for (const file of ['app/package.json', 'app/.private.js', 'app/workpad.txt', 'styles/repair.js']) {
+    await fs.writeFile(path.join(root, file), 'keep local');
+  }
+  if (process.platform !== 'win32') await fs.symlink('workpad.txt', path.join(root, 'app', 'workpad.js'));
+  assert.deepEqual((await hostingFiles(root)).sort(), expected.sort());
 });
 
 test('release target wires preview to draft-only and live to writable without deploying', async t => {

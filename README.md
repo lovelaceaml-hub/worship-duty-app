@@ -97,6 +97,15 @@ from a phone on the same network.
 `npm run serve` runs the app against the real database. Anything you change
 there is real.
 
+`npm run build` writes the Hosting files to `dist/`. The build and local server
+share the asset list in `scripts/hosting-files.mjs`. A build with `--out <folder>`
+requires a new or empty folder. Serve a finished build with
+`npm start -- --root dist` to test it against the fake data.
+
+The service worker keeps one complete release for offline use. It checks the
+live release marker after copying the files. If a deploy replaced the release
+during the copy, the last complete copy stays in use.
+
 ## Tests
 
 ```bash
@@ -134,10 +143,11 @@ npm run test:browser
   and the built files (`tests/browser/*.test.mjs`).
 - `npm run screenshots -- --out /tmp/shots` saves every screen.
 
-GitHub runs only `check` on every push to `main` and every pull request. The
-other four run when **Tests** is started by hand with `full_suite_approved`
-ticked, which needs Anthony's approval for that run; the run summary says
-which of the two happened.
+GitHub runs `check` and `build` on every push to `main` and every pull request.
+Dependabot pull requests also get focused dependency compatibility checks.
+The four full test suites run when **Tests** is started by hand with
+`full_suite_approved` ticked, which needs Anthony's approval for that run.
+The run summary reports which checks ran.
 
 ## Release
 
