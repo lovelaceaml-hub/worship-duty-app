@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import path from 'node:path';
 import { startServer, launch, openPage, unlock, signIn } from './harness.mjs';
 
 test('draft preview identifies the signed-in leader, formats answers and stages an import without a schedule write', async t => {
@@ -17,9 +18,12 @@ test('draft preview identifies the signed-in leader, formats answers and stages 
   await page.evaluate(async () => {
     const { fb } = await import('/app/firebase.js');
     const callable = fb.callable;
+    window.__assistantCalls = [];
     fb.callable = name => name !== 'plannerAssistant' ? callable(name) : async payload => {
+      window.__assistantCalls.push({ kind: payload.kind, source: payload.source });
       if (payload.kind === 'question') return { data: { kind: 'answer', answer: 'Your next service\n- **Saturday morning**' } };
-      return { data: { kind: 'import', rows: [{ serviceId: '2026-07-18_morning', duty: 'Usher Door', memberName: 'S. Leah' }], skipped: 0 } };
+      if (payload.kind === 'table') return { data: { kind: 'import', rows: [], skipped: 0, reasons: [], skippedDetails: [] } };
+      return { data: { kind: 'import', rows: [{ serviceId: '2026-07-18_morning', duty: 'Usher Door', memberName: 'S. Leah', sourceDate: '2026-07-18', sourceService: 'Morning Service', sourceDuty: 'Usher Door', sourceName: 'S. Leah' }], skipped: 1, reasons: [['member-unmatched', 1]], skippedDetails: [{ sourceDate: '2026-07-18', sourceService: 'Morning Service', sourceDuty: 'Usher Door', sourceName: 'S. Mistry', status: 'needs-review', reason: 'member-unmatched' }] } };
     };
   });
   await page.getByRole('button', { name: 'Open Duty Assistant', exact: true }).click();
@@ -29,11 +33,22 @@ test('draft preview identifies the signed-in leader, formats answers and stages 
   await dialog.getByRole('button', { name: 'When am I serving?' }).click();
   await dialog.locator('li strong', { hasText: 'Saturday morning' }).waitFor();
   await dialog.getByRole('textbox', { name: 'Message Duty Assistant' }).fill('Saved question');
+  const add = dialog.getByRole('button', { name: 'Add attachment' });
+  await add.click();
+  await dialog.locator('#assistant-file').setInputFiles(path.resolve('tests/fixtures/assistant-multitab.xlsx'));
+  const workbookPicker = dialog.locator('.assistant-xlsx-picker');
+  await workbookPicker.waitFor();
+  const tableCallsBeforeSelection = await page.evaluate(() => window.__assistantCalls.filter(call => call.kind === 'table').length);
+  assert.equal(tableCallsBeforeSelection, 0);
+  await workbookPicker.getByLabel('Choose worksheet').selectOption('Songs');
+  await workbookPicker.getByRole('button', { name: 'Import worksheet' }).click();
+  await dialog.getByText('assistant-multitab.xlsx · Songs', { exact: true }).waitFor();
+  const tableCallsAfterSelection = await page.evaluate(() => window.__assistantCalls.filter(call => call.kind === 'table').length);
+  assert.equal(tableCallsAfterSelection, 1);
   await page.setViewportSize({ width: 1200, height: 800 });
   await dialog.getByRole('button', { name: 'Close assistant' }).click();
   await page.getByRole('button', { name: 'Open Duty Assistant' }).click();
   await dialog.locator('li strong', { hasText: 'Saturday morning' }).waitFor();
-  const add = dialog.getByRole('button', { name: 'Add attachment' });
   await add.click();
   assert.equal(await add.getAttribute('aria-expanded'), 'true');
   await dialog.locator('#assistant-photos').focus();
@@ -46,6 +61,10 @@ test('draft preview identifies the signed-in leader, formats answers and stages 
     buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aWBkAAAAASUVORK5CYII=', 'base64')
   });
   await dialog.getByRole('button', { name: 'Review in month plan' }).waitFor();
+  await dialog.getByText('1 source row needs review').waitFor();
+  await dialog.getByRole('button', { name: 'Correct 1 row with unclear matches' }).click();
+  const correctionTable = dialog.getByRole('textbox', { name: 'Rows with column headers' });
+  assert.equal(await correctionTable.inputValue(), 'Date\tService\tDuty\tMember Name\n2026-07-18\tMorning Service\tUsher Door\tS. Mistry');
   assert.equal(await dialog.getByRole('textbox', { name: 'Message Duty Assistant' }).inputValue(), 'Saved question');
   await dialog.getByRole('button', { name: 'Review in month plan' }).click();
   await page.locator('.plan-actions').getByText('Draft only.', { exact: false }).waitFor();
