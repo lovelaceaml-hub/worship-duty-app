@@ -27,11 +27,10 @@ const sheetSync = require('./sheet-sync.js');
 const permissions = require('./permissions.js');
 const { serviceYear } = require('./service-year.js');
 const { canonicalName, usableMemberName, memberNameKey } = require('./names.js');
-const { pacificDate, hasStarted } = require('./time.js');
+const { pacificDate, hasStarted, DAY_MS } = require('./time.js');
 const appDocs = require('./app-docs.js');
 const { refusal } = require('./refusals.js');
 
-const DAY_MS = 24 * 3600 * 1000;
 /* More filled duties than this, blank in the Sheet at once, wait for Import now. */
 const MAX_TIMED_CLEARS = 10;
 const KEEP_DELETIONS_DAYS = 400;

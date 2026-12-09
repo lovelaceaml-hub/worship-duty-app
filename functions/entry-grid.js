@@ -11,6 +11,7 @@
 
 const permissions = require('./permissions.js');
 const { cleanName } = require('./names.js');
+const { DAY_MS: DAY } = require('./time.js');
 
 const HEADER_ROW = 2;          // rows are 1-based, as in the Sheet
 const FIRST_ROW = 3;
@@ -32,7 +33,6 @@ function timeFor(service, iso) {
 
 /* Sheets counts days from 1899-12-30. */
 const EPOCH = Date.UTC(1899, 11, 30);
-const DAY = 24 * 3600 * 1000;
 
 function serialToISO(serial) {
   return new Date(EPOCH + Math.floor(serial) * DAY).toISOString().slice(0, 10);
