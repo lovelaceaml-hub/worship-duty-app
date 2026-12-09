@@ -59,9 +59,17 @@ test('recognizes day labels and dotted dates, and separates a past service from 
 });
 
 test('normalizes common service labels while requiring an exact available service date', () => {
-  const morning = { ...service, assignments: {} };
-  const result = matchRows([{ ...entry, date: '7/18/26', service: 'M', duty: 'Usher #1' }], [morning], new Set(['Usher #1']), {}, '2026-07');
-  assert.equal(result.rows[0].serviceId, service.id);
+  const services = ['Morning', 'Afternoon', 'Evening'].map(label => ({ ...service,
+    id: '2026-07-18_' + label.toLowerCase(), service: label, assignments: {} }));
+  const rows = [
+    { ...entry, date: '7/18/26', service: 'Morning Service', duty: 'Opening Prayer', memberName: 'D. Chris K' },
+    { ...entry, date: '7/18/26', service: 'A', duty: 'Usher #1', memberName: 'B. Davidson' },
+    { ...entry, date: '7/18/26', service: 'E', duty: 'Ushers #2', memberName: 'B. Irvin' }
+  ];
+  const result = matchRows(rows, services, new Set(['Sermon', 'Usher #1', 'Usher #2']), {}, '2026-07');
+  assert.equal(result.rows.length, 3);
+  assert.equal(result.rows[0].memberName, 'D. Chris');
+  assert.deepEqual(result.rows.map(row => row.serviceId), ['2026-07-18_morning', '2026-07-18_afternoon', '2026-07-18_evening']);
 });
 
 test('AI questions use scoped upcoming services and mask assignment names before calling the model', async () => {
