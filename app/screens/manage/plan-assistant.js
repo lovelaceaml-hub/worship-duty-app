@@ -18,7 +18,7 @@ import { atService } from './plan-cell.js';
 import { draftEmptyDuties, selectDraftScope } from './plan-fill.js';
 import { currentScope, departmentsShown, serviceById } from './scope.js';
 import { googleSheetFromUrl, SpreadsheetImportError } from '../../services/spreadsheet.js';
-import { attachmentPanel, bindAttachmentEvents, createAttachmentActions, xlsxPicker } from './plan-assistant-attachments.js';
+import { arrow, attachmentPanel, bindAttachmentEvents, createAttachmentActions, xlsxPicker } from './plan-assistant-attachments.js';
 import { prepareSongImportReview } from '../../presider/import-review.js';
 import { draftOnly } from '../../preview.js';
 
@@ -29,8 +29,6 @@ const footerCopy = draftOnly
 const emptyState = scope => ({ scope, busy: '', error: '', announcement: '', question: '', table: '', xlsxChoice: null, messages: [] });
 let state = null;
 let previous = null;
-
-const arrow = html`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M5 12h13m-5-5 5 5-5 5" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
 const editable = () => departmentsShown().flatMap(item => item.duties).filter(canEditDuty);
 const editableIn = department => (department === 'All' ? DEPARTMENTS : DEPARTMENTS.filter(item => item.name === department))
