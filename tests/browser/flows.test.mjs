@@ -765,7 +765,8 @@ test('return focus falls back to search when an assignment removes the source re
   await page.locator(`#view .plan-detail[data-service="${id}"]`).waitFor();
   const field = page.locator(`#view .plan-detail select[data-service="${id}"][data-duty="${chosen.duty}"]`);
   await field.waitFor();
-  const replacement = await field.locator('option').evaluateAll(options => options.find(option => option.value && option.value !== '__keep' && !option.disabled)?.value);
+  const current = await field.inputValue();
+  const replacement = await field.locator('option').evaluateAll((options, current) => options.find(option => option.value && option.value !== current && option.value !== '__keep' && !option.disabled)?.value, current);
   assert.ok(replacement);
   await field.selectOption(replacement);
   await page.waitForFunction(([id, duty, oldName]) => window.__fake.get('schedule/' + id).assignments[duty] !== oldName, [id, chosen.duty, chosen.name]);
