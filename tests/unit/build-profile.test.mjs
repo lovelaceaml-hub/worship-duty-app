@@ -18,8 +18,9 @@ async function buildProfile(root, profile, draftOnly) {
   assert.equal(result.status, 0, result.stderr);
   const previewModule = await fs.readFile(path.join(out, 'app/preview.js'), 'utf8');
   const html = await fs.readFile(path.join(out, 'index.html'), 'utf8');
+  const appFiles = await fs.readdir(path.join(out, 'app'));
   const release = JSON.parse(await fs.readFile(path.join(out, 'release.json'), 'utf8'));
-  return { previewModule, html, release };
+  return { previewModule, html, appFiles, release };
 }
 
 test('build emits distinct live and preview public profiles', async t => {
@@ -30,6 +31,7 @@ test('build emits distinct live and preview public profiles', async t => {
   assert.match(live.previewModule, /export const draftOnly = false;/);
   assert.equal(live.release.draftOnly, false);
   assert.doesNotMatch(live.html, /luna-preview-notice|Firebase test channel|Draft preview/);
+  assert.ok(!live.appFiles.includes('package.json'), 'the browser-only Node package metadata is not published');
 
   const preview = await buildProfile(root, 'previewprofile', true);
   assert.match(preview.previewModule, /export const draftOnly = true;/);
@@ -46,6 +48,24 @@ test('a custom build preserves existing files in the requested output folder', a
   assert.notEqual(result.status, 0);
   assert.match(result.stderr, /new or empty folder/);
   assert.equal(await fs.readFile(existing, 'utf8'), 'keep');
+});
+
+test('custom output cannot overwrite source files and malformed build options fail clearly', async () => {
+  const insideSource = path.join(repo, 'app', '.build-test-output');
+  const nested = spawnSync(process.execPath, ['scripts/build.mjs', '--out', insideSource], { cwd: repo, encoding: 'utf8' });
+  assert.notEqual(nested.status, 0);
+  assert.match(nested.stderr, /outside the source tree/);
+  assert.equal(await fs.access(insideSource).then(() => true, () => false), false);
+
+  const missingPath = spawnSync(process.execPath, ['scripts/build.mjs', '--out'], { cwd: repo, encoding: 'utf8' });
+  assert.notEqual(missingPath.status, 0);
+  assert.match(missingPath.stderr, /--out needs a path/);
+
+  const invalidMaintenance = spawnSync(process.execPath, ['scripts/build.mjs', '--out', path.join(os.tmpdir(), 'unused-wds-build-test')], {
+    cwd: repo, encoding: 'utf8', env: { ...process.env, WDS_MAINTENANCE: 'yes' }
+  });
+  assert.notEqual(invalidMaintenance.status, 0);
+  assert.match(invalidMaintenance.stderr, /WDS_MAINTENANCE must be 0 or 1/);
 });
 
 test('release target wires preview to draft-only and live to writable without deploying', async t => {

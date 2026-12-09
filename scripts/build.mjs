@@ -15,24 +15,36 @@ import { fileURLToPath } from 'node:url';
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const outAt = process.argv.indexOf('--out');
 const defaultDist = path.join(repo, 'dist');
+if (process.argv.filter(argument => argument === '--out').length > 1) {
+  throw new Error('Use --out only once.');
+}
+if (outAt !== -1 && (!process.argv[outAt + 1] || process.argv[outAt + 1].startsWith('--'))) {
+  throw new Error('--out needs a path.');
+}
 const dist = outAt === -1 ? defaultDist : path.resolve(process.argv[outAt + 1]);
 const stamp = process.env.RELEASE_STAMP || 'r' + Date.now();
 const maintenance = process.env.WDS_MAINTENANCE === '1';
 const draftMode = process.env.WDS_DRAFT_ONLY == null ? true : process.env.WDS_DRAFT_ONLY === '1';
+if (process.env.WDS_MAINTENANCE != null && !['0', '1'].includes(process.env.WDS_MAINTENANCE)) {
+  throw new Error('WDS_MAINTENANCE must be 0 or 1.');
+}
 if (process.env.WDS_DRAFT_ONLY != null && !['0', '1'].includes(process.env.WDS_DRAFT_ONLY)) {
   throw new Error('WDS_DRAFT_ONLY must be 0 or 1.');
 }
 if (!/^[A-Za-z0-9]+$/.test(stamp)) throw new Error('The release stamp may use letters and digits only.');
 
 const FILES = ['index.html', 'permissions-data.js', 'permissions.js', 'firebase-config.js', 'song-lib.js', 'song-seed.js', 'sw.js', 'manifest.json', 'icon.svg'];
-const FOLDERS = ['app', 'styles'];
+const sourceFolders = ['app', 'styles'];
+if (sourceFolders.some(folder => dist === path.join(repo, folder) || dist.startsWith(path.join(repo, folder) + path.sep))) {
+  throw new Error('A custom --out path must be outside the source tree (app and styles).');
+}
 
-async function listFiles(folder) {
+async function listFiles(folder, extension) {
   const out = [];
   for (const entry of await fs.readdir(path.join(repo, folder), { withFileTypes: true })) {
     const relative = path.join(folder, entry.name);
-    if (entry.isDirectory()) out.push(...await listFiles(relative));
-    else if (entry.name !== 'package.json') out.push(relative);
+    if (entry.isDirectory()) out.push(...await listFiles(relative, extension));
+    else if (path.extname(entry.name) === extension) out.push(relative);
   }
   return out;
 }
@@ -43,7 +55,7 @@ function stampImports(text) {
   return text.replace(IMPORT, (_all, lead, quote, file) => lead + quote + file + '?v=' + stamp + quote);
 }
 
-const files = FILES.concat(...await Promise.all(FOLDERS.map(listFiles)));
+const files = FILES.concat(...await Promise.all([listFiles('app', '.js'), listFiles('styles', '.css')]));
 if (dist === defaultDist) {
   await fs.rm(dist, { recursive: true, force: true });
 } else {

@@ -122,6 +122,20 @@ test('uses a centered Saturday afternoon date for blank morning only in a Third 
   assert.equal(unsafe.rows[0].date, '2026-12-01');
 });
 
+test('does not infer a missing year from the selected month when it conflicts with the source title', () => {
+  const document = parseDelimitedDocument([
+    'December 2026',
+    'Date,Service,Usher #1',
+    '08/01 Saturday,Morning Service,B. Davidson'
+  ].join('\n'), { selectedMonth: '2026-08' });
+  const result = matchRows(document.rows, [
+    { id: '2026-08-01_morning', date: '2026-08-01', service: 'Morning', assignments: {} }
+  ], new Set(['Usher #1']), {}, '2026-08');
+  assert.equal(result.rows.length, 0);
+  assert.equal(result.skippedDetails[0].reason, 'date-unreadable');
+  assert.equal(result.skippedDetails[0].sourceDate, '08/01 Saturday');
+});
+
 test('filters dash placeholders before creating CSV assignments and skipped-row counts', () => {
   const document = parseDelimitedDocument('Date,Service,Usher #1,Usher #2\n12/12/2026,Afternoon,-,B. Davidson');
   assert.deepEqual(document.rows.map(row => row.duty), ['Usher #2']);
