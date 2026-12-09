@@ -30,7 +30,7 @@ test('build emits distinct live and preview public profiles', async t => {
   const live = await buildProfile(root, 'liveprofile', false);
   assert.match(live.previewModule, /export const draftOnly = false;/);
   assert.equal(live.release.draftOnly, false);
-  assert.doesNotMatch(live.html, /luna-preview-notice|Firebase test channel|Draft preview/);
+  assert.doesNotMatch(live.html, /preview-notice|Firebase test channel|Draft preview/);
   assert.ok(!live.appFiles.includes('package.json'), 'the browser-only Node package metadata is not published');
 
   const preview = await buildProfile(root, 'previewprofile', true);
