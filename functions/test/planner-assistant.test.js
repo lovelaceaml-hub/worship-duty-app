@@ -268,7 +268,7 @@ test('bounds billed calls and validates image content before starting extraction
 test('classifies a song-only image separately from duty imports', async () => {
   const { run } = assistant(async (_parts, _instructions, schema) => {
     assert.ok(schema.properties.items);
-    return { documentType: 'songs', documentNote: 'Song selections do not map to member duties.', rows: [],
+    return { documentType: 'songs', documentNote: 'Song selections do not map to member duties.', sourceMonth: '2026-12', rows: [],
       items: [{ date: '2026-12-05', service: 'Morning', songNumber: '33', songTitle: 'I Reminisce About Your Love' }] };
   });
   const source = { mimeType: 'image/png', data: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j/BsAAAAASUVORK5CYII=', 'base64').toString('base64') };
@@ -288,7 +288,7 @@ test('still transcribes an image when the month has no future services and expla
     ai: async (_parts, _instructions, schema) => {
       called = true;
       assert.equal(schema.properties.documentType.enum[0], 'duties');
-      return { documentType: 'duties', documentNote: '', items: [],
+      return { documentType: 'duties', documentNote: '', sourceMonth: '2026-07', items: [],
         rows: [{ date: '07/01/2026', service: 'Morning Service', duty: 'Closing Prayer', memberName: 'A. Member' }] };
     }, now: () => Date.parse('2026-07-08T00:00:00Z') });
   const result = await run({ auth: actor, data: { ...scope, kind: 'image', source: {
@@ -296,6 +296,18 @@ test('still transcribes an image when the month has no future services and expla
   } } });
   assert.equal(called, true);
   assert.equal(result.skippedDetails[0].reason, 'past-service');
+});
+
+test('uses only the image document sourceMonth to classify month-only OCR dates', async () => {
+  const { run } = assistant(async (_parts, _instructions, schema) => {
+    assert.ok(schema.properties.sourceMonth);
+    return { documentType: 'duties', documentNote: 'August 2026', sourceMonth: '2026-08', items: [],
+      rows: [{ date: '08/01 Saturday', service: 'Morning Service', duty: 'Announcer', memberName: 'B. Davidson' }] };
+  });
+  const source = { mimeType: 'image/png', data: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j/BsAAAAASUVORK5CYII=', 'base64').toString('base64') };
+  const result = await run({ kind: 'image', source });
+  assert.equal(result.skippedDetails[0].sourceDate, '08/01 Saturday');
+  assert.equal(result.skippedDetails[0].reason, 'outside-month');
 });
 
 
