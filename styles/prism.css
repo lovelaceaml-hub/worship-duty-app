@@ -285,7 +285,6 @@ html[data-appearance="prism"] .primary { border-color: var(--accent-fill); backg
 html[data-appearance="prism"] .primary:hover:not(:disabled) { border-color: var(--accent-hover); background: var(--accent-hover); }
 html[data-appearance="prism"] .ghost { border-color: var(--line); background: var(--surface); color: var(--accent); }
 html[data-appearance="prism"] .ghost:hover:not(:disabled) { border-color: color-mix(in srgb, var(--accent) 35%, var(--line)); background: var(--accent-soft); }
-html[data-appearance="prism"] .ghost.is-on { border-color: color-mix(in srgb, var(--ok) 35%, var(--line)); background: var(--ok-soft); color: var(--ok); }
 html[data-appearance="prism"] .primary.small,
 html[data-appearance="prism"] .ghost.small { min-height: 36px; padding: 7px 12px; border-radius: 9px; font-size: 12.5px; }
 html[data-appearance="prism"] .link { color: var(--accent); font-weight: 700; }

@@ -13,7 +13,7 @@ import { departmentNamed, dutyName } from '../config/duties.js';
 import { availabilityOn, timeKey, dutiesFor, statusFor } from '../lib/availability.js';
 import { serviceId, upcoming } from '../lib/services.js';
 import { addDays, shortDate } from '../lib/dates.js';
-import { departments, key, code, store, profileNamed, roster, profileOf, draftOf, loadRoster, loadOwnProfiles } from './rosters.js';
+import { departments, key, code, store, profileNamed, profileOf, draftOf, loadRoster, loadOwnProfiles } from './rosters.js';
 
 /* ---- leader edits ---- */
 
