@@ -42,6 +42,8 @@ Functions (Node 22), sign-in (member name and PIN), and push notifications.
 | `app/presider/` | The song planner: each service's prayers, Preparation Songs, Glory (and Thanks) and Choir song, and Copy for Signal. |
 | `styles/base.css` | The layout and structure of every screen. |
 | `styles/prism.css` | Prism, the app's look, drawn over `base.css`. It follows the device's dark mode. |
+| `styles/assistant.css`, `styles/presider.css` | The Duty Assistant panel, and the song planner (loaded the first time Songs opens). |
+| `app/preview.js` | Whether this build is draft-only. The source says draft-only; `scripts/build.mjs` writes `false` only for a live release (`WDS_DRAFT_ONLY=0`). |
 | `permissions.js`, `permissions-data.js` | Who may do what: the rules, and the lists they read (departments, duties, default leaders). The server has identical copies in `functions/`; a test keeps them the same. |
 | `song-lib.js`, `song-seed.js` | Song counts and the song list. The Signal song ingest (the song-ingest repository) loads these two files from this folder, so keep them here and keep their behavior. It reads and writes `setlists` and `songStats` through the `songIngest` function with its own token (secret `SONG_INGEST_TOKEN`; the Mac's copy is the Keychain item `worship-duty-song-ingest`), so only signed-in members reach those collections directly. |
 | `functions/` | Cloud Functions. `index.js` only wires each one, through one `callable()` wrapper; the work is in modules by area (`accounts.js` sign-in and PINs, `notify.js` alerts, `schedule-projection.js`, `sheet-io.js`, `public-endpoints.js`, `replacements.js`, ...). Every refusal carries a reason code (`refusals.js`), which `app/lib/reasons.js` turns into plain words. |
@@ -157,6 +159,10 @@ rules) each have their own button; the Mac commands below stay as a fallback.
 **From GitHub** (also works from a cloud session):
 
 - App changes pushed to a working branch get a seven-day preview link in the Actions run summary. Previews use real Firebase sign-in and data, so inspect them read-only. Planner assignment proposals are browser drafts and clear on reload. Dependency-bot branches and documentation-only pushes skip preview deployment.
+  Previews are draft-only builds: the page refuses database writes and every
+  Cloud Function except sign-in, the roster read and the Duty Assistant.
+  That guard is in the page only; the server treats a preview's session as
+  a real one.
 - To go live, run **Firebase release** on `main`
   (https://github.com/lovelaceaml-hub/worship-duty-app/actions/workflows/firebase-release.yml).
   It runs the module check first, and the unit and browser tests too when
@@ -320,6 +326,31 @@ saved by `setOkPair`): the pair is then offered, proposed by Fill, accepted
 by the server and not flagged. Manage, Checks lists the pairs, with Remove. `app/lib/conflicts.js` has the rule and
 `permissions.js` the same rule for the server; a test checks that they agree
 on every pair and three of duties.
+
+### Duty Assistant
+
+For a member who can fill duties (a department leader or an administrator,
+not while using View as), the round button at the bottom right opens the
+Duty Assistant instead of the feedback note. It works on the month and
+department the month plan is set to (the Schedule's month when opened from
+the Schedule; all departments together only for administrators). It answers
+questions about the plan ("When am I serving?" is answered from the schedule
+alone), and reads a pasted table, a CSV or Excel file, a Google Sheets link,
+or a photo or screenshot of a printed roster or song list. What it reads
+becomes proposals in the month plan, like Fill's, which the leader reviews
+and saves; nothing is saved by the assistant itself. Song lists go to the
+song planner's review.
+
+- The work is in `functions/planner-assistant.js` (callable
+  `plannerAssistant`); questions and pictures go to OpenAI
+  (`functions/planner-openai.js`, key in Secret Manager as
+  `WORSHIP_DUTY_OPENAI_API_KEY`), with member names replaced by codes in
+  questions. Tables, files and Sheets are read without OpenAI.
+- Each member gets 6 OpenAI requests a minute and 60 a day
+  (`plannerAssistantUsage`, server-only).
+- The function answers only pages from the live site's two addresses and
+  one named test channel (`PLANNER_ASSISTANT_ORIGINS` in
+  `functions/index.js`), so branch previews cannot use it.
 
 ## Change requests and flagged duties
 
