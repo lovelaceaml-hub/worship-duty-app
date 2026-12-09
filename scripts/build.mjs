@@ -1,5 +1,7 @@
 /* Builds the Hosting files into dist/.
-     node scripts/build.mjs                 a normal build
+     node scripts/build.mjs                 a draft-only build for local preview
+     WDS_DRAFT_ONLY=0 node scripts/build.mjs  a writable live-profile build
+     WDS_DRAFT_ONLY=1 node scripts/build.mjs  an explicit draft-only build
      WDS_MAINTENANCE=1 node scripts/build.mjs   shows the "being updated" screen
      node scripts/build.mjs --out <folder>  builds somewhere else (the tests do)
    Every file reference gets this build's ?v= stamp (asset links and the
@@ -15,6 +17,10 @@ const outAt = process.argv.indexOf('--out');
 const dist = outAt === -1 ? path.join(repo, 'dist') : path.resolve(process.argv[outAt + 1]);
 const stamp = process.env.RELEASE_STAMP || 'r' + Date.now();
 const maintenance = process.env.WDS_MAINTENANCE === '1';
+const draftMode = process.env.WDS_DRAFT_ONLY == null ? true : process.env.WDS_DRAFT_ONLY === '1';
+if (process.env.WDS_DRAFT_ONLY != null && !['0', '1'].includes(process.env.WDS_DRAFT_ONLY)) {
+  throw new Error('WDS_DRAFT_ONLY must be 0 or 1.');
+}
 if (!/^[A-Za-z0-9]+$/.test(stamp)) throw new Error('The release stamp may use letters and digits only.');
 
 const FILES = ['index.html', 'permissions-data.js', 'permissions.js', 'firebase-config.js', 'song-lib.js', 'song-seed.js', 'sw.js', 'manifest.json', 'icon.svg'];
@@ -43,11 +49,18 @@ for (const file of files) {
   await fs.mkdir(path.dirname(target), { recursive: true });
   if (!/\.(js|css|html|json)$/.test(file)) { await fs.copyFile(path.join(repo, file), target); continue; }
   let text = (await fs.readFile(path.join(repo, file), 'utf8')).replaceAll('?v=DEV', '?v=' + stamp);
+  if (file === 'app/preview.js') {
+    text = text.replace('export const draftOnly = true;', 'export const draftOnly = ' + draftMode + ';');
+  }
   if (file.startsWith('app' + path.sep)) text = stampImports(text);
   if (file === 'sw.js') text = text.replace("const RELEASE = 'DEV';", "const RELEASE = '" + stamp + "';");
   if (file === 'index.html' && maintenance) {
     if (!text.includes('<html lang="en"')) throw new Error('index.html has no <html lang="en" to mark for maintenance.');
     text = text.replace('<html lang="en"', '<html lang="en" data-maintenance="on"');
+  }
+  if (file === 'index.html' && !draftMode) {
+    text = text.replace(/\s*<aside class="luna-preview-notice">[\s\S]*?<\/aside>/, '');
+    text = text.replace('Draft preview · Changes last until reload', 'Suggestions stay in review until you add them to the schedule.');
   }
   if (text.includes('?v=DEV') || text.includes("RELEASE = 'DEV'")) throw new Error(file + ' still has an unstamped reference.');
   if (file.startsWith('app' + path.sep) && /(\bfrom\s*|\bimport\s*\(?\s*)['"]\.{1,2}\/[^'"?]+\.js['"]/.test(text)) throw new Error(file + ' has an unstamped import.');
@@ -56,5 +69,5 @@ for (const file of files) {
 
 let commit = '';
 try { commit = execFileSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: repo, encoding: 'utf8' }).trim(); } catch (_error) { /* not a git checkout */ }
-await fs.writeFile(path.join(dist, 'release.json'), JSON.stringify({ release: stamp, commit, maintenance, builtAt: new Date().toISOString() }, null, 2));
+await fs.writeFile(path.join(dist, 'release.json'), JSON.stringify({ release: stamp, commit, maintenance, draftOnly: draftMode, builtAt: new Date().toISOString() }, null, 2));
 console.log('Built ' + (path.relative(repo, dist) || '.') + ' (' + files.length + ' files, release ' + stamp + (commit ? ', commit ' + commit : '') + (maintenance ? ', maintenance screen on' : '') + ').');

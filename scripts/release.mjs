@@ -4,6 +4,8 @@
      node scripts/release.mjs live                    the live app, https://lv-zion-duties.web.app
      node scripts/release.mjs live --maintenance      the live app showing "being updated"
    Previews use the real database: whatever you change there is real.
+   Preview releases build with WDS_DRAFT_ONLY=1; live releases build with
+   WDS_DRAFT_ONLY=0 so writes are enabled and preview-only copy is removed.
    Firebase runs scripts/build.mjs first (firebase.json predeploy).
    WDS_FIREBASE_TOOLS pins the Firebase CLI (GitHub uses firebase-tools@15).
    GitHub's release workflows check the exact command this builds
@@ -48,6 +50,9 @@ const releaseArgs = target === 'live' ? ['deploy', '--only', 'hosting'] : ['host
 const result = spawnSync(command, [...firebase, ...releaseArgs, '--config', path.join(repo, 'firebase.json'), '--project', 'lv-zion-duties'], {
   cwd: repo,
   stdio: 'inherit',
-  env: Object.assign({ npm_config_cache: '/tmp/npm-cache' }, process.env, { WDS_MAINTENANCE: maintenance ? '1' : '0' })
+  env: Object.assign({ npm_config_cache: '/tmp/npm-cache' }, process.env, {
+    WDS_MAINTENANCE: maintenance ? '1' : '0',
+    WDS_DRAFT_ONLY: target === 'preview' ? '1' : '0'
+  })
 });
 process.exit(result.status === null ? 1 : result.status);

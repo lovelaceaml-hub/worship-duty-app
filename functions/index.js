@@ -233,21 +233,26 @@ exports.saveDepartmentAssignments = callable('member', async request => {
   return result;
 }, DEPARTMENT);
 
-// This deployment serves only the approved Firebase Hosting test channel.
-const LUNA_TEST_ORIGIN = 'https://lv-zion-duties--codex-worship-duty-l-0edb28-l1bsijon.web.app';
+// Restrict the assistant to the two production Hosting domains and the
+// approved test channel. Keep the runtime check and callable CORS in sync.
+const PLANNER_ASSISTANT_ORIGINS = Object.freeze([
+  'https://lv-zion-duties.web.app',
+  'https://lv-zion-duties.firebaseapp.com',
+  'https://lv-zion-duties--codex-worship-duty-l-0edb28-l1bsijon.web.app'
+]);
 const handlePlannerAssistant = createPlannerAssistant({
   db, createSheets,
   ai: createPlannerOpenAi({ getKey: () => WORSHIP_DUTY_OPENAI_API_KEY.value() })
 });
 exports.plannerAssistant = callable('member', request => {
-  if (request.rawRequest?.headers?.origin !== LUNA_TEST_ORIGIN) {
-    throw refusal('permission-denied', 'not-allowed', 'The schedule assistant is available on the Firebase test channel.');
+  if (!PLANNER_ASSISTANT_ORIGINS.includes(request.rawRequest?.headers?.origin)) {
+    throw refusal('permission-denied', 'not-allowed', 'The schedule assistant is unavailable from this site.');
   }
   return handlePlannerAssistant(request);
 }, {
   secrets: [WORSHIP_DUTY_OPENAI_API_KEY],
   unavailable: 'The schedule assistant is temporarily unavailable.',
-  options: { cors: [LUNA_TEST_ORIGIN], timeoutSeconds: 60, maxInstances: 4, concurrency: 8 }
+  options: { cors: PLANNER_ASSISTANT_ORIGINS, timeoutSeconds: 60, maxInstances: 4, concurrency: 8 }
 });
 
 /* Adding members by name search or invite link. callable() only

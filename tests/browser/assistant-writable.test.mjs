@@ -1,0 +1,72 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { startServer, launch, openPage, unlock, signIn, tab, section } from './harness.mjs';
+
+test('leader can open Duty Assistant; imported assignments stay proposals until explicit Save', async t => {
+  const server = await startServer('.');
+  t.after(server.stop);
+  const browser = await launch();
+  t.after(() => browser.close());
+  const id = '2026-07-18_morning';
+  const { page, errors } = await openPage(browser, server.url, {
+    fixture: { patch: { ['schedule/' + id]: { assignments: {} } } }
+  });
+  await unlock(page);
+  await signIn(page, 'S. Grace');
+
+  const assistantButton = page.getByRole('button', { name: 'Open Duty Assistant', exact: true });
+  await assistantButton.waitFor({ state: 'visible' });
+  await assistantButton.click();
+  const dialog = page.getByRole('dialog', { name: 'Duty Assistant' });
+  await dialog.getByText('S. Grace', { exact: true }).waitFor();
+  await page.evaluate(async () => {
+    const { fb } = await import('/app/firebase.js');
+    const callable = fb.callable;
+    fb.callable = name => name !== 'plannerAssistant' ? callable(name) : async () => ({ data: {
+      kind: 'import',
+      rows: [{ serviceId: '2026-07-18_morning', duty: 'Usher Door', memberUid: 'member:S. Leah', memberName: 'S. Leah', sourceDate: '2026-07-18', sourceService: 'Morning Service', sourceDuty: 'Usher Door', sourceName: 'S. Leah' }],
+      skipped: 0, reasons: [], skippedDetails: []
+    } });
+  });
+
+  const add = dialog.getByRole('button', { name: 'Add attachment' });
+  await add.click();
+  await dialog.locator('#assistant-file').setInputFiles({
+    name: 'schedule.png', mimeType: 'image/png',
+    buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aWBkAAAAASUVORK5CYII=', 'base64')
+  });
+  await dialog.getByRole('button', { name: 'Review in month plan' }).waitFor();
+
+  const writesBeforeStage = await page.evaluate(path => window.__fake.writes.filter(write => write.path === path).length, 'schedule/' + id);
+  await dialog.getByRole('button', { name: 'Review in month plan' }).click();
+  await dialog.waitFor({ state: 'hidden' });
+  await tab(page, 'manage');
+  await section(page, 'manage-section', 'services');
+  const proposed = page.locator(`#view select[data-service="${id}"][data-duty="Usher Door"]`);
+  await proposed.waitFor();
+  assert.equal(await proposed.inputValue(), 'member:S. Leah');
+  assert.equal(await page.locator('#view [data-act="plan-save"]').count(), 1, 'writable leader sees an explicit Save action');
+  assert.equal(await page.evaluate(path => window.__fake.writes.filter(write => write.path === path).length, 'schedule/' + id), writesBeforeStage,
+    'staging has not written the schedule document');
+  assert.deepEqual((await page.evaluate(id => window.__fake.get(id), 'schedule/' + id)).assignments, {}, 'schedule is unchanged before Save');
+
+  await page.locator('#view [data-act="plan-save"]').click();
+  await page.getByText('Saved 1 duty.', { exact: true }).waitFor();
+  await page.waitForTimeout(250);
+  const saved = await page.evaluate(path => ({ doc: window.__fake.get(path), writes: window.__fake.writes, paths: window.__fake.paths('schedule/') }), 'schedule/' + id);
+  assert.equal(saved.doc?.assignments?.['Usher Door'], 'S. Leah', 'saved schedule contains the reviewed member; writes: ' + JSON.stringify(saved.writes));
+  assert.ok(saved.writes.some(write => write.path === 'schedule/2026-07-18_morning'), 'explicit Save writes the reviewed assignment');
+  assert.deepEqual(errors, []);
+});
+
+test('a member cannot open the leader Duty Assistant', async t => {
+  const server = await startServer('.');
+  t.after(server.stop);
+  const browser = await launch();
+  t.after(() => browser.close());
+  const { page, errors } = await openPage(browser, server.url);
+  await unlock(page);
+  await signIn(page, 'S. Leah');
+  assert.equal(await page.getByRole('button', { name: 'Open Duty Assistant', exact: true }).count(), 0);
+  assert.deepEqual(errors, []);
+});
