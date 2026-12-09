@@ -173,7 +173,10 @@ check_source() {
   local s
   while IFS= read -r s; do
     [ -z "$s" ] && continue
-    printf '%s\n' ${ALLOWED_SECRETS[@]+"${ALLOWED_SECRETS[@]}"} | grep -qx -- "$s" || block "the Functions use secret '$s', which is not in ALLOWED_SECRETS. Confirm it exists in Secret Manager for $PROJECT, then add it here."
+    case " ${ALLOWED_SECRETS[*]} " in
+      *" $s "*) ;;
+      *) block "the Functions use secret '$s', which is not in ALLOWED_SECRETS. Confirm it exists in Secret Manager for $PROJECT, then add it here." ;;
+    esac
   done < <(cd "$ROOT" && grep -ohE "defineSecret\(['\"][A-Z0-9_]+['\"]\)" "${files[@]}" | sed -E "s/defineSecret\(['\"]([A-Z0-9_]+)['\"]\)/\1/" | sort -u)
   if (cd "$ROOT" && grep -nE "defineSecret\\([^'\"]" "${files[@]}" >/dev/null); then
     block "a defineSecret call does not use a plain string name, so the guard cannot check it."
