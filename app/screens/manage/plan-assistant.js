@@ -111,7 +111,7 @@ export function openPlanAssistant() {
       if (ready()) event.target.form.requestSubmit();
     }
   };
-  sheet.querySelector('#assistant-question').focus({ preventScroll: true });
+  if (matchMedia('(pointer: fine)').matches) sheet.querySelector('#assistant-question').focus({ preventScroll: true });
   sheet.oncancel = event => {
     event.preventDefault();
     close();
@@ -197,7 +197,7 @@ function shortcuts() {
 function conversation() {
   if (!state.messages.length && !state.busy) {
     return html`<section class="assistant-welcome">
-      <p class="assistant-answer">Hi, <strong>${session.member?.memberName}</strong>. What would you like to check on the schedule?</p>
+      <p class="assistant-answer">Hi, ${session.member?.memberName}. What would you like to check on the schedule?</p>
       ${shortcuts()}</section>`;
   }
   return html`<div class="assistant-thread" role="log" aria-label="Conversation">
@@ -245,11 +245,11 @@ function paint() {
   const sheet = dialog();
   if (!sheet || !state) return;
   const scope = state.scope;
-  replaceMarkup(sheet, String(html`<div class="assistant-grip" aria-hidden="true"></div>
+  replaceMarkup(sheet, String(html`
     <header class="assistant-header">
 
       ${state.messages.length && !state.busy ? html`<details class="assistant-tools"><summary aria-label="Schedule shortcuts">☰</summary>${shortcuts()}</details>` : ''}
-      <div><h2 id="schedule-assistant-title">Duty Assistant</h2>
+      <div class="assistant-identity"><span class="assistant-avatar" aria-hidden="true"></span><h2 id="schedule-assistant-title">Duty Assistant</h2>
         <p>${monthName(scope.month)} <span aria-hidden="true">·</span> ${scope.department === 'All' ? 'All departments' : scope.department}</p></div>
       <button class="assistant-dismiss" aria-label="Close assistant" type="button" data-act="assistant-close">×</button>
     </header>
