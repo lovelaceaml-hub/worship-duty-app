@@ -14,6 +14,10 @@ export function openTab(tab) {
 }
 
 defineActions({
+  'skip-to-content': { public: true, run: (_el, event) => {
+    event.preventDefault(); // Keep an invitation link's fragment intact.
+    document.getElementById('view')?.focus();
+  } },
   tab: { public: true, run: el => openTab(el.dataset.tab) },
   home: { public: true, run: () => openTab('schedule') },
   account: {

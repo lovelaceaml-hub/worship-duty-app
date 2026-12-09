@@ -1,3 +1,4 @@
+import { draftOnly } from '../../preview.js';
 /* Manage, month plan: one duty at one service, drawn the same in the grid,
    the phone list and a service's details. It shows who is on the duty, or
    Fill's proposal, or the name being saved, marked so a leader can read the
@@ -93,7 +94,7 @@ function dutyState(service, duty, context) {
   const state = {
     id, key, duty, department, shown, proposal, saving: saving !== null, upcoming,
     none: !holder && !hasDuty(service, duty),
-    editable: upcoming && canEditDuty(duty) && ready(department),
+    editable: (!draftOnly || !!proposal) && upcoming && canEditDuty(duty) && ready(department),
     usual: context.usual(service).includes(duty),
     classes: ['plan-cell'], note: '', tone: ''
   };

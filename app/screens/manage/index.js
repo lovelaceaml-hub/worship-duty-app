@@ -1,3 +1,4 @@
+import { draftOnly } from '../../preview.js';
 /* Manage: the leaders' tab. Leaders work in the departments they lead;
    administrators can also pick "All departments" and see the whole app.
    Each section is its own module; a section's opened() runs when the leader
@@ -9,7 +10,6 @@ import { ui } from '../../store.js';
 import { render as redraw } from '../../render.js';
 import { empty } from '../../ui/components.js';
 import { managedDepartments, canManageAnyDepartment, canManageLeaders, isAdmin } from '../../services/access.js';
-import { attentionCounts } from '../../services/attention.js';
 import * as departments from './departments.js';
 import * as services from './services.js';
 import * as planning from './planning.js';
@@ -29,6 +29,7 @@ function sections(counts = {}) {
     ['planning', 'Checks', planning, counts.conflicts, true],
     ['departments', 'Departments', departments, 0, true]
   ];
+  if (draftOnly) return list.filter(([id]) => id === 'services' || id === 'planning');
   if (canManageLeaders()) list.push(['leaders', 'Leaders', leaders]);
   if (isAdmin()) list.push(['features', 'Features', features], ['data', 'Data', dataSection], ['feedback', 'Feedback', feedback]);
   // Leaders see Data too, with only the Sheet import and check.
@@ -47,9 +48,9 @@ function currentSection(list) {
   return first;
 }
 
-export function render() {
+export function render({ attention } = {}) {
   if (!canManageAnyDepartment()) return empty('Your account does not manage a department.');
-  const list = sections(attentionCounts());
+  const list = sections(attention);
   const current = currentSection(list);
   const department = managedDepartment();
   const allowed = managedDepartments();
@@ -59,7 +60,7 @@ export function render() {
       <select data-change="manage-department">${allowed.map(name => html`<option value="${name}"${name === department ? ' selected' : ''}>${name === 'All' ? 'All departments' : name}</option>`)}</select>
     </label>` : current[0] === 'departments' ? '' : html`<p class="picker-single">${department}</p>`;
   return html`
-    ${current[0] === 'data' ? '' : dataSection.sheetBar()}
+    ${draftOnly || current[0] === 'data' ? '' : dataSection.sheetBar()}
     ${picker}
     <nav class="sections scroll-x" aria-label="Manage sections" data-subnav>
       ${list.map(([id, label, , count]) => html`<button type="button" class="${id === current[0] ? 'is-active' : ''}" data-act="manage-section" data-section="${id}"
@@ -78,6 +79,7 @@ defineActions({
     const section = sections().find(([id]) => id === el.dataset.section);
     if (!section) return;
     ui.manage = section[0];
+    if (section[0] !== 'services') { ui.manageReturn = null; ui.scheduleReturn = null; }
     ui.departmentView = null;
     if (section[2].opened) section[2].opened();
     redraw();
@@ -86,7 +88,9 @@ defineActions({
     allowed: el => managedDepartments().includes(el.value),
     run: el => {
       // Fill's proposals stay with their department until saved or discarded.
-      setManagedDepartment(el.value);
+      const changed = managedDepartment() !== el.value;
+      const switched = setManagedDepartment(el.value);
+      if (changed && switched) { ui.manageReturn = null; ui.scheduleReturn = null; }
       redraw();
     }
   }

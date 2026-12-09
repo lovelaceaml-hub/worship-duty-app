@@ -1,3 +1,4 @@
+import { draftOnly } from './preview.js';
 /* Draws the whole screen from the store. Call render() after something the
    member did, and renderSoon() after background changes (live data, the
    clock), which batches them into one redraw per frame. Every redraw keeps
@@ -24,6 +25,7 @@ import * as myDuties from './screens/my-duties.js';
 import * as account from './screens/account.js';
 import * as presider from './screens/presider.js';
 import * as manage from './screens/manage/index.js';
+import { openPlanAssistant, planAssistantAvailable, syncPlanAssistant } from './screens/manage/plan-assistant.js';
 
 let frame = 0, waiting = false, shown = '', clock = null;
 
@@ -127,12 +129,14 @@ export function render({ live = false } = {}) {
   const verified = session.status === 'verified';
   const link = linkState();
   paintHeader(inApp, link);
+  const manager = inApp && verified && canManageAnyDepartment();
+  const attention = manager ? attentionCounts() : {};
   paintTabs({
     inApp,
     presider: inApp && verified && isPresider(),
-    manager: inApp && verified && canManageAnyDepartment(),
+    manager,
     newDuties: inApp && hasNewDuties(),
-    attention: inApp && verified && attentionCounts().total > 0
+    attention: attention.total > 0
   });
   const current = front || screen();
   const name = front ? front.name : (accountView() || ui.tab);
@@ -145,7 +149,7 @@ export function render({ live = false } = {}) {
     // The song planner draws itself; the app only asks it to refresh.
     if (current.keep && current.keep(view)) current.refresh(view);
     else {
-      replaceMarkup(view, String(current.render()), { keep: same });
+      replaceMarkup(view, String(current.render({ entering: !same, attention })), { keep: same });
       if (current.mounted) current.mounted(view);
       if (inApp) countOnce('tab_' + ui.tab);
     }
@@ -153,7 +157,9 @@ export function render({ live = false } = {}) {
   if (inApp && link === 'offline') banner('You are offline. This is the schedule saved on this device.', { id: 'offline', close: false });
   else dismiss('offline');
   paintBanners(inApp || front === lock.offline);
-  syncFeedbackButton(inApp && verified);
+  const assistant = inApp && planAssistantAvailable() ? openPlanAssistant : null;
+  syncFeedbackButton(inApp && verified && (!draftOnly || !!assistant), assistant);
+  syncPlanAssistant(inApp);
   armClock();
 }
 
@@ -171,6 +177,12 @@ export function mayLeave(tab, options = {}) {
 /* Moving between screens. Returns false when the member chose to stay. */
 export function goTo(tab, options = {}) {
   if (!options.asked && !mayLeave(tab, options)) return false;
+  if (ui.tab === 'manage' && tab !== 'manage' && (ui.manageReturn || ui.scheduleReturn)) {
+    ui.manageReturn = null;
+    ui.scheduleReturn = null;
+    ui.plan.open = '';
+    ui.plan.scroll = false;
+  }
   ui.tab = tab;
   ui.account = options.account || '';
   if (tab === 'songs') { ui.songService = options.service || null; ui.songNav = true; }

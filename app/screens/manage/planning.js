@@ -1,9 +1,10 @@
+import { draftOnly } from '../../preview.js';
 /* Manage, Checks: double duties to sort out (with people who could take one
    of the duties instead), duties the services of the next four weeks
    usually have that are still empty, and how much each member is serving. */
 import { html } from '../../html.js';
 import { defineActions } from '../../actions.js';
-import { data, nameOf } from '../../store.js';
+import { data, ui, nameOf } from '../../store.js';
 import { empty } from '../../ui/components.js';
 import { notice } from '../../ui/banners.js';
 import { departmentOf, dutyName } from '../../config/duties.js';
@@ -19,6 +20,7 @@ import { openConflicts } from '../../services/attention.js';
 import { canEditDuty } from '../../services/access.js';
 import { canSetOkPair } from '../../services/schedule.js';
 import { managedDepartment, shownFor, departmentsShown, serviceById } from './scope.js';
+import { openServiceFromChecks } from './services.js';
 import { planContext, needsLook } from './plan-cell.js';
 
 function conflicts(stats) {
@@ -27,10 +29,10 @@ function conflicts(stats) {
   return html`<div class="card conflict-list">${list.map(({ service, conflict }) => html`<article class="conflict">
     <div class="conflict-head">
       <h3 class="conflict-who">${nameOf(conflict.name)} <span>${conflict.duties.map(dutyName).join(' + ')}</span></h3>
-      <button type="button" class="link small" data-act="double-duty" data-service="${serviceId(service)}" data-name="${conflict.name}" data-ok="true">Mark OK</button>
+      ${draftOnly ? '' : html`<button type="button" class="link small" data-act="double-duty" data-service="${serviceId(service)}" data-name="${conflict.name}" data-ok="true">Mark OK</button>`}
     </div>
-    <button type="button" class="link small conflict-when" data-act="planning-open" data-service="${serviceId(service)}">${shortDate(service.date)} · ${service.worship} ${service.service}</button>
-    ${conflict.duties.filter(canEditDuty).map(duty => {
+    <button type="button" class="link small conflict-when" data-act="planning-checks-open" data-service="${serviceId(service)}">${shortDate(service.date)} · ${service.worship} ${service.service}</button>
+    ${draftOnly ? '' : conflict.duties.filter(canEditDuty).map(duty => {
       const options = suggestReplacements(service, duty, roster(departmentOf(duty).name), stats, { exclude: conflict.name, limit: 2 });
       return html`<div class="conflict-swap"><span class="conflict-duty">Give ${dutyName(duty)} to</span>
         ${options.length ? options.map(profile => html`<button type="button" class="chip" data-act="planning-assign"
@@ -54,7 +56,7 @@ function openDuties(coming) {
   return html`<section class="card">
     <h3 class="card-subtitle">Not filled, next 4 weeks</h3>
     <p class="hint">Duties services like these usually have. Fill them in the month plan.</p>
-    ${rows.length ? rows.map(({ service, missing }) => html`<p class="open-duty"><button type="button" class="link open-duty-when" data-act="planning-open" data-service="${serviceId(service)}">${shortDate(service.date)} · ${service.service}</button>
+    ${rows.length ? rows.map(({ service, missing }) => html`<p class="open-duty"><button type="button" class="link open-duty-when" data-act="planning-checks-open" data-service="${serviceId(service)}">${shortDate(service.date)} · ${service.service}</button>
       <span>${missing.map(dutyName).join(', ')}</span></p>`) : html`<p class="hint">Every service in the next 4 weeks has its usual duties filled.</p>`}
   </section>`;
 }
@@ -72,7 +74,7 @@ function namesToCheck(coming) {
   return html`<section class="card">
     <h3 class="card-subtitle">Names to check, next 4 weeks</h3>
     <p class="hint">People on a duty they can no longer take. Give it to someone else in the month plan.</p>
-    ${rows.map(({ service, duty, why }) => html`<p class="open-duty"><button type="button" class="link open-duty-when" data-act="planning-open" data-service="${serviceId(service)}">${shortDate(service.date)} · ${service.service}</button>
+    ${rows.map(({ service, duty, why }) => html`<p class="open-duty"><button type="button" class="link open-duty-when" data-act="planning-checks-open" data-service="${serviceId(service)}">${shortDate(service.date)} · ${service.service}</button>
       <span>${dutyName(duty)}: ${nameOf(service.assignments[duty])} (${why.charAt(0).toLowerCase() + why.slice(1)})</span></p>`)}
   </section>`;
 }
@@ -126,7 +128,7 @@ function okPairs() {
     ${saved.map(key => {
       const duties = key.split(' + ');
       return html`<p class="card-note">${duties.map(dutyName).join(' and ')}
-        ${canSetOkPair(duties) ? html` · <button type="button" class="link" data-act="ok-pair" data-duties="${duties.join('|')}" data-ok="false">Remove</button>` : ''}</p>`;
+        ${!draftOnly && canSetOkPair(duties) ? html` · <button type="button" class="link" data-act="ok-pair" data-duties="${duties.join('|')}" data-ok="false">Remove</button>` : ''}</p>`;
     })}
   </section>`;
 }
@@ -134,7 +136,19 @@ function okPairs() {
 /* Opening Checks reads the department lists again. */
 export function opened() { refreshRosters(departmentsShown().map(department => department.name)); }
 
+export function mounted(view) {
+  const id = ui.checksFocus;
+  if (!id) return;
+  ui.checksFocus = '';
+  const target = Array.from(view.querySelectorAll('[data-act="planning-checks-open"]')).find(link => link.dataset.service === id);
+  if (target) {
+    target.focus({ preventScroll: true });
+    target.scrollIntoView({ block: 'center' });
+  }
+}
+
 defineActions({
+  'planning-checks-open': el => openServiceFromChecks(el.dataset.service),
   'planning-assign': {
     allowed: el => canEditDuty(el.dataset.duty),
     run: el => {

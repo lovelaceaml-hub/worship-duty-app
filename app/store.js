@@ -1,3 +1,4 @@
+import { draftOnly } from './preview.js';
 /* Everything the app knows, in one place. Modules read and change these
    objects directly; a change on screen is followed by render() or
    renderSoon() from render.js.
@@ -57,6 +58,10 @@ export const ui = {
   // (-> the name going on); Fill reading the lists (filling) and what to
   // scroll to after a redraw. See services/planner.js.
   plan: { month: '', open: '', proposals: {}, scope: null, unfilled: {}, skipped: {}, saving: {}, busy: false, filling: false, scroll: false, scrollTo: '', adding: false, fillMode: '' },
+  manageReturn: null,   // { section, month, serviceId } when opening a service from Checks
+  checksFocus: '',      // service link to restore after returning from its month-plan details
+  scheduleReturn: null, // Schedule view and scope to restore after editing one service
+  scheduleFocus: '',    // exact Schedule edit link to focus after returning
   // Unsaved member edits. Each names its owner (the member's name), and a
   // screen drops a draft whose owner is not the member signed in now.
   requestDraft: null,   // { owner, key, note, busy } while a member writes a change request
@@ -87,30 +92,33 @@ export function forgetMemberState() {
   });
 }
 
-export const feature = id => featureOn(data.settings, id);
+const unavailableInPreview = new Set(['changeRequests', 'calendarExport', 'reminders']);
+export const feature = id => (draftOnly && id === 'songPicker') || (!(draftOnly && unavailableInPreview.has(id)) && featureOn(data.settings, id));
 export const canonical = name => canonicalName(name, data.nameMap);
 export const nameOf = name => displayName(name, data.members);
 
 /* ---- device storage ---- */
 
+const storage = () => draftOnly ? sessionStorage : localStorage;
+
 export function readJSON(key, fallback) {
   try {
-    const value = JSON.parse(localStorage.getItem(key));
+    const value = JSON.parse(storage().getItem(key));
     return value == null ? fallback : value;
   } catch (_error) {
     return fallback;
   }
 }
 export function writeJSON(key, value) {
-  try { localStorage.setItem(key, JSON.stringify(value)); } catch (_error) { /* storage full or blocked */ }
+  try { storage().setItem(key, JSON.stringify(value)); } catch (_error) { /* storage full or blocked */ }
 }
 export function readText(key, fallback = '') {
-  try { return localStorage.getItem(key) ?? fallback; } catch (_error) { return fallback; }
+  try { return storage().getItem(key) ?? fallback; } catch (_error) { return fallback; }
 }
 export function writeText(key, value) {
   try {
-    if (value == null) localStorage.removeItem(key);
-    else localStorage.setItem(key, String(value));
+    if (value == null) storage().removeItem(key);
+    else storage().setItem(key, String(value));
   } catch (_error) { /* storage blocked */ }
 }
 

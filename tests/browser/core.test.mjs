@@ -118,6 +118,22 @@ test('changing a planner cell with the keyboard keeps focus on that cell', async
   await context.close();
 });
 
+test('department search uses visible assignments and All services exits the search', async () => {
+  const { context, page, errors } = await as('S. Leah');
+  const view = page.locator('#view');
+  await view.locator('[data-change="department-filter"]').selectOption('Parking Lot');
+  await view.locator('#schedule-search').fill('Usher Door');
+  await view.getByText('No services match your search.').waitFor();
+  assert.equal(await view.locator('[data-act="schedule-month"]').count(), 0);
+  assert.equal(await view.locator('[data-act="schedule-mode"][aria-pressed="true"]').count(), 0);
+  await view.getByRole('button', { name: 'All services', exact: true }).click();
+  await view.locator('.month-list .service-card').first().waitFor();
+  assert.equal(await view.locator('#schedule-search').inputValue(), '');
+  assert.equal(await view.locator('[data-change="department-filter"]').inputValue(), 'Parking Lot');
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
 test('a tab still opens while the search box has focus', async () => {
   const { context, page, errors } = await as('B. Adam', { viewport: DESKTOP });
   await page.locator('#schedule-search').fill('Usher');
@@ -250,6 +266,14 @@ test('offline, a member action says so in plain words, and the app says it is of
   await context.route('**/tests/fake/firebase-app.js', route => route.abort());
   await page.reload();
   await page.locator('#banners .banner', { hasText: 'You are offline. This is the schedule saved on this device.' }).waitFor();
+  await tab(page, 'my');
+  const serviceLink = page.locator('#view .duty-service-link').first();
+  const service = await serviceLink.getAttribute('data-service');
+  await serviceLink.click();
+  await page.locator(`.day-panel .service-card[data-service="${service}"]`).waitFor();
+  assert.equal(await page.locator('nav.tabs [data-tab="schedule"]').getAttribute('aria-current'), 'page');
+  assert.equal(await page.locator('#banners .banner.is-alert').count(), 0, 'personal read-only navigation works from the cached session');
+
   await tab(page, 'my');
   await page.locator('#view [data-act="request-open"]').first().click();
   const refusal = page.locator('#banners .banner.is-alert', { hasText: 'You are offline. Connect to do that.' });
@@ -605,7 +629,7 @@ test('the first visit, and the first visit after a release, leave a working offl
   const settled = async (page, release) => {
     for (let tries = 0; tries < 150; tries++) {
       const done = await page.evaluate(async release => {
-        const names = await caches.keys();
+        const names = (await caches.keys()).filter(name => name.startsWith('wds-'));
         const worker = navigator.serviceWorker.controller;
         return names.length === 1 && names[0] === 'wds-' + release && !!worker && worker.scriptURL.endsWith('sw.js') &&
           (await navigator.serviceWorker.getRegistration()).active === worker && !(await navigator.serviceWorker.getRegistration()).installing;
@@ -627,6 +651,7 @@ test('the first visit, and the first visit after a release, leave a working offl
     await settled(page, 'r1');
     assert.ok((await stored(page))[0][1] > 40, 'the whole release is stored: ' + JSON.stringify(await stored(page)));
 
+    await page.evaluate(() => caches.open('other-app').then(() => true));
     // Offline on the second open: the stored copy opens.
     await stop(); stop = null;
     await page.reload();
@@ -637,6 +662,7 @@ test('the first visit, and the first visit after a release, leave a working offl
     stop = await serveAt(site, port);
     await page.reload();
     await settled(page, 'r2');
+    assert.ok(await page.evaluate(() => caches.has('other-app')), 'a release only retires Worship Duty caches');
     await stop(); stop = null;
     await page.reload();
     await page.locator('#site-passcode').waitFor();

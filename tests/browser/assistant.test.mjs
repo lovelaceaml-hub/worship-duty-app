@@ -1,0 +1,96 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import { startServer, launch, openPage, unlock, signIn } from './harness.mjs';
+
+test('draft preview identifies the signed-in leader, formats answers and stages an import without a schedule write', async t => {
+  const server = await startServer('.', { draftOnly: true });
+  t.after(server.stop);
+  const browser = await launch();
+  t.after(() => browser.close());
+  const { page, errors } = await openPage(browser, server.url, {
+    fixture: { patch: { 'schedule/2026-07-18_morning': { assignments: {} } } }
+  });
+  await unlock(page);
+  await signIn(page, 'S. Grace');
+  const id = 'schedule/2026-07-18_morning';
+  const before = await page.evaluate(id => window.__fake.get(id), id);
+  await page.evaluate(async () => {
+    const { fb } = await import('/app/firebase.js');
+    const callable = fb.callable;
+    window.__assistantCalls = [];
+    fb.callable = name => name !== 'plannerAssistant' ? callable(name) : async payload => {
+      window.__assistantCalls.push({ kind: payload.kind, source: payload.source, sheetId: payload.sheetId, gid: payload.gid });
+      if (payload.kind === 'question') return { data: { kind: 'answer', answer: 'Your next service\n- **Saturday morning**' } };
+      if (payload.kind === 'sheetUrl') return { data: { kind: 'import', rows: [], skipped: 0, reasons: [], skippedDetails: [] } };
+      if (payload.kind === 'table') return { data: { kind: 'import', rows: [], skipped: 0, reasons: [], skippedDetails: [] } };
+      return { data: { kind: 'import', rows: [{ serviceId: '2026-07-18_morning', duty: 'Usher Door', memberName: 'S. Leah', sourceDate: '2026-07-18', sourceService: 'Morning Service', sourceDuty: 'Usher Door', sourceName: 'S. Leah' }], skipped: 1, reasons: [['member-unmatched', 1]], skippedDetails: [{ sourceDate: '2026-07-18', sourceService: 'Morning Service', sourceDuty: 'Usher Door', sourceName: 'S. Mistry', status: 'needs-review', reason: 'member-unmatched' }] } };
+    };
+  });
+  await page.getByRole('button', { name: 'Open Duty Assistant', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Duty Assistant' });
+  await dialog.getByText('S. Grace', { exact: true }).waitFor();
+  assert.equal(await dialog.getByRole('textbox', { name: 'Message Duty Assistant' }).evaluate(el => el === document.activeElement), true);
+  await dialog.getByRole('button', { name: 'When am I serving?' }).click();
+  await dialog.locator('li strong', { hasText: 'Saturday morning' }).waitFor();
+  await dialog.getByRole('textbox', { name: 'Message Duty Assistant' }).fill('Saved question');
+  const transcript = await dialog.getByRole('log', { name: 'Conversation' }).elementHandle();
+  const firstMessage = await dialog.locator('.assistant-message').first().elementHandle();
+  const status = await dialog.getByRole('status').elementHandle();
+  const add = dialog.getByRole('button', { name: 'Add attachment' });
+  await add.click();
+  await dialog.locator('#assistant-file').setInputFiles(path.resolve('tests/fixtures/assistant-multitab.xlsx'));
+  const workbookPicker = dialog.locator('.assistant-xlsx-picker');
+  await workbookPicker.waitFor();
+  const tableCallsBeforeSelection = await page.evaluate(() => window.__assistantCalls.filter(call => call.kind === 'table').length);
+  assert.equal(tableCallsBeforeSelection, 0);
+  await workbookPicker.getByLabel('Choose worksheet').selectOption('Songs');
+  await workbookPicker.getByRole('button', { name: 'Import worksheet' }).click();
+  await dialog.locator('.assistant-message:last-child .assistant-question').getByText(/assistant-multitab\.xlsx · Songs/).waitFor();
+  const tableCallsAfterSelection = await page.evaluate(() => window.__assistantCalls.filter(call => call.kind === 'table').length);
+  assert.equal(tableCallsAfterSelection, 1);
+  for (const element of [transcript, firstMessage, status]) {
+    assert.equal(await element.evaluate(node => node.isConnected && !!node.closest('dialog[open]')), true);
+  }
+  await add.click();
+  const pasteRows = dialog.getByText('Paste rows or a Sheets link', { exact: true });
+  await pasteRows.click();
+  const rowsInput = dialog.getByRole('textbox', { name: 'Rows with column headers or a Sheets link' });
+  const sheetLink = 'https://docs.google.com/spreadsheets/d/1aBcdefghijklmnopqrstuvWxYZ_123/edit?gid=987#gid=987';
+  await rowsInput.fill(sheetLink);
+  await dialog.getByRole('button', { name: 'Review rows' }).click();
+  await dialog.locator('.assistant-message:last-child .assistant-question').getByText(/Google Sheets link/).waitFor();
+  const sheetCall = await page.evaluate(() => window.__assistantCalls.findLast(call => call.kind === 'sheetUrl'));
+  assert.deepEqual({ sheetId: sheetCall.sheetId, gid: sheetCall.gid }, { sheetId: '1aBcdefghijklmnopqrstuvWxYZ_123', gid: '987' });
+  await page.setViewportSize({ width: 1200, height: 800 });
+  await dialog.getByRole('button', { name: 'Close assistant' }).click();
+  await page.getByRole('button', { name: 'Open Duty Assistant' }).click();
+  await dialog.locator('li strong', { hasText: 'Saturday morning' }).waitFor();
+  await add.click();
+  assert.equal(await add.getAttribute('aria-expanded'), 'true');
+  await dialog.locator('#assistant-photos').focus();
+  await page.keyboard.press('Escape');
+  assert.equal(await add.getAttribute('aria-expanded'), 'false');
+  assert.equal(await add.evaluate(el => el === document.activeElement), true);
+  await add.click();
+  await dialog.locator('#assistant-file').setInputFiles({
+    name: 'schedule.png', mimeType: 'image/png',
+    buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aWBkAAAAASUVORK5CYII=', 'base64')
+  });
+  await dialog.getByRole('button', { name: 'Review in month plan' }).waitFor();
+  await dialog.locator('p.assistant-skips').filter({ hasText: /1 source row not added/ }).waitFor();
+  await dialog.getByRole('button', { name: 'Correct 1 row with unclear matches' }).click();
+  const correctionTable = dialog.getByRole('textbox', { name: 'Rows with column headers or a Sheets link' });
+  assert.equal(await correctionTable.inputValue(), 'Date\tService\tDuty\tMember Name\n2026-07-18\tMorning Service\tUsher Door\tS. Mistry');
+  assert.equal(await dialog.getByRole('textbox', { name: 'Message Duty Assistant' }).inputValue(), 'Saved question');
+  await add.click();
+  await dialog.getByRole('button', { name: 'Review in month plan' }).click();
+  await page.locator('.plan-actions').getByText('Draft only.', { exact: false }).waitFor();
+  assert.equal(await page.locator('[data-act="plan-save"]').count(), 0);
+  await page.getByRole('button', { name: 'Open Duty Assistant' }).click();
+  await dialog.getByRole('button', { name: 'Review current draft' }).click();
+  assert.equal(await dialog.isVisible(), false);
+  await page.locator('.plan-actions').getByText('Draft only.', { exact: false }).waitFor();
+  assert.deepEqual(await page.evaluate(id => window.__fake.get(id), id), before);
+  assert.deepEqual(errors, []);
+});

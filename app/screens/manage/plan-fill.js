@@ -1,3 +1,4 @@
+import { draftOnly } from '../../preview.js';
 /* Manage, month plan: Fill. It reads the department lists again, then
    proposes a member for each empty duty the services usually have; the
    leader checks the proposals (they show in blue), then saves or discards
@@ -5,7 +6,7 @@
    which ushers also pray there, and which duties no one is free for. */
 import { html, plural } from '../../html.js';
 import { defineActions } from '../../actions.js';
-import { data, ui, nameOf, readText, writeText } from '../../store.js';
+import { data, ui, session, nameOf, readText, writeText } from '../../store.js';
 import { render as redraw } from '../../render.js';
 import { notice } from '../../ui/banners.js';
 import { departmentOf, dutyName } from '../../config/duties.js';
@@ -18,7 +19,7 @@ import { reasonNote } from '../../lib/reasons.js';
 import { canEditDuty } from '../../services/access.js';
 import { roster, refreshRosters } from '../../services/rosters.js';
 import { propose, proposals, proposalCount, waitingScope, saveProposals, discardProposals } from '../../services/planner.js';
-import { departmentsShown, planMonth, currentScope, scopeName, serviceById, setManagedDepartment } from './scope.js';
+import { departmentsShown, currentScope, scopeName, serviceById, setManagedDepartment } from './scope.js';
 import { dutyDefaults, planned } from './plan-cell.js';
 
 /* How Fill chooses (Usual, Auto, Rotation or Random), remembered on this device. */
@@ -36,7 +37,7 @@ export function fillControls() {
 
 /* One line under the toolbar: what the chosen way does, and what Fill fills. */
 export function fillHint() {
-  return html`<p class="hint fill-hint">${mode()[2]} Fill fills the empty duties these services usually have, and changes nothing until you save.</p>`;
+  return html`<p class="hint fill-hint">${mode()[2]} ${draftOnly ? 'Review proposed assignments below.' : 'Review your proposed assignments before saving.'}</p>`;
 }
 
 /* The proposals as the bar counts them: duties, people, and ushers who also
@@ -53,13 +54,20 @@ function tally() {
   return { duties: Object.keys(waiting).length, people: people.size, pairs: pairs.size };
 }
 
+export function selectDraftScope() {
+  const scope = waitingScope();
+  if (!scope) return;
+  ui.plan.month = scope.month;
+  if (scope.department !== currentScope().department) setManagedDepartment(scope.department);
+}
+
 export function fillBar() {
   if (!proposalCount()) return '';
   const scope = waitingScope();
   const here = scope && scope.department === currentScope().department && scope.month === currentScope().month;
   const busy = ui.plan.busy;
   const buttons = html`<div class="button-row">
-    ${here ? html`<button type="button" class="primary" data-act="plan-save"${busy ? ' disabled' : ''}>${busy ? 'Saving…' : 'Save'}</button>`
+    ${here ? (draftOnly ? '' : html`<button type="button" class="primary" data-act="plan-save"${busy ? ' disabled' : ''}>Save</button>`)
       : html`<button type="button" class="primary" data-act="plan-show">Show them</button>`}
     <button type="button" class="ghost" data-act="plan-discard"${busy ? ' disabled' : ''}>Discard</button>
   </div>`;
@@ -73,8 +81,8 @@ export function fillBar() {
   if (count.pairs) notes.push(plural(count.pairs, 'usher also prays', 'ushers also pray') + ' there.');
   if (unfilled) notes.push(plural(unfilled, 'duty has', 'duties have') + ' no one free.');
   return html`<div class="sticky-actions plan-actions" role="status">
-    <span><strong>Fill proposed ${plural(count.duties, 'duty', 'duties')} for ${plural(count.people, 'person', 'people')}.</strong>
-      ${notes.join(' ')} Check them, then save.</span>${buttons}</div>`;
+    <span><strong>${ui.plan.source === 'import' ? 'Import proposed' : 'Fill proposed'} ${plural(count.duties, 'duty', 'duties')} for ${plural(count.people, 'person', 'people')}.</strong>
+      ${notes.join(' ')} ${draftOnly ? 'Draft only. Reloading clears these changes.' : 'Review before saving.'}</span>${buttons}</div>`;
 }
 
 /* "Sat, Jul 18 Morning" for a service, read from its id ("2026-07-18_morning")
@@ -99,39 +107,47 @@ function skippedList(skipped) {
   return words.join('; ');
 }
 
+export async function draftEmptyDuties({ date = '', service: label = '', duty: requested = '' } = {}) {
+  if (proposalCount() || ui.plan.filling || ui.plan.busy) return;
+  const memberId = session.user?.uid;
+  const scope = currentScope();
+  const departments = departmentsShown().filter(department => department.duties.some(canEditDuty));
+  // The lists as they are now: a member may have marked a day off since.
+  ui.plan.filling = true;
+  redraw();
+  try { await refreshRosters(departments.map(department => department.name)); }
+  finally { ui.plan.filling = false; }
+  const now = currentScope();
+  if (session.status !== 'verified' || session.user?.uid !== memberId || now.department !== scope.department || now.month !== scope.month) { redraw(); return; }
+  const ready = departments.filter(department => roster(department.name).length);
+  const left = departments.filter(department => !roster(department.name).length).map(department => department.name);
+  const leftNote = left.length ? ' Fill skipped ' + left.join(', ') + ': no one is on ' + (left.length === 1 ? 'its list' : 'their lists') + ' yet, or ' + (left.length === 1 ? 'it' : 'they') + ' did not load.' : '';
+  if (!ready.length) { notice('Fill needs people on the department list.' + leftNote, true); redraw(); return; }
+  const editable = ready.flatMap(department => department.duties).filter(duty => (!requested || duty === requested) && canEditDuty(duty));
+  const dutiesOf = fillDuties(data.services, todayISO());
+  const services = data.services.filter(service => service.date.startsWith(scope.month) && (!date || service.date === date) &&
+    (!label || service.service === label) && isUpcoming(service));
+  const stats = workload(data.services, data.members, todayISO());
+  const result = fill(services, service => dutiesOf(service).filter(duty => editable.includes(duty)), duty => roster(departmentOf(duty).name), stats,
+    { mode: fillMode(), history: data.services, defaults: dutyDefaults() });
+  propose(result, scope);
+  if (result.proposals.length) ui.plan.scrollTo = 'proposal';
+  const where = [date ? 'on ' + shortDate(date) : 'this month', label].filter(Boolean).join(' ');
+  if (!result.proposals.length) notice((result.unfilled.length
+    ? 'No one is free for the empty duties ' + where + '. They are marked in amber with the reason.'
+    : 'The usual duties ' + where + ' are all filled.') + leftNote, !!left.length);
+  else if (leftNote) notice(leftNote.trim(), true);
+  redraw();
+}
+
 defineActions({
   'plan-fill-mode': el => { ui.plan.fillMode = el.value; writeText('wds-fill-mode', el.value); redraw(); },
   'plan-fill': {
     allowed: () => departmentsShown().some(department => department.duties.some(canEditDuty)),
-    run: async () => {
-      if (proposalCount() || ui.plan.filling) return;
-      const scope = currentScope();
-      const departments = departmentsShown().filter(department => department.duties.some(canEditDuty));
-      // The lists as they are now: a member may have marked a day off since.
-      ui.plan.filling = true;
-      redraw();
-      await refreshRosters(departments.map(department => department.name));
-      ui.plan.filling = false;
-      const now = currentScope();
-      if (now.department !== scope.department || now.month !== scope.month) { redraw(); return; }
-      const ready = departments.filter(department => roster(department.name).length);
-      const left = departments.filter(department => !roster(department.name).length).map(department => department.name);
-      const leftNote = left.length ? ' Fill skipped ' + left.join(', ') + ': no one is on ' + (left.length === 1 ? 'its list' : 'their lists') + ' yet, or ' + (left.length === 1 ? 'it' : 'they') + ' did not load.' : '';
-      if (!ready.length) { notice('Fill needs people on the department list.' + leftNote, true); redraw(); return; }
-      const editable = ready.flatMap(department => department.duties).filter(canEditDuty);
-      const dutiesOf = fillDuties(data.services, todayISO());
-      const services = data.services.filter(service => service.date.startsWith(planMonth()) && isUpcoming(service));
-      const stats = workload(data.services, data.members, todayISO());
-      const result = fill(services, service => dutiesOf(service).filter(duty => editable.includes(duty)), duty => roster(departmentOf(duty).name), stats,
-        { mode: fillMode(), history: data.services, defaults: dutyDefaults() });
-      propose(result, scope);
-      if (result.proposals.length) ui.plan.scrollTo = 'proposal';
-      if (!result.proposals.length) notice((result.unfilled.length ? 'No one is free for the empty duties this month. They are marked in amber with the reason.' : 'The usual duties this month are all filled.') + leftNote, !!left.length);
-      else if (leftNote) notice(leftNote.trim(), true);
-      redraw();
-    }
+    run: () => draftEmptyDuties()
   },
   'plan-save': async () => {
+    if (draftOnly) return;
     const result = await saveProposals();
     if (!result) return;
     // Redraw now, so the month shows what was saved before the message says so.
@@ -150,10 +166,11 @@ defineActions({
     redraw();
   },
   'plan-show': () => {
-    const scope = waitingScope();
-    if (!scope) return;
-    ui.plan.month = scope.month;
-    if (scope.department !== currentScope().department) setManagedDepartment(scope.department);
+    selectDraftScope();
+    ui.manageReturn = null;
+    ui.scheduleReturn = null;
+    ui.plan.open = '';
+    ui.plan.scroll = false;
     ui.manage = 'services';
     redraw();
   }
