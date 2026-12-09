@@ -79,7 +79,7 @@ defineActions({
     const section = sections().find(([id]) => id === el.dataset.section);
     if (!section) return;
     ui.manage = section[0];
-    if (section[0] !== 'services') ui.manageReturn = null;
+    if (section[0] !== 'services') { ui.manageReturn = null; ui.scheduleReturn = null; }
     ui.departmentView = null;
     if (section[2].opened) section[2].opened();
     redraw();
@@ -88,7 +88,7 @@ defineActions({
     allowed: el => managedDepartments().includes(el.value),
     run: el => {
       // Fill's proposals stay with their department until saved or discarded.
-      if (managedDepartment() !== el.value) ui.manageReturn = null;
+      if (managedDepartment() !== el.value) { ui.manageReturn = null; ui.scheduleReturn = null; }
       setManagedDepartment(el.value);
       redraw();
     }

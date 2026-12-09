@@ -60,6 +60,8 @@ export const ui = {
   plan: { month: '', open: '', proposals: {}, scope: null, unfilled: {}, skipped: {}, saving: {}, busy: false, filling: false, scroll: false, scrollTo: '', adding: false, fillMode: '' },
   manageReturn: null,   // { section, month, serviceId } when opening a service from Checks
   checksFocus: '',      // service link to restore after returning from its month-plan details
+  scheduleReturn: null, // Schedule view and scope to restore after editing one service
+  scheduleFocus: '',    // exact Schedule edit link to focus after returning
   // Unsaved member edits. Each names its owner (the member's name), and a
   // screen drops a draft whose owner is not the member signed in now.
   requestDraft: null,   // { owner, key, note, busy } while a member writes a change request
