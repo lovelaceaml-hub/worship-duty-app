@@ -68,8 +68,18 @@
   <main id="view" tabindex="-1"></main>
   <div id="toasts" class="toasts" role="status" aria-live="polite" aria-atomic="false"></div>
 </div>
-<dialog id="schedule-assistant-dialog" class="assistant-sheet" aria-labelledby="schedule-assistant-title"></dialog>
-<div id="assistant-live-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+<dialog id="schedule-assistant-dialog" class="assistant-sheet" aria-labelledby="schedule-assistant-title">
+  <header class="assistant-header" data-assistant-content></header>
+  <div class="assistant-body assistant-chat">
+    <div class="assistant-thread" data-assistant-content role="log" aria-label="Conversation" aria-live="off"></div>
+    <div class="assistant-import-tools" data-assistant-content></div>
+    <div class="assistant-feedback" data-assistant-content></div>
+  </div>
+  <div class="assistant-composer-slot" data-assistant-content></div>
+  <div class="assistant-drop-hint" aria-hidden="true"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M12 16V4m-4 4 4-4 4 4M5 15v4a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg> Drop your schedule here</div>
+  <footer class="assistant-footer">Draft preview · Changes last until reload</footer>
+  <div id="assistant-live-status" data-assistant-content class="sr-only" role="status" aria-atomic="true"></div>
+</dialog>
 <script src="permissions-data.js?v=DEV"></script>
 <script src="permissions.js?v=DEV"></script>
 <script src="firebase-config.js?v=DEV"></script>
