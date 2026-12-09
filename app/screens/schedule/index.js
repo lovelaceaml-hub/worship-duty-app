@@ -12,7 +12,8 @@ import { DEPARTMENTS, dutyName, departmentNamed } from '../../config/duties.js';
 import { serviceId, byStart, startsAt, isUpcoming, isNow, departmentHasAssignments, serviceClock } from '../../lib/services.js';
 import { addMonths, monthName, longDate, shortDate, todayISO } from '../../lib/dates.js';
 import { canManageAnyDepartment, onlyDepartment } from '../../services/access.js';
-import { openService } from '../manage/services.js';
+import { draftOnly } from '../../preview.js';
+import { canOpenServiceFromSchedule, openServiceFromSchedule, scheduleManageDepartment } from '../manage/services.js';
 import { serviceCard, serviceList, isCurrent } from '../../ui/components.js';
 import * as calendar from './calendar.js';
 
@@ -25,6 +26,16 @@ ui.departmentFilter = (function saved() {
 
 export function render() {
   return calendar.render();
+}
+
+export function mounted(view) {
+  const id = ui.scheduleFocus;
+  ui.scheduleFocus = '';
+  if (!id) return;
+  const target = [...view.querySelectorAll('[data-act="schedule-edit"]')].find(item => item.dataset.service === id);
+  if (!target) return;
+  target.scrollIntoView({ block: 'center', inline: 'nearest' });
+  target.focus({ preventScroll: true });
 }
 
 /* ---- what is on the schedule ---- */
@@ -111,7 +122,7 @@ export function monthNav(month) {
 export function modeToggle(dayLabel) {
   return html`<div class="segmented" role="group" aria-label="View">
     <button type="button" data-act="schedule-mode" data-mode="day" aria-pressed="${!ui.schedule.query && ui.schedule.mode !== 'all'}">${dayLabel}</button>
-    <button type="button" data-act="schedule-mode" data-mode="all" aria-pressed="${!!ui.schedule.query || ui.schedule.mode === 'all'}">All services</button>
+    <button type="button" data-act="schedule-mode" data-mode="all" aria-pressed="${!ui.schedule.query && ui.schedule.mode === 'all'}">All services</button>
   </div>`;
 }
 
@@ -149,8 +160,10 @@ function myDutiesAt(service) {
 }
 
 function editLink(service) {
-  if (!canManageAnyDepartment()) return '';
-  return html`<button type="button" class="link edit-link" data-act="schedule-edit" data-service="${serviceId(service)}">Edit assignments</button>`;
+  const department = scheduleManageDepartment(shownDepartment());
+  if (!canManageAnyDepartment() || !canOpenServiceFromSchedule(serviceId(service), department)) return '';
+  const label = !draftOnly && isUpcoming(service) ? 'Edit assignments' : 'Review assignments';
+  return html`<button type="button" class="link edit-link" data-act="schedule-edit" data-service="${serviceId(service)}">${label}</button>`;
 }
 
 /* One service as the Schedule shows it: "You serve here", its team, and
@@ -241,7 +254,7 @@ defineActions({
   },
   'schedule-mode': { public: true, run: el => {
     ui.schedule.mode = el.dataset.mode === 'all' ? 'all' : 'day';
-    if (ui.schedule.mode === 'day') ui.schedule.query = '';
+    ui.schedule.query = '';
     ui.schedule.size = PAGE;
     redraw();
   } },
@@ -258,7 +271,21 @@ defineActions({
   'toggle-past': { public: true, run: () => { ui.showPast = !ui.showPast; ui.schedule.size = PAGE; redraw(); } },
   'schedule-edit': {
     allowed: () => canManageAnyDepartment(),
-    run: el => openService(el.dataset.service)
+    run: el => {
+      const id = el.dataset.service;
+      const service = data.services.find(item => serviceId(item) === id);
+      if (!service) return;
+      const department = scheduleManageDepartment(shownDepartment());
+      const scheduleReturn = {
+        serviceId: id,
+        schedule: structuredClone(ui.schedule),
+        departmentFilter: ui.departmentFilter,
+        showPast: ui.showPast,
+        department,
+        planMonth: service.date.slice(0, 7)
+      };
+      openServiceFromSchedule(id, scheduleReturn, department);
+    }
   }
 });
 
