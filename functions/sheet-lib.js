@@ -45,10 +45,6 @@ function svcId(svc) {
   return svc.date + '_' + String(svc.service || '').toLowerCase().replace(/[^a-z0-9]+/g, '-');
 }
 
-function dutyCategory(duty) {
-  return CATEGORIES.find(c => c.duties.indexOf(duty) !== -1) || CATEGORIES[0];
-}
-
 /* Minimal RFC-4180-ish CSV parser (ported from app.js parseCSV). */
 function parseCSV(text, separator = ',') {
   const rows = [];
@@ -351,5 +347,5 @@ function planMerge(sheetServices, existingById, { patchTime = true, canonical = 
 module.exports = {
   CATEGORIES, DEFAULT_SHEET_URL,
   parseCSV, parseSheetDate, inferYearISO, worshipWeekday, parseSheetTime,
-  sheetRowsToServices, planMerge, svcId, dutyCategory
+  sheetRowsToServices, planMerge, svcId
 };
