@@ -407,7 +407,8 @@ test('the Schedule has its tools: search, departments, months, past services and
 
   // The departments stay in reach when the chosen day has none of one.
   await view.locator('[data-act="schedule-date"][data-date="2026-07-14"]').click();
-  assert.match(await view.locator('[data-act="schedule-date"][data-date="2026-07-11"]').getAttribute('aria-label'), /, you serve$/);
+  assert.equal(await view.locator('[data-act="schedule-date"][data-date="2026-07-14"] .calendar-you').count(), 0);
+  assert.match(await view.locator('[data-act="schedule-date"][data-date="2026-07-11"]').getAttribute('aria-label'), /you serve Usher Door/);
   await view.locator('select[data-change="department-filter"]').selectOption('Parking Lot');
   await view.locator('.schedule-empty', { hasText: 'No services for Parking Lot on this day.' }).waitFor();
   await view.locator('.schedule-empty [data-act="department-filter"][data-department="All"]').click();
@@ -422,7 +423,8 @@ test('a service without a stored time shows its usual time everywhere', async ()
   const calendarDay = page.locator('#view .calendar-day[data-date="2026-07-11"]');
   await calendarDay.locator('.calendar-service', { hasText: '2:30 PM' }).waitFor();
   assert.equal(await calendarDay.locator('.calendar-service').count(), 3);
-  assert.match(await calendarDay.getAttribute('aria-label'), /3 services/);
+  assert.match(await calendarDay.getAttribute('aria-label'), /Morning Service/);
+  assert.match(await calendarDay.getAttribute('aria-label'), /Afternoon Service/);
   await page.locator('#view [data-act="schedule-date"][data-date="2026-07-11"]').click();
   await page.locator('#view [data-act="schedule-service"][data-service="2026-07-11_afternoon"]').click();
   assert.equal(await page.locator('#view .service-card[data-service="2026-07-11_afternoon"] .service-time').innerText(), '2:30 PM');
