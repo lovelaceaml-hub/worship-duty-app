@@ -147,7 +147,7 @@ function builder(setlist) {
     <div class="svc-head"><h3 class="svc-title">${setlist.worshipType} <span class="service-label">${setlist.serviceLabel}</span></h3>
       <span class="hint">${shortDate(setlist.date)}${dayBadge(setlist.date) ? ' · ' + dayBadge(setlist.date) : ''}</span></div>
     <button type="button" class="link" data-act="song-close-list">Choose another service</button>
-    <div class="total"><span>Total time</span><strong>${minutes(totalTime(setlist))}</strong><span>${countedSongs(setlist).length} songs (${thanks ? 'Glory and Thanks songs' : 'Glory song'} not counted)</span></div>
+    <div class="total"><span>Total time</span><strong>${minutes(totalTime(setlist))}</strong><span>${plural(countedSongs(setlist).length, 'song')} (${thanks ? 'Glory and Thanks songs' : 'Glory song'} not counted)</span></div>
     <ol class="set-list">${main.map((item, position) => {
       const song = planner.songById[item.id];
       if (!song) return '';
