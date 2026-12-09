@@ -1,7 +1,7 @@
 /* Read-only bridge from an assistant song import to the Presider planner.
    It resolves an exact scheduled service and checks that the current member
    may edit songs before exposing catalog matches. It never opens a setlist. */
-import { data } from '../store.js';
+import { data, session } from '../store.js';
 import { canEdit } from './access.js';
 import { planner } from './state.js';
 import { loadSeed, loadPublished } from './catalog.js';
@@ -42,6 +42,7 @@ export async function prepareSongImportReview(items) {
   if (!isUpcoming(target)) return { ok: false, reason: 'This service is already in progress or has passed.' };
   if (planner.setlists[serviceId(target)]?.status === 'sung') return { ok: false, reason: 'This service has already been marked sung.' };
   if (!canEdit(target)) return { ok: false, reason: 'Only the assigned Presider or a song editor can review songs for this service.' };
+  const memberUid = session.user?.uid;
 
   try {
     await loadSongSeed();
@@ -51,10 +52,16 @@ export async function prepareSongImportReview(items) {
     if (!window.SONG_SEED?.songs?.length) return { ok: false, reason: 'The song catalog could not be loaded. Try again when you are online.' };
     loadSeed();
   }
+  if (session.status !== 'verified' || session.user?.uid !== memberUid) return { ok: false, reason: 'Your sign-in changed. Reopen the assistant to review these songs.' };
+  const current = data.services.filter(item => item.date === date && serviceKey(item.service) === serviceKey(service));
+  if (current.length !== 1 || !isUpcoming(current[0])) return { ok: false, reason: 'The service changed or has started. Check the schedule before reviewing these songs.' };
+  if (planner.setlists[serviceId(current[0])]?.status === 'sung' || !canEdit(current[0])) {
+    return { ok: false, reason: 'Song editing access for this service changed. Check with a song editor or the assigned Presider.' };
+  }
   const songs = planner.songs.length ? planner.songs : (window.SONG_SEED?.songs || []);
   return { ok: true, review: {
-    serviceId: serviceId(target), date: target.date, service: target.service,
-    worship: target.worship || 'Service', rows: matchSongImportItems(items, songs)
+    serviceId: serviceId(current[0]), date: current[0].date, service: current[0].service,
+    worship: current[0].worship || 'Service', rows: matchSongImportItems(items, songs)
   } };
 }
 

@@ -49,3 +49,30 @@ test('song import review denies a leader without song access and requires exact 
   assert.deepEqual(errors, []);
   await context.close();
 });
+
+test('assistant renders catalog-verified song review in place without a Firestore write', async () => {
+  const { context, page, errors } = await signedIn('B. Adam');
+  await page.evaluate(async () => {
+    const { fb } = await import('/app/firebase.js');
+    const original = fb.callable;
+    fb.callable = name => name !== 'plannerAssistant' ? original(name) : async () => ({ data: {
+      kind: 'import', documentType: 'songs', rows: [], skipped: 0,
+      items: [{ date: '2026-07-11', service: 'Morning', songNumber: '001', songTitle: 'Holy and Honorable Day' }]
+    } });
+  });
+  const writesBefore = await page.evaluate(() => window.__fake.writes.length);
+  await page.getByRole('button', { name: 'Open Duty Assistant', exact: true }).click();
+  const assistant = page.getByRole('dialog', { name: 'Duty Assistant' });
+  await assistant.getByRole('button', { name: 'Add attachment' }).click();
+  await assistant.locator('#assistant-file').setInputFiles({
+    name: 'songs.png', mimeType: 'image/png',
+    buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aWBkAAAAASUVORK5CYII=', 'base64')
+  });
+  await assistant.getByRole('button', { name: 'Check against song catalog' }).waitFor();
+  await assistant.getByRole('button', { name: 'Check against song catalog' }).click();
+  await assistant.getByText('Catalog 001 · Holy and Honorable Day', { exact: true }).waitFor();
+  assert.equal(await assistant.getByText('2026-07-11 · Morning', { exact: true }).count(), 1);
+  assert.equal(await page.evaluate(() => window.__fake.writes.length), writesBefore);
+  assert.deepEqual(errors, []);
+  await context.close();
+});

@@ -442,6 +442,16 @@ test('Checks lists the usual duties not filled in the next 4 weeks, unplanned se
   await section(page, 'manage-section', 'planning');
   await page.locator('#view .open-duty', { hasText: 'Tue, Jul 14 · Evening' }).locator('span', { hasText: 'Usher Door, Usher Front' }).waitFor();
   await page.locator('#view .open-duty', { hasText: 'Sat, Jul 11 · Morning' }).locator('span', { hasText: 'Usher Door: S. Naomi (not available then)' }).waitFor();
+  await page.evaluate(async () => { (await import('/app/store.js')).ui.plan.month = '2026-06'; });
+  await page.locator('#view .open-duty', { hasText: 'Sat, Jul 11 · Morning' }).locator('[data-act="planning-checks-open"]').click();
+  await page.locator('#view .plan-toolbar .month-title', { hasText: 'July 2026' }).waitFor();
+  assert.equal(await page.locator('#view .picker-single').innerText(), 'Usher Sisters');
+  await page.locator('#view .plan-detail[data-service="2026-07-11_morning"]').waitFor();
+  await page.locator('#view [data-act="plan-back-checks"]').click();
+  await page.locator('#view [data-act="manage-section"][data-section="planning"].is-active').waitFor();
+  assert.equal(await page.evaluate(async () => (await import('/app/store.js')).ui.plan.month), '2026-06');
+  assert.equal(await page.locator('#view .picker-single').innerText(), 'Usher Sisters');
+  assert.equal(await page.locator('#view [data-act="planning-checks-open"][data-service="2026-07-11_morning"]').evaluate(el => el === document.activeElement), true);
   assert.deepEqual(errors, []);
   await context.close();
 });
