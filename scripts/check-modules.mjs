@@ -45,28 +45,46 @@ function importsOf(source) {
   return out;
 }
 
-/* import './actions.js'; (run for its side effects) */
-function sideEffectImportsOf(source) {
-  return Array.from(source.matchAll(/^import\s*'([^']+)';/gm), match => match[1]);
-}
-
 const all = await files(path.join(repo, 'app'));
 const sources = new Map(await Promise.all(all.map(async file => [file, await fs.readFile(file, 'utf8')])));
 
+const dependencies = new Map();
 for (const [file, source] of sources) {
   const name = path.relative(repo, file);
-  try { new vm.SourceTextModule(source, { identifier: name }); }
+  let parsed;
+  try { parsed = new vm.SourceTextModule(source, { identifier: name }); }
   catch (error) { problems.push(name + ': ' + error.message); continue; }
   const body = source.replace(/^import[\s\S]*?;$/gm, '');
-  for (const from of sideEffectImportsOf(source)) {
-    if (!sources.has(path.resolve(path.dirname(file), from))) problems.push(name + ': imports a missing file ' + from);
+  const imports = parsed.moduleRequests?.map(request => request.specifier) ?? parsed.dependencySpecifiers;
+  const lazy = [...source.matchAll(/\bimport\(\s*['"](\.{1,2}\/[^'"]+)['"]\s*\)/g)].map(match => match[1]);
+  const targets = [];
+  for (const from of [...imports, ...lazy].filter(from => from.startsWith('.'))) {
+    const target = path.resolve(path.dirname(file), from.split('?')[0]);
+    if (!sources.has(target)) problems.push(name + ': imports a missing file ' + from);
+    targets.push(target);
   }
+  dependencies.set(file, targets);
   for (const item of importsOf(source)) {
     const target = path.resolve(path.dirname(file), item.from);
-    if (!sources.has(target)) { problems.push(name + ': imports a missing file ' + item.from); continue; }
+    if (!sources.has(target)) continue;
     if (item.name !== '*' && !exportsOf(sources.get(target)).has(item.name)) problems.push(name + ': ' + item.from + ' does not export ' + item.name);
     if (!new RegExp('(?<![\\w$.])' + item.local.replace(/\$/g, '\\$') + '(?![\\w$])').test(body)) problems.push(name + ': ' + item.local + ' is imported but not used');
   }
+}
+
+/* ---- app modules unreachable from the browser entry point ---- */
+
+const entry = path.join(repo, 'app', 'main.js');
+const reachable = new Set();
+const pending = [entry];
+while (pending.length) {
+  const file = pending.pop();
+  if (reachable.has(file) || !sources.has(file)) continue;
+  reachable.add(file);
+  pending.push(...(dependencies.get(file) || []));
+}
+for (const file of sources.keys()) {
+  if (!reachable.has(file)) problems.push(path.relative(repo, file) + ': module is unreachable from app/main.js');
 }
 
 /* ---- exports nobody uses ---- */

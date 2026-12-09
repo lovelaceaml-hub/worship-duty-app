@@ -19,6 +19,7 @@ test('leader can open Duty Assistant; imported assignments stay proposals until 
   await assistantButton.click();
   const dialog = page.getByRole('dialog', { name: 'Duty Assistant' });
   await dialog.getByText('S. Grace', { exact: true }).waitFor();
+  assert.equal(await dialog.locator('footer').innerText(), 'Suggestions stay in review until you add them to the schedule.');
   await page.evaluate(async () => {
     const { fb } = await import('/app/firebase.js');
     const callable = fb.callable;
@@ -68,5 +69,42 @@ test('a member cannot open the leader Duty Assistant', async t => {
   await unlock(page);
   await signIn(page, 'S. Leah');
   assert.equal(await page.getByRole('button', { name: 'Open Duty Assistant', exact: true }).count(), 0);
+  assert.deepEqual(errors, []);
+});
+
+test('rejected spreadsheet files stay local and replace an old worksheet choice', async t => {
+  const server = await startServer('.');
+  t.after(server.stop);
+  const browser = await launch();
+  t.after(() => browser.close());
+  const { page, errors } = await openPage(browser, server.url);
+  await unlock(page);
+  await signIn(page, 'S. Grace');
+  await page.evaluate(async () => {
+    const { fb } = await import('/app/firebase.js');
+    const callable = fb.callable;
+    window.__assistantCalls = [];
+    fb.callable = name => name !== 'plannerAssistant' ? callable(name) : async payload => {
+      window.__assistantCalls.push(payload.kind);
+      return { data: { kind: 'import', rows: [], skipped: 0, reasons: [], skippedDetails: [] } };
+    };
+  });
+  await page.getByRole('button', { name: 'Open Duty Assistant', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Duty Assistant' });
+  const file = dialog.locator('#assistant-file');
+  await file.setInputFiles('tests/fixtures/assistant-multitab.xlsx');
+  await dialog.locator('.assistant-xlsx-picker').waitFor();
+  await file.setInputFiles({ name: 'broken.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer: Buffer.alloc(40, 0) });
+  await dialog.locator('.assistant-error').getByText(/supported \.xlsx workbook/).waitFor();
+  assert.equal(await dialog.locator('.assistant-xlsx-picker').count(), 0, 'a new file clears the previous workbook choice');
+  assert.deepEqual(await page.evaluate(() => window.__assistantCalls), [], 'a rejected workbook never reaches the callable as an image');
+
+  await file.setInputFiles({ name: 'long.csv', mimeType: 'text/csv', buffer: Buffer.from('a'.repeat(60_001)) });
+  await dialog.locator('.assistant-error').getByText(/under 60,000 characters/).waitFor();
+  assert.deepEqual(await page.evaluate(() => window.__assistantCalls), [], 'a CSV over the decoded character limit never reaches the callable');
+
+  await file.setInputFiles({ name: 'large.csv', mimeType: 'text/csv', buffer: Buffer.from('a'.repeat(180_001)) });
+  await dialog.locator('.assistant-error').getByText(/under 60,000 characters/).waitFor();
+  assert.deepEqual(await page.evaluate(() => window.__assistantCalls), [], 'a CSV over the byte limit never reaches the callable');
   assert.deepEqual(errors, []);
 });

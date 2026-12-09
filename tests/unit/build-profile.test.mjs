@@ -18,9 +18,8 @@ async function buildProfile(root, profile, draftOnly) {
   assert.equal(result.status, 0, result.stderr);
   const previewModule = await fs.readFile(path.join(out, 'app/preview.js'), 'utf8');
   const html = await fs.readFile(path.join(out, 'index.html'), 'utf8');
-  const assistant = await fs.readFile(path.join(out, 'app/screens/manage/plan-assistant.js'), 'utf8');
   const release = JSON.parse(await fs.readFile(path.join(out, 'release.json'), 'utf8'));
-  return { previewModule, html, assistant, release };
+  return { previewModule, html, release };
 }
 
 test('build emits distinct live and preview public profiles', async t => {
@@ -31,14 +30,22 @@ test('build emits distinct live and preview public profiles', async t => {
   assert.match(live.previewModule, /export const draftOnly = false;/);
   assert.equal(live.release.draftOnly, false);
   assert.doesNotMatch(live.html, /luna-preview-notice|Firebase test channel|Draft preview/);
-  assert.match(live.html, /data-assistant-footer>Suggestions stay in review until you add them to the schedule\./);
-  assert.match(live.assistant, /Suggestions stay in review until you add them to the schedule\./);
 
   const preview = await buildProfile(root, 'previewprofile', true);
   assert.match(preview.previewModule, /export const draftOnly = true;/);
   assert.equal(preview.release.draftOnly, true);
   assert.match(preview.html, /Firebase test channel/);
-  assert.match(preview.html, /data-assistant-footer>Draft preview · Changes last until reload/);
+});
+
+test('a custom build preserves existing files in the requested output folder', async t => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'wds-build-output-'));
+  t.after(() => fs.rm(root, { recursive: true, force: true }));
+  const existing = path.join(root, 'notes.txt');
+  await fs.writeFile(existing, 'keep');
+  const result = spawnSync(process.execPath, ['scripts/build.mjs', '--out', root], { cwd: repo, encoding: 'utf8' });
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /new or empty folder/);
+  assert.equal(await fs.readFile(existing, 'utf8'), 'keep');
 });
 
 test('release target wires preview to draft-only and live to writable without deploying', async t => {
