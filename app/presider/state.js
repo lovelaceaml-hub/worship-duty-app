@@ -7,6 +7,7 @@ export const SECTIONS = ['home', 'library', 'services', 'history'];
 export const SECTION_NAMES = { home: 'Home', library: 'Library', services: 'Services', history: 'History' };
 
 export const planner = {
+  drafts: { setlists: {} },
   songs: [],        // [{ id, number, category, title, durationSec }]
   songById: {},
   setlists: {},     // id -> setlist
