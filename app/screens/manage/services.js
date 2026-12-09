@@ -10,7 +10,7 @@ import { draftOnly } from '../../preview.js';
 import { html } from '../../html.js';
 import { defineActions } from '../../actions.js';
 import { data, ui, feature, nameOf, canonical } from '../../store.js';
-import { render as redraw, renderSoon, goTo } from '../../render.js';
+import { render as redraw, renderSoon, goTo, mayLeave } from '../../render.js';
 import { notice } from '../../ui/banners.js';
 import { empty } from '../../ui/components.js';
 import { SERVICE_LABELS, DEFAULT_TIMES, departmentOf, departmentNamed, dutyName } from '../../config/duties.js';
@@ -35,15 +35,15 @@ import { details, worshipControl, choseOther } from './service-details.js';
 export function openService(id, options = {}) {
   const service = serviceById(id);
   if (!service) return false;
-  if (!options.fromChecks) ui.manageReturn = null;
-  if (!options.fromSchedule) ui.scheduleReturn = null;
   if (!mayShow({ month: service.date.slice(0, 7) })) return false;
+  if (!options.asked && !mayLeave('manage')) return false;
+  ui.manageReturn = options.fromChecks ? options.manageReturn : null;
+  ui.scheduleReturn = options.fromSchedule ? options.scheduleReturn : null;
   ui.manage = 'services';
   ui.plan.open = id;
   ui.plan.scroll = true;
   ui.plan.month = service.date.slice(0, 7);
-  if (options.fromSchedule) ui.scheduleReturn = options.scheduleReturn;
-  return goTo('manage');
+  return goTo('manage', { asked: true });
 }
 
 export function canOpenServiceFromSchedule(id, department) {
@@ -67,13 +67,14 @@ export function scheduleManageDepartment(department) {
 
 export function openServiceFromSchedule(id, scheduleReturn, department) {
   if (!canOpenServiceFromSchedule(id, department)) return false;
+  if (!mayLeave('manage')) return false;
   if (managedDepartment() !== department && !setManagedDepartment(department)) return false;
-  return openService(id, { fromSchedule: true, scheduleReturn });
+  return openService(id, { fromSchedule: true, scheduleReturn, asked: true });
 }
 
 export function openServiceFromChecks(id) {
-  ui.manageReturn = { section: 'planning', department: managedDepartment(), month: planMonth(), serviceId: id };
-  openService(id, { fromChecks: true });
+  const manageReturn = { section: 'planning', department: managedDepartment(), month: planMonth(), serviceId: id };
+  return openService(id, { fromChecks: true, manageReturn });
 }
 
 const wide = () => !window.matchMedia || window.matchMedia('(min-width: 900px)').matches;
@@ -175,12 +176,13 @@ defineActions({
   'plan-back-checks': () => {
     const back = ui.manageReturn;
     if (!back) return;
-    if (managedDepartment() !== back.department || !mayShow({ month: back.month })) {
+    if (managedDepartment() !== back.department) {
       ui.manageReturn = null;
       notice('That Checks view changed. Return to Checks and open the service again.', true);
       redraw();
       return;
     }
+    if (!mayShow({ month: back.month })) return;
     ui.manage = back.section;
     ui.plan.month = back.month;
     ui.plan.open = '';
@@ -192,10 +194,22 @@ defineActions({
   },
   'plan-back-schedule': () => {
     const back = ui.scheduleReturn;
-    if (!back || !serviceById(back.serviceId)) return;
+    if (!back) return;
+    if (!serviceById(back.serviceId)) {
+      ui.scheduleReturn = null;
+      ui.manageReturn = null;
+      ui.plan.open = '';
+      ui.plan.scroll = false;
+      ui.schedule = structuredClone(back.schedule);
+      ui.departmentFilter = back.departmentFilter;
+      ui.showPast = back.showPast;
+      ui.scheduleFocus = back.serviceId;
+      goTo('schedule');
+      notice('That service changed or was removed. Choose another service from Schedule.', true);
+      return;
+    }
     const waiting = waitingScope();
     if (waiting && (waiting.department !== back.department || waiting.month !== back.planMonth)) {
-      ui.scheduleReturn = null;
       notice((draftOnly ? 'Discard the ' : 'Save or discard the ') + 'filled duties before returning to a different planning scope.', true);
       redraw();
       return;
@@ -206,6 +220,8 @@ defineActions({
     ui.showPast = back.showPast;
     ui.manageReturn = null;
     ui.scheduleReturn = null;
+    ui.plan.open = '';
+    ui.plan.scroll = false;
     ui.scheduleFocus = back.serviceId;
     goTo('schedule');
   },
@@ -231,8 +247,12 @@ defineActions({
   'planning-open': el => openService(el.dataset.service),
   // From a note about an empty list: that department's roster.
   'plan-roster-open': el => {
+    if (managedDepartment() !== el.dataset.department && !setManagedDepartment(el.dataset.department)) return;
+    ui.manageReturn = null;
+    ui.scheduleReturn = null;
+    ui.plan.open = '';
+    ui.plan.scroll = false;
     ui.manage = 'departments';
-    if (managedDepartment() !== el.dataset.department) setManagedDepartment(el.dataset.department);
     redraw();
   },
   'feast-done': { allowed: () => isAdmin(), run: () => saveSettings({ feastNotice: null }) },
@@ -249,6 +269,8 @@ defineActions({
       const service = await addService(fields);
       if (service) {
         Object.assign(ui.plan, { month: service.date.slice(0, 7), open: serviceId(service), scroll: true, adding: false });
+        ui.manageReturn = null;
+        ui.scheduleReturn = null;
         redraw();
       }
     }

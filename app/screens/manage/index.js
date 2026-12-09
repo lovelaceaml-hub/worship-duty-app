@@ -88,8 +88,9 @@ defineActions({
     allowed: el => managedDepartments().includes(el.value),
     run: el => {
       // Fill's proposals stay with their department until saved or discarded.
-      if (managedDepartment() !== el.value) { ui.manageReturn = null; ui.scheduleReturn = null; }
-      setManagedDepartment(el.value);
+      const changed = managedDepartment() !== el.value;
+      const switched = setManagedDepartment(el.value);
+      if (changed && switched) { ui.manageReturn = null; ui.scheduleReturn = null; }
       redraw();
     }
   }

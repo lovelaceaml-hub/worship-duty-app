@@ -167,6 +167,10 @@ defineActions({
   },
   'plan-show': () => {
     selectDraftScope();
+    ui.manageReturn = null;
+    ui.scheduleReturn = null;
+    ui.plan.open = '';
+    ui.plan.scroll = false;
     ui.manage = 'services';
     redraw();
   }

@@ -8,12 +8,12 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { repo, startServer, launch, openPage, unlock, signIn, tab, section, DESKTOP } from './harness.mjs';
 
-let server, browser;
-before(async () => { server = await startServer(); browser = await launch(); });
-after(async () => { await browser?.close(); server?.stop(); });
+let server, draftServer, browser;
+before(async () => { server = await startServer(); draftServer = await startServer('.', { draftOnly: true }); browser = await launch(); });
+after(async () => { await browser?.close(); server?.stop(); draftServer?.stop(); });
 
-async function as(member, options = {}) {
-  const opened = await openPage(browser, server.url, options);
+async function as(member, options = {}, source = server) {
+  const opened = await openPage(browser, source.url, options);
   await unlock(opened.page);
   await signIn(opened.page, member);
   return opened;
@@ -746,6 +746,37 @@ test('Schedule search opens a service and returns to the same result and focus',
   await context.close();
 });
 
+test('return focus falls back to search when an assignment removes the source result', async () => {
+  const { context, page, errors } = await as('B. Adam', { viewport: DESKTOP });
+  const id = '2026-07-18_morning';
+  const chosen = await page.evaluate(id => {
+    const service = window.__fake.get('schedule/' + id);
+    const entries = Object.entries(service.assignments);
+    const counts = new Map();
+    entries.forEach(([, name]) => counts.set(name, (counts.get(name) || 0) + 1));
+    const [duty, name] = entries.find(([, member]) => counts.get(member) === 1);
+    return { duty, name };
+  }, id);
+  const query = chosen.name + ' 2026-07-18';
+  await page.locator('#view [data-input="schedule-search"]').fill(query);
+  const edit = page.locator(`#view [data-act="schedule-edit"][data-service="${id}"]`);
+  await edit.waitFor();
+  await edit.click();
+  await page.locator(`#view .plan-detail[data-service="${id}"]`).waitFor();
+  const field = page.locator(`#view .plan-detail select[data-service="${id}"][data-duty="${chosen.duty}"]`);
+  await field.waitFor();
+  const replacement = await field.locator('option').evaluateAll(options => options.find(option => option.value && option.value !== '__keep' && !option.disabled)?.value);
+  assert.ok(replacement);
+  await field.selectOption(replacement);
+  await page.waitForFunction(([id, duty, oldName]) => window.__fake.get('schedule/' + id).assignments[duty] !== oldName, [id, chosen.duty, chosen.name]);
+  await page.locator('#view [data-act="plan-back-schedule"]').click();
+  await page.locator('#view [data-input="schedule-search"]').waitFor();
+  assert.equal(await page.locator(`#view [data-act="schedule-edit"][data-service="${id}"]`).count(), 0);
+  assert.equal(await page.locator('#view').evaluate(view => document.activeElement?.dataset?.input), 'schedule-search');
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
 test('a scoped leader edits a service without reselecting department and returns to Schedule', async () => {
   const { context, page, errors } = await as('S. Grace', { viewport: DESKTOP });
   await page.locator('#view [data-act="schedule-date"][data-date="2026-07-18"]').click();
@@ -787,12 +818,22 @@ test('a phone can review a started service and return to its Schedule result', a
   await context.close();
 });
 
-test('Schedule hides edits outside the pending fill scope', async () => {
+test('draft-only Schedule keeps reviews read-only and hides edits outside pending fill scope', async () => {
   const fixture = { patch: {
     'schedule/2026-07-18_morning': { assignments: {} },
     'schedule/2026-07-25_morning': { assignments: {} }
   } };
-  const { context, page, errors } = await as('S. Grace', { viewport: DESKTOP, fixture });
+  const { context, page, errors } = await as('S. Grace', { viewport: DESKTOP, fixture }, draftServer);
+  await page.locator('#view [data-input="schedule-search"]').fill('2026-07-11');
+  const review = page.locator('#view [data-act="schedule-edit"][data-service="2026-07-11_morning"]');
+  await review.waitFor();
+  assert.equal(await review.innerText(), 'Review assignments');
+  await review.click();
+  await page.locator('#view .plan-detail[data-service="2026-07-11_morning"]').waitFor();
+  assert.equal(await page.locator('#view .plan-detail [data-change="plan-assign"]').count(), 0, 'non-proposed duties stay read-only');
+  await page.locator('#view [data-act="plan-back-schedule"]').click();
+  await page.locator('#view [data-input="schedule-search"]').waitFor();
+  await page.locator('#view [data-input="schedule-search"]').fill('');
   await tab(page, 'manage');
   await section(page, 'manage-section', 'services');
   await page.locator('#view [data-act="plan-fill"]').click();
