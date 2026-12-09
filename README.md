@@ -69,6 +69,13 @@ Functions (Node 22), sign-in (member name and PIN), and push notifications.
   and a line in `screen()` in `app/render.js`. A Manage section goes in
   `app/screens/manage/index.js`.
 
+## Keeping the app maintainable
+
+- When retiring a screen or action, remove its route, markup, handler, selectors, and tests for the retired behavior together. Run `npm run check` to find disconnected modules and actions. Trace dynamic classes, service worker imports, Firebase triggers, and external callers before deleting anything.
+- Keep data parsing separate from rendering and saving. Exercise the user-visible flow with a small fixture, including what happens before a leader presses **Save**. Extract a module when it has its own responsibility and tests.
+- Review weekly dependency pull requests against the release notes and lockfile diff. Check both the root package and `functions/` with `npm audit`. For a Firebase browser SDK upgrade, update the CDN URLs and verify sign-in, offline loading, and messaging together.
+- Check changes to shipped assets against `dist/` after a build. Keep screenshots, reports, and generated output outside the shipped folders. Use repository history for retired code.
+
 ## Run it on your computer
 
 ```bash
