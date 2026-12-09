@@ -1,7 +1,7 @@
 /* Conservative matching between OCR rows and the published song catalogue.
    An uncertain row stays visible for a person to check. */
-const textKey = value => String(value || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
-  .toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, ' ').trim().replace(/\s+/g, ' ');
+const textKey = value => String(value || '').normalize('NFKC')
+  .toLowerCase().replace(/&/g, 'and').replace(/[^\p{L}\p{N}]+/gu, ' ').trim().replace(/\s+/g, ' ');
 
 function numberKey(value) {
   const key = String(value || '').toLowerCase().replace(/\s+/g, '');

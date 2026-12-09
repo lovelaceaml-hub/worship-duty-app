@@ -58,6 +58,8 @@ export const ui = {
   // (-> the name going on); Fill reading the lists (filling) and what to
   // scroll to after a redraw. See services/planner.js.
   plan: { month: '', open: '', proposals: {}, scope: null, unfilled: {}, skipped: {}, saving: {}, busy: false, filling: false, scroll: false, scrollTo: '', adding: false, fillMode: '' },
+  manageReturn: null,   // { section, month, serviceId } when opening a service from Checks
+  checksFocus: '',      // service link to restore after returning from its month-plan details
   // Unsaved member edits. Each names its owner (the member's name), and a
   // screen drops a draft whose owner is not the member signed in now.
   requestDraft: null,   // { owner, key, note, busy } while a member writes a change request

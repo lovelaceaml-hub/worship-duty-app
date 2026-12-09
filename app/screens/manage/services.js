@@ -31,6 +31,7 @@ import { details, worshipControl, choseOther } from './service-details.js';
 /* Open a service's details in the planner, from anywhere in the app. While
    Fill's proposals wait in another month, the planner stays with them. */
 export function openService(id) {
+  if (ui.manageReturn?.serviceId !== id) ui.manageReturn = null;
   const service = serviceById(id);
   ui.manage = 'services';
   if (!service || mayShow({ month: service.date.slice(0, 7) })) {
@@ -39,6 +40,11 @@ export function openService(id) {
     if (service) ui.plan.month = service.date.slice(0, 7);
   }
   goTo('manage');
+}
+
+export function openServiceFromChecks(id) {
+  ui.manageReturn = { section: 'planning', department: managedDepartment(), month: planMonth(), serviceId: id };
+  openService(id);
 }
 
 const wide = () => !window.matchMedia || window.matchMedia('(min-width: 900px)').matches;
@@ -135,19 +141,38 @@ export function mounted(view) {
 /* ---- actions ---- */
 
 defineActions({
+  'plan-back-checks': () => {
+    const back = ui.manageReturn;
+    if (!back) return;
+    if (managedDepartment() !== back.department || !mayShow({ month: back.month })) {
+      ui.manageReturn = null;
+      notice('That Checks view changed. Return to Checks and open the service again.', true);
+      redraw();
+      return;
+    }
+    ui.manage = back.section;
+    ui.plan.month = back.month;
+    ui.plan.open = '';
+    ui.plan.scroll = false;
+    ui.checksFocus = back.serviceId;
+    ui.manageReturn = null;
+    redraw();
+  },
   'plan-month': el => {
     const next = addMonths(planMonth(), Number(el.dataset.step));
     if (!mayShow({ month: next })) return;
+    ui.manageReturn = null;
     ui.plan.month = next;
     ui.plan.open = '';
     redraw();
   },
   'plan-open': el => {
+    ui.manageReturn = null;
     ui.plan.open = ui.plan.open === el.dataset.service ? '' : el.dataset.service;
     ui.plan.scroll = !!ui.plan.open;
     redraw();
   },
-  'plan-close': () => { ui.plan.open = ''; redraw(); },
+  'plan-close': () => { ui.plan.open = ''; ui.manageReturn = null; redraw(); },
   'plan-add-toggle': () => { ui.plan.adding = !ui.plan.adding; },
   'plan-worship': el => { choseOther(el); },
   'planning-open': el => openService(el.dataset.service),

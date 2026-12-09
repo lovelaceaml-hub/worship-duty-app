@@ -44,3 +44,12 @@ test('leaves unknown songs unresolved and preserves date/service context', () =>
   assert.equal(result.date, '2026-12-05');
   assert.equal(result.service, 'Morning');
 });
+
+test('preserves Unicode letters and flags non-Latin OCR titles instead of trusting the number alone', () => {
+  const catalog = [{ id: '010', number: '010', title: 'Café de la Paix' }];
+  const [same] = matchSongImportItems([row('010', 'Cafe\u0301 de la Paix')], catalog);
+  assert.equal(same.status, 'matched');
+  const [different] = matchSongImportItems([row('010', '和平之歌')], catalog);
+  assert.equal(different.status, 'mismatch');
+  assert.equal(different.songTitle, 'Café de la Paix');
+});
