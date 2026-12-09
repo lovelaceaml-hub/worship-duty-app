@@ -95,7 +95,7 @@ test('rejected spreadsheet files stay local and replace an old worksheet choice'
   await file.setInputFiles('tests/fixtures/assistant-multitab.xlsx');
   await dialog.locator('.assistant-xlsx-picker').waitFor();
   await file.setInputFiles({ name: 'broken.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer: Buffer.alloc(40, 0) });
-  await dialog.locator('.assistant-error').getByText(/supported \.xlsx workbook/).waitFor();
+  await dialog.locator('.assistant-error').getByText(/not a valid \.xlsx workbook/).waitFor();
   assert.equal(await dialog.locator('.assistant-xlsx-picker').count(), 0, 'a new file clears the previous workbook choice');
   assert.deepEqual(await page.evaluate(() => window.__assistantCalls), [], 'a rejected workbook never reaches the callable as an image');
 
