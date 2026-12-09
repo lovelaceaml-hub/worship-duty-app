@@ -412,7 +412,7 @@ test('the Schedule has its tools: search, departments, months, past services and
   // The departments stay in reach when the chosen day has none of one.
   await view.locator('[data-act="schedule-date"][data-date="2026-07-14"]').click();
   assert.equal(await view.locator('[data-act="schedule-date"][data-date="2026-07-13"] .calendar-you').count(), 0);
-  assert.match(await view.locator('[data-act="schedule-date"][data-date="2026-07-11"]').getAttribute('aria-label'), /you serve Usher Door/);
+  assert.match(await view.locator('[data-act="schedule-date"][data-date="2026-07-11"]').getAttribute('aria-label'), /you serve Usher Front/);
   await view.locator('select[data-change="department-filter"]').selectOption('Parking Lot');
   await view.locator('.schedule-empty', { hasText: 'No services for Parking Lot on this day.' }).waitFor();
   await view.locator('.schedule-empty [data-act="department-filter"][data-department="All"]').click();
