@@ -38,7 +38,7 @@ function monthGrid(month, services, selected) {
       const mine = dutiesOf(ui.me, onDay).map(({ duty }) => dutyName(duty));
       const outside = !iso.startsWith(month);
       const label = [longDate(iso), onDay.length
-        ? onDay.map(service => serviceClock(service) + ' ' + service.service).join(', ')
+        ? onDay.map(service => serviceClock(service) + ' ' + service.service + (/^(Morning|Afternoon|Evening)$/i.test(service.service) ? ' Service' : '')).join(', ')
         : 'No services', mine.length ? 'you serve ' + mine.join(', ') : ''].filter(Boolean).join(', ');
       return html`<button type="button" class="calendar-day${outside ? ' is-outside' : ''}${iso === selected ? ' is-selected' : ''}${onDay.length ? ' has-services' : ''}"
         data-act="schedule-date" data-date="${iso}" aria-pressed="${iso === selected}" aria-label="${label}" aria-current="${iso === today ? 'date' : 'false'}">
