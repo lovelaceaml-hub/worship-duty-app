@@ -605,7 +605,7 @@ test('the first visit, and the first visit after a release, leave a working offl
   const settled = async (page, release) => {
     for (let tries = 0; tries < 150; tries++) {
       const done = await page.evaluate(async release => {
-        const names = await caches.keys();
+        const names = (await caches.keys()).filter(name => name.startsWith('wds-'));
         const worker = navigator.serviceWorker.controller;
         return names.length === 1 && names[0] === 'wds-' + release && !!worker && worker.scriptURL.endsWith('sw.js') &&
           (await navigator.serviceWorker.getRegistration()).active === worker && !(await navigator.serviceWorker.getRegistration()).installing;
@@ -627,6 +627,7 @@ test('the first visit, and the first visit after a release, leave a working offl
     await settled(page, 'r1');
     assert.ok((await stored(page))[0][1] > 40, 'the whole release is stored: ' + JSON.stringify(await stored(page)));
 
+    await page.evaluate(() => caches.open('other-app').then(() => true));
     // Offline on the second open: the stored copy opens.
     await stop(); stop = null;
     await page.reload();
@@ -637,6 +638,7 @@ test('the first visit, and the first visit after a release, leave a working offl
     stop = await serveAt(site, port);
     await page.reload();
     await settled(page, 'r2');
+    assert.ok(await page.evaluate(() => caches.has('other-app')), 'a release only retires Worship Duty caches');
     await stop(); stop = null;
     await page.reload();
     await page.locator('#site-passcode').waitFor();

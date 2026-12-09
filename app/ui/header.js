@@ -31,7 +31,10 @@ function setText(el, text) { if (el.textContent !== text) el.textContent = text;
 
 /* `link` is 'live', 'connecting' or 'offline'. */
 export function paintHeader(inApp, link) {
-  all('[data-slot="screen"]').forEach(el => setText(el, screenName(inApp)));
+  const name = screenName(inApp);
+  const pageTitle = inApp ? name + ' · LV Zion Worship Duty' : 'LV Zion · Worship Service';
+  if (document.title !== pageTitle) document.title = pageTitle;
+  all('[data-slot="screen"]').forEach(el => setText(el, name));
   const [label, title] = SYNC[link] || SYNC.offline;
   all('[data-slot="sync"]').forEach(el => {
     setText(el, label);

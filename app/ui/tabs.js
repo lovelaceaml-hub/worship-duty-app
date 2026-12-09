@@ -4,10 +4,9 @@
    changed; a red dot on Manage means a request or double duty needs a look.
    Availability and Settings open inside My Duties, so it stays marked. */
 import { ui } from '../store.js';
-import { accountView } from './header.js';
+import { accountView, SCREEN_NAMES } from './header.js';
 
 const ORDER = ['schedule', 'my', 'songs', 'manage'];
-const LABELS = { schedule: 'Schedule', my: 'My Duties', songs: 'Presider', manage: 'Manage' };
 
 export function paintTabs({ inApp, presider, manager, newDuties, attention }) {
   const nav = document.querySelector('nav.tabs');
@@ -22,7 +21,7 @@ export function paintTabs({ inApp, presider, manager, newDuties, attention }) {
     if (active) button.setAttribute('aria-current', accountView() ? 'true' : 'page'); else button.removeAttribute('aria-current');
     const dot = tab === 'my' ? newDuties && ui.tab !== 'my' : tab === 'manage' ? attention && ui.tab !== 'manage' : false;
     button.querySelector('.tab-dot').hidden = !dot;
-    const label = LABELS[tab] + (dot ? (tab === 'my' ? ', duties changed' : ', needs a look') : '');
+    const label = SCREEN_NAMES[tab] + (dot ? (tab === 'my' ? ', duties changed' : ', needs a look') : '');
     if (button.getAttribute('aria-label') !== label) button.setAttribute('aria-label', label);
   });
 }
@@ -49,6 +48,7 @@ export function watchSwipe(goTo) {
     const touch = event.touches[0];
     start = { x: touch.clientX, y: touch.clientY, at: Date.now() };
   }, { passive: true });
+  view.addEventListener('touchcancel', () => { start = null; }, { passive: true });
   view.addEventListener('touchend', event => {
     if (!start) return;
     const touch = event.changedTouches[0];
@@ -66,9 +66,20 @@ export function watchSwipe(goTo) {
 export function watchKeyboard() {
   const viewport = window.visualViewport;
   if (!viewport) return;
-  viewport.addEventListener('resize', () => {
-    const open = window.innerHeight - viewport.height * viewport.scale > 150;
-    if (open) document.documentElement.dataset.keyboard = 'open';
-    else delete document.documentElement.dataset.keyboard;
-  });
+  const root = document.documentElement;
+  function update() {
+    const keyboard = viewport.scale === 1 && window.innerHeight - viewport.height > 150;
+    if (keyboard) {
+      root.dataset.keyboard = 'open';
+      root.style.setProperty('--visible-height', viewport.height + 'px');
+      root.style.setProperty('--keyboard-inset', Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop) + 'px');
+    } else if (root.dataset.keyboard) {
+      delete root.dataset.keyboard;
+      root.style.removeProperty('--visible-height');
+      root.style.removeProperty('--keyboard-inset');
+    }
+  }
+  viewport.addEventListener('resize', update);
+  viewport.addEventListener('scroll', update);
+  update();
 }

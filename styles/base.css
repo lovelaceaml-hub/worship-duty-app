@@ -704,3 +704,16 @@ dialog h2 { margin-bottom: 4px; font-size: 19px; }
   background: var(--surface); color: var(--ink); font-size: 12px;
 }
 .luna-preview-notice span { color: var(--muted); }
+
+.skip-link {
+  position: fixed; top: 8px; left: 8px; z-index: 100;
+  padding: 10px 14px; border-radius: 12px; background: #fff; color: #182961;
+  transform: translateY(calc(-100% - 16px));
+}
+.skip-link:focus { transform: none; }
+@media (max-width: 640px) {
+  html[data-keyboard="open"] dialog.assistant-sheet[open] {
+    bottom: calc(var(--keyboard-inset, 0px) + 6px);
+    max-height: calc(var(--visible-height, 100dvh) - 18px);
+  }
+}
