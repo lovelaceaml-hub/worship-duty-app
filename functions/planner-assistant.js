@@ -111,15 +111,18 @@ function parseDelimitedDocument(source, context = {}) {
   for (const character of text) if (character === '"') inQuotes = !inQuotes;
   if (inQuotes) throw refusal('invalid-argument', 'invalid-table', 'A quoted cell is incomplete. Copy the full range and try again.');
   const parsed = parseCSV(text, delimiter).map(row => row.map(cell => cell.trim())).filter(row => row.some(Boolean));
+  const dateHeaders = ['date', 'service date', 'day'];
+  const serviceHeaders = ['service', 'service time', 'time of day', 'period', 'time'];
+  const headIndex = parsed.slice(0, 20).findIndex(row => row.map(key).some(label => dateHeaders.includes(label)) && row.map(key).some(label => serviceHeaders.includes(label)));
+  const firstHeaderlessData = parsed.findIndex(cells => clean(cells[0]) &&
+    ['morning', 'afternoon', 'evening'].includes(serviceKey(cells[1])));
+  const preambleEnd = headIndex >= 0 ? headIndex : firstHeaderlessData >= 0 ? firstHeaderlessData : parsed.length;
   const explicitMonth = context.sheetName ? monthFromTitle(context.sheetName) : '';
-  const bannerMonth = parsed.flat().map(monthFromTitle).find(Boolean) || '';
+  const bannerMonth = parsed.slice(0, preambleEnd).flat().map(monthFromTitle).find(Boolean) || '';
   const suppliedSourceMonth = context.sourceScopeMonth || context.source?.scope?.month || sourceObject?.scope?.month || '';
   const declaredSourceMonth = bannerMonth || explicitMonth || monthFromTitle(context.sourceName || '') ||
     (scopeMonth(suppliedSourceMonth) ? suppliedSourceMonth : '');
   const sourceMonth = declaredSourceMonth || context.selectedMonth || '';
-  const dateHeaders = ['date', 'service date', 'day'];
-  const serviceHeaders = ['service', 'service time', 'time of day', 'period', 'time'];
-  const headIndex = parsed.slice(0, 20).findIndex(row => row.map(key).some(label => dateHeaders.includes(label)) && row.map(key).some(label => serviceHeaders.includes(label)));
   const header = headIndex === -1 ? [] : parsed[headIndex].map(key);
   const body = parsed.slice(headIndex + 1);
   const column = aliases => header.flatMap((label, index) => aliases.includes(label) ? [index] : []);
@@ -142,7 +145,7 @@ function parseDelimitedDocument(source, context = {}) {
     const items = [];
     body.forEach((cells, index) => {
       const rawDate = clean(cells[date]);
-      if (rawDate && calendarDate(rawDate.replace(/\s+(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)$/i, ''), sourceMonth)) previousDate = rawDate;
+      if (rawDate) previousDate = calendarDate(rawDate, sourceMonth) ? rawDate : '';
       const item = songItem(cells, { date, service, number: songNumber, title: songTitle }, previousDate, sourceMonth, headIndex + index + 1);
       if (item) items.push(item);
     });
@@ -160,7 +163,7 @@ function parseDelimitedDocument(source, context = {}) {
     const items = [];
     for (let index = headerless; index < parsed.length; index++) {
       const cells = parsed[index];
-      if (clean(cells[0]) && calendarDate(clean(cells[0]).replace(/\s+(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)$/i, ''), sourceMonth)) previousDate = clean(cells[0]);
+      if (clean(cells[0])) previousDate = calendarDate(clean(cells[0]), sourceMonth) ? clean(cells[0]) : '';
       if (!/^[mae]$/i.test(clean(cells[1] || ''))) continue;
       const item = songItem(cells, { date: 0, service: 1, number: 2, title: 3 }, previousDate, sourceMonth, index);
       if (item) items.push(item);
@@ -188,7 +191,7 @@ function parseDelimitedDocument(source, context = {}) {
   const rows = body.flatMap((cells, rowIndex) => {
     const rawDate = clean(cells[date]);
     const rawService = clean(cells[service]);
-    if (rawDate && calendarDate(rawDate, sourceMonth)) previousDate = rawDate;
+    if (rawDate) previousDate = calendarDate(rawDate, sourceMonth) ? rawDate : '';
     let resolvedDate = rawDate || previousDate;
     // Some exports visually center the Sabbath date on the afternoon row:
     // Tuesday evening, blank Saturday morning, explicit Saturday afternoon,
