@@ -29,20 +29,12 @@ async function checkCacheSnapshot(t, cacheScheduleLimit) {
     const { loaded, data } = await import('/app/store.js');
     return loaded.schedule && data.services.some(service => service.date === '2026-07-08');
   });
-  const debug = await page.evaluate(async () => ({
-    services: (await import('/app/store.js')).data.services.map(service => service.date),
-    cached: JSON.parse(localStorage.getItem('wds-cache-v1')).services.map(service => service.date),
-    limit: window.__fixture.cacheScheduleLimit,
-    paths: window.__fake.paths('schedule/').length
-  }));
-  assert.ok(debug.services.includes('2026-07-08'), 'partial cache did not retain the custom schedule: ' + JSON.stringify(debug));
-
   await page.evaluate(() => window.__fake.confirmScheduleServer());
-  await page.waitForFunction(async () => {
+  await page.waitForFunction(async empty => {
     const { data } = await import('/app/store.js');
     return !data.services.some(service => service.date === '2026-07-08') &&
-      (window.__fixture.emptySchedule ? data.services.length === 0 : data.services.length > 1);
-  });
+      (empty ? data.services.length === 0 : data.services.length > 1);
+  }, emptyServer);
   await page.evaluate(() => window.dispatchEvent(new Event('pagehide')));
   const persisted = await page.evaluate(() => JSON.parse(localStorage.getItem('wds-cache-v1')));
   assert.equal(persisted.services.some(service => service.date === '2026-07-08'), false,
