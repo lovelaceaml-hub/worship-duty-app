@@ -403,7 +403,11 @@ test('the Schedule has its tools: search, departments, months, past services and
   await view.locator('.schedule-count', { hasText: /services? match/ }).waitFor();
   await view.locator('#schedule-search').fill('August 8');
   await view.locator('.month-list .service-card[data-service="2026-08-08_morning"]').waitFor();
-  await view.locator('#schedule-search').fill('');
+  await view.getByRole('button', { name: 'Month', exact: true }).click();
+  assert.equal(await view.locator('#schedule-search').inputValue(), '');
+  await view.getByRole('button', { name: 'All services', exact: true }).click();
+  await view.getByRole('button', { name: 'Next service', exact: true }).click();
+  await view.locator('.day-panel .service-card').waitFor();
 
   // The departments stay in reach when the chosen day has none of one.
   await view.locator('[data-act="schedule-date"][data-date="2026-07-14"]').click();
