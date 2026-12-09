@@ -317,26 +317,32 @@ defineActions({
   },
   'clear-updates': () => { clearRecentUpdates(); redraw(); },
   'duty-changes-more': () => { if (visit) { visit.expanded = !visit.expanded; redraw(); } },
-  'duty-change-service': el => {
-    const service = data.services.find(item => serviceId(item) === el.dataset.service);
-    if (!service || (!isCurrent(service) && !feature('pastServices'))) return;
-    if (!isCurrent(service)) ui.showPast = true;
-    const filter = ui.departmentFilter;
-    const memberHasDutyInFilter = filter !== 'All' && Object.entries(service.assignments || {}).some(([duty, name]) =>
-      name === ui.me && (!el.dataset.duty || el.dataset.duty === duty) && departmentOf(duty)?.name === filter);
-    if (filter !== 'All' && !memberHasDutyInFilter) {
-      ui.departmentFilter = 'All';
-    }
-    Object.assign(ui.schedule, {
-      chosen: true, month: service.date.slice(0, 7), date: service.date,
-      service: serviceId(service), query: '', mode: 'day'
-    });
-    if (!goTo('schedule')) return;
-    const title = document.querySelector('.day-panel-title');
-    if (title) {
-      title.tabIndex = -1;
-      title.focus({ preventScroll: true });
-      title.scrollIntoView({ block: 'start' });
+  'duty-change-service': {
+    // This only changes the local view. My Duties and Schedule are already
+    // visible in the verified, cached, and View As shells.
+    public: true,
+    allowed: () => !!ui.me && ['offline', 'loading', 'verified'].includes(session.status),
+    run: el => {
+      const service = data.services.find(item => serviceId(item) === el.dataset.service);
+      if (!service || (!isCurrent(service) && !feature('pastServices'))) return;
+      if (!isCurrent(service)) ui.showPast = true;
+      const filter = ui.departmentFilter;
+      const memberHasDutyInFilter = filter !== 'All' && Object.entries(service.assignments || {}).some(([duty, name]) =>
+        name === ui.me && (!el.dataset.duty || el.dataset.duty === duty) && departmentOf(duty)?.name === filter);
+      if (filter !== 'All' && !memberHasDutyInFilter) {
+        ui.departmentFilter = 'All';
+      }
+      Object.assign(ui.schedule, {
+        chosen: true, month: service.date.slice(0, 7), date: service.date,
+        service: serviceId(service), query: '', mode: 'day'
+      });
+      if (!goTo('schedule')) return;
+      const title = document.querySelector('.day-panel-title');
+      if (title) {
+        title.tabIndex = -1;
+        title.focus({ preventScroll: true });
+        title.scrollIntoView({ block: 'start' });
+      }
     }
   },
   'open-songs': {
