@@ -122,14 +122,15 @@ export async function draftEmptyDuties({ date = '', service: label = '', duty: r
     await refreshRosters(departments.map(department => department.name));
   } catch (error) {
     if (!ownsPlan()) return;
+    plan.filling = false;
+    redraw();
     throw error;
   } finally {
     plan.filling = false;
-    if (ownsPlan()) redraw();
   }
   if (!ownsPlan()) return;
   const now = currentScope();
-  if (now.department !== scope.department || now.month !== scope.month) return;
+  if (now.department !== scope.department || now.month !== scope.month) { redraw(); return; }
   const ready = departments.filter(department => roster(department.name).length);
   const left = departments.filter(department => !roster(department.name).length).map(department => department.name);
   const leftNote = left.length ? ' Fill skipped ' + left.join(', ') + ': no one is on ' + (left.length === 1 ? 'its list' : 'their lists') + ' yet, or ' + (left.length === 1 ? 'it' : 'they') + ' did not load.' : '';
