@@ -7,15 +7,16 @@
    the server can reach the phone by push, it sends them instead, so they are
    not shown twice. */
 import { fb, ensureMessaging } from '../firebase.js';
-import { data, ui, feature, canonical, readJSON, writeJSON, readText, writeText } from '../store.js';
+import { data, loaded, session, ui, feature, canonical, readJSON, writeJSON, readText, writeText } from '../store.js';
 import { endSession } from './session.js';
 import { renderSoon } from '../render.js';
 import { notice, banner, dismiss } from '../ui/banners.js';
 import { dutiesOf, upcoming, serviceId, startsAt, serviceClock, isUpcoming } from '../lib/services.js';
 import { shortDate, pacificNow } from '../lib/dates.js';
 import { dutyName } from '../config/duties.js';
+import { viewingAs } from './view-as.js';
 
-let baselineNext = false;
+let scheduleConfirmed = false;
 let pushGeneration = 0;
 
 function notificationsAllowed() { return 'Notification' in window && Notification.permission === 'granted'; }
@@ -37,7 +38,14 @@ async function showNotification(title, body) {
   try { new Notification(title, { body }); } catch (_error) { /* not supported */ }
 }
 
-export function recentUpdates() { return readJSON('wds-alerts-' + ui.me, []); }
+export function recentUpdates() {
+  const updates = readJSON('wds-alerts-' + ui.me, []);
+  return Array.isArray(updates) ? updates : [];
+}
+export function lastDutyVisit() { return Number(readText('wds-duty-visit-' + ui.me, '0')) || 0; }
+export function recordDutyVisit(through) {
+  if (ui.me && through > lastDutyVisit()) writeText('wds-duty-visit-' + ui.me, String(through));
+}
 export function clearRecentUpdates() {
   writeText('wds-alerts-' + ui.me, null);
   writeText('wds-unread-' + ui.me, '0');
@@ -51,7 +59,7 @@ export function markDutiesSeen() {
 /* What a member who signs out leaves on the device about their duties. */
 export function forgetDutyAlerts(name) {
   if (!name) return;
-  ['wds-alerts-', 'wds-unread-', 'wds-seen-'].forEach(prefix => writeText(prefix + name, null));
+  ['wds-alerts-', 'wds-unread-', 'wds-seen-', 'wds-duty-visit-'].forEach(prefix => writeText(prefix + name, null));
   const reminded = readJSON('wds-reminded', {});
   Object.keys(reminded).forEach(id => { if (id.startsWith(name + '|')) delete reminded[id]; });
   writeJSON('wds-reminded', reminded);
@@ -64,7 +72,7 @@ function dutiesChangedText(added, removed) {
 }
 
 function checkNewDuties() {
-  if (!ui.me) return;
+  if (!ui.me || session.status !== 'verified' || viewingAs() || !scheduleConfirmed || !loaded.settings) return;
   // The member's name was fixed while they were signed in: their duties now
   // carry the new spelling, so none of this is news, and the server has
   // ended the session. They sign in again under the new name.
@@ -73,10 +81,9 @@ function checkNewDuties() {
   const current = {};
   dutiesOf(ui.me, upcoming(data.services)).forEach(item => { current[serviceId(item.service) + '|' + item.duty] = item; });
   const seen = readJSON(seenKey, null);
-  if (seen === null || baselineNext || !feature('notifications')) {
+  if (!Array.isArray(seen) || !feature('notifications')) {
     // First look on this device, a fresh sign-in, or alerts turned off:
     // remember what is there now without announcing it.
-    baselineNext = false;
     writeJSON(seenKey, Object.keys(current));
     return;
   }
@@ -93,14 +100,17 @@ function checkNewDuties() {
   writeJSON(seenKey, Object.keys(current));
   if (!fresh.length && !gone.length) return;
   const updates = recentUpdates();
+  // Several snapshots can arrive in the same millisecond. Keep the local
+  // cursor advancing even when the device clock moves backwards.
+  const t = Math.max(Date.now(), (Number(updates[0]?.t) || 0) + 1, lastDutyVisit() + 1);
   fresh.forEach(id => {
     const text = describe(current[id].duty, current[id].service);
-    updates.unshift({ t: Date.now(), txt: 'New duty: ' + text });
+    updates.unshift({ t, serviceId: serviceId(current[id].service), dutyId: current[id].duty, change: 'added', txt: 'New duty: ' + text });
     if (!pushActive()) showNotification('New duty for you', text);
   });
   gone.forEach(id => {
     const [svc, duty] = id.split('|');
-    updates.unshift({ t: Date.now(), txt: 'No longer on: ' + describe(duty, services.get(svc)) });
+    updates.unshift({ t, serviceId: svc, dutyId: duty, change: 'removed', txt: 'No longer on: ' + describe(duty, services.get(svc)) });
   });
   writeJSON('wds-alerts-' + ui.me, updates.slice(0, 30));
   if (ui.tab !== 'my') {
@@ -132,16 +142,19 @@ export function checkReminders() {
 }
 
 export function afterSignIn() {
-  baselineNext = true;
   checkNewDuties();
   checkReminders();
   if (notificationsOn()) registerPush();
 }
 
-export function afterScheduleChange() {
+export function afterScheduleChange(confirmed) {
+  scheduleConfirmed = confirmed;
   checkNewDuties();
   checkReminders();
 }
+
+// A restored auth session and the schedule can arrive before settings.
+export function afterDutySettings() { checkNewDuties(); }
 
 /* ---- phone push (Firebase Cloud Messaging) ---- */
 

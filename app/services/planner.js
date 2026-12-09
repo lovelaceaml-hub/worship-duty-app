@@ -42,7 +42,8 @@ export function waitingScope() { return proposalCount() ? ui.plan.scope : null; 
 export function proposalsIn(scope) { return sameScope(waitingScope(), scope) ? proposals() : {}; }
 
 /* Fill's result for `scope`: proposals, and the duties it left empty with why. */
-export function propose(result, scope) {
+export function propose(result, scope, source = 'fill') {
+  ui.plan.source = source;
   ui.plan.proposals = {};
   ui.plan.unfilled = {};
   ui.plan.skipped = {};

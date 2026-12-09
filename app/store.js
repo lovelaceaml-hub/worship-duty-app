@@ -95,22 +95,22 @@ export const nameOf = name => displayName(name, data.members);
 
 export function readJSON(key, fallback) {
   try {
-    const value = JSON.parse(localStorage.getItem(key));
+    const value = JSON.parse(sessionStorage.getItem(key));
     return value == null ? fallback : value;
   } catch (_error) {
     return fallback;
   }
 }
 export function writeJSON(key, value) {
-  try { localStorage.setItem(key, JSON.stringify(value)); } catch (_error) { /* storage full or blocked */ }
+  try { sessionStorage.setItem(key, JSON.stringify(value)); } catch (_error) { /* storage full or blocked */ }
 }
 export function readText(key, fallback = '') {
-  try { return localStorage.getItem(key) ?? fallback; } catch (_error) { return fallback; }
+  try { return sessionStorage.getItem(key) ?? fallback; } catch (_error) { return fallback; }
 }
 export function writeText(key, value) {
   try {
-    if (value == null) localStorage.removeItem(key);
-    else localStorage.setItem(key, String(value));
+    if (value == null) sessionStorage.removeItem(key);
+    else sessionStorage.setItem(key, String(value));
   } catch (_error) { /* storage blocked */ }
 }
 
