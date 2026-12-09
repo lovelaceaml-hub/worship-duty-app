@@ -100,7 +100,8 @@ function songItem(cells, indices, previousDate, month, rowIndex) {
 }
 
 function parseDelimitedDocument(source, context = {}) {
-  const text = clean(source).replace(/^\uFEFF/, '');
+  const sourceObject = source && typeof source === 'object' ? source : null;
+  const text = clean(sourceObject ? sourceObject.text ?? sourceObject.content ?? sourceObject.data : source).replace(/^\uFEFF/, '');
   if (!text || text.length > MAX_TABLE) throw refusal('invalid-argument', 'invalid-table', 'Use a CSV or a pasted sheet range under 60,000 characters.');
 
   // Google Sheets clipboard text uses tabs, with CSV-style quoting inside cells.
@@ -111,7 +112,9 @@ function parseDelimitedDocument(source, context = {}) {
   const parsed = parseCSV(text, delimiter).map(row => row.map(cell => cell.trim())).filter(row => row.some(Boolean));
   const explicitMonth = context.sheetName ? monthFromTitle(context.sheetName) : '';
   const bannerMonth = parsed.flat().map(monthFromTitle).find(Boolean) || '';
-  const sourceMonth = bannerMonth || explicitMonth || monthFromTitle(context.sourceName || '') || context.selectedMonth || '';
+  const suppliedSourceMonth = context.sourceScopeMonth || context.source?.scope?.month || sourceObject?.scope?.month || '';
+  const sourceMonth = bannerMonth || explicitMonth || monthFromTitle(context.sourceName || '') ||
+    (scopeMonth(suppliedSourceMonth) ? suppliedSourceMonth : '') || context.selectedMonth || '';
   const dateHeaders = ['date', 'service date', 'day'];
   const serviceHeaders = ['service', 'service time', 'time of day', 'period', 'time'];
   const headIndex = parsed.slice(0, 20).findIndex(row => row.map(key).some(label => dateHeaders.includes(label)) && row.map(key).some(label => serviceHeaders.includes(label)));
@@ -171,7 +174,10 @@ function parseDelimitedDocument(source, context = {}) {
   }
   const duty = dutyColumns[0] ?? -1;
   const member = memberColumns[0] ?? -1;
-  const wide = header.map((label, index) => [dutyByLabel.get(label), index]).filter(([name]) => name);
+  const wide = header.flatMap((label, index) => {
+    if (index === date || index === service || !label) return [];
+    return [[dutyByLabel.get(label) || clean(parsed[headIndex][index]), index]];
+  });
   const long = duty !== -1 && member !== -1;
   if (date < 0 || service < 0 || (!long && !wide.length)) {
     throw refusal('invalid-argument', 'invalid-table', 'Include Date, Service, Duty and Member headers, use one named column per duty, or provide a song calendar with Date, Service, Song Number and Title.');
@@ -181,7 +187,26 @@ function parseDelimitedDocument(source, context = {}) {
     const rawDate = clean(cells[date]);
     const rawService = clean(cells[service]);
     if (rawDate && calendarDate(rawDate, sourceMonth)) previousDate = rawDate;
-    const resolvedDate = rawDate || previousDate;
+    let resolvedDate = rawDate || previousDate;
+    // Some exports visually center the Sabbath date on the afternoon row:
+    // Tuesday evening, blank Saturday morning, explicit Saturday afternoon,
+    // blank Saturday evening. Only use that forward anchor for this exact pattern.
+    if (!rawDate && serviceKey(rawService) === 'morning') {
+      const prior = body[rowIndex - 1];
+      const next = body[rowIndex + 1];
+      const priorDate = prior && calendarDate(clean(prior[date]) || previousDate, sourceMonth);
+      const nextRawDate = next && clean(next[date]);
+      const nextDate = nextRawDate && calendarDate(nextRawDate, sourceMonth);
+      const priorIsThirdDayEvening = prior && serviceKey(clean(prior[service])) === 'evening' &&
+        /third\s*day/i.test(clean(prior[date]));
+      const priorHasExplicitDate = prior && !!clean(prior[date]);
+      const nextIsSaturdayAfternoon = next && serviceKey(clean(next[service])) === 'afternoon' &&
+        nextDate && new Date(nextDate + 'T00:00:00Z').getUTCDay() === 6;
+      const priorWeekday = priorDate ? new Date(priorDate + 'T00:00:00Z').getUTCDay() : -1;
+      if (priorIsThirdDayEvening && priorHasExplicitDate && priorWeekday === 2 && nextIsSaturdayAfternoon) {
+        resolvedDate = nextRawDate;
+      }
+    }
     const slot = { date: calendarDate(resolvedDate, sourceMonth) || resolvedDate, service: rawService };
     const source = { date: resolvedDate, rawDate, mergedDate: rawDate ? '' : resolvedDate, service: rawService, row: headIndex + rowIndex + 2 };
     if (long) {
@@ -439,7 +464,8 @@ function createPlannerAssistant({ db, createSheets, ai, fetchSheet = globalThis.
       throw refusal('invalid-argument', 'assistant-question', 'Enter a scheduling question under 500 characters.');
     }
     const tableDocument = kind === 'table' ? parseDelimitedDocument(data.source, {
-      selectedMonth: month, sheetName: data.sheetName, sourceName: data.sourceName
+      selectedMonth: month, sheetName: data.sheetName, sourceName: data.sourceName,
+      sourceScopeMonth: data.sourceScopeMonth || data.source?.scope?.month
     }) : null;
     const image = kind === 'image' ? imagePart(data.source) : null;
     const timestamp = now();
@@ -516,7 +542,7 @@ function createPlannerAssistant({ db, createSheets, ai, fetchSheet = globalThis.
         'For a duty roster, transcribe each legible assignment row. Read merged date cells as applying to the following rows until another date appears. Separate a day or event label such as Sabbath Day or Third Day from the service period in its own column. Use the service catalog to return an exact service date and exact service label whenever one matches, including past services so the reviewer can see why they cannot be staged. Otherwise preserve the literal date and service for review.',
         'Do not emit an assignment for a dash, blank, or not-applicable cell; preserve unclear nonempty handwriting for review.',
         'In the church duty calendar, a Third Day date labels Tuesday evening only. A Sabbath Day date may be visually centered across the Saturday morning, afternoon, and evening rows that follow. When those three service rows are grouped around that Sabbath Day date and bracketed by Third Day evening rows, use the Saturday date for all three services. Never carry the previous Tuesday date into Saturday morning.',
-        'Map duty column headings to the supplied duty list and aliases. Do not treat song number, song title, worship selection or choir information as member assignments. For a song schedule, set documentType to songs, return an empty rows array, and extract song items with date, service, song number and title. For an unrelated or unreadable document, set documentType to unknown and explain briefly in documentNote.',
+        'Extract every populated duty column, even when its heading is absent from the supplied duty list. Map only exact known duties and supplied aliases; preserve every other duty heading verbatim so it can be reviewed as unmatched. Never map an unfamiliar label to a similar duty. Do not treat song number, song title, worship selection or choir information as member assignments. For a song schedule, set documentType to songs, return an empty rows array, and extract song items with date, service, song number and title. For an unrelated or unreadable document, set documentType to unknown and explain briefly in documentNote.',
         'Preserve names and initials exactly. Do not guess names or unreadable cells. Use the year in the image. If the year is omitted, infer it from the selected month only when the source month matches, otherwise retain the most legible date value. A row with incomplete data may still be returned with blank strings for unclear fields so the reviewer can see it.',
         'Return every source row in reading order, up to 120 duty rows and 120 song items. Do not omit a source row just because the duty is already filled or the person is unclear.'
       ].join(' '), IMAGE_SCHEMA);
