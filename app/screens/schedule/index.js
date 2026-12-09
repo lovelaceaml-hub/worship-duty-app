@@ -33,9 +33,12 @@ export function mounted(view) {
   ui.scheduleFocus = '';
   if (!id) return;
   const target = [...view.querySelectorAll('[data-act="schedule-edit"]')].find(item => item.dataset.service === id);
-  if (!target) return;
-  target.scrollIntoView({ block: 'center', inline: 'nearest' });
-  target.focus({ preventScroll: true });
+  const fallback = target || (ui.schedule.query
+    ? view.querySelector('[data-input="schedule-search"]')
+    : view.querySelector('[data-act="schedule-date"][aria-pressed="true"]') || view.querySelector('.day-panel-title') || view.querySelector('[data-act="schedule-edit"]') || view.querySelector('[data-input="schedule-search"]'));
+  if (!fallback) return;
+  fallback.scrollIntoView?.({ block: 'center', inline: 'nearest' });
+  fallback.focus({ preventScroll: true });
 }
 
 /* ---- what is on the schedule ---- */
@@ -276,9 +279,13 @@ defineActions({
       const service = data.services.find(item => serviceId(item) === id);
       if (!service) return;
       const department = scheduleManageDepartment(shownDepartment());
+      const schedule = structuredClone(ui.schedule);
+      if (!schedule.query && schedule.mode === 'day' && !schedule.chosen) {
+        Object.assign(schedule, { chosen: true, service: id, date: service.date, month: service.date.slice(0, 7) });
+      }
       const scheduleReturn = {
         serviceId: id,
-        schedule: structuredClone(ui.schedule),
+        schedule,
         departmentFilter: ui.departmentFilter,
         showPast: ui.showPast,
         department,

@@ -165,6 +165,8 @@ defineActions({
         // The planner follows the service to its new month.
         if (!mayShow({ month: value.slice(0, 7) }) || !mayMove(service)) { redraw(); return; }
         const moved = Object.assign({}, service, { date: value });
+        if (ui.scheduleReturn?.serviceId === el.dataset.service) ui.scheduleReturn = null;
+        if (ui.manageReturn?.serviceId === el.dataset.service) ui.manageReturn = null;
         Object.assign(ui.plan, { open: serviceId(moved), month: value.slice(0, 7) });
       }
       updateService(service, el.dataset.field, value);
@@ -179,6 +181,9 @@ defineActions({
       if (service && confirm('Delete the ' + service.service + ' service on ' + longDate(service.date) + '? ' +
         (people ? 'Its ' + plural(people, 'duty', 'duties') + ' are deleted with it.' : 'It has no duties filled.'))) {
         ui.plan.open = '';
+        ui.plan.scroll = false;
+        if (ui.scheduleReturn?.serviceId === el.dataset.service) ui.scheduleReturn = null;
+        if (ui.manageReturn?.serviceId === el.dataset.service) ui.manageReturn = null;
         deleteService(service);
       }
     }

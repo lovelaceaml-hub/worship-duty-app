@@ -177,6 +177,12 @@ export function mayLeave(tab, options = {}) {
 /* Moving between screens. Returns false when the member chose to stay. */
 export function goTo(tab, options = {}) {
   if (!options.asked && !mayLeave(tab, options)) return false;
+  if (ui.tab === 'manage' && tab !== 'manage' && (ui.manageReturn || ui.scheduleReturn)) {
+    ui.manageReturn = null;
+    ui.scheduleReturn = null;
+    ui.plan.open = '';
+    ui.plan.scroll = false;
+  }
   ui.tab = tab;
   ui.account = options.account || '';
   if (tab === 'songs') { ui.songService = options.service || null; ui.songNav = true; }

@@ -52,12 +52,12 @@ function monthGrid(month, services, selected) {
 function inspector(date, service, onDate) {
   if (!service) {
     return html`<aside class="day-panel" aria-label="Chosen day">
-      ${date ? html`<h2 class="day-panel-title">${longDate(date)}</h2>` : ''}
+      ${date ? html`<h2 class="day-panel-title" tabindex="-1">${longDate(date)}</h2>` : ''}
       ${noServices(shownDepartment() === 'All' ? 'No services on this day. Pick a day with a service.' : emptyText('on this day'))}
     </aside>`;
   }
   return html`<aside class="day-panel" aria-label="Chosen service">
-    <h2 class="day-panel-title">${longDate(service.date)}</h2>
+    <h2 class="day-panel-title" tabindex="-1">${longDate(service.date)}</h2>
     ${timeButtons(onDate, service)}
     ${servicePanel(service)}
   </aside>`;
