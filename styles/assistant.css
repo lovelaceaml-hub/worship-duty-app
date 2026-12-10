@@ -143,3 +143,9 @@ dialog.assistant-sheet[open]::backdrop { background: #10121d12; }
 .assistant-dismiss, .assistant-tools summary { border-radius: 50%; border: 1px solid #ffffff1c; background: #202022; }
 .assistant-attachments { max-height: min(43dvh, 300px); }
 .assistant-rows > li > b { white-space: nowrap; }
+/* Times under each turn, and the Yes / No answer to an action. */
+.assistant-time { justify-self: center; color: #8c8c96; font-size: 11px; }
+.assistant-confirm { display: flex; gap: 8px; margin-top: 4px; }
+.assistant-confirm button { min-width: 84px; min-height: 44px; padding: 8px 18px; border-radius: 22px; font-size: 15px; font-weight: 600; }
+.assistant-yes { border: 0; background: #3066ce; color: white; }
+.assistant-no { border: 1px solid #5a5a62; background: transparent; color: #ededf5; }

@@ -35,10 +35,6 @@ const requestCard = (page, name) => page.locator('.request', { has: page.locator
 /* A message: a confirmation toast, or a banner (problems, reminders). */
 const banner = (page, text) => page.locator('#banners .banner, #toasts .toast', { hasText: text }).first().waitFor();
 /* Feedback opens from the account menu. */
-async function fromMenu(page, action) {
-  await page.locator('[data-slot="member"]').click();
-  await page.locator(`[data-slot="menu"] [data-act="${action}"]`).click();
-}
 const fakeDoc = (page, docPath) => page.evaluate(docPath => window.__fake.get(docPath), docPath);
 const fakeDocs = (page, prefix) => page.evaluate(prefix => window.__fake.paths(prefix).map(docPath => window.__fake.get(docPath)), prefix);
 /* Manage, Services: open a service's details in the month planner. */
@@ -289,13 +285,25 @@ test('a leader makes and cancels an invite link; a member opens one and joins', 
   await context.close();
 });
 
-test('a member sends feedback and an administrator reads it', async () => {
+test('a member sends feedback through Duty Assistant after confirming, and an administrator reads it', async () => {
   const { context, page, errors } = await as('S. Naomi');
-  await fromMenu(page, 'feedback-open');
-  await page.locator('.feedback-dialog input[value="suggestion"]').check();
-  await page.locator('#feedback-text').fill('The schedule is easy to read.');
-  await page.locator('.feedback-dialog button[type="submit"]').click();
-  await banner(page, 'Thank you. Your feedback was sent.');
+  await page.evaluate(async () => {
+    const { fb } = await import('/app/firebase.js');
+    const callable = fb.callable;
+    fb.callable = name => name !== 'plannerAssistant' ? callable(name) : async payload => ({ data: payload.kind === 'question'
+      ? { kind: 'confirm', at: Date.now(), answer: 'I will send this suggestion to the app administrators: The schedule is easy to read.\n\nDo you want to confirm this action?',
+        action: { type: 'feedback', feedbackKind: 'suggestion', text: 'The schedule is easy to read.' } }
+      : { kind: payload.kind, turns: [] } });
+  });
+  await page.getByRole('button', { name: 'Open Duty Assistant', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Duty Assistant' });
+  await dialog.getByRole('textbox', { name: 'Message Duty Assistant' }).fill('Suggestion: the schedule is easy to read');
+  await dialog.getByRole('button', { name: 'Send message' }).click();
+  await dialog.getByRole('button', { name: 'Yes', exact: true }).click();
+  await dialog.getByText(/Sent to the app administrators/).waitFor();
+  assert.equal(await dialog.getByRole('button', { name: 'Yes', exact: true }).count(), 0);
+  await page.keyboard.press('Escape');
+  await dialog.waitFor({ state: 'hidden' });
   const sent = (await fakeDocs(page, 'feedback/')).find(item => item.message === 'The schedule is easy to read.');
   assert.deepEqual([sent.name, sent.kind, sent.status], ['S. Naomi', 'suggestion', 'new']);
 

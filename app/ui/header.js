@@ -47,7 +47,7 @@ export function paintHeader(inApp, link) {
     button.hidden = !person;
     button.setAttribute('aria-label', person ? 'Account menu for ' + person : 'Account menu');
   });
-  all('.account-feedback, [data-slot="menu"] [data-view="availability"], [data-slot="menu"] [data-view="settings"]').forEach(item => { item.hidden = draftOnly; });
+  all('[data-slot="menu"] [data-view="availability"], [data-slot="menu"] [data-view="settings"]').forEach(item => { item.hidden = draftOnly; });
   all('[data-slot="view-as"]').forEach(item => {
     item.hidden = !(inApp && canViewAs());
     setText(item, viewingAs() ? 'Back to me' : 'View as someone');

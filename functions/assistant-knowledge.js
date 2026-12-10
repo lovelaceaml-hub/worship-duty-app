@@ -5,7 +5,7 @@
    guide is plain text the model reads; keep it in step with the screens. */
 
 const APP_GUIDE = `
-LV Zion Worship Duty app. Members sign in with their name and PIN. The tabs at the bottom are Schedule, My Duties, Presider (members with a Presider duty coming up, song editors and administrators) and Manage (department leaders and administrators). The round button at the lower right opens Duty Assistant for leaders, or the feedback form for everyone else.
+LV Zion Worship Duty app. Members sign in with their name and PIN. The tabs at the bottom are Schedule, My Duties, Presider (members with a Presider duty coming up, song editors and administrators) and Manage (department leaders and administrators). The round button at the lower right opens Duty Assistant for every member.
 
 Services: Sabbath Day services on Saturday (usually Morning 10:00 AM, Afternoon 2:30 PM, Evening 7:30 PM) and Third Day services on Tuesday evening (usually 7:30 PM), plus feast days and special services such as Prayer Week, Preaching Week, Ascension Day, Pentecost and Heavenly Parent's Day. Each service carries its own time.
 
@@ -19,7 +19,7 @@ Presider tab (song planner): sections Home, Library, Services and History. Home 
 
 Manage tab (leaders and administrators): Month plan (a grid of the month's services and duties for the chosen department; Fill empty duties drafts assignments from availability, eligibility and fairness; review the draft, then Save; nothing is saved until Save), Requests (approve and give the duty to someone, approve and leave it open, or decline), Departments (members, Add a member by name search or invite link, Duties they can take, Can be scheduled, active or inactive, Reset PIN, a member's availability), checks such as Not filled next 4 weeks, Names to check and Who is serving how much, Features, Feedback, and for administrators the leaders list, Fix a member's name, A year of services, the Google Sheet import, Check the Sheet and Backup. The Google Sheet "LV Zion Worship Duty Schedule" is the schedule master; the app writes saved changes back to it.
 
-Duty Assistant: answers questions about the schedule, the member's duties, how to use the app, and songs; finds gaps; drafts empty duties into the Month plan for review; imports a duty or song schedule from a pasted range, CSV or Excel file, Google Sheets link or screenshot with the + button; and suggests song lists that the Presider adds with one tap, then reviews and confirms in the Presider tab. It never saves assignments or confirms songs by itself.
+Duty Assistant: answers questions about the schedule, the member's duties, how to use the app, and songs; sends a change request for one of the member's own upcoming duties and sends a problem report or suggestion to the app administrators (both after the member taps Yes to confirm); keeps the conversation, with times, and can look back at earlier chats; finds gaps; drafts empty duties into the Month plan for review; imports a duty or song schedule from a pasted range, CSV or Excel file, Google Sheets link or screenshot with the + button; and suggests song lists that the Presider adds with one tap, then reviews and confirms in the Presider tab. It never saves assignments or confirms songs by itself.
 `.trim();
 
 const CATALOG_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vR60X_ipfHfqs9WZAdX21vvreetI8CyR7F_vusELR3gt0jfw_t3USeip4y25lF-ePzwY-o8FzCtd10a/pub?output=csv';
@@ -83,50 +83,7 @@ function looksRight(songs) {
 const SONG_WORDS = /\b(?:songs?|sing|sang|sung|singing|hymns?|set\s?list|choir|glory|preparation|praise)\b|\b(?:a|appx\.?\s*)\d{1,2}\b|\b\d{3}\b/i;
 const songIntent = (...texts) => texts.some(text => SONG_WORDS.test(String(text || '')));
 
-const MAX_SHORTLIST = 90;
-const PER_CATEGORY = 14;
-const PER_CATEGORY_BROWSE = 5;
-const words = value => String(value || '').toLowerCase().normalize('NFKD').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
 const songLength = seconds => Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
-
-/* The songs a member named: "A32", "App 32", "312", or a title written out. */
-function requestedSongs(list, texts) {
-  const text = texts.join(' \n ');
-  const ids = new Set();
-  for (const match of text.matchAll(/\b(?:a|app|appx)\.?\s*(\d{1,2})\b/gi)) ids.add('appx-' + Number(match[1]));
-  for (const match of text.matchAll(/(?<![\d/.:-])(\d{3})(?![\d/:])/g)) ids.add(match[1]);
-  const plain = ' ' + words(text) + ' ';
-  return list.filter(song => ids.has(song.id) || (words(song.title).length >= 8 && plain.includes(' ' + words(song.title) + ' ')));
-}
-
-/* A short list worth reading for this question, instead of all 500+ songs:
-   the songs named, songs already on the upcoming lists, then the songs sung
-   longest ago in the categories that fit (the named songs' categories, any
-   category mentioned, and Glory), or a few from every category. */
-function songShortlist(list, stats, { texts = [], onLists = [] } = {}) {
-  const byId = new Map(list.map(song => [song.id, song]));
-  const named = requestedSongs(list, texts);
-  const listed = onLists.map(id => byId.get(id)).filter(Boolean);
-  const mentioned = Array.from(CATEGORIES).filter(category => words(texts.join(' ')).includes(category.toLowerCase()));
-  const categories = new Set([...named.map(song => song.category), ...mentioned]);
-  const stat = song => stats.get(song.id) || {};
-  const oldestFirst = (a, b) => String(stat(a).lastSung || '').localeCompare(String(stat(b).lastSung || '')) ||
-    (Number(stat(a).timesSung) || 0) - (Number(stat(b).timesSung) || 0);
-  const pick = (category, count) => list.filter(song => song.category === category).sort(oldestFirst).slice(0, count);
-  const fitting = categories.size
-    ? [...categories, 'Glory'].flatMap(category => pick(category, PER_CATEGORY))
-    : Array.from(CATEGORIES).flatMap(category => pick(category, PER_CATEGORY_BROWSE));
-  const chosen = [];
-  for (const song of [...named, ...listed, ...fitting]) {
-    if (!chosen.includes(song)) chosen.push(song);
-    if (chosen.length >= MAX_SHORTLIST) break;
-  }
-  return {
-    named: named.map(song => song.id),
-    lines: chosen.map(song => [song.id, song.number, song.title, song.category, songLength(song.durationSec),
-      Number(stat(song).timesSung) || 0, stat(song).lastSung || ''].join('|'))
-  };
-}
 
 function createSongKnowledge({ db, fetchResponse = globalThis.fetch, now = Date.now }) {
   let catalog = null, catalogAt = 0;
@@ -155,14 +112,21 @@ function createSongKnowledge({ db, fetchResponse = globalThis.fetch, now = Date.
     return stats;
   }
 
-  /* id|number|title|category|m:ss|times sung|last sung, for the shortlist only. */
-  async function shortlist(options) {
+  /* Every song, one line each: id|number|title|category|m:ss|times sung|last
+     sung. The text only changes when the list or a count changes, so a song
+     question's prompt starts the same way each time and can be cached. */
+  async function catalogText() {
     const list = await songs();
     if (!list) return null;
-    return songShortlist(list, await songStats().catch(() => new Map()), options);
+    const counts = await songStats().catch(() => new Map());
+    return 'songCatalog (every song in the New Song list; id|number|title|category|length|times sung|last sung):\n' +
+      list.map(song => {
+        const stat = counts.get(song.id) || {};
+        return [song.id, song.number, song.title, song.category, songLength(song.durationSec), Number(stat.timesSung) || 0, stat.lastSung || ''].join('|');
+      }).join('\n');
   }
 
-  return { songs, shortlist };
+  return { songs, catalogText };
 }
 
-module.exports = { APP_GUIDE, createSongKnowledge, songIntent, songShortlist, songsFromCSV };
+module.exports = { APP_GUIDE, createSongKnowledge, songIntent, songsFromCSV };

@@ -24,7 +24,9 @@ test('on a phone the assistant fills the space above the tabs, keeps its header 
     window.__payloads = [];
     fb.callable = name => name !== 'plannerAssistant' ? callable(name) : async payload => {
       window.__payloads.push(payload);
-      return { data: { kind: 'songs', serviceId, date: serviceId.slice(0, 10), service: 'Morning',
+      if (payload.kind === 'history') return { data: { kind: 'history', turns: [{ at: Date.now() - 3600000, question: 'Earlier question', answer: 'Earlier answer', kind: 'answer' }] } };
+      if (payload.kind === 'note') return { data: { kind: 'note', at: Date.now() } };
+      return { data: { kind: 'songs', confirm: true, at: Date.now(), serviceId, date: serviceId.slice(0, 10), service: 'Morning',
         answer: 'Here is a list built around your two songs:\n- **A32 The One and Only Wish in My Heart**, as you asked\n- **312 Mother, I Am a Sinner**, as you asked\n- 311 fits the repentance theme',
         songs: [{ id: 'appx-33', number: 'A33', title: 'The One and Only Wish in My Heart', category: 'Hope', durationSec: 200 },
           { id: '312', number: '312', title: 'Mother, I Am a Sinner', category: 'Repentance', durationSec: 203 },
@@ -34,7 +36,7 @@ test('on a phone the assistant fills the space above the tabs, keeps its header 
 
   await page.getByRole('button', { name: 'Open Duty Assistant', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Duty Assistant' });
-  await dialog.locator('.assistant-welcome').waitFor();
+  await dialog.getByText('Earlier answer').waitFor();
   const viewport = page.viewportSize();
   const box = await dialog.boundingBox();
   const tabs = await page.locator('nav.tabs').boundingBox();
@@ -45,16 +47,17 @@ test('on a phone the assistant fills the space above the tabs, keeps its header 
 
   await dialog.getByRole('textbox', { name: 'Message Duty Assistant' }).fill('Help me pick songs for my Presider duty. I want A32 and Mother I am a sinner');
   await dialog.getByRole('button', { name: 'Send message' }).click();
-  const add = dialog.getByRole('button', { name: /^Add to .* Morning song list/ });
+  const add = dialog.getByRole('button', { name: 'Yes', exact: true });
   await add.waitFor();
   const header = await dialog.locator('.assistant-header').boundingBox();
   assert.ok(header.y >= box.y - 1, 'the header stays in view after a reply');
   assert.equal(await dialog.evaluate(el => el.scrollTop), 0);
   const composer = await dialog.locator('.assistant-composer').boundingBox();
   assert.ok(composer.y + composer.height <= box.y + box.height, 'the composer stays inside the sheet');
-  const sent = await page.evaluate(() => window.__payloads.at(-1));
-  assert.equal(sent.kind, 'question');
-  assert.deepEqual(sent.history, []);
+  const sent = await page.evaluate(() => window.__payloads.filter(payload => payload.kind === 'question').at(-1));
+  assert.equal(sent.history, undefined, 'the server keeps the conversation');
+  assert.equal(await dialog.getByText('Earlier answer').count(), 1, 'the last days of conversation load');
+  assert.equal(await dialog.locator('.assistant-time').count() >= 2, true, 'turns show their time');
   if (SHOTS) await page.screenshot({ path: SHOTS + '/assistant-songs.png' });
 
   await add.click();
@@ -80,7 +83,8 @@ test('a member who leads nothing can ask in their own view, without imports or p
     window.__payloads = [];
     fb.callable = name => name !== 'plannerAssistant' ? callable(name) : async payload => {
       window.__payloads.push(payload);
-      return { data: { kind: 'answer', answer: '1. Open My Duties.\n2. Tap the swap button on the duty.' } };
+      if (payload.kind !== 'question') return { data: { kind: payload.kind, turns: [] } };
+      return { data: { kind: 'answer', at: Date.now(), answer: '1. Open My Duties.\n2. Tap the swap button on the duty.' } };
     };
   });
   await page.getByRole('button', { name: 'Open Duty Assistant', exact: true }).click();
@@ -88,9 +92,9 @@ test('a member who leads nothing can ask in their own view, without imports or p
   await dialog.locator('.assistant-header').getByText('Your schedule').waitFor();
   assert.equal(await dialog.getByRole('button', { name: 'Add attachment' }).isVisible(), false);
   assert.equal(await dialog.getByRole('button', { name: /Show gaps|Draft empty duties/ }).count(), 0);
-  await dialog.getByRole('button', { name: /Ask for a change/ }).click();
+  await dialog.getByRole('button', { name: /Request a change/ }).click();
   await dialog.getByText('Tap the swap button on the duty.').waitFor();
-  const sent = await page.evaluate(() => window.__payloads.at(-1));
+  const sent = await page.evaluate(() => window.__payloads.filter(payload => payload.kind === 'question').at(-1));
   assert.equal(sent.department, 'Mine');
   assert.equal(sent.kind, 'question');
   if (SHOTS) await page.screenshot({ path: SHOTS + '/member-view.png' });

@@ -365,7 +365,8 @@ service cloud.firestore {
     // roles), audit (also PIN resets), departmentAssignments,
     // departmentInvitations, sent, sheetQueue, sheetImport, deletedServices, the other
     // app documents, and the retired departmentSchedules, memberships,
-    // conflicts, notifications and alerts.
+    // conflicts, notifications and alerts, plus assistantChats (Duty Assistant
+    // conversations, read only through the plannerAssistant callable).
     match /{document=**} {
       allow read, write: if false;
     }

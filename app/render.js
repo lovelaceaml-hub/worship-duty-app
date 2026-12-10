@@ -1,4 +1,3 @@
-import { draftOnly } from './preview.js';
 /* Draws the whole screen from the store. Call render() after something the
    member did, and renderSoon() after background changes (live data, the
    clock), which batches them into one redraw per frame. Every redraw keeps
@@ -158,7 +157,7 @@ export function render({ live = false } = {}) {
   else dismiss('offline');
   paintBanners(inApp || front === lock.offline);
   const assistant = inApp && planAssistantAvailable() ? openPlanAssistant : null;
-  syncFeedbackButton(inApp && verified && (!draftOnly || !!assistant), assistant);
+  syncFeedbackButton(inApp && verified && !!assistant, assistant);
   syncPlanAssistant(inApp);
   armClock();
 }

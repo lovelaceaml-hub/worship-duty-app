@@ -60,7 +60,7 @@ test('leader can open Duty Assistant; imported assignments stay proposals until 
   assert.deepEqual(errors, []);
 });
 
-test('a member opens Duty Assistant in their own view and keeps feedback in the account menu', async t => {
+test('a member opens Duty Assistant in their own view; feedback goes through it, not the account menu', async t => {
   const server = await startServer('.');
   t.after(server.stop);
   const browser = await launch();
@@ -69,7 +69,7 @@ test('a member opens Duty Assistant in their own view and keeps feedback in the 
   await unlock(page);
   await signIn(page, 'S. Leah');
   assert.equal(await page.getByRole('button', { name: 'Open Duty Assistant', exact: true }).count(), 1);
-  assert.equal(await page.locator('[data-slot="menu"] [data-act="feedback-open"]').count(), 1);
+  assert.equal(await page.locator('[data-slot="menu"] [data-act="feedback-open"]').count(), 0);
   assert.deepEqual(errors, []);
 });
 
@@ -86,7 +86,7 @@ test('rejected spreadsheet files stay local and replace an old worksheet choice'
     const callable = fb.callable;
     window.__assistantCalls = [];
     fb.callable = name => name !== 'plannerAssistant' ? callable(name) : async payload => {
-      window.__assistantCalls.push(payload.kind);
+      if (payload.kind !== 'history') window.__assistantCalls.push(payload.kind);
       return { data: { kind: 'import', rows: [], skipped: 0, reasons: [], skippedDetails: [] } };
     };
   });
