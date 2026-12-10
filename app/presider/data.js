@@ -192,6 +192,17 @@ export function addSong(id, songId) {
   if (setlist && canEdit(setlist)) change(id, { songs: (setlist.songs || []).concat(songId) });
 }
 
+/* Several songs at once (Duty Assistant's suggestion), skipping any already
+   on the list. Returns how many were added. */
+export function addSongs(id, songIds) {
+  const setlist = planner.setlists[id];
+  if (!setlist || !canEdit(setlist)) return 0;
+  const current = setlist.songs || [];
+  const fresh = songIds.filter((songId, index) => planner.songById[songId] && !current.includes(songId) && songIds.indexOf(songId) === index);
+  if (fresh.length) change(id, { songs: current.concat(fresh) });
+  return fresh.length;
+}
+
 export function removeSong(id, index) {
   const setlist = planner.setlists[id];
   if (!setlist || !canEdit(setlist)) return;

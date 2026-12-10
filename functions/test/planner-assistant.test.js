@@ -262,7 +262,9 @@ test('AI questions use scoped upcoming services and mask assignment names before
     const context = JSON.parse(parts[0].text);
     assert.equal(context.today, '2026-07-07');
     assert.equal(context.question, 'Is MEMBER_1 the presider?');
-    assert.equal(context.previousQuestion, 'Who is serving?');
+    assert.deepEqual(context.history, [{ question: 'Who is serving?', answer: '' }]);
+    assert.match(context.appGuide, /Presider tab/);
+    assert.equal(context.songCatalog, undefined);
     assert.equal(context.signedInMember, 'MEMBER_2');
     assert.equal(context.schedule.length, 1);
     assert.deepEqual(context.schedule[0].assignments, [['Presider', 'MEMBER_1']]);
@@ -460,4 +462,41 @@ test('returns public Sheet song rows and identifies the default tab when a gid i
   const defaultTab = await handler({ auth: actor, data: { ...scope, kind: 'sheetUrl', sheetId: 'public_sheet_id_12345678901234567890' } });
   assert.equal(defaultTab.items.length, 1);
   assert.match(defaultTab.documentNote, /first sheet tab/);
+});
+
+test('song questions get the catalog with counts and return a checked song suggestion for the presider service', async () => {
+  const csv = ['Category,#,New Song,Duration']
+    .concat(Array.from({ length: 400 }, (_, index) => 'Faith,' + (index + 1) + ',Song ' + (index + 1) + ',2:30'))
+    .concat(['Repentance,Appx. 32,Appendix Song,3:00']).join('\n');
+  let fetched = 0;
+  const fetchSongs = async () => { fetched++; return { ok: true, text: async () => csv }; };
+  const docs = {
+    'app/leaderConfig': { departmentLeaders: { Worship: ['F. Leader'] } },
+    'schedule/2026-07-18_morning': { ...service, assignments: { Presider: 'F. Leader' } },
+    'songStats/312': { timesSung: 4, lastSung: '2026-06-01' },
+    'setlists/2026-07-18_morning': { date: '2026-07-18', serviceLabel: 'Morning', songs: ['001'] }
+  };
+  const run = createPlannerAssistant({ db: memoryDb(docs, { live: true }), fetchSongs, now: () => Date.parse('2026-07-08T00:00:00Z'),
+    ai: async parts => {
+      const context = JSON.parse(parts[0].text);
+      assert.ok(context.songCatalog.includes('312|312|Song 312|Faith|2:30|4|2026-06-01'));
+      assert.ok(context.songCatalog.some(line => line.startsWith('appx-32|A32|Appendix Song')));
+      assert.deepEqual(context.myUpcomingDuties.map(item => item.duty), ['Presider']);
+      assert.deepEqual(context.songLists[0].songs, ['001']);
+      return { answer: 'Try these.', action: 'songs', date: '', service: '', duty: '', songDate: '2026-07-18', songService: 'Morning',
+        songIds: ['A32', '312', '312', 'nope'] };
+    } });
+  const result = await run({ auth: actor, data: { ...scope, kind: 'question', question: 'Help me pick songs for my Presider duty. I want A32 and 312.' } });
+  assert.equal(result.kind, 'songs');
+  assert.deepEqual(result.songs.map(song => song.number), ['A32', '312']);
+  assert.equal(result.serviceId, '2026-07-18_morning');
+  assert.equal(fetched, 1);
+});
+
+test('song and how-to questions about my duties go to the assistant, not the fixed schedule answer', async () => {
+  let called = 0;
+  const { run } = assistant(async () => { called++; return { answer: 'Open My Duties.', action: 'answer', date: '', service: '', duty: '', songDate: '', songService: '', songIds: [] }; });
+  const result = await run({ kind: 'question', question: 'How do I ask for a change to my upcoming duties?' });
+  assert.equal(called, 1);
+  assert.equal(result.answer, 'Open My Duties.');
 });

@@ -10,7 +10,7 @@ import { fillDuties } from '../../lib/fill.js';
 import { whyNot } from '../../lib/availability.js';
 import { isManualOnly } from '../../lib/manual-only.js';
 import { reasonNote } from '../../lib/reasons.js';
-import { canEditDuty, managedDepartments } from '../../services/access.js';
+import { canEditDuty, canEditSongsFor, managedDepartments } from '../../services/access.js';
 import { refreshRosters, roster } from '../../services/rosters.js';
 import { viewingAs } from '../../services/view-as.js';
 import { propose, proposalCount, savingName, waitingScope } from '../../services/planner.js';
@@ -66,8 +66,32 @@ export function syncPlanAssistant(inApp) {
   if (dialog()?.open && (!inApp || !active(state))) close(false);
 }
 
+/* On a phone the keyboard shrinks the visible area but not the layout, so
+   fit the sheet to what is visible while the keyboard is up. */
+function fitToViewport() {
+  const sheet = dialog();
+  const view = window.visualViewport;
+  if (!sheet?.open || !view) return;
+  const hidden = window.innerHeight - view.height - view.offsetTop;
+  const keyboard = hidden > 80 && matchMedia('(max-width: 640px)').matches;
+  sheet.classList.toggle('assistant-keyboard', keyboard);
+  if (keyboard) {
+    sheet.style.setProperty('--assistant-top', Math.max(8, view.offsetTop + 8) + 'px');
+    sheet.style.setProperty('--assistant-bottom', Math.max(8, hidden + 8) + 'px');
+  }
+  sheet.scrollTop = 0;
+}
+function watchViewport(on) {
+  const view = window.visualViewport;
+  if (!view) return;
+  view[on ? 'addEventListener' : 'removeEventListener']('resize', fitToViewport);
+  view[on ? 'addEventListener' : 'removeEventListener']('scroll', fitToViewport);
+}
+
 function close(refocus = true) {
   const sheet = dialog();
+  watchViewport(false);
+  sheet?.classList.remove('assistant-keyboard');
   previous = refocus && state ? { ...state, pending: '', busy: '', error: '' } : null;
   state = null;
   if (sheet?.open) sheet.close();
@@ -89,6 +113,9 @@ export function openPlanAssistant() {
   paint();
   sheet.querySelector('[data-assistant-footer]').textContent = footerCopy;
   sheet.showModal();
+  watchViewport(true);
+  fitToViewport();
+  sheet.onscroll = () => { if (sheet.scrollTop) sheet.scrollTop = 0; };
   bindAttachmentEvents(sheet, { ready, importFiles });
   sheet.onclick = event => {
     const tools = sheet.querySelector('.assistant-tools');
@@ -324,10 +351,31 @@ function results(result, index) {
       ${rows.length ? draftAction('stage', index, 'Review in month plan') : ''}
     </section>`;
   }
+  if (result.kind === 'songs') return suggestedSongs(result, index);
   if (result.kind !== 'draft') return '';
   const when = [result.date ? shortDate(result.date) : '', result.service].filter(Boolean).join(' ') || 'this month';
   const filter = result.duty ? dutyName(result.duty) + ' · ' : '';
   return draftAction('review', index, 'Review draft · ' + filter + when);
+}
+
+const songLength = seconds => Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+const suggestionService = result => result.serviceId ? serviceById(result.serviceId) : null;
+const mayAddSongs = result => {
+  const service = suggestionService(result);
+  return !!service && isUpcoming(service) && canEditSongsFor(service);
+};
+
+function suggestedSongs(result, index) {
+  const songs = result.songs || [];
+  const total = songs.reduce((sum, song) => sum + (Number(song.durationSec) || 0), 0);
+  const service = suggestionService(result);
+  return html`<section class="assistant-result" aria-label="Suggested songs">
+    <ol class="assistant-rows">${songs.map(song => html`<li><span><strong>${song.number} ${song.title}</strong><small>${song.category}</small></span>
+      <b>${song.durationSec ? songLength(song.durationSec) : ''}</b></li>`)}</ol>
+    ${total ? html`<p class="assistant-skips">${plural(songs.length, 'song')} · about ${songLength(total)} in all</p>` : ''}
+    ${result.added ? html`<p class="assistant-skips">Added to the song list. Review and confirm them in the Presider tab.</p>`
+      : mayAddSongs(result) ? html`<button class="assistant-primary" type="button" data-act="assistant-add-songs" data-index="${index}">Add to ${shortDate(service.date)} ${service.service} song list ${arrow}</button>` : ''}
+  </section>`;
 }
 
 // Keep existing bubbles mounted so an open source row or a reader’s place
@@ -371,10 +419,14 @@ function paint() {
   if (state.error) sheet.querySelector('.assistant-error')?.focus({ preventScroll: true });
   const chat = sheet.querySelector('.assistant-chat');
   if (chat) {
+    // Scroll only the conversation: scrollIntoView would also scroll the
+    // sheet itself and push its header out of view.
     const answer = chat.querySelector('.assistant-message:last-child .assistant-answer');
-    if (answer && !state.busy && !state.error) answer.scrollIntoView({ block: 'start' });
-    else chat.scrollTop = chat.scrollHeight;
+    if (answer && !state.busy && !state.error) {
+      chat.scrollTop += answer.getBoundingClientRect().top - chat.getBoundingClientRect().top - 12;
+    } else chat.scrollTop = chat.scrollHeight;
   }
+  sheet.scrollTop = 0;
 }
 
 const ready = () => active(state) && !state.busy;
@@ -445,7 +497,10 @@ async function request(kind, payload, pending, source = '') {
       } else if (kind === 'question' && !snapshot.error) {
         dialog().querySelector('.assistant-message:last-child .assistant-answer')?.focus({ preventScroll: true });
       }
-      else if (feedback?.textContent.trim()) feedback.scrollIntoView({ block: 'nearest' });
+      else if (feedback?.textContent.trim()) {
+        const chat = dialog().querySelector('.assistant-chat');
+        if (chat) chat.scrollTop = chat.scrollHeight;
+      }
     }
   }
 }
@@ -547,9 +602,11 @@ function startDraft(selection) {
 }
 
 function askQuestion(question) {
-  const previousQuestion = state.messages.filter(message => message.result?.kind !== 'import' && message.question !== 'Show gaps').at(-1)?.question || '';
+  const turns = state.messages.filter(message => message.result?.kind !== 'import' && message.question !== 'Show gaps');
+  const previousQuestion = turns.at(-1)?.question || '';
+  const history = turns.slice(-6).map(message => ({ question: message.question.slice(0, 500), answer: String(message.answer || '').slice(0, 1200) }));
   state.question = question;
-  return request('question', async () => ({ question, previousQuestion }), 'Checking this month’s schedule…');
+  return request('question', async () => ({ question, previousQuestion, history }), 'Thinking…');
 }
 
 function sendMessage(question) {
@@ -613,6 +670,13 @@ defineActions({
     dialog().querySelector('.assistant-message:last-child .assistant-answer')?.focus({ preventScroll: true });
   } },
   'assistant-draft': { allowed: ready, run: () => startDraft() },
+  'assistant-add-songs': { allowed: el => ready() && selected(el)?.kind === 'songs' && mayAddSongs(selected(el)), run: el => {
+    const result = selected(el);
+    if (!mayLeave('songs')) return;
+    result.added = true;
+    close(false);
+    goTo('songs', { asked: true, service: result.serviceId, songs: result.songs.map(song => song.id) });
+  } },
   'assistant-review': { allowed: el => ready() && selected(el)?.kind === 'draft', run: el => startDraft(selected(el)) },
   'assistant-song-review': { allowed: el => ready() && !!(selected(el)?.items || selected(el)?.songs)?.length, run: async el => {
     const result = selected(el);

@@ -69,6 +69,7 @@ export const ui = {
   availabilityChanged: false,
   songService: null,    // service id the Presider planner should open
   songNav: false,       // one render after an explicit move into the planner
+  songSuggestion: null, // song ids Duty Assistant suggested for songService
   signIn: { member: '', busy: false, error: '' },
   sitePinError: ''
 };

@@ -10,9 +10,10 @@ dialog.assistant-sheet[open] {
   inset: auto 18px max(18px, env(safe-area-inset-bottom)) auto;
   display: grid;
   grid-template-rows: auto minmax(0,1fr) auto auto;
-  width: min(374px, calc(100vw - 36px));
-  height: min(510px, 63dvh);
-  max-height: 100dvh;
+  width: min(420px, calc(100vw - 36px));
+  height: min(640px, calc(100dvh - 120px));
+  max-width: none;
+  max-height: none;
   margin: 0;
   padding: 0;
   border: 1px solid #39393f;
@@ -20,6 +21,9 @@ dialog.assistant-sheet[open] {
   background: #080809;
   box-shadow: 0 18px 70px #09091255;
   overflow: hidden;
+  /* Not a scroll container: focusing or scrolling to a message must never
+     move the sheet's own header and composer. */
+  overflow: clip;
 }
 dialog.assistant-sheet[open]::backdrop { background: #10121d12; }
 /* A compact blue companion above the name, with a paired eye detail. */
@@ -108,8 +112,21 @@ dialog.assistant-sheet[open]::backdrop { background: #10121d12; }
 .assistant-drop-hint { display: none; }
 .assistant-drop .assistant-drop-hint { position: absolute; inset: 8px; z-index: 3; display: grid; place-content: center; justify-items: center; gap: 12px; pointer-events: none; background: #16213c; color: white; border: 2px dashed #8bb3ff; border-radius: 20px; }
 .assistant-drop-hint svg { width: 32px; height: 32px; }
+/* On a phone the sheet fills the space between the app header and the tab
+   bar, at the page's own side margins. */
 @media (max-width: 640px) {
-  dialog.assistant-sheet[open] { right: 12px; bottom: calc(68px + env(safe-area-inset-bottom)); width: min(350px, calc(100vw - 32px)); height: min(400px, 55dvh); border-radius: 24px; }
+  dialog.assistant-sheet[open] {
+    top: calc(env(safe-area-inset-top) + 66px);
+    right: var(--gutter, 16px);
+    bottom: var(--above-tabs, calc(84px + env(safe-area-inset-bottom)));
+    left: var(--gutter, 16px);
+    width: auto;
+    height: auto;
+    border-radius: 24px;
+  }
+  dialog.assistant-sheet.assistant-keyboard[open] { top: var(--assistant-top); bottom: var(--assistant-bottom); }
+  dialog.assistant-sheet.assistant-keyboard[open] .assistant-avatar { display: none; }
+  .assistant-footer { padding-bottom: 9px; }
 }
 @media (max-height: 540px) {
   dialog.assistant-sheet[open] { height: 70dvh; bottom: 10px; }
@@ -125,3 +142,4 @@ dialog.assistant-sheet[open]::backdrop { background: #10121d12; }
 
 .assistant-dismiss, .assistant-tools summary { border-radius: 50%; border: 1px solid #ffffff1c; background: #202022; }
 .assistant-attachments { max-height: min(43dvh, 300px); }
+.assistant-rows > li > b { white-space: nowrap; }

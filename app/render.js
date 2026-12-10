@@ -185,7 +185,7 @@ export function goTo(tab, options = {}) {
   }
   ui.tab = tab;
   ui.account = options.account || '';
-  if (tab === 'songs') { ui.songService = options.service || null; ui.songNav = true; }
+  if (tab === 'songs') { ui.songService = options.service || null; ui.songSuggestion = options.songs || null; ui.songNav = true; }
   window.scrollTo({ top: 0 });
   render();
   return true;
