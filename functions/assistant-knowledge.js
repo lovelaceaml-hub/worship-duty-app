@@ -83,6 +83,51 @@ function looksRight(songs) {
 const SONG_WORDS = /\b(?:songs?|sing|sang|sung|singing|hymns?|set\s?list|choir|glory|preparation|praise)\b|\b(?:a|appx\.?\s*)\d{1,2}\b|\b\d{3}\b/i;
 const songIntent = (...texts) => texts.some(text => SONG_WORDS.test(String(text || '')));
 
+const MAX_SHORTLIST = 90;
+const PER_CATEGORY = 14;
+const PER_CATEGORY_BROWSE = 5;
+const words = value => String(value || '').toLowerCase().normalize('NFKD').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+const songLength = seconds => Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+
+/* The songs a member named: "A32", "App 32", "312", or a title written out. */
+function requestedSongs(list, texts) {
+  const text = texts.join(' \n ');
+  const ids = new Set();
+  for (const match of text.matchAll(/\b(?:a|app|appx)\.?\s*(\d{1,2})\b/gi)) ids.add('appx-' + Number(match[1]));
+  for (const match of text.matchAll(/(?<![\d/.:-])(\d{3})(?![\d/:])/g)) ids.add(match[1]);
+  const plain = ' ' + words(text) + ' ';
+  return list.filter(song => ids.has(song.id) || (words(song.title).length >= 8 && plain.includes(' ' + words(song.title) + ' ')));
+}
+
+/* A short list worth reading for this question, instead of all 500+ songs:
+   the songs named, songs already on the upcoming lists, then the songs sung
+   longest ago in the categories that fit (the named songs' categories, any
+   category mentioned, and Glory), or a few from every category. */
+function songShortlist(list, stats, { texts = [], onLists = [] } = {}) {
+  const byId = new Map(list.map(song => [song.id, song]));
+  const named = requestedSongs(list, texts);
+  const listed = onLists.map(id => byId.get(id)).filter(Boolean);
+  const mentioned = Array.from(CATEGORIES).filter(category => words(texts.join(' ')).includes(category.toLowerCase()));
+  const categories = new Set([...named.map(song => song.category), ...mentioned]);
+  const stat = song => stats.get(song.id) || {};
+  const oldestFirst = (a, b) => String(stat(a).lastSung || '').localeCompare(String(stat(b).lastSung || '')) ||
+    (Number(stat(a).timesSung) || 0) - (Number(stat(b).timesSung) || 0);
+  const pick = (category, count) => list.filter(song => song.category === category).sort(oldestFirst).slice(0, count);
+  const fitting = categories.size
+    ? [...categories, 'Glory'].flatMap(category => pick(category, PER_CATEGORY))
+    : Array.from(CATEGORIES).flatMap(category => pick(category, PER_CATEGORY_BROWSE));
+  const chosen = [];
+  for (const song of [...named, ...listed, ...fitting]) {
+    if (!chosen.includes(song)) chosen.push(song);
+    if (chosen.length >= MAX_SHORTLIST) break;
+  }
+  return {
+    named: named.map(song => song.id),
+    lines: chosen.map(song => [song.id, song.number, song.title, song.category, songLength(song.durationSec),
+      Number(stat(song).timesSung) || 0, stat(song).lastSung || ''].join('|'))
+  };
+}
+
 function createSongKnowledge({ db, fetchResponse = globalThis.fetch, now = Date.now }) {
   let catalog = null, catalogAt = 0;
   let stats = null, statsAt = 0;
@@ -110,19 +155,14 @@ function createSongKnowledge({ db, fetchResponse = globalThis.fetch, now = Date.
     return stats;
   }
 
-  /* One compact line per song: id|number|title|category|m:ss|times sung|last sung. */
-  async function catalogLines() {
+  /* id|number|title|category|m:ss|times sung|last sung, for the shortlist only. */
+  async function shortlist(options) {
     const list = await songs();
     if (!list) return null;
-    const counts = await songStats().catch(() => new Map());
-    return list.map(song => {
-      const stat = counts.get(song.id) || {};
-      const length = Math.floor(song.durationSec / 60) + ':' + String(song.durationSec % 60).padStart(2, '0');
-      return [song.id, song.number, song.title, song.category, length, Number(stat.timesSung) || 0, stat.lastSung || ''].join('|');
-    });
+    return songShortlist(list, await songStats().catch(() => new Map()), options);
   }
 
-  return { songs, catalogLines };
+  return { songs, shortlist };
 }
 
-module.exports = { APP_GUIDE, createSongKnowledge, songIntent, songsFromCSV };
+module.exports = { APP_GUIDE, createSongKnowledge, songIntent, songShortlist, songsFromCSV };

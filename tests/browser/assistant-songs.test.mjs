@@ -65,3 +65,34 @@ test('on a phone the assistant fills the space above the tabs, keeps its header 
   if (SHOTS) await page.screenshot({ path: SHOTS + '/presider-after-add.png' });
   assert.deepEqual(errors, []);
 });
+
+test('a member who leads nothing can ask in their own view, without imports or planning shortcuts', async t => {
+  const server = await startServer('.');
+  t.after(server.stop);
+  const browser = await launch();
+  t.after(() => browser.close());
+  const { page, errors } = await openPage(browser, server.url);
+  await unlock(page);
+  await signIn(page, 'S. Leah');
+  await page.evaluate(async () => {
+    const { fb } = await import('/app/firebase.js');
+    const callable = fb.callable;
+    window.__payloads = [];
+    fb.callable = name => name !== 'plannerAssistant' ? callable(name) : async payload => {
+      window.__payloads.push(payload);
+      return { data: { kind: 'answer', answer: '1. Open My Duties.\n2. Tap the swap button on the duty.' } };
+    };
+  });
+  await page.getByRole('button', { name: 'Open Duty Assistant', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Duty Assistant' });
+  await dialog.locator('.assistant-header').getByText('Your schedule').waitFor();
+  assert.equal(await dialog.getByRole('button', { name: 'Add attachment' }).isVisible(), false);
+  assert.equal(await dialog.getByRole('button', { name: /Show gaps|Draft empty duties/ }).count(), 0);
+  await dialog.getByRole('button', { name: /Ask for a change/ }).click();
+  await dialog.getByText('Tap the swap button on the duty.').waitFor();
+  const sent = await page.evaluate(() => window.__payloads.at(-1));
+  assert.equal(sent.department, 'Mine');
+  assert.equal(sent.kind, 'question');
+  if (SHOTS) await page.screenshot({ path: SHOTS + '/member-view.png' });
+  assert.deepEqual(errors, []);
+});

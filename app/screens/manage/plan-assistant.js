@@ -35,14 +35,20 @@ const arrow = html`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path
 const editable = () => departmentsShown().flatMap(item => item.duties).filter(canEditDuty);
 const editableIn = department => (department === 'All' ? DEPARTMENTS : DEPARTMENTS.filter(item => item.name === department))
   .flatMap(item => item.duties).filter(canEditDuty);
+/* Every signed-in member can ask. Leaders also plan and import for the
+   departments they manage; everyone else asks in their own view ('Mine'),
+   which the server answers within what that member may see and do. */
 export function planAssistantAvailable() {
-  return session.status === 'verified' && !viewingAs() && editable().length > 0;
+  return session.status === 'verified' && !viewingAs();
 }
+const leading = () => managedDepartments().length > 0 && editable().length > 0;
+const scopeLabel = department => department === 'All' ? 'All departments' : department === 'Mine' ? 'Your schedule' : department;
 
 function descriptor() {
   const waiting = waitingScope();
   const current = currentScope();
   const allowed = managedDepartments();
+  if (!leading()) return { ...currentScope(), department: 'Mine', month: ui.tab === 'schedule' && ui.schedule.month ? ui.schedule.month : currentScope().month || todayISO().slice(0, 7), uid: session.user?.uid };
   const filteredDepartment = ui.departmentFilter;
   const department = filteredDepartment !== 'All' && allowed.includes(filteredDepartment)
     ? filteredDepartment
@@ -111,7 +117,8 @@ export function openPlanAssistant() {
     ? previous : emptyState(scope);
   previous = null;
   paint();
-  sheet.querySelector('[data-assistant-footer]').textContent = footerCopy;
+  sheet.querySelector('[data-assistant-footer]').textContent = state.scope.department === 'Mine' && !draftOnly
+    ? 'Duty Assistant can answer and suggest. It never changes the schedule for you.' : footerCopy;
   sheet.showModal();
   watchViewport(true);
   fitToViewport();
@@ -164,7 +171,7 @@ function askPanel() {
   const disabled = state.busy ? ' disabled' : '';
   return html`<div class="assistant-dock">
     <div class="assistant-composer">
-      <button class="assistant-add" type="button" data-act="assistant-attachments" aria-label="Add attachment" aria-controls="assistant-attachments" aria-expanded="false"${disabled}>+</button>
+      <button class="assistant-add" type="button" data-act="assistant-attachments" aria-label="Add attachment" aria-controls="assistant-attachments" aria-expanded="false"${disabled}${state.scope.department === 'Mine' ? ' hidden' : ''}>+</button>
       ${attachmentPanel(state, !!data.settings.sheetId)}
       <form class="assistant-entry" data-act="assistant-ask">
         <textarea id="assistant-question" name="question" aria-label="Message Duty Assistant" data-input="assistant-edit" rows="1" maxlength="500" placeholder="Message Duty Assistant"${disabled}>${state.question}</textarea>
@@ -198,7 +205,17 @@ function answerMarkup(answer) {
     : html`<p>${inlineAnswer(block)}</p>`);
 }
 
+const presidesSoon = () => data.services.some(service => isUpcoming(service) && service.assignments?.Presider === session.member?.memberName);
+
 function shortcuts() {
+  if (state.scope.department === 'Mine') {
+    return html`<div class="assistant-starters" role="group" aria-label="Suggested questions">
+        <button type="button" data-act="assistant-mine">When am I serving? ${arrow}</button>
+        ${presidesSoon() ? html`<button type="button" data-act="assistant-starter" data-question="Help me pick songs for my next Presider duty.">Help me pick songs ${arrow}</button>` : ''}
+        <button type="button" data-act="assistant-starter" data-question="How do I ask for a change to one of my duties?">Ask for a change ${arrow}</button>
+        <button type="button" data-act="assistant-starter" data-question="What can you help me with?">What can you do? ${arrow}</button>
+      </div>`;
+  }
   return html`<div class="assistant-starters" role="group" aria-label="Suggested questions">
         <button type="button" data-act="assistant-mine">When am I serving? ${arrow}</button>
         <button type="button" data-act="assistant-gaps">Show gaps ${arrow}</button>
@@ -210,7 +227,7 @@ function shortcuts() {
 function conversation() {
   if (!state.messages.length && !state.busy) {
     return [html`<section class="assistant-welcome">
-      <p class="assistant-answer">Hi, <strong>${session.member?.memberName}</strong>. What would you like to check on the schedule?</p>
+      <p class="assistant-answer">Hi, <strong>${session.member?.memberName}</strong>. What can I help you with?</p>
       ${shortcuts()}</section>`];
   }
   const messages = state.messages.map((message, index) => html`<div class="assistant-message">
@@ -320,7 +337,7 @@ function results(result, index) {
     const reasonSummary = reasonPairs.map(([why, count]) => importReason(why) + ' · ' + count).join('  ');
     return html`<section class="assistant-result" aria-label="Import review">
       <div><h3 class="assistant-matches" tabindex="-1">${result.documentType === 'songs' ? (result.items || result.songs || []).length ? plural((result.items || result.songs).length, 'song row found', 'song rows found') : 'No song rows recognized' : result.documentType === 'unknown' ? 'Schedule rows could not be read' : rows.length ? plural(rows.length, 'assignment ready', 'assignments ready') : 'No assignments ready'}</h3>
-        <p class="assistant-import-scope">${monthName(state.scope.month)} · ${state.scope.department === 'All' ? 'All departments' : state.scope.department}</p></div>
+        <p class="assistant-import-scope">${monthName(state.scope.month)} · ${scopeLabel(state.scope.department)}</p></div>
       ${result.documentNote ? html`<p class="assistant-skips">${result.documentNote}</p>` : ''}
       ${(result.items || result.songs)?.length ? html`<section class="assistant-song-review" aria-label="Songs found in the schedule">
         <h4>${plural((result.items || result.songs).length, 'song found', 'songs found')}</h4>
@@ -407,7 +424,7 @@ function paint() {
   sheet.querySelector('.assistant-header').innerHTML = String(html`
       ${state.messages.length && !state.busy ? html`<details class="assistant-tools"><summary aria-label="Schedule shortcuts">☰</summary>${shortcuts()}</details>` : ''}
       <div class="assistant-identity"><span class="assistant-avatar" aria-hidden="true"></span><h2 id="schedule-assistant-title">Duty Assistant</h2>
-        <p>${monthName(scope.month)} <span aria-hidden="true">·</span> ${scope.department === 'All' ? 'All departments' : scope.department}</p></div>
+        <p>${monthName(scope.month)} <span aria-hidden="true">·</span> ${scopeLabel(scope.department)}</p></div>
       <button class="assistant-dismiss" aria-label="Close assistant" type="button" data-act="assistant-close">×</button>
     `);
   updateConversation(sheet.querySelector('.assistant-thread'));
@@ -629,7 +646,7 @@ const { importFiles, cancelWorkbook, importWorksheet } = createAttachmentActions
 });
 
 defineActions({
-  'assistant-file': { allowed: ready, run: input => importFiles(input.files) },
+  'assistant-file': { allowed: () => ready() && state.scope.department !== 'Mine', run: input => importFiles(input.files) },
   'assistant-xlsx-cancel': { allowed: () => ready() && !!state.xlsxChoice, run: cancelWorkbook },
   'assistant-xlsx-import': { allowed: () => ready() && !!state.xlsxChoice, run: importWorksheet },
   'assistant-attachments': { allowed: ready, run: el => setAttachments(el.getAttribute('aria-expanded') === 'false') },
@@ -661,6 +678,7 @@ defineActions({
     return sendMessage(question);
   } },
   'assistant-mine': { allowed: ready, run: () => askQuestion('When am I serving?') },
+  'assistant-starter': { allowed: el => ready() && !!el.dataset.question, run: el => askQuestion(el.dataset.question) },
   'assistant-gaps': { allowed: ready, run: () => {
     state.question = dialog().querySelector('#assistant-question').value;
     state.error = '';

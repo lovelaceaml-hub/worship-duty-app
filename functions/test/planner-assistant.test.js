@@ -20,7 +20,8 @@ function assistant(ai) {
     'schedule/2026-07-01_morning': { ...service, date: '2026-07-01' },
     'schedule/2026-08-01_morning': { ...service, date: '2026-08-01' }
   };
-  const run = createPlannerAssistant({ db: memoryDb(docs, { live: true }), ai, now: () => Date.parse('2026-07-08T00:00:00Z') });
+  const run = createPlannerAssistant({ db: memoryDb(docs, { live: true }), ai, now: () => Date.parse('2026-07-08T00:00:00Z'),
+    fetchSongs: async () => { throw new Error('no network in tests'); } });
   return { run: (data, auth = actor) => run({ auth, data: { ...scope, ...data } }), docs };
 }
 
@@ -263,11 +264,11 @@ test('AI questions use scoped upcoming services and mask assignment names before
     assert.equal(context.today, '2026-07-07');
     assert.equal(context.question, 'Is MEMBER_1 the presider?');
     assert.deepEqual(context.history, [{ question: 'Who is serving?', answer: '' }]);
-    assert.match(context.appGuide, /Presider tab/);
     assert.equal(context.songCatalog, undefined);
+    assert.equal(context.appGuide, undefined);
     assert.equal(context.signedInMember, 'MEMBER_2');
-    assert.equal(context.schedule.length, 1);
-    assert.deepEqual(context.schedule[0].assignments, [['Presider', 'MEMBER_1']]);
+    assert.deepEqual(context.schedule, ['2026-07-18 Morning 09:00 · Presider MEMBER_1']);
+    assert.equal(context.access.canDraftDuties, true);
     assert.equal(schema.type, 'object');
     assert.equal(schema.additionalProperties, false);
     return { answer: 'MEMBER_1 is the presider.', action: 'draft', date: '2026-07-18', service: 'Morning', duty: 'Closing Prayer' };
@@ -477,12 +478,14 @@ test('song questions get the catalog with counts and return a checked song sugge
     'setlists/2026-07-18_morning': { date: '2026-07-18', serviceLabel: 'Morning', songs: ['001'] }
   };
   const run = createPlannerAssistant({ db: memoryDb(docs, { live: true }), fetchSongs, now: () => Date.parse('2026-07-08T00:00:00Z'),
-    ai: async parts => {
+    ai: async (parts, instructions) => {
       const context = JSON.parse(parts[0].text);
+      assert.match(instructions, /App guide:[\s\S]*Presider tab/);
+      assert.deepEqual(context.songCatalog.slice(0, 3).map(line => line.split('|')[0]), ['312', 'appx-32', '001']);
       assert.ok(context.songCatalog.includes('312|312|Song 312|Faith|2:30|4|2026-06-01'));
-      assert.ok(context.songCatalog.some(line => line.startsWith('appx-32|A32|Appendix Song')));
-      assert.deepEqual(context.myUpcomingDuties.map(item => item.duty), ['Presider']);
-      assert.deepEqual(context.songLists[0].songs, ['001']);
+      assert.ok(context.songCatalog.length <= 90, 'a shortlist, not the whole catalog');
+      assert.deepEqual(context.myDuties, ['2026-07-18 Morning 09:00 · Presider']);
+      assert.deepEqual(context.songLists, ['2026-07-18 Morning: 001']);
       return { answer: 'Try these.', action: 'songs', date: '', service: '', duty: '', songDate: '2026-07-18', songService: 'Morning',
         songIds: ['A32', '312', '312', 'nope'] };
     } });
@@ -499,4 +502,50 @@ test('song and how-to questions about my duties go to the assistant, not the fix
   const result = await run({ kind: 'question', question: 'How do I ask for a change to my upcoming duties?' });
   assert.equal(called, 1);
   assert.equal(result.answer, 'Open My Duties.');
+});
+
+function memberAssistant(ai, extra = {}) {
+  const docs = {
+    'app/leaderConfig': { departmentLeaders: { Worship: ['F. Leader'] } },
+    'app/departments': { map: { "Children's Teachers": ['C. Teacher'], 'Usher Sisters': ['U. Example'] } },
+    'schedule/2026-07-18_morning': { ...service, assignments: { Presider: 'P. Example', 'Usher Door': 'U. Example', 'Small Sanctuary #1': 'C. Teacher' } },
+    ...extra
+  };
+  const run = createPlannerAssistant({ db: memoryDb(docs, { live: true }), ai, now: () => Date.parse('2026-07-08T00:00:00Z'),
+    fetchSongs: async () => { throw new Error('no network in tests'); } });
+  return (data, auth) => run({ auth, data: { month: '2026-07', department: 'Mine', ...data } });
+}
+
+test('any member can ask in their own view, sees what the app shows them and cannot draft or import', async () => {
+  const contexts = [];
+  const ask = memberAssistant(async parts => {
+    contexts.push(JSON.parse(parts[0].text));
+    return { answer: 'Drafted.', action: 'draft', date: '', service: '', duty: '', songDate: '', songService: '', songIds: [] };
+  });
+  const usher = { uid: 'usher', memberName: 'U. Example' };
+  const result = await ask({ kind: 'question', question: 'Who is presiding this month?' }, usher);
+  assert.equal(result.kind, 'answer');
+  assert.equal(contexts[0].access.role, 'member');
+  assert.equal(contexts[0].access.canDraftDuties, false);
+  assert.match(contexts[0].schedule[0], /Presider MEMBER_\d; Usher Door MEMBER_\d; Small Sanctuary #1 MEMBER_\d/);
+  await ask({ kind: 'question', question: 'Who else serves this month?' }, { uid: 'teacher', memberName: 'C. Teacher' });
+  assert.equal(contexts[1].schedule[0], '2026-07-18 Morning 09:00 · Small Sanctuary #1 MEMBER_1');
+  await assert.rejects(ask({ kind: 'table', source: 'Date,Service,Duty,Member' }, usher), { code: 'permission-denied' });
+  await assert.rejects(ask({ kind: 'question', question: 'Hi', department: 'Worship' }, usher), { code: 'permission-denied' });
+});
+
+test('a song suggestion offers the add button only to someone who may change that service’s songs', async () => {
+  const csv = ['Category,#,New Song,Duration'].concat(Array.from({ length: 400 }, (_, index) => 'Faith,' + (index + 1) + ',Song ' + (index + 1) + ',2:30')).join('\n');
+  const docs = {
+    'app/leaderConfig': { departmentLeaders: { Worship: ['F. Leader'] } },
+    'schedule/2026-07-18_morning': { ...service, assignments: { Presider: 'P. Example' } }
+  };
+  const run = createPlannerAssistant({ db: memoryDb(docs, { live: true }), now: () => Date.parse('2026-07-08T00:00:00Z'),
+    fetchSongs: async () => ({ ok: true, text: async () => csv }),
+    ai: async () => ({ answer: 'Try these.', action: 'songs', date: '', service: '', duty: '', songDate: '2026-07-18', songService: 'Morning', songIds: ['312'] }) });
+  const ask = memberName => run({ auth: { uid: memberName, memberName }, data: { month: '2026-07', department: 'Mine', kind: 'question', question: 'Suggest songs for July 18' } });
+  assert.equal((await ask('P. Example')).serviceId, '2026-07-18_morning');
+  const other = await ask('U. Example');
+  assert.equal(other.kind, 'songs');
+  assert.equal(other.serviceId, undefined);
 });

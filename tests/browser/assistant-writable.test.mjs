@@ -60,7 +60,7 @@ test('leader can open Duty Assistant; imported assignments stay proposals until 
   assert.deepEqual(errors, []);
 });
 
-test('a member cannot open the leader Duty Assistant', async t => {
+test('a member opens Duty Assistant in their own view and keeps feedback in the account menu', async t => {
   const server = await startServer('.');
   t.after(server.stop);
   const browser = await launch();
@@ -68,7 +68,8 @@ test('a member cannot open the leader Duty Assistant', async t => {
   const { page, errors } = await openPage(browser, server.url);
   await unlock(page);
   await signIn(page, 'S. Leah');
-  assert.equal(await page.getByRole('button', { name: 'Open Duty Assistant', exact: true }).count(), 0);
+  assert.equal(await page.getByRole('button', { name: 'Open Duty Assistant', exact: true }).count(), 1);
+  assert.equal(await page.locator('[data-slot="menu"] [data-act="feedback-open"]').count(), 1);
   assert.deepEqual(errors, []);
 });
 
