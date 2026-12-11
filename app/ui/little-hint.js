@@ -6,12 +6,11 @@
 
    Screens call it with one line:
      littleHint('manage-service', { service, context })  a month plan service
-     littleHint('duties')                                 My Duties
-     littleHint('presider')                               the Presider tab */
+     littleHint('duties')                                 My Duties */
 import { html } from '../html.js';
 import { defineActions } from '../actions.js';
-import { data, ui, session, feature, nameOf, canonical, readJSON, writeJSON, readText } from '../store.js';
-import { render as redraw, goTo } from '../render.js';
+import { data, ui, session, nameOf, canonical, readJSON, writeJSON, readText } from '../store.js';
+import { render as redraw } from '../render.js';
 import { notice } from './banners.js';
 import { isCurrent } from './components.js';
 import { draftOnly } from '../preview.js';
@@ -19,7 +18,7 @@ import { hintsFor } from '../services/hints.js';
 import { SHEEP } from '../services/alerts.js';
 import { departmentOf } from '../config/duties.js';
 import { isUpcoming, dutiesOf, serviceId } from '../lib/services.js';
-import { todayISO, pacificNow } from '../lib/dates.js';
+import { todayISO } from '../lib/dates.js';
 import { whyNot } from '../lib/availability.js';
 import { workload } from '../lib/workload.js';
 import { reasonText } from '../lib/reasons.js';
@@ -28,7 +27,6 @@ import { roster, rosterLoaded, profileOf, departments, loadOwnProfiles } from '.
 import { proposalCount, proposalsIn, saveDuty } from '../services/planner.js';
 import { replaceDuty } from '../services/requests.js';
 import { viewingAs } from '../services/view-as.js';
-import { getSetlist } from '../presider/data.js';
 import { departmentsShown, currentScope, serviceById } from '../screens/manage/scope.js';
 import { planned, dutyDefaults, atService } from '../screens/manage/plan-cell.js';
 
@@ -76,16 +74,9 @@ function dutiesContext() {
   return { me: ui.me, services: data.services.filter(service => isCurrent(service)), today: todayISO(), own };
 }
 
-function presiderContext() {
-  if (!ui.me || !feature('songPicker')) return null;
-  // The service the planner is opening on counts as picked: the member is there.
-  const picked = id => id === ui.songService || ((getSetlist(id) || {}).songs || []).length > 0;
-  return { me: ui.me, services: data.services, now: pacificNow().wall, picked };
-}
-
-const CONTEXTS = { 'manage-service': manageContext, duties: dutiesContext, presider: presiderContext };
+const CONTEXTS = { 'manage-service': manageContext, duties: dutiesContext };
 /* How many hints a place shows at once: a service row stays quiet with one. */
-const LIMIT = { 'manage-service': 1, duties: 2, presider: 1 };
+const LIMIT = { 'manage-service': 1, duties: 2 };
 
 function row(hint) {
   shown.set(hint.id, hint);
@@ -166,7 +157,6 @@ defineActions({
       leave(hint.id);
       if (hint.act.kind === 'assign') return assign(hint.act);
       if (hint.act.kind === 'day') return openDay(hint.act.date);
-      if (hint.act.kind === 'songs') return goTo('songs', { service: hint.act.service });
       return undefined;
     }
   },

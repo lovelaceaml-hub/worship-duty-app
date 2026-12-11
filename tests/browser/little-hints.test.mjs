@@ -68,7 +68,7 @@ test('Manage: the empty-duty hint gives the duty to Fill\'s pick, and a dismisse
   await context.close();
 });
 
-test('My Duties and Presider show their hints (phone screenshots)', async () => {
+test('My Duties shows its hints and Presider none (phone screenshots)', async () => {
   // B. Adam presides and runs Media Booth #1 on the next Saturday morning, and serves that afternoon too.
   const duties = await as('B. Adam', { now: '2026-07-09T10:00:00-07:00', fixture: { patch: { 'setlists/2026-07-11_morning': { songs: [] } } } });
   await tab(duties.page, 'my');
@@ -78,11 +78,11 @@ test('My Duties and Presider show their hints (phone screenshots)', async () => 
   await duties.page.locator('#view [data-act="little-hint-go"]').first().click();
   assert.equal(await duties.page.locator('#view .duty-item.is-open').count(), 3, 'See the day opens that day\'s duties');
 
+  // Presider has no hint: its guided home already says no songs are picked.
   await tab(duties.page, 'songs');
-  const songs = duties.page.locator('#view .little-hint[data-hint="songs|2026-07-11_morning"]');
-  await songs.waitFor();
-  assert.equal(await songs.locator('.little-hint-text').innerText(), 'Songs for Sat, Jul 11 aren\'t picked yet.');
-  await shoot(duties.page, 'presider-songs');
+  await duties.page.locator('#song-root').waitFor();
+  await duties.page.waitForTimeout(300);
+  assert.equal(await duties.page.locator('#view .little-hint').count(), 0);
   assert.deepEqual(duties.errors, []);
   await duties.context.close();
 

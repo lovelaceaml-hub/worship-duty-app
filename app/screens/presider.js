@@ -4,7 +4,6 @@
 import { html } from '../html.js';
 import { ui } from '../store.js';
 import { newerRelease } from '../release.js';
-import { littleHint } from '../ui/little-hint.js'; // Little's inline hint above the planner
 import { sheepLoading } from '../ui/sheep-art.js';
 
 let planner = null, loading = null;
@@ -42,7 +41,7 @@ export function keep(view) {
 export function refresh() { planner.draw(); }
 
 export function render() {
-  return html`${littleHint('presider')}<div id="song-root">${sheepLoading('Opening the song planner…')}</div>`;
+  return html`<div id="song-root">${sheepLoading('Opening the song planner…')}</div>`;
 }
 
 export function mounted(view) {

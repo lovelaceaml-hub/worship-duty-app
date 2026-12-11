@@ -4,7 +4,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { hintsFor } from '../../app/services/hints.js';
 import { dutyName } from '../../app/config/duties.js';
-import { wallTime } from '../../app/lib/dates.js';
 
 const USHERS = ['Usher Door', 'Usher Front', 'Usher Back'];
 const profile = (name, exceptions = {}) => ({
@@ -106,15 +105,7 @@ test('My Duties: serving twice on a day, and next month\'s availability in a mon
   assert.deepEqual(hintsFor('duties', { me: 'S. Naomi', services, today: '2026-07-25', own: null }), []);
 });
 
-test('Presider: songs not picked for a service within 3 days', () => {
-  const services = [morning('2026-07-18', { Presider: 'B. Adam' }), morning('2026-07-25', { Presider: 'B. Adam' })];
-  const now = wallTime('2026-07-16', '10:00');
-  const [hint] = hintsFor('presider', { me: 'B. Adam', services, now, picked: () => false });
-  assert.equal(hint.text, 'Songs for Sat, Jul 18 aren\'t picked yet.');
-  assert.equal(hint.label, 'Pick songs');
-  assert.deepEqual(hint.act, { kind: 'songs', service: '2026-07-18_morning' });
-  assert.deepEqual(hintsFor('presider', { me: 'B. Adam', services, now, picked: id => id === '2026-07-18_morning' }), [], 'the next is more than 3 days away');
-  assert.deepEqual(hintsFor('presider', { me: 'B. Adam', services, now: wallTime('2026-07-14', '10:00'), picked: () => false }), [], 'too early');
-  assert.deepEqual(hintsFor('presider', { me: 'E. Joseph', services, now, picked: () => false }), []);
+test('the Presider tab and unknown places have no hints', () => {
+  assert.deepEqual(hintsFor('presider', { me: 'B. Adam', services: [], now: Date.now(), picked: () => false }), []);
   assert.deepEqual(hintsFor('nowhere', {}), []);
 });

@@ -20,14 +20,13 @@
    hintsFor('duties', { me, services, today, own })
      My Duties. `services` are the ones still current; `own` the member's
      own department profiles (null while they load).
-   hintsFor('presider', { me, services, now, picked })
-     The Presider tab. `now` is a Pacific wall time (dates.js pacificNow);
-     `picked(id)` says whether songs were picked for that service. */
+   (The Presider tab has no hint: its guided home already says when no
+   songs are picked yet.) */
 import { fill } from '../lib/fill.js';
 import { suggestReplacements } from '../lib/workload.js';
 import { whyNot } from '../lib/availability.js';
 import { openDoubleDuties } from '../lib/conflicts.js';
-import { serviceId, startsAt, dutiesOf } from '../lib/services.js';
+import { serviceId, dutiesOf } from '../lib/services.js';
 import { addDays, addMonths, monthName, shortDate } from '../lib/dates.js';
 import { dutyName } from '../config/duties.js';
 
@@ -36,8 +35,6 @@ const DAY_MS = 864e5;
 const USUAL_WEEKS = 8, USUAL_TIMES = 2;
 /* The availability hint shows in a month's last 10 days. */
 const LAST_DAYS = 10;
-/* The songs hint shows from 3 days before the service. */
-const SONG_DAYS = 3;
 
 const plain = name => name;
 
@@ -157,21 +154,7 @@ function duties(ctx) {
   return twice(ctx).concat(availability(ctx));
 }
 
-/* ---- Presider ---- */
-
-function presider(ctx) {
-  if (!ctx || !ctx.me || !Number.isFinite(ctx.now)) return [];
-  return (ctx.services || [])
-    .filter(service => (service.assignments || {}).Presider === ctx.me)
-    .filter(service => { const start = startsAt(service); return start > ctx.now && start - ctx.now <= SONG_DAYS * DAY_MS; })
-    .sort((a, b) => startsAt(a) - startsAt(b))
-    .filter(service => !ctx.picked(serviceId(service)))
-    .slice(0, 1)
-    .map(service => ({ id: 'songs|' + serviceId(service), tone: 'bell', text: 'Songs for ' + shortDate(service.date) + ' aren\'t picked yet.',
-      label: 'Pick songs', act: { kind: 'songs', service: serviceId(service) } }));
-}
-
-const VIEWS = { 'manage-service': manageService, duties, presider };
+const VIEWS = { 'manage-service': manageService, duties };
 
 export function hintsFor(view, context) {
   const rule = VIEWS[view];
