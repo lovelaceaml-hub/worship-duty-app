@@ -53,6 +53,14 @@ const MESSAGES = Object.freeze({
   'request-closed': 'That request was already answered or withdrawn.',
   'request-mismatch': 'That request is for a different service or duty.',
   'swap-not-accepted': 'The teammate has not accepted this swap yet.',
+  // Asks to cover (cover.js).
+  'ask-missing': 'That ask was not found.',
+  'ask-closed': 'That ask was already answered or stopped.',
+  'ask-expired': 'The time to answer has passed, so your leader is asking someone else.',
+  'not-asked': 'You were not asked to cover this duty.',
+  'already-asking': 'Someone is already being asked for this duty. Stop asking first.',
+  'not-open': 'That duty already has someone.',
+  'leader-changed': 'The leader who asked can no longer give this duty. Ask them about it.',
   // Invitations.
   'invite-invalid': 'That invite link has expired or was cancelled.',
   'invite-used': 'That invite link was already used.',

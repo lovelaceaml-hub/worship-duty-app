@@ -361,8 +361,13 @@ function createWorkflowHandlers(options = {}) {
      - a flagged duty (no requestId): hand it to someone, leave it open, or
        keep the member on it (decision 'keep'), which removes the flag.
      A service that has started is not changed (service-started). Names are
-     compared in their current spelling. */
-  async function resolveDutyAttention(request) {
+     compared in their current spelling.
+     `internal` is for other server modules only (the callable passes the
+     request alone): cover.js passes { within } when a member accepts an ask
+     to cover, so the ask document is read, checked and closed in the same
+     transaction as the hand-over. */
+  async function resolveDutyAttention(request, internal = {}) {
+    const within = internal && internal.within ? internal.within : null;
     const actor = requestActor(request);
     const data = inputData(request);
     const allowed = new Set([
@@ -394,6 +399,7 @@ function createWorkflowHandlers(options = {}) {
     if (hasReplacement && (!replacementMemberUid || decision === 'declined' || decision === 'keep')) {
       throw errorWithCode('invalid-argument', 'replacementMemberUid is only allowed when the duty goes to someone.');
     }
+    if (within && !hasReplacement) throw errorWithCode('invalid-argument', 'An accepted ask always names who takes the duty.');
     // Only an administrator may knowingly make a double duty; for a leader
     // the double-duty rule holds here as on every other path.
     const acknowledgeConflict = data.acknowledgeConflict === true && authz.isAdministrator(actor);
@@ -422,6 +428,8 @@ function createWorkflowHandlers(options = {}) {
     await db.runTransaction(async transaction => {
       const scheduleSnapshot = await transaction.get(scheduleReference);
       const requestSnapshot = requestReference ? await transaction.get(requestReference) : null;
+      const withinSnapshot = within ? await transaction.get(within.reference) : null;
+      if (within) within.verify(withinSnapshot);
       let requestData = null;
       if (requestReference) {
         if (!requestSnapshot.exists) throw errorWithCode('not-found', 'The request was not found.', { reason: 'request-missing' });
@@ -574,6 +582,7 @@ function createWorkflowHandlers(options = {}) {
           }), { merge: true });
           requestStatus = 'approved';
         }
+        if (within) transaction.set(within.reference, within.patch(record), { merge: true });
         return;
       }
 

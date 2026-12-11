@@ -38,6 +38,7 @@ const appDocs = require('./app-docs');
 const { MESSAGES, refusal, detailsFor } = require('./refusals');
 const { createAccounts } = require('./accounts');
 const { createNotifier } = require('./notify');
+const { createCoverHandlers } = require('./cover');
 const { reconcileScheduleAssignmentProjection } = require('./schedule-projection');
 const { createPublicEndpoints } = require('./public-endpoints');
 const { createSheetIo } = require('./sheet-io');
@@ -60,6 +61,7 @@ const swapHandlers = createSwapHandlers({ db, now: () => Date.now() });
 const accounts = createAccounts({ db, auth: getAuth(), logger, setupPin: () => MEMBER_SETUP_PIN.value() });
 const notifier = createNotifier({ db, messaging: getMessaging(), logger });
 const sheetIo = createSheetIo({ db, logger, notifier, createSheets, accountEmail });
+const coverHandlers = createCoverHandlers({ db, now: () => Date.now(), logger, workflows: workflowHandlers, notifier });
 const publicEndpoints = createPublicEndpoints({ db });
 const loadSettings = () => appDocs.loadSettings(db);
 const switchOn = appDocs.switchOn;
@@ -226,6 +228,18 @@ exports.resolveDutyAttention = callable('member', workflowHandlers.resolveDutyAt
    duties the caller could take in return (swaps.js). A leader approves a
    swap through resolveDutyAttention. */
 exports.listSwapPartners = callable('member', swapHandlers.listSwapPartners, DEPARTMENT);
+
+/* Asks to cover (cover.js): a leader asks a member, or the best few in
+   turn, instead of assigning; the member accepts or declines; an ask not
+   answered in time moves on every 30 minutes. */
+exports.askToCover = callable('member', coverHandlers.askToCover, DEPARTMENT);
+exports.answerCoverAsk = callable('member', coverHandlers.answerCoverAsk, DEPARTMENT);
+exports.cancelCoverAsk = callable('member', coverHandlers.cancelCoverAsk, DEPARTMENT);
+exports.coverAskTimeouts = onSchedule(
+  { schedule: 'every 30 minutes', timeZone: TZ, region: REGION },
+  async () => {
+    await coverHandlers.expireCoverAsks();
+  });
 
 /* The month planner's save. Members hear about their new duties in one
    notification each, however many services the save touched. */

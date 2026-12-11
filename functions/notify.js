@@ -457,10 +457,42 @@ function createNotifier({ db, messaging, logger, now = () => Date.now() }) {
       () => '"' + clip(message, 80) + '" Thank you for sending it.');
   }
 
+  /* ---- asks to cover (cover.js) ---- */
+
+  /* A member asked to cover a duty hears, until the time to answer ends. */
+  async function alertCoverAsk(ask) {
+    if (!ask || ask.status !== 'asking' || !ask.askedName) return;
+    const nameMap = await appDocs.loadNameMap(db);
+    const asked = canonicalName(ask.askedName, nameMap);
+    if (!asked) return;
+    const leader = canonicalName(ask.createdByName, nameMap) || 'Your leader';
+    const body = leader + ' asks if you can take ' + dutyName(ask.duty) + ' · ' + longDate(ask.date) + ' ' + ask.service + '. Open the app to answer.';
+    await send(await loadTargets(nameMap), [asked], 'Can you cover a duty?', () => body, {
+      ttlSeconds: Math.max(HOUR_S, (Number(ask.expiresAt || 0) - now()) / 1000), urgent: true
+    });
+  }
+
+  /* The leader who asked hears how it ended: accepted, or no one could. */
+  async function alertCoverOutcome(ask) {
+    if (!ask || !['accepted', 'declined', 'expired'].includes(ask.status)) return;
+    const nameMap = await appDocs.loadNameMap(db);
+    const leader = await verifiedName(ask.createdByUid, nameMap);
+    if (!leader) return;
+    const last = (Array.isArray(ask.tried) ? ask.tried : []).slice(-1)[0] || {};
+    const who = canonicalName(last.name || ask.askedName, nameMap) || 'The member';
+    const what = dutyName(ask.duty) + ' · ' + longDate(ask.date) + ' ' + ask.service;
+    const title = ask.status === 'accepted' ? who + ' will cover'
+      : ask.mode === 'next' && (ask.tried || []).length > 1 ? 'No one could cover' : who + ' cannot cover';
+    const body = ask.status === 'accepted' ? who + ' has ' + what + ' now.'
+      : (ask.status === 'expired' ? who + ' did not answer in time. ' : '') + what + ' still needs someone.';
+    await send(await loadTargets(nameMap), [leader], title, () => body);
+  }
+
   return Object.freeze({
     alertPlanned, alertScheduleWrite, sendReminders,
     alertRequestCreated, alertRequestResolved, alertFeedbackDone,
-    alertSwapCreated, alertSwapChanged
+    alertSwapCreated, alertSwapChanged,
+    alertCoverAsk, alertCoverOutcome
   });
 }
 

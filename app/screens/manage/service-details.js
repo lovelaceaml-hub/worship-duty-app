@@ -26,6 +26,7 @@ import { overrideDuty, keepOnDuty } from '../../services/planner.js';
 import { problem } from '../../firebase.js';
 import { departmentsShown, serviceById, mayShow, mayMove, managedDepartment } from './scope.js';
 import { field, planned, atService, showsPrayers, prayers } from './plan-cell.js';
+import { coverControl } from '../../ui/cover-ask.js';
 
 const KEEP = '__keep', OPEN = '__open', OTHER = '__other';
 
@@ -145,7 +146,7 @@ export function details(service, context) {
       const duties = department.duties.filter(duty => atService(service, duty));
       return duties.length ? html`<div class="duty-group" style="--dept: ${department.color}">
         <h4 class="duty-group-name">${department.name}</h4>
-        <div class="field-grid">${duties.map(duty => html`<div>${field(service, duty, context)}${upcoming && admin ? overrideForm(service, duty, context) : ''}</div>`)}</div>
+        <div class="field-grid">${duties.map(duty => html`<div>${field(service, duty, context)}${coverControl(service, duty)}${upcoming && admin ? overrideForm(service, duty, context) : ''}</div>`)}</div>
       </div>` : '';
     })}
     ${admin ? html`<div class="right"><button type="button" class="link danger" data-act="service-delete" data-service="${id}">Delete this service</button></div>` : ''}

@@ -27,6 +27,7 @@ import { viewingAs } from '../services/view-as.js';
 import { getSetlist, isDraftSetlist } from '../presider/data.js';
 import { songLine } from '../presider/catalog.js';
 import { swapInbox, swapButton } from '../ui/swap-inbox.js';
+import { coverCards } from '../ui/cover-card.js';
 
 const phone = matchMedia('(max-width: 640px)');
 phone.addEventListener('change', renderSoon);
@@ -501,6 +502,7 @@ export function render({ entering = false } = {}) {
   const shown = past ? pastDuties : upcomingDuties;
   return html`
     <h2 class="screen-title">My Duties</h2>
+    ${coverCards()}
     ${swapInbox()}
     ${upcomingDuties[0] ? nextCard(upcomingDuties[0], upcomingDuties) : ''}
     ${tiles(upcomingDuties, pastDuties)}

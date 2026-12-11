@@ -64,6 +64,14 @@ const REASONS = {
   'immutable-identity': ['not allowed', 'A member\'s name and department cannot be changed here.'],
   'invalid-profile-identity': ['not recognized', 'That member\'s record was not recognized. Reload the app, then try again.'],
   'no-change': ['nothing changed', 'Nothing was different, so nothing was saved.'],
+  // Asks to cover (app/services/cover.js).
+  'ask-missing': ['the ask is gone', 'That ask was not found. Your leader may have stopped asking.'],
+  'ask-closed': ['already answered', 'That ask was already answered or stopped.'],
+  'ask-expired': ['the time to answer passed', 'The time to answer has passed, so your leader is asking someone else.'],
+  'not-asked': ['not asked', 'You were not asked to cover this duty.'],
+  'already-asking': ['already asking someone', 'Someone is already being asked for this duty. Stop asking first.'],
+  'not-open': ['the duty has someone', 'That duty already has someone.'],
+  'leader-changed': ['ask your leader', 'The leader who asked can no longer give this duty. Ask them about it.'],
   // Invite links.
   'invite-invalid': ['link expired', 'That invite link has expired or was cancelled. Ask your leader for a new one.'],
   'invite-used': ['link used', 'That invite link was already used.'],
