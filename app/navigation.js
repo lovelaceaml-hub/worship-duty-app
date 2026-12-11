@@ -3,14 +3,12 @@
 import { defineActions } from './actions.js';
 import { ui } from './store.js';
 import { goTo, render, mayLeave } from './render.js';
-import { markDutiesSeen } from './services/notifications.js';
 import { signOut } from './services/session.js';
 import { ACCOUNT_VIEWS } from './ui/header.js';
 import { transitionView } from './ui/motion.js';
 
 export function openTab(tab) {
   if (!mayLeave(tab)) return;
-  if (tab === 'my') markDutiesSeen();
   transitionView(() => goTo(tab, { asked: true }));
 }
 

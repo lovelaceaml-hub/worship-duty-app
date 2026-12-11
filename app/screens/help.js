@@ -1,4 +1,4 @@
-/* How the app works, inside My Duties (from the side menu and Settings):
+/* How the app works (from the side menu and Settings):
    four cards that page with Back and Next, a few questions that open in
    place, and a way to ask Little. The pictures are drawn from plain markup
    with grey bars where names would be, so they never show a real member.
@@ -59,9 +59,9 @@ const songsArt = html`<div class="help-art" aria-hidden="true">
 
 const SLIDES = [
   { label: 'Schedule', title: 'See every service', art: scheduleArt,
-    body: 'Schedule shows this week or the whole month. Tap a service to see every duty. You show up as You, in bold.' },
-  { label: 'My Duties', title: 'Your duties', art: dutiesArt,
-    body: "My Duties lists what you serve next. If you can't make it, request a change. Your leader answers in the app." },
+    body: 'Department shows the month as a calendar. Tap a day, then a time, to see every duty. You show up as You, in bold. The sliders at the top switch to Week.' },
+  { label: 'My Duty', title: 'Your duties', art: dutiesArt,
+    body: "My Duty, at the top of the Schedule, lists what you serve. If you can't make it, request a change. Your leader answers in the app." },
   { label: 'Little the sheep', title: 'Little watches for you', art: sheepArt, extra: ringLegend,
     body: 'The ring around the sheep tells you why it needs you. Tap it to see more.' },
   { label: 'Presider', title: 'Songs for your service', art: songsArt,
@@ -69,7 +69,7 @@ const SLIDES = [
 ];
 
 const FAQS = [
-  ['How do I ask for a change?', 'Open My Duties, tap the duty, then Request a change. Your leader answers in the app.'],
+  ['How do I ask for a change?', 'On the Schedule, choose My Duty, tap the duty, then Can\'t make it. Your leader answers in the app.'],
   ['Why is one name in bold?', 'Bold is you. In every service your name shows as You, so you can find yourself fast.'],
   ['Can I add duties to my calendar?', 'Yes. Go to Settings, then Add duties to my calendar. It works with Apple, Google and Outlook.']
 ];

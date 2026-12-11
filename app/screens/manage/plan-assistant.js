@@ -609,7 +609,7 @@ async function perform(result) {
     if (openRequestFor(data.requests, data.services, action.serviceId, action.duty, ui.me)) return { text: 'You already have a request waiting for ' + label + '.' };
     if (draftOnly) return { text: 'This is a draft preview, so the request was not sent.' };
     return await sendRequest(service, action.duty, action.note)
-      ? { text: 'Sent. Your leader will see your request for ' + label + '. You can follow it in My Duties.' }
+      ? { text: 'Sent. Your leader will see your request for ' + label + '. You can follow it on the Schedule, in My Duty.' }
       : { text: 'The request for ' + label + ' was not sent. Check your connection and tap Yes again.', retry: true };
   }
   if (action.type === 'feedback') {

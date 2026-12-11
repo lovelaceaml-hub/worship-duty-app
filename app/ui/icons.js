@@ -43,6 +43,7 @@ export const ICONS = {
   bell: '<path d="M6.5 16v-5a5.5 5.5 0 0 1 11 0v5l1.5 2h-14zM10 20.5h4"/>',
   chat: '<path d="M5 5h14v10H9l-4 4z"/>',
   swap: '<path d="M19 8.5A7.5 7.5 0 0 0 5.6 6.8M5 3.5v3.8h3.8M5 15.5a7.5 7.5 0 0 0 13.4 1.7M19 20.5v-3.8h-3.8"/>',
+  sun: '<circle cx="12" cy="12" r="3.5"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/>',
   moon: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
   calendar: '<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/>',
   clock: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>',

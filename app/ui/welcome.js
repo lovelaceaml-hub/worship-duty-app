@@ -38,7 +38,7 @@ function nextDuty() {
   const [first] = dutiesOf(member, data.services.filter(isCurrent));
   if (!first) {
     return loaded.schedule || data.services.length
-      ? html`<p class="welcome-duty-empty">No duties yet</p><p class="welcome-duty-note">They show up in My Duties as soon as one is assigned to you.</p>`
+      ? html`<p class="welcome-duty-empty">No duties yet</p><p class="welcome-duty-note">They show up in the Schedule's My Duty view as soon as one is assigned to you.</p>`
       : html`<p class="welcome-duty-empty">Looking for your next duty…</p>`;
   }
   const { service, duty } = first;

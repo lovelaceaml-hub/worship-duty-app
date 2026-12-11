@@ -35,9 +35,9 @@ test('What\'s new sits in Recent activity, and its unread dot clears once seen',
   assert.deepEqual((await news.locator('.try-pill').allInnerTexts()).map(text => text.trim()), ['Try it →', 'Show me →', 'Got it →']);
   assert.equal(await page.evaluate(() => localStorage.getItem('wds-whats-new-seen')), '2026-12');
 
-  // "Show me" goes to My Duties and closes the sheet and the assistant.
+  // "Show me" goes to the Schedule's My Duty view and closes the sheet and the assistant.
   await news.getByRole('button', { name: 'Show me' }).click();
-  await page.locator('#view h2.screen-title', { hasText: 'My Duties' }).waitFor();
+  await page.locator('#view .schedule-calendar.is-mine').waitFor();
   await page.locator('dialog.ux-sheet[open]').waitFor({ state: 'detached' }).catch(() => {});
   assert.equal(await page.locator('dialog.ux-sheet[open]').count(), 0);
 

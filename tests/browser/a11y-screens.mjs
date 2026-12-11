@@ -31,9 +31,15 @@ async function account(page, view) {
   await page.waitForTimeout(300);
 }
 
-async function scheduleView(page, name, ready) {
+/* The Schedule's Department view in Week or Month (View options), left
+   open when `open`. */
+async function scheduleView(page, name, ready, open = false) {
   await tab(page, 'schedule');
+  const department = page.locator('#view [data-act="schedule-scope"][data-scope="department"]');
+  if (await department.getAttribute('aria-pressed') !== 'true') await department.click();
+  await page.locator('.header [data-act="schedule-filters"]').click();
   await page.getByRole('group', { name: 'View' }).getByRole('button', { name }).click();
+  if (!open) await page.keyboard.press('Escape');
   await page.locator(ready).first().waitFor();
   await page.waitForTimeout(300);
 }
@@ -41,9 +47,9 @@ async function scheduleView(page, name, ready) {
 /* Each screen: a name and how to get there from a signed-in admin. */
 export const SCREENS = [
   ['Schedule week', page => scheduleView(page, 'Week', '.sch-card')],
-  ['Schedule month', page => scheduleView(page, 'Month', '.sch-strip')],
-  ['Schedule filter', async page => { await scheduleView(page, 'Month', '.sch-strip'); await page.locator('#view [data-act="schedule-filters"]').click(); await page.locator('#schedule-departments').waitFor(); }],
-  ['My Duties', page => tab(page, 'my')],
+  ['Schedule month', page => scheduleView(page, 'Month', '.sch-daycard')],
+  ['Schedule view options', page => scheduleView(page, 'Month', '#schedule-departments', true)],
+  ['My Duties', async page => { await tab(page, 'my'); await page.locator('#view .schedule-calendar.is-mine').waitFor(); }],
   ['Presider', async page => { await tab(page, 'songs'); await page.locator('#song-root').waitFor({ state: 'attached' }); await page.waitForTimeout(300); }],
   ['Manage home', async page => { await tab(page, 'manage'); await section(page, 'manage-section', 'home'); }],
   ['Settings', page => account(page, 'settings')],

@@ -43,15 +43,6 @@ function unname() {
   named = [];
 }
 
-/* The screen's Back button, if any (the edge swipe uses it). With more than
-   one (Manage's bar, and a member page's "Back to Ushers" under it), the
-   last goes back the smallest step. */
-export function backButton() {
-  const view = document.getElementById('view');
-  if (!view) return null;
-  return Array.from(view.querySelectorAll(BACK)).filter(el => visible(el) && !el.disabled).pop() || null;
-}
-
 function isBack(el) {
   return el.matches(BACK);
 }

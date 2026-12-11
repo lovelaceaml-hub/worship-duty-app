@@ -1,7 +1,9 @@
-/* The Schedule after Anthony's December 11 pass: the My Duty / Department
-   selector and its Show all toggles, Week and Month only, the month changer
-   (here and on Availability), services held folded at the bottom, the
-   Filter's checklist, and the member's own duties marked everywhere.
+/* The Schedule after Anthony's December 11 passes: a small My Duty /
+   Department switch; My Duty is My Duties' own list; Department is a month
+   calendar with the chosen day's card; Week or Month and the departments
+   in View options (the header's sliders button); Month by default; no
+   "Show all" toggles; the month changer (here and on Availability) with a
+   longer bar; the member's own duties marked everywhere.
    Run: node --test tests/browser/schedule.test.mjs */
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -19,176 +21,201 @@ async function signedIn(t, member, options = {}) {
   return opened;
 }
 
-const press = (page, act, attr, value) => page.locator(`#view [data-act="${act}"][${attr}="${value}"]`).click();
-const services = page => page.locator('#view .sch-card').evaluateAll(cards => cards.map(card => card.dataset.service));
-const rowsOf = (page, card) => card.locator('.sch-rows > div').evaluateAll(rows => rows.map(row => [row.querySelector('dt').textContent, row.querySelector('dd').textContent, row.classList.contains('is-mine')]));
+const press = (page, act, attr, value) => page.locator(`[data-act="${act}"][${attr}="${value}"]`).click();
+const viewButton = page => page.locator('.header [data-act="schedule-filters"]');
+async function viewOptions(page) {
+  await viewButton(page).click();
+  await page.locator('#schedule-view-options').waitFor();
+}
+const rowsOf = locator => locator.locator('.sch-rows > div').evaluateAll(rows => rows.map(row => [row.querySelector('dt').textContent, row.querySelector('dd').textContent, row.classList.contains('is-mine')]));
 
-test('My Duty shows only the services the member serves, with their duties; Show all adds their departments', async t => {
+test('Month is the default for everyone, with no Week / Month switch on the page', async t => {
+  const { page, errors } = await signedIn(t, 'B. Adam', { scheduleView: '' });
+  assert.equal(await page.evaluate(() => localStorage.getItem('wds-schedule-view')), null, 'nothing chosen yet');
+  assert.equal(await page.locator('#view [data-act="schedule-mode"]').count(), 0, 'no Week / Month on the page');
+  assert.equal(await page.locator('#view .sch-period .mc-label').innerText(), 'July');
+  assert.ok(await page.locator('#view .sch-grid .sch-cell').count() >= 35, 'a whole month');
+  assert.equal(await page.locator('#view [data-act="schedule-filters"]').count(), 0, 'no Filter button on the page');
+  assert.deepEqual(errors, []);
+});
+
+test('no "Show all" toggles in either view', async t => {
+  const { page, errors } = await signedIn(t, 'B. Adam');
+  for (const view of ['department', 'mine']) {
+    await press(page, 'schedule-scope', 'data-scope', view);
+    assert.equal(await page.locator('[data-act="schedule-show-all"], .sch-toggle').count(), 0);
+    assert.doesNotMatch(await page.locator('#view').innerText(), /Show all/);
+  }
+  assert.deepEqual(errors, []);
+});
+
+test('the My Duty / Department switch is small: 32px tall, 13px text, not full width', async t => {
+  const { page, errors } = await signedIn(t, 'B. Adam');
+  const box = await page.locator('#view .sch-switch.is-scope').boundingBox();
+  const width = await page.locator('#view').evaluate(view => view.getBoundingClientRect().width);
+  assert.ok(box.height >= 30 && box.height <= 34, 'about 32px: ' + box.height);
+  assert.ok(box.width < width * 0.75, 'compact: ' + box.width + ' of ' + width);
+  const size = await page.locator('#view [data-act="schedule-scope"]').first().evaluate(el => parseFloat(getComputedStyle(el).fontSize));
+  assert.ok(size >= 13 && size <= 14, 'text ' + size);
+  await press(page, 'schedule-scope', 'data-scope', 'mine');
+  await page.locator('#view .sch-switch.is-scope.is-moving .sch-thumb').waitFor({ state: 'attached' });
+  assert.deepEqual(errors, []);
+});
+
+test('My Duty shows the member\'s duty cards, the same as My Duties', async t => {
   const { page, errors } = await signedIn(t, 'B. Adam');
   await press(page, 'schedule-scope', 'data-scope', 'mine');
   assert.equal(await page.locator('#view [data-act="schedule-scope"][data-scope="mine"]').getAttribute('aria-pressed'), 'true');
-  const shown = await services(page);
-  assert.ok(shown.length > 0);
-  for (const id of shown) {
-    const assignments = (await page.evaluate(id => window.__fake.get('schedule/' + id), id)).assignments || {};
-    assert.ok(Object.values(assignments).includes('B. Adam'), id + ' is one of his');
-  }
-  const card = page.locator('#view .sch-card').first();
-  const mine = await rowsOf(page, card);
-  assert.ok(mine.length > 0 && mine.every(([, name, own]) => name === 'You' && own), 'only his own duties: ' + JSON.stringify(mine));
-  // Show all: the full lists of the departments he serves in.
-  await page.locator('#view [data-act="schedule-show-all"]').click();
-  assert.equal(await page.locator('#view [data-act="schedule-show-all"]').getAttribute('aria-pressed'), 'true');
-  assert.deepEqual(await services(page), shown, 'still only his services');
-  const full = await rowsOf(page, page.locator('#view .sch-card').first());
-  assert.ok(full.length > mine.length, 'the rest of his departments show');
-  assert.ok(full.some(([, name]) => name !== 'You'));
-  assert.equal(full.filter(([, , own]) => own).length, mine.length, 'his rows stay marked');
-  // The choice is kept on this device.
-  assert.equal(await page.evaluate(() => localStorage.getItem('wds-schedule-scope')), 'mine');
+  const cards = page.locator('#view .duty-item');
+  assert.ok(await cards.count() > 1);
+  assert.equal(await page.locator('#view .duty-group-head').first().innerText(), 'This week');
+  const first = cards.first();
+  assert.match(await first.locator('.duty-day').innerText(), /^[A-Z][a-z]{2}\s*\d+$/, 'a date tile');
+  assert.equal(await first.evaluate(card => card.classList.contains('is-soon')), true, 'ink tile this week');
+  assert.ok((await first.locator('.duty-title').innerText()).length > 0, 'the duty, in bold');
+  assert.match(await first.locator('.duty-time').innerText(), /^\w[\w ]* · \d{1,2}:\d{2} [AP]M$/);
+  const later = page.locator('#view .duty-group', { has: page.locator('.duty-group-head', { hasText: /^Later in July$/ }) }).locator('.duty-item').first();
+  assert.equal(await later.evaluate(card => card.classList.contains('is-soon')), false, 'grey tile later');
+  // Only this month's duties, and every one is his.
+  const keys = await cards.evaluateAll(items => items.map(item => item.querySelector('[data-act="duty-row"]').dataset.key));
+  assert.ok(keys.every(key => key.startsWith('2026-07')), 'July only: ' + keys);
+  // A card opens to the team, his own row as "You", and Service details.
+  await first.locator('.duty-item-head').click();
+  const open = page.locator('#view .duty-item.is-open');
+  await open.locator('.duty-team').waitFor();
+  assert.equal(await open.locator('.duty-row.is-mine .person').first().innerText(), 'You');
+  assert.equal(await open.locator('[data-act="duty-change-service"]').innerText(), 'Service details');
+  assert.equal(await page.locator('#view .duty-item-head[aria-expanded="true"]').evaluate(el => el === document.activeElement), true, 'focus stays on the card');
+  // Past duties sit in the Past list.
+  await page.locator('#view [data-act="duty-list"][data-list="past"]').click();
+  assert.ok(await page.locator('#view .duty-item .duty-chip', { hasText: 'Served' }).count() > 0);
+  // The month changer pages My Duty too.
+  await page.locator('#view [data-act="duty-list"][data-list="upcoming"]').click();
+  await page.locator('#view .sch-period .mc-step[data-step="1"]').click();
+  const august = await page.locator('#view .duty-item [data-act="duty-row"]').evaluateAll(items => items.map(item => item.dataset.key));
+  assert.ok(august.length && august.every(key => key.startsWith('2026-08')), 'August: ' + august);
+  assert.equal(await page.evaluate(() => localStorage.getItem('wds-schedule-scope')), 'mine', 'kept on this device');
   assert.deepEqual(errors, []);
 });
 
-test('Department shows the member\'s departments; Show all departments shows every one', async t => {
+test('Department shows the month calendar and the chosen day\'s card', async t => {
   const { page, errors } = await signedIn(t, 'B. Adam');
-  assert.equal(await page.locator('#view [data-act="schedule-scope"][data-scope="department"]').getAttribute('aria-pressed'), 'true', 'Department is the default');
-  const departmentsOf = () => page.evaluate(() => import('/app/screens/schedule/index.js').then(module => module.departments()));
-  const own = await departmentsOf();
-  assert.ok(own.length > 0 && own.length < 9, 'his own departments: ' + own);
-  const toggle = page.locator('#view [data-act="schedule-show-all"]');
-  assert.equal(await toggle.innerText(), 'Show all departments');
-  assert.equal(await toggle.getAttribute('aria-pressed'), 'false');
-  const before = await rowsOf(page, page.locator('#view .sch-card').first());
-  await toggle.click();
-  assert.equal(await toggle.getAttribute('aria-pressed'), 'true');
-  assert.equal((await departmentsOf()).length, 9);
-  const after = await rowsOf(page, page.locator('#view .sch-card').first());
-  assert.ok(after.length >= before.length);
-  await toggle.click();
-  assert.deepEqual(await departmentsOf(), own, 'back to his own');
+  assert.equal(await page.locator('#view [data-act="schedule-scope"][data-scope="department"]').getAttribute('aria-pressed'), 'true', 'Department at first');
+  assert.deepEqual(await page.locator('#view .sch-weekdays span').allInnerTexts(), ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']);
+  const cells = page.locator('#view .sch-grid > .sch-cell');
+  assert.equal((await cells.count()) % 7, 0, 'whole weeks');
+  assert.equal(await page.locator('#view .sch-cell.is-outside').first().innerText(), '28', 'June\'s last days, grey');
+  assert.equal(await page.locator('#view .sch-cell[aria-pressed="true"]').getAttribute('data-date'), TODAY, 'the next service\'s day');
+  const saturday = page.locator('#view .sch-cell[data-date="2026-07-11"]');
+  assert.equal(await saturday.locator('.sch-you').innerText(), 'You');
+  assert.equal(await saturday.locator('.sch-dots i').count(), 3, 'a dot per service');
+  assert.match(await saturday.locator('.sr-only').textContent(), /^Saturday, July 11, .*you serve$/);
+  // The day card: the date, then the next service and his departments' duties.
+  const card = page.locator('#view .sch-daycard');
+  assert.equal(await card.locator('.sch-daycard-title').innerText(), 'Tuesday, July 7');
+  assert.equal(await card.locator('.sch-card[data-next]').getAttribute('data-service'), '2026-07-07_evening');
+  const departments = await card.locator('.sch-dept-name').allInnerTexts();
+  const own = await page.evaluate(() => import('/app/screens/schedule/index.js').then(module => module.departments()));
+  assert.ok(departments.length && departments.every(name => own.includes(name)), 'his departments: ' + departments);
+  // A day with three services: a tab each, the chosen one ink.
+  await saturday.click();
+  assert.equal(await page.locator('#view .sch-cell[data-date="2026-07-11"]').getAttribute('aria-pressed'), 'true');
+  assert.equal(await card.locator('.sch-daycard-title').innerText(), 'Saturday, July 11');
+  const times = card.locator('.sch-time');
+  assert.equal(await times.count(), 3);
+  assert.match(await times.first().innerText(), /9:00 AM\s+Morning/);
+  assert.equal(await times.first().locator('svg.ic-sun').count(), 1);
+  assert.equal(await times.nth(2).locator('svg.ic-moon').count(), 1);
+  await times.nth(1).click();
+  assert.equal(await card.locator('.sch-time[aria-pressed="true"]').getAttribute('data-service'), '2026-07-11_afternoon');
+  assert.equal(await card.locator('.sch-card').getAttribute('data-service'), '2026-07-11_afternoon');
+  assert.equal(await card.locator('.sch-card-time').innerText(), '3:00 PM');
+  assert.equal(await page.evaluate(() => document.activeElement.dataset.service), '2026-07-11_afternoon', 'focus stays on the tab');
+  // His row marked; the head opens the service page.
+  const rows = await rowsOf(card);
+  assert.ok(rows.some(([, name, mine]) => name === 'You' && mine), JSON.stringify(rows));
+  await card.locator('.sch-card-head').click();
+  await page.locator('#schedule-detail-title').waitFor();
+  assert.equal(await viewButton(page).isHidden(), true, 'no View options on a service page');
   assert.deepEqual(errors, []);
 });
 
-test('Week and Month only, with the month changer paging each', async t => {
+test('View options switches Week and Month, and holds the departments checklist', async t => {
   const { page, errors } = await signedIn(t, 'B. Adam');
-  const modes = await page.locator('#view [data-act="schedule-mode"]').evaluateAll(items => items.map(item => item.textContent));
-  assert.deepEqual(modes, ['Week', 'Month'], 'no All');
-  // Month: the changer in the month strip, labelled by month.
-  assert.equal(await page.locator('#view .sch-strip .mc-label').innerText(), 'July');
-  assert.match(await page.locator('#view .sch-strip .mc-sub').innerText(), /^\d+ served · \d+ to go$/);
-  assert.equal(await page.locator('#view .mc-dots i.is-on').evaluate(dot => [...dot.parentElement.children].indexOf(dot)), 2, 'this month is the middle dot');
-  await page.locator('#view .mc-step[data-step="1"]').click();
-  assert.equal(await page.locator('#view .sch-strip .mc-label').innerText(), 'August');
-  assert.ok((await services(page)).every(id => id.startsWith('2026-08')), 'August\'s services');
-  assert.equal(await page.locator('#view .mc-dots i.is-on').evaluate(dot => [...dot.parentElement.children].indexOf(dot)), 3);
-  // A swipe right goes back a month.
-  await page.locator('#view .sch-strip .mc').evaluate(box => {
-    const at = box.getBoundingClientRect();
-    const send = (type, x) => box.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 7, pointerType: 'touch', clientX: x, clientY: at.top + 10, button: 0 }));
-    send('pointerdown', at.left + 40);
-    send('pointerup', at.left + 140);
-  });
-  await page.locator('#view .sch-strip .mc-label', { hasText: 'July' }).waitFor();
-  // Week: the same changer, labelled by week.
-  await press(page, 'schedule-mode', 'data-mode', 'week');
+  const button = viewButton(page);
+  assert.equal(await button.isVisible(), true);
+  assert.equal(await button.getAttribute('aria-label'), 'View options');
+  assert.equal(await button.locator('svg.ic-sliders').count(), 1);
+  const box = await button.boundingBox();
+  assert.ok(Math.round(box.width) === 38 && Math.round(box.height) === 38, '38px: ' + JSON.stringify(box));
+  const order = await page.locator('.header-tools > :not([hidden])').evaluateAll(items => items.map(item => item.dataset.act));
+  assert.deepEqual(order, ['schedule-filters', 'search-open', 'account'], 'before search and Settings');
+  await viewOptions(page);
+  assert.equal(await button.getAttribute('aria-expanded'), 'true');
+  const pop = page.locator('#schedule-view-options');
+  assert.deepEqual(await pop.locator('[data-act="schedule-mode"]').allInnerTexts(), ['Week', 'Month']);
+  assert.equal(await pop.locator('[data-act="schedule-mode"][data-mode="month"]').getAttribute('aria-pressed'), 'true');
+  const popBox = await pop.boundingBox();
+  assert.ok(popBox.y >= box.y + box.height - 1 && popBox.y < box.y + box.height + 24, 'under the button');
+  // Week: the same layout, one week of the calendar.
+  await pop.locator('[data-act="schedule-mode"][data-mode="week"]').click();
+  assert.equal(await page.locator('#schedule-view-options [data-mode="week"]').getAttribute('aria-pressed'), 'true', 'open still');
+  assert.equal(await page.locator('#view .sch-grid > .sch-cell').count(), 7);
   assert.equal(await page.locator('#view .sch-period .mc-label').innerText(), 'This week');
-  assert.equal(await page.locator('#view .sch-period .mc-step[data-step="1"]').getAttribute('aria-label'), 'Next week');
+  assert.equal(await page.locator('#view .sch-daycard .sch-daycard-title').innerText(), 'Tuesday, July 7');
+  assert.equal(await page.evaluate(() => localStorage.getItem('wds-schedule-view')), 'week', 'kept on this device');
+  await page.keyboard.press('Escape');
+  await pop.waitFor({ state: 'detached' });
+  assert.equal(await page.evaluate(() => document.activeElement.dataset.act), 'schedule-filters', 'focus back on the button');
   await page.locator('#view .sch-period .mc-step[data-step="1"]').click();
   assert.equal(await page.locator('#view .sch-period .mc-label').innerText(), 'Next week');
-  assert.ok((await services(page)).every(id => id.slice(0, 10) >= '2026-07-12' && id.slice(0, 10) <= '2026-07-18'), 'next week\'s services');
-  assert.equal(await page.evaluate(() => localStorage.getItem('wds-schedule-view')), 'week');
-  assert.deepEqual(errors, []);
-});
-
-test('the month strip: a chip per service day, marks for the member, a tap brings up that day', async t => {
-  const { page, errors } = await signedIn(t, 'B. Adam');
-  const chips = page.locator('#view .sch-daychip');
-  assert.ok(await chips.count() > 4);
-  const chosen = page.locator('#view .sch-daychip[aria-pressed="true"]');
-  assert.equal(await chosen.getAttribute('data-date'), TODAY, 'the next service\'s day');
-  // A day held where he served has a check; days he does not serve, a dot.
-  const held = page.locator('#view .sch-daychip.is-held.is-mine').first();
-  assert.equal(await held.locator('.sch-daymark').innerText(), '✓');
-  assert.ok(await page.locator('#view .sch-daychip:not(.is-mine) .sch-daydot').count() > 0);
-  const twice = page.locator('#view .sch-daychip', { has: page.locator('.sch-daymark', { hasText: '×' }) });
-  if (await twice.count()) assert.match(await twice.first().textContent(), /you serve \d times/);
-  const later = chips.last();
-  const date = await later.getAttribute('data-date');
-  await later.click();
-  assert.equal(await page.locator('#view .sch-daychip[aria-pressed="true"]').getAttribute('data-date'), date);
-  const head = page.locator(`#view .sch-card[data-date="${date}"] .sch-card-head`).first();
-  await page.waitForFunction(() => document.activeElement?.closest('.sch-card'));
-  assert.equal(await head.evaluate(el => el === document.activeElement), true);
-  const place = await head.evaluate(el => [el.getBoundingClientRect().top, document.querySelector('#view .sch-bar').getBoundingClientRect().bottom]);
-  assert.ok(place[0] >= place[1] - 1 && place[0] < 500, 'the day comes up under the selector: ' + place);
-  assert.deepEqual(errors, []);
-});
-
-test('services to come are open; services held are grey rows together at the bottom that open', async t => {
-  const { page, errors } = await signedIn(t, 'B. Adam');
-  const cards = page.locator('#view .sch-card');
-  assert.ok(await cards.count() > 1);
-  assert.equal(await page.locator('#view .sch-card button[aria-expanded]').count(), 0, 'cards are open, nothing to expand');
-  assert.equal(await cards.first().getAttribute('data-next'), '');
-  // Held: one grouped card of rows after every card, under "Earlier".
-  const earlier = page.locator('#view .sch-earlier');
-  assert.equal(await earlier.locator('.sch-earlier-label').innerText(), 'Earlier');
-  const order = await page.locator('#view .schedule-calendar > *').evaluateAll(items => items.map(item => item.className));
-  assert.equal(order.at(-1), 'sch-earlier', 'Earlier sits last: ' + order);
-  const rows = earlier.locator('.sch-past-item');
-  assert.ok(await rows.count() >= 1);
-  const gap = await earlier.locator('.sch-past').evaluate(box => [...box.children].map((row, i, all) => i ? row.getBoundingClientRect().top - all[i - 1].getBoundingClientRect().bottom : 0));
-  assert.ok(gap.every(value => Math.abs(value) < 2), 'no gaps between the rows: ' + gap);
-  const row = rows.first().locator('.sch-past-row');
-  assert.equal(await row.getAttribute('aria-expanded'), 'false');
-  assert.match(await row.innerText(), /Sat|Sun|Mon|Tue|Wed|Thu|Fri/);
-  assert.equal(await rows.first().locator('.sch-rows').count(), 0, 'folded');
-  assert.notEqual(await row.evaluate(el => getComputedStyle(el).color), await cards.first().locator('.sch-card-title').evaluate(el => getComputedStyle(el).color), 'grey');
-  await row.click();
-  assert.equal(await rows.first().locator('.sch-past-row').getAttribute('aria-expanded'), 'true');
-  assert.ok(await rows.first().locator('.sch-rows > div').count() > 0, 'its duties show');
-  await rows.first().locator('[data-act="schedule-service"]').click();
-  await page.locator('#schedule-detail-title').waitFor();
-  assert.deepEqual(errors, []);
-});
-
-test('the Filter is a small checklist: a tap turns a department on or off at once; outside or Escape closes it', async t => {
-  const { page, errors } = await signedIn(t, 'B. Adam');
-  const chip = page.locator('#view [data-act="schedule-filters"]');
-  await chip.click();
-  const pop = page.locator('#schedule-departments');
-  await pop.waitFor();
-  assert.equal(await chip.getAttribute('aria-expanded'), 'true');
-  assert.equal(await page.locator('dialog[open]').count(), 0, 'no sheet');
-  const box = await pop.boundingBox();
-  const anchor = await chip.boundingBox();
-  assert.ok(box.y >= anchor.y + anchor.height - 1 && box.y < anchor.y + anchor.height + 20, 'anchored under the button');
+  assert.deepEqual(await page.locator('#view .sch-cell').evaluateAll(cells => [cells[0].dataset.date, cells[6].dataset.date]), ['2026-07-12', '2026-07-18']);
+  // Departments: a tap turns one on or off at once; outside closes.
+  await viewOptions(page);
   const lobby = pop.locator('[data-department="Lobby"]');
   assert.equal(await lobby.getAttribute('aria-pressed'), 'false');
   await lobby.click();
-  assert.equal(await pop.locator('[data-department="Lobby"]').getAttribute('aria-pressed'), 'true', 'on at once, still open');
-  assert.ok(await page.locator('#view .sch-rows dt', { hasText: /Lobby|Greeter/ }).count() >= 0);
-  assert.match(await chip.innerText(), /Filter[\s\S]*\d/, 'the count shows');
-  await pop.locator('[data-department="Lobby"]').click();
-  assert.equal(await pop.locator('[data-department="Lobby"]').getAttribute('aria-pressed'), 'false', 'off again');
-  // All and Mine.
+  assert.equal(await pop.locator('[data-department="Lobby"]').getAttribute('aria-pressed'), 'true');
   await pop.locator('[data-set="all"]').click();
   assert.equal(await pop.locator('[data-act="schedule-department"][aria-pressed="false"]').count(), 0);
   await pop.locator('[data-set="mine"]').click();
   assert.equal(await pop.locator('[data-set="mine"]').getAttribute('aria-pressed'), 'true');
-  await page.keyboard.press('Escape');
+  await pop.locator('[data-act="schedule-mode"][data-mode="month"]').click();
+  await page.mouse.click(30, 640);
   await pop.waitFor({ state: 'detached' });
-  assert.equal(await page.evaluate(() => document.activeElement.dataset.act), 'schedule-filters');
-  await chip.click();
-  await pop.waitFor();
-  await page.mouse.click(10, 600);
-  await pop.waitFor({ state: 'detached' });
+  assert.equal(await page.evaluate(() => localStorage.getItem('wds-schedule-view')), 'month');
+  // Only on the Schedule.
+  await tab(page, 'manage');
+  assert.equal(await button.isHidden(), true);
   assert.deepEqual(errors, []);
 });
 
-test('the member\'s own duties are marked in cards, on the service page and in Manage', async t => {
+test('the month changer pages, with a longer bar that fits at 375px', async t => {
+  const { page, errors } = await signedIn(t, 'B. Adam', { viewport: { width: 375, height: 812 } });
+  assert.match(await page.locator('#view .sch-period .mc-sub').innerText(), /^\d+ served · \d+ to go$/);
+  const bar = await page.locator('#view .mc-bar').boundingBox();
+  assert.ok(bar.width >= 22 && bar.width <= 24, 'bar ' + bar.width);
+  const pager = await page.locator('#view .mc-pager').boundingBox();
+  assert.ok(bar.x >= pager.x && bar.x + bar.width <= pager.x + pager.width, 'inside the pager');
+  assert.ok(pager.x + pager.width <= 375, 'fits');
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 375, 'no sideways scroll');
+  assert.equal(await page.locator('#view .mc-dots i.is-on').evaluate(dot => [...dot.parentElement.children].indexOf(dot)), 2, 'this month is the middle dot');
+  await page.locator('#view .mc-step[data-step="1"]').click();
+  assert.equal(await page.locator('#view .sch-period .mc-label').innerText(), 'August');
+  assert.equal(await page.locator('#view .sch-cell[data-date="2026-08-01"]').count(), 1);
+  assert.equal(await page.locator('#view .mc-dots i.is-on').evaluate(dot => [...dot.parentElement.children].indexOf(dot)), 3);
+  const moved = await page.locator('#view .mc-bar').boundingBox();
+  assert.ok(moved.x > bar.x, 'the bar slid right');
+  assert.deepEqual(errors, []);
+});
+
+test('the member\'s own duties are marked on the day card, on the service page and in Manage', async t => {
   const { page, errors } = await signedIn(t, 'B. Adam');
-  const own = page.locator('#view .sch-rows > .is-mine').first();
+  await page.locator('#view .sch-cell[data-date="2026-07-11"]').click();
+  // The day's song titles load once, then the card draws again.
+  await page.waitForFunction(() => !!window.SONG_SEED);
+  await page.waitForTimeout(200);
+  const own = page.locator('#view .sch-daycard .sch-rows > .is-mine').first();
   assert.equal(await own.locator('dd').innerText(), 'You');
   const style = await own.evaluate(el => {
     const css = getComputedStyle(el);
@@ -197,23 +224,26 @@ test('the member\'s own duties are marked in cards, on the service page and in M
   assert.match(style.shadow, /inset/, 'an ink bar on the left');
   assert.notEqual(style.background, 'rgba(0, 0, 0, 0)', 'a tint');
   assert.ok(Number(style.weight) >= 700, 'bold');
-  // The service page.
-  await own.locator('xpath=ancestor::article').locator('.sch-card-head').click();
+  await page.locator('#view .sch-daycard .sch-card-head').click();
   const mine = page.locator('#view .sch-group-rows > li.is-mine').first();
   assert.equal(await mine.locator('.sch-person b').innerText(), 'You');
   assert.match(await mine.evaluate(el => getComputedStyle(el).boxShadow), /inset/);
-  // Manage's month plan (B. Adam leads there in the fake data when he can).
   await tab(page, 'manage');
   const cells = page.locator('#view .plan-cell.is-mine');
   if (await cells.count()) assert.equal(await cells.first().locator('.plan-value b').innerText(), 'B. Adam', 'his name, in bold');
   assert.deepEqual(errors, []);
 });
 
-test('the highlight reads in dark mode', async t => {
+test('the highlight and the calendar read in dark mode', async t => {
   const { page, errors } = await signedIn(t, 'B. Adam', { dark: true });
+  await page.locator('#view .sch-cell[data-date="2026-07-11"]').click();
+  await page.waitForFunction(() => !!window.SONG_SEED);
+  await page.waitForTimeout(200);
   const colors = await page.locator('#view .sch-rows > .is-mine').first().evaluate(el => [getComputedStyle(el.querySelector('dd')).color, getComputedStyle(el).backgroundColor]);
   assert.notEqual(colors[0], colors[1]);
   assert.match(colors[0], /rgb\(24[0-9]|rgb\(2[3-5]\d/, 'light text on the dark tint: ' + colors);
+  const chosen = await page.locator('#view .sch-cell.is-selected').evaluate(el => [getComputedStyle(el).color, getComputedStyle(el).backgroundColor]);
+  assert.notEqual(chosen[0], chosen[1]);
   assert.deepEqual(errors, []);
 });
 

@@ -39,7 +39,7 @@ export const loaded = { schedule: false, members: false, settings: false, roster
 
 export const ui = {
   tab: 'schedule',      // schedule, my, songs, manage
-  account: '',          // '', 'availability', 'settings' (views inside My Duties)
+  account: '',          // '', 'availability', 'settings' (views opened from the side menu)
   manage: '',           // Manage page ('' until picked: home, or the duties of a leader's only department)
   manageBack: '',       // where a Manage page's back button goes ('home', or '' for its department)
   manageScope: '',      // Manage home: 'mine' or 'all' departments, for administrators
@@ -115,6 +115,12 @@ export function readJSON(key, fallback) {
 export function writeJSON(key, value) {
   try { storage().setItem(key, JSON.stringify(value)); } catch (_error) { /* storage full or blocked */ }
 }
+/* The Schedule's My Duty view is in front (it took the My Duties tab's
+   place): the member's own duty list, not a service's page. */
+export function onMyDuties() {
+  return !!ui.me && ui.tab === 'schedule' && !ui.schedule.detail && (ui.schedule.scope || readText('wds-schedule-scope', '')) === 'mine';
+}
+
 export function readText(key, fallback = '') {
   try { return storage().getItem(key) ?? fallback; } catch (_error) { return fallback; }
 }

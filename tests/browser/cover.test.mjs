@@ -44,7 +44,7 @@ async function requestCard(page) {
   return card;
 }
 
-test('ask one member to cover; they accept from My Duties and the duty is theirs', async () => {
+test('ask one member to cover; they accept from My Duty and the duty is theirs', async () => {
   const { context, page, errors } = await as('S. Grace');
   const request = await leahRequest(page);
   const card = await requestCard(page);
@@ -64,7 +64,7 @@ test('ask one member to cover; they accept from My Duties and the duty is theirs
   await cover.waitFor();
   assert.match(await cover.innerText(), /Can you cover\?/);
   assert.match(await cover.innerText(), new RegExp('S\\. Grace asks if you can take this duty for S\\. Leah'));
-  assert.equal(await page.locator('#view .cover-cards').evaluate(el => el === el.parentElement.querySelector('.screen-title').nextElementSibling), true, 'at the top of My Duties');
+  assert.equal(await page.locator('#view .cover-cards').evaluate(el => el.previousElementSibling.classList.contains('sch-period')), true, 'at the top of My Duty, under the month');
   await cover.locator('[data-act="cover-accept"]').click();
   await banner(page, 'is yours now');
   await cover.waitFor({ state: 'detached' });

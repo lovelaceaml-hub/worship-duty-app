@@ -22,7 +22,7 @@ import { setManagedDepartment } from '../screens/manage/scope.js';
 import { goTo, mayLeave } from '../render.js';
 import { paintHeaderTools } from './header-tools.js';
 
-export const SCREEN_NAMES = { schedule: 'Schedule', my: 'My Duties', songs: 'Presider', manage: 'Manage' };
+export const SCREEN_NAMES = { schedule: 'Schedule', my: 'My Duty', songs: 'Presider', manage: 'Manage' };
 export const ACCOUNT_VIEWS = { availability: 'Availability', settings: 'Settings', 'view-as': 'View as', help: 'Help' };
 
 /* "Usher Sisters · Leader": the member's departments and role, for the

@@ -123,17 +123,17 @@ html[data-appearance="prism"] .availability-unsaved .ghost { min-height: 40px; b
 /* The presider's songs: a card with a black full-width pill. */
 
 /* Requests, recent updates, changes and reminders sit in the same cards. */
-html[data-appearance="prism"] #view > :is(.duty-requests, .reminders, .card:not(.duty-card):not(.song-prompt)) { margin: 0 0 14px; padding: 16px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); box-shadow: none; }
-html[data-appearance="prism"] #view > :is(.duty-requests, .reminders, .card) .card-title { margin: 0 0 8px; font-size: 1rem; font-weight: 600; letter-spacing: -.01em; }
+html[data-appearance="prism"] :is(#view, #view .schedule-calendar.is-mine) > :is(.duty-requests, .reminders, .card:not(.duty-card):not(.song-prompt)) { margin: 0 0 14px; padding: 16px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); box-shadow: none; }
+html[data-appearance="prism"] :is(#view, #view .schedule-calendar.is-mine) > :is(.duty-requests, .reminders, .card) .card-title { margin: 0 0 8px; font-size: 1rem; font-weight: 600; letter-spacing: -.01em; }
 html[data-appearance="prism"] #view > .reminders .switch-row { padding: 10px 0; }
 html[data-appearance="prism"] #view > .reminders .button-row .ghost { min-height: 40px; border-radius: var(--r-pill); }
-html[data-appearance="prism"] #view > .duty-availability { margin: 4px 2px 16px; color: var(--muted); font-size: 0.8438rem; }
+html[data-appearance="prism"] :is(#view, #view .schedule-calendar.is-mine) > .duty-availability { margin: 4px 2px 16px; color: var(--muted); font-size: 0.8438rem; }
 
 /* ---- computers ---- */
 @media (min-width: 641px) {
   html[data-appearance="prism"] .account-view.is-settings .account-head,
   html[data-appearance="prism"] .account-view.is-availability > .screen-title { max-width: 640px; }
-  html[data-appearance="prism"] #view > :is(.duty-requests, .reminders, .duty-availability, .duty-changes, .card) { max-width: 720px; }
+  html[data-appearance="prism"] :is(#view, #view .schedule-calendar.is-mine) > :is(.duty-requests, .reminders, .duty-availability, .duty-changes, .card) { max-width: 720px; }
 }
 
 /* ---- phones ---- */

@@ -82,9 +82,9 @@ test('a coloured sheep shows Little’s card of everything waiting, by keyboard 
   assert.equal(await noticed.locator('li').count(), 3);
   assert.equal(await card.isVisible(), false);
 
-  // An item goes to where it is handled: the approval to My Duties, which marks it seen.
+  // An item goes to where it is handled: the approval to My Duty on the Schedule, which marks it seen.
   await noticed.getByRole('button', { name: 'See duties: Your change request was approved' }).click();
-  await page.waitForFunction(() => document.documentElement.dataset.screen === 'my');
+  await page.waitForFunction(() => !!document.querySelector('#view .schedule-calendar.is-mine'));
   assert.equal(await dialog.isVisible(), false);
   await sheep.click();
   assert.deepEqual(await card.locator('.little-items li').evaluateAll(rows => rows.map(row => row.dataset.alert)), ['x', 'warning'], 'green clears once seen');

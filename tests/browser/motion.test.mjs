@@ -18,7 +18,7 @@ test('motion: the screen entrance runs on a tab change and the Lottie files rend
   await signIn(page, 'S. Leah');
   assert.equal(await page.evaluate(() => typeof window.lottie), 'undefined', 'the player loads only when an animation plays');
 
-  await page.locator('nav.tabs [data-tab="my"]').click();
+  await page.locator('.header [data-act="account"][data-view="settings"]').click();
   const entrance = await page.waitForFunction(() => {
     const view = document.getElementById('view');
     if (!view.hasAttribute('data-enter')) return null;

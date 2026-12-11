@@ -1,7 +1,9 @@
 /* The header's right-hand icons and the bottom sheet the app shares
    (index.html, .header-tools):
+   - On the Schedule only, View options (the sliders): it opens the
+     Schedule's popover of Week or Month and departments
+     (screens/schedule/calendar.js).
    - #search-open (ui/search.js), then a Settings gear that opens Settings.
-     Nothing else sits in the header.
    - The sheet: "Recent activity", opened from inside Little Assistant
      (screens/manage/plan-assistant.js), with the member's duty changes,
      their change requests, for leaders the requests waiting for them, and
@@ -135,6 +137,11 @@ export function paintHeaderTools(appShown) {
   inApp = appShown && !!ui.me;
   drawIcons();
   all('[data-slot="header-settings"]').forEach(button => { button.hidden = !inApp || draftOnly; });
+  const viewing = inApp && ui.tab === 'schedule' && !ui.schedule.detail;
+  all('[data-slot="header-view"]').forEach(button => {
+    button.hidden = !viewing;
+    button.setAttribute('aria-expanded', viewing && ui.schedule.filters ? 'true' : 'false');
+  });
   if (!inApp && dialog && dialog.open) dialog.close();
   queueSync();
 }

@@ -12,9 +12,8 @@ import { checkReminders } from './services/notifications.js';
 import { rememberInvite } from './services/departments.js';
 import { banner } from './ui/banners.js';
 import { newerRelease } from './release.js';
-import { watchSwipe, watchKeyboard } from './ui/tabs.js';
+import { watchKeyboard } from './ui/tabs.js';
 import { syncSubnav } from './ui/subnav.js';
-import { openTab } from './navigation.js';
 import { watchGestures } from './ui/gestures.js';
 import { watchTransitions } from './ui/transitions.js';
 import { watchSaving } from './ui/access.js';
@@ -56,7 +55,6 @@ async function start() {
   if (loadCache()) ui.me = rememberedMember();
   window.addEventListener('pagehide', () => saveCache({ now: true }));
   watchKeyboard();
-  watchSwipe(openTab);
   watchGestures(); // before watchTransitions: a swipe's own click is dropped first
   watchTransitions();
   const view = document.getElementById('view');

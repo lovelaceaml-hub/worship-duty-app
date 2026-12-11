@@ -1,13 +1,13 @@
 /* Alerts about a member's own duties.
    - Duty changes: when the schedule gains a duty for this member since they
      last looked, or a duty they held goes to someone else, it is added to
-     "Recent updates" on My Duties and the My Duties tab gets a dot.
+     "Recent updates" on the My Duty view and the Schedule tab gets a dot.
    - Reminder: once, in the 24 hours before each duty.
    With notifications turned on, both also show as phone notifications. When
    the server can reach the phone by push, it sends them instead, so they are
    not shown twice. */
 import { fb, ensureMessaging } from '../firebase.js';
-import { data, loaded, session, ui, feature, canonical, readJSON, writeJSON, readText, writeText } from '../store.js';
+import { data, loaded, session, ui, feature, canonical, readJSON, writeJSON, readText, writeText, onMyDuties } from '../store.js';
 import { endSession } from './session.js';
 import { renderSoon } from '../render.js';
 import { notice, banner, dismiss } from '../ui/banners.js';
@@ -108,9 +108,9 @@ function checkNewDuties() {
     updates.unshift({ t, serviceId: svc, dutyId: duty, change: 'removed', txt: 'No longer on: ' + describe(duty, services.get(svc)) });
   });
   writeJSON('wds-alerts-' + ui.me, updates.slice(0, 30));
-  if (ui.tab !== 'my') {
+  if (!onMyDuties()) {
     writeText('wds-unread-' + ui.me, String(Number(readText('wds-unread-' + ui.me, '0')) + fresh.length + gone.length));
-    // The sheep turns blue (alerts.js) and the My Duties tab shows a dot; no banner.
+    // The sheep turns blue (alerts.js) and the Schedule tab shows a dot; no banner.
   }
   renderSoon();
 }

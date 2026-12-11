@@ -7,8 +7,8 @@
    > green (a change you asked for was approved) > white. Pink (a reply
    waiting) needs replies stored on the server, so it is not shown yet.
    Leader items stay until handled; blue, purple and green clear once the
-   member opens My Duties. */
-import { data, ui, canonical, readJSON, writeJSON } from '../store.js';
+   member opens the Schedule's My Duty view. */
+import { data, ui, canonical, readJSON, writeJSON, onMyDuties } from '../store.js';
 import { dutiesOf, upcoming, startsAt } from '../lib/services.js';
 import { hasStarted } from '../lib/requests.js';
 import { pacificNow } from '../lib/dates.js';
@@ -32,8 +32,8 @@ export const SHEEP = {
 };
 
 const NONE = { kind: 'none', text: '' };
-/* Where each item leads: Manage home for what a leader answers, My Duties
-   for the member's own duties. */
+/* Where each item leads: Manage home for what a leader answers, the
+   Schedule's My Duty view for the member's own duties. */
 const REVIEW = { action: 'Review', target: 'manage' };
 const DUTIES = { action: 'See duties', target: 'my' };
 
@@ -48,7 +48,7 @@ function serveSoon() {
 }
 
 /* My change requests a leader approved, for services still ahead, that I
-   have not seen. Being on My Duties marks them seen, as with new duties. */
+   have not seen. Being on the My Duty view marks them seen, as with new duties. */
 function approvedUnseen() {
   if (!ui.me || viewingAs()) return [];
   const key = 'wds-approved-seen-' + ui.me;
@@ -56,7 +56,7 @@ function approvedUnseen() {
     canonical(request.name) === canonical(ui.me) && !hasStarted(request, data.services)).map(request => request.id);
   const seen = readJSON(key, []);
   const unseen = approved.filter(id => !seen.includes(id));
-  if (ui.tab !== 'my' || ui.account) return unseen;
+  if (!onMyDuties()) return unseen;
   if (unseen.length) writeJSON(key, approved);
   return [];
 }

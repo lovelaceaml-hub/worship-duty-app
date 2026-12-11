@@ -1,9 +1,10 @@
 import { draftOnly } from '../preview.js';
-/* My Duties: the signed-in member's duties. The next one leads in its own
-   card, with who serves beside them and a way to say they cannot make it.
-   Under it, a count of this month's duties by kind, then every duty to come
-   as a row that opens to show the team, and (where the app shows past
-   services) the duties already served. A duty stays upcoming until 20
+/* My Duties, shown as the Schedule's My Duty view (dutyView below; the
+   tab of its own is gone): the signed-in member's duties. The next one
+   leads in its own card, with who serves beside them and a way to say they
+   cannot make it. Under it, every duty to come as a row that opens to show
+   the team, and (where the app shows past services) the duties already
+   served. A duty stays upcoming until 20
    minutes after its service starts, shown as "Now" meanwhile.
    "Can't make it" opens a bottom sheet (ui/sheet.js) that sends a change
    request; the member stays on the duty until a leader answers and can
@@ -17,8 +18,7 @@ import { banner } from '../ui/banners.js';
 import { syncSheet } from '../ui/sheet.js';
 import { dutyGroups, statusChip, empty, isCurrent, nowTag } from '../ui/components.js';
 import { dutiesOf, serviceId, serviceClock, isUpcoming, isNow } from '../lib/services.js';
-import { longDate, dayOfMonth, weekdayShort, shortDate, monthName, monthsBetween, addDays, addMonths, todayISO, daysUntil } from '../lib/dates.js';
-import { monthChanger } from '../ui/month-changer.js';
+import { longDate, dayOfMonth, weekdayShort, shortDate, monthName, addDays, todayISO, daysUntil } from '../lib/dates.js';
 import { openRequestFor, shownStatus } from '../lib/requests.js';
 import { sendRequest, withdrawRequest } from '../services/requests.js';
 import { recentUpdates, clearRecentUpdates, lastDutyVisit, recordDutyVisit, turnOn, turnOff } from '../services/notifications.js';
@@ -48,7 +48,7 @@ let turned = '', switched = '';
    gone (a row's details opening). */
 let focusNext = '';
 
-onMemberChange(() => { list = 'upcoming'; turned = ''; switched = ''; tileMonth = ''; syncSheet(''); });
+onMemberChange(() => { list = 'upcoming'; turned = ''; switched = ''; syncSheet(''); });
 
 const NOTE_ICON = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 17.5V6l10-2.5v11.5M9 17.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zM19 15a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z"/></svg>';
 const CHEVRON = String(icon('chevron-down', { className: 'duty-chevron' }));
@@ -385,31 +385,6 @@ function nextCard(item, duties) {
   </section>`;
 }
 
-/* ---- a month, by kind of duty ----
-   This month until the member pages with the month changer. */
-
-let tileMonth = '';
-function tiles(upcomingDuties, pastDuties) {
-  const all = upcomingDuties.concat(pastDuties);
-  if (!all.length) return '';
-  const thisMonth = todayISO().slice(0, 7);
-  const month = tileMonth || thisMonth;
-  const counts = new Map();
-  const inMonth = all.filter(item => item.service.date.startsWith(month));
-  inMonth.forEach(item => {
-    const name = dutyName(item.duty);
-    counts.set(name, (counts.get(name) || 0) + 1);
-  });
-  const kinds = [...counts].sort((a, b) => b[1] - a[1]).slice(0, 3);
-  const label = month.slice(0, 4) === thisMonth.slice(0, 4) ? monthName(month).replace(/ \d{4}$/, '') : monthName(month);
-  return html`<section class="duty-month" aria-label="Your duties by month" style="--i: 1">
-    ${monthChanger({ act: html`data-act="duty-month"`, label, sub: inMonth.length ? plural(inMonth.length, 'duty', 'duties') : 'No duties', offset: monthsBetween(thisMonth, month) })}
-    ${kinds.length ? html`<div class="duty-tiles" style="--tiles: ${kinds.length}">
-      ${kinds.map(([name, count]) => html`<p class="duty-tile"><b>${count}</b><span>${name}</span></p>`)}
-    </div>` : ''}
-  </section>`;
-}
-
 /* ---- the list ---- */
 
 function weekday(iso) { return new Date(iso + 'T12:00:00').getDay(); }
@@ -462,7 +437,8 @@ function dutyRow(item, past, index) {
   const key = requestKey(item);
   const open = !!ui.expanded['duty:' + key];
   const id = 'duty-' + key.replace(/[^a-z0-9]+/gi, '-').toLowerCase();
-  const soon = !past && daysUntil(item.service.date) <= 2;
+  // This week's duties get an ink date tile; later ones a grey one.
+  const soon = !past && groupName(item.service.date, false) === 'This week';
   // A swipe left on a phone offers Can't make it (ui/gestures.js), opening the same sheet.
   const swipe = !past && canAsk(item) ? html` data-swipe-actions="request-open:Can't make it" data-key="${key}"` : '';
   return html`<article class="card duty-item${open ? ' is-open' : ''}${soon ? ' is-soon' : ''}${turned === key ? ' is-turning' : ''}" style="--i: ${Math.min(index, 10)}"${swipe}>
@@ -509,37 +485,58 @@ function listSwitch(upcomingCount, pastCount) {
   </div>`;
 }
 
-export function render({ entering = false } = {}) {
-  if (!ui.me) return empty('Sign in to see your duties.');
-  if (entering) list = 'upcoming';
-  const upcomingDuties = dutiesOf(ui.me, data.services.filter(isCurrent));
-  const pastDuties = feature('pastServices') ? dutiesOf(ui.me, data.services.filter(service => !isCurrent(service))).reverse() : [];
+/* The Upcoming / Past switch and the duty list under it. `none` replaces
+   the empty text for duties to come. */
+function lists(upcomingDuties, pastDuties, none = '') {
   if (!feature('pastServices')) list = 'upcoming';
   const past = list === 'past';
   const shown = past ? pastDuties : upcomingDuties;
+  return html`<div class="duty-lists${switched ? ' is-switching' : ''}">
+    ${upcomingDuties.length || pastDuties.length ? listSwitch(upcomingDuties.length, pastDuties.length) : ''}
+    ${!shown.length && !past && none ? html`<p class="duty-empty">${none}</p>` : dutyList(shown, past)}
+  </div>`;
+}
+
+const mineIn = (current, within) => dutiesOf(ui.me, data.services.filter(service => isCurrent(service) === current && within(service)));
+
+/* The Schedule's My Duty view (schedule/calendar.js), which took the My
+   Duties tab's place, within the dates from..to: on the week or month that
+   holds today, the cover asks, swaps and the Today or next-duty card; the
+   duty list (Upcoming and Past); then the member's change requests, the
+   changes since their last visit, recent updates, Add to calendar and the
+   availability link. `empty` stands in for a list with no duties. */
+export function dutyView({ from = '', to = '', current = true, none: noneLeft = '', empty: nothing = '', entering = false } = {}) {
+  if (!ui.me) return empty('Sign in to see your duties.');
+  if (entering) list = 'upcoming';
+  const within = service => (!from || service.date >= from) && (!to || service.date <= to);
+  const upcomingDuties = mineIn(true, within);
+  const pastDuties = feature('pastServices') ? mineIn(false, within).reverse() : [];
+  const allUpcoming = mineIn(true, () => true);
   // On a day the member serves, the Today card takes the next-duty card's place.
-  const today = todayCard();
+  const today = current ? todayCard() : '';
+  const next = current && !today && allUpcoming[0] ? nextCard(allUpcoming[0], allUpcoming) : '';
+  const calendar = next ? '' : calendarButton();
+  // Nothing at all yet: the schedule still loading, or no duty to come.
+  const none = !upcomingDuties.length && !pastDuties.length;
+  if (none && current && !allUpcoming.length) {
+    nothing = loaded.schedule ? empty('You have no upcoming duties. They show up here as soon as one is assigned to you.') : empty('Loading the schedule…');
+  }
   return html`
-    <h2 class="screen-title">My Duties</h2>
-    ${coverCards()}
-    ${swapInbox()}
-    ${today || (upcomingDuties[0] ? nextCard(upcomingDuties[0], upcomingDuties) : '')}
-    ${tiles(upcomingDuties, pastDuties)}
-    ${littleHint('duties')}
-    <div class="duty-lists${switched ? ' is-switching' : ''}">
-      ${upcomingDuties.length || pastDuties.length ? listSwitch(upcomingDuties.length, pastDuties.length) : ''}
-      ${dutyList(shown, past)}
-    </div>
+    ${current ? html`${coverCards()}${swapInbox()}${today || next}${littleHint('duties')}` : ''}
+    ${none ? nothing : lists(upcomingDuties, pastDuties, noneLeft)}
     ${myRequests()}
-    ${dutyChanges(upcomingDuties[0]?.service, entering)}
+    ${dutyChanges(allUpcoming[0]?.service, entering)}
     ${recent()}
+    ${calendar ? html`<div class="duty-actions duty-calendar">${calendar}</div>` : ''}
     ${draftOnly ? '' : availabilityLink()}`;
 }
 
-export function mounted(view) {
+/* After a draw of the My Duty view: the visit recorded, the Can't make it
+   sheet, and focus back on the row that was opened or closed. */
+export function mountDutyList(view) {
+  if (visit?.through && view.querySelector('.duty-changes')) recordDutyVisit(visit.through);
   turned = '';
   switched = '';
-  if (visit?.through && view.querySelector('.duty-changes')) recordDutyVisit(visit.through);
   drawSheet();
   if (!focusNext) return;
   const target = view.querySelector(focusNext);
@@ -548,10 +545,6 @@ export function mounted(view) {
 }
 
 defineActions({
-  'duty-month': el => {
-    tileMonth = addMonths(tileMonth || todayISO().slice(0, 7), Number(el.dataset.step) || 0);
-    redraw();
-  },
   'notify-switch': el => (el.checked ? turnOn() : turnOff()),
   'calendar-subscribe': () => { location.href = calendarUrl('webcal:'); },
   'calendar-copy': () => {

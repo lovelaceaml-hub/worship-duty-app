@@ -83,7 +83,7 @@ test('primary controls take a 44px touch on a phone', async () => {
 test('keyboard focus shows a ring, and toasts and saving are announced', async () => {
   const { context, page, errors } = await signedIn(browser, server.url);
   await SCREENS.find(([name]) => name === 'My Duties')[1](page);
-  await page.locator('nav.tabs [data-tab="my"]').focus();
+  await page.locator('nav.tabs [data-tab="schedule"]').focus();
   for (let step = 0; step < 12; step++) {
     await page.keyboard.press('Tab');
     const ring = await page.evaluate(() => {

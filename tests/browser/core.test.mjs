@@ -119,31 +119,31 @@ test('changing a planner cell with the keyboard keeps focus on that cell', async
   await context.close();
 });
 
-test('with no department picked the Schedule says so, and Show all departments brings them back', async () => {
+test('with no department picked the Schedule says so, and View options brings them back', async () => {
   const { context, page, errors } = await as('S. Leah');
   const view = page.locator('#view');
   await scheduleDepartment(page, 'Parking Lot');
   await scheduleFilters(page);
   await page.locator('#schedule-departments [data-department="Parking Lot"]').click();
   await page.keyboard.press('Escape');
-  await view.locator('.schedule-empty', { hasText: 'Choose a department in Filter.' }).waitFor();
-  await view.locator('.schedule-empty [data-act="schedule-show-all"]').click();
+  await view.locator('.schedule-empty', { hasText: 'Choose a department in View options.' }).waitFor();
+  await view.locator('.schedule-empty [data-act="schedule-filters"]').click();
+  await page.locator('#schedule-departments [data-set="mine"]').click();
   await view.locator('.sch-card').first().waitFor();
-  assert.equal(await view.locator('[data-act="schedule-show-all"]').first().getAttribute('aria-pressed'), 'true');
   assert.deepEqual(errors, []);
   await context.close();
 });
 
-test('a tab still opens while the Filter is open', async () => {
+test('a tab still opens while View options is open', async () => {
   const { context, page, errors } = await as('B. Adam', { viewport: DESKTOP });
-  await page.locator('#view [data-act="schedule-filters"]').click();
+  await page.locator('.header [data-act="schedule-filters"]').click();
   await page.locator('#schedule-departments').waitFor();
-  await page.evaluate(() => document.querySelector('nav.tabs [data-tab="my"]').click());
-  await page.locator('#view .duty-item').first().waitFor();
-  assert.equal(await page.evaluate(() => document.documentElement.dataset.screen), 'my');
+  await page.evaluate(() => document.querySelector('nav.tabs [data-tab="manage"]').click());
+  await page.locator('#view .manage-page').first().waitFor();
+  assert.equal(await page.evaluate(() => document.documentElement.dataset.screen), 'manage');
   await page.evaluate(() => document.querySelector('nav.tabs [data-tab="schedule"]').click());
   await page.locator('#view .sch-card').first().waitFor();
-  assert.equal(await page.locator('#schedule-departments').count(), 0, 'the Filter is closed on coming back');
+  assert.equal(await page.locator('#schedule-departments').count(), 0, 'View options is closed on coming back');
   assert.deepEqual(errors, []);
   await context.close();
 });
@@ -452,7 +452,8 @@ test('an open Schedule marks the service Now at its start minute, and moves on a
   assert.equal(await card.getAttribute('data-service'), '2026-07-07_evening', 'the service under way stays on');
   await page.clock.runFor(20 * 60 * 1000);
   await page.waitForFunction(() => document.querySelector('#view .sch-card[data-next]')?.dataset.service === '2026-07-11_morning');
-  await page.locator('#view .sch-past-item[data-service="2026-07-07_evening"]').waitFor();
+  assert.equal(await page.locator('#view .sch-cell[aria-pressed="true"]').getAttribute('data-date'), '2026-07-11', 'the calendar moves on to its day');
+  assert.equal(await page.locator('#view .sch-cell[data-date="2026-07-07"]').evaluate(cell => cell.classList.contains('is-held')), true);
   assert.deepEqual(errors, []);
   await context.close();
 });

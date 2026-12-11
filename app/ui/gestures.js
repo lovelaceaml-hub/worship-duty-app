@@ -1,7 +1,7 @@
 /* Phone gestures, for touch and pen only (a mouse keeps plain clicks):
-   - Edge swipe back: a swipe right that starts in the left 20px presses the
-     screen's Back button, when it has one (ui/transitions.js finds it, and
-     morphs the card back).
+   - Edge swipe: a long swipe right that starts in the left 24px and travels
+     at least 90px, mostly sideways, opens the side menu (the header's menu
+     button). It is the only page swipe: no swipe changes tabs or months.
    - Swipe actions: a row marked data-swipe-actions="act:Label;act:Label"
      slides left to show a 72px button per action. Each button runs that
      data-act with the row's other data-* values (My Duties: "Can't make it"
@@ -13,22 +13,28 @@
    Each gesture locks to one direction after a few pixels, so vertical
    scrolling is never blocked; rows set touch-action: pan-y. Under Reduce
    Motion everything moves at once, with no spring or bounce. */
-import { reducedMotion, backButton } from './transitions.js';
+import { reducedMotion } from './transitions.js';
 import { renderSoon } from '../render.js';
 import { checkReminders } from '../services/notifications.js';
 import { SHEEP } from '../services/alerts.js';
 import { icon } from './icons.js';
 
-const EDGE = 20;          // px from the left edge where a back swipe starts
+const EDGE = 24;          // px from the left edge where the menu swipe starts
 const LOCK = 8;           // px before a gesture picks its direction
 const ACTION = 72;        // px per swipe action button
-const BACK_AT = 64;       // px to swipe before Back is pressed
+const MENU_AT = 90;       // px to swipe before the side menu opens
 const PULL_AT = 70;       // px the sheep comes down before a release refreshes
 const PULL_MAX = 110;
 const SKIP = 'input, select, textarea, [contenteditable], dialog, [data-slot="menu"], .assistant-body, #song-root';
-// A control with its own sideways swipe (the month changer) still lets a
-// pull down through, but not the edge swipe or a row's actions.
+// A control marked data-no-swipe still lets a pull down through, but not
+// the edge swipe or a row's actions.
 const OWN_SWIPE = '[data-no-swipe]';
+
+/* The header's menu button, when the side menu can open (signed in). */
+function menuButton() {
+  const button = document.querySelector('.header [data-act="open-side-menu"]');
+  return button && !button.hidden && button.getAttribute('aria-expanded') !== 'true' ? button : null;
+}
 
 const phone = () => !!window.matchMedia?.('(max-width: 640px)').matches;
 const touchy = event => event.pointerType === 'touch' || event.pointerType === 'pen';
@@ -98,23 +104,23 @@ function openRowAt(row) {
   row.dataset.swipeOpen = '';
 }
 
-/* ---- edge back ---- */
+/* ---- edge swipe: the side menu ---- */
 
 function edgeMark() {
   if (edge && edge.isConnected) return edge;
   edge = document.createElement('div');
   edge.className = 'edge-back';
   edge.setAttribute('aria-hidden', 'true');
-  edge.innerHTML = String(icon('chevron-left'));
+  edge.innerHTML = String(icon('menu'));
   document.body.append(edge);
   return edge;
 }
 
 function showEdge(dx) {
   const mark = edgeMark();
-  const x = Math.min(dx, BACK_AT + 24);
+  const x = Math.min(dx, MENU_AT + 24);
   mark.style.setProperty('--edge-x', x + 'px');
-  mark.dataset.state = dx >= BACK_AT ? 'ready' : 'pull';
+  mark.dataset.state = dx >= MENU_AT ? 'ready' : 'pull';
 }
 
 function hideEdge() {
@@ -178,7 +184,7 @@ function start(event) {
   const row = inView && !own ? target.closest('[data-swipe-actions]') : null;
   gesture = {
     id: event.pointerId, x0: event.clientX, y0: event.clientY, lock: '', kind: '',
-    edge: event.clientX <= EDGE && !own && !!backButton(),
+    edge: event.clientX <= EDGE && !own && !!menuButton(),
     row: row && actionsOf(row).length ? row : null,
     pull: inView && !refreshing && window.scrollY <= 0,
     base: row && row === openRow ? -rowWidth(row) : 0,
@@ -219,8 +225,9 @@ function end(event, cancelled) {
   quietUntil = Date.now() + 400;
   if (g.kind === 'edge') {
     hideEdge();
-    const back = backButton();
-    if (!cancelled && g.dx >= BACK_AT && back) back.click(); // untrusted, so not swallowed
+    const menu = menuButton();
+    // Long and mostly sideways; the click is untrusted, so not swallowed.
+    if (!cancelled && g.dx >= MENU_AT && Math.abs(g.dy) < g.dx / 2 && menu) menu.click();
   } else if (g.kind === 'row') {
     const width = rowWidth(g.row);
     const x = g.base + g.dx;
@@ -247,13 +254,6 @@ export function watchGestures() {
   window.addEventListener('pointermove', move, { passive: true });
   window.addEventListener('pointerup', event => end(event, false), { passive: true });
   window.addEventListener('pointercancel', event => end(event, true), { passive: true });
-  // The tab swipe (ui/tabs.js) leaves edge swipes and swipe rows alone.
-  window.addEventListener('touchstart', event => {
-    if (!phone() || event.touches.length !== 1) return;
-    const touch = event.touches[0];
-    const target = event.target instanceof Element ? event.target : null;
-    if ((touch.clientX <= EDGE && backButton()) || target?.closest('#view [data-swipe-actions]')) event.stopPropagation();
-  }, { capture: true, passive: true });
   // Once a gesture owns the finger, the page does not scroll or pull too.
   window.addEventListener('touchmove', event => {
     const g = gesture;

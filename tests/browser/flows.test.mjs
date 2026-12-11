@@ -488,22 +488,25 @@ test('the Schedule\'s own controls work', async () => {
   const view = page.locator('#view');
   await view.locator('[data-act="schedule-day"][data-date="2026-07-18"]').click();
   await view.locator('[data-act="schedule-day"][data-date="2026-07-18"][aria-pressed="true"]').waitFor();
+  await view.locator('[data-act="schedule-time"][data-service="2026-07-18_evening"]').click();
   await view.locator('.sch-card-head[data-service="2026-07-18_evening"]').click();
   await view.locator('.sch-detail[data-service="2026-07-18_evening"]').waitFor();
   await view.locator('[data-act="schedule-back"]').click();
   await view.locator('.sch-card-head[data-service="2026-07-18_evening"]').waitFor();
   assert.equal(await page.evaluate(() => document.activeElement?.dataset.service), '2026-07-18_evening', 'focus returns to the card');
   await view.locator('[data-act="schedule-step"][data-step="1"]').click();
-  await view.locator('.sch-strip .mc-label', { hasText: 'August' }).waitFor();
+  await view.locator('.sch-period .mc-label', { hasText: 'August' }).waitFor();
   await view.locator('[data-act="schedule-step"][data-step="-1"]').click();
-  await view.locator('.sch-strip .mc-label', { hasText: 'July' }).waitFor();
+  await view.locator('.sch-period .mc-label', { hasText: 'July' }).waitFor();
   await scheduleDepartment(page, 'Media');
   await view.locator('.sch-rows dt', { hasText: 'Media Booth #1' }).first().waitFor();
   assert.equal(await view.locator('.sch-rows dt', { hasText: 'Presider' }).count(), 0, 'Media only');
-  await view.locator('[data-act="schedule-mode"][data-mode="week"]').click();
-  await view.locator('[data-act="schedule-mode"][data-mode="week"][aria-pressed="true"]').waitFor();
+  await page.locator('.header [data-act="schedule-filters"]').click();
+  await page.locator('[data-act="schedule-mode"][data-mode="week"]').click();
+  await page.locator('[data-act="schedule-mode"][data-mode="week"][aria-pressed="true"]').waitFor();
+  await page.keyboard.press('Escape');
   await view.locator('[data-act="schedule-scope"][data-scope="mine"]').click();
-  await view.locator('.sch-rows dd', { hasText: 'You' }).first().waitFor();
+  await view.locator('.duty-item .duty-title').first().waitFor();
   assert.deepEqual(errors, []);
   await context.close();
 });
@@ -535,7 +538,7 @@ test('every screen opens without errors for each kind of member', async () => {
     }
     for (const view of ['availability', 'settings']) await openAccount(page, view);
     assert.deepEqual(errors, [], member);
-    assert.ok(tabs.includes('schedule') && tabs.includes('my'), member + ' sees Schedule and My Duties');
+    assert.ok(tabs.includes('schedule') && !tabs.includes('my'), member + ' sees the Schedule (My Duties is its My Duty view)');
     assert.equal(tabs.includes('manage'), ['B. Adam', 'E. Joseph', 'S. Grace'].includes(member), member + ' and Manage');
     await context.close();
   }
@@ -882,11 +885,10 @@ test('Schedule does not offer a review action for a department the leader does n
   await context.close();
 });
 
-test('a phone can review a service held, from Earlier, and return to it', async () => {
+test('a phone can review a service held, from its day in the calendar, and return to it', async () => {
   const { context, page, errors } = await as('S. Grace', { now: '2026-07-11T10:00:00-07:00' });
-  const row = page.locator('#view .sch-past-item[data-service="2026-07-07_evening"]');
-  await row.locator('.sch-past-row').click();
-  await row.locator('[data-act="schedule-service"]').click();
+  await page.locator('#view .sch-cell.is-held[data-date="2026-07-07"]').click();
+  await page.locator('#view .sch-card.is-held .sch-card-head[data-service="2026-07-07_evening"]').click();
   const review = page.locator('#view .sch-detail [data-act="schedule-edit"][data-service="2026-07-07_evening"]');
   assert.equal(await review.innerText(), 'Review assignments');
   await review.click();

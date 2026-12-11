@@ -1,9 +1,9 @@
 /* The month changer (app/ui/month-changer.js), the same on every screen:
    the month's name, then a small pill with ‹, five dots and ›. The active
-   dot is a short bar that slides to its place; the name slides in from the
+   dot is a 24px bar that slides to its place; the name slides in from the
    side it came from. Motion uses the tokens in motion.css and only
    transform and opacity; Reduce Motion turns it off (end of file). */
-.mc { --dot: 6px; --gap: 6px; --bar: 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; touch-action: pan-y; }
+.mc { --dot: 6px; --gap: 7px; --bar: 24px; --pad: 11px; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
 .mc-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow: hidden; }
 .mc-label { margin: 0; overflow: hidden; color: var(--ink); font-size: 1.25rem; font-weight: 650; letter-spacing: -.02em; line-height: 1.2; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .mc-sub { margin: 0; color: var(--muted); font-size: 0.8125rem; font-variant-numeric: tabular-nums; text-wrap: pretty; }
@@ -12,13 +12,13 @@
 .mc-step:hover:not(:disabled) { background: var(--pill); }
 .mc-step:disabled { color: var(--faint); opacity: .45; }
 .mc-step .mc-arrow { width: 16px; height: 16px; }
-.mc-dots { position: relative; display: inline-flex; align-items: center; gap: var(--gap); height: 32px; padding: 0 5px; }
+.mc-dots { position: relative; display: inline-flex; align-items: center; gap: var(--gap); height: 32px; padding: 0 var(--pad); }
 .mc-dots i { width: var(--dot); height: var(--dot); border-radius: 50%; background: var(--line); }
 html[data-appearance="prism"] .mc-dots i { background: color-mix(in srgb, var(--ink) 18%, transparent); }
 .mc-dots i.is-on { opacity: 0; }
 /* The bar sits over the active dot, a little wider each side. */
 .mc-bar {
-  position: absolute; top: 50%; left: calc(5px - (var(--bar) - var(--dot)) / 2); width: var(--bar); height: var(--dot); margin-top: calc(var(--dot) / -2);
+  position: absolute; top: 50%; left: calc(var(--pad) - (var(--bar) - var(--dot)) / 2); width: var(--bar); height: var(--dot); margin-top: calc(var(--dot) / -2);
   border-radius: calc(var(--dot) / 2); background: var(--ink);
   transform: translateX(calc(var(--at) * (var(--dot) + var(--gap))));
 }

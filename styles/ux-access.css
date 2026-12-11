@@ -20,8 +20,8 @@ html { font-size: 16px; }
    44 x 44px. Controls drawn smaller keep their look; an invisible layer
    centred on each takes the touch. Selects simply grow to 44px. */
 @media (max-width: 640px) {
-  html[data-appearance="prism"] :is(.header .brand, .header .account-chip, .header .header-icon, #view :is(.segmented button, button.small, button.ghost, button.soft, button.primary, button.link, .request-pill, .duty-pill, .duty-button, .sch-card-head, .sch-filter-chip, .manage-pager-prev, .manage-pager-next, .department-more, [data-act="manage-scope"], [data-act="song-section"], [data-act="song-scope"])) { position: relative; }
-  html[data-appearance="prism"] :is(.header .brand, .header .account-chip, .header .header-icon, #view :is(.segmented button, button.small, button.ghost, button.soft, button.primary, button.link, .request-pill, .duty-pill, .duty-button, .sch-card-head, .sch-filter-chip, .manage-pager-prev, .manage-pager-next, .department-more, [data-act="manage-scope"], [data-act="song-section"], [data-act="song-scope"]))::after {
+  html[data-appearance="prism"] :is(.header .brand, .header .account-chip, .header .header-icon, #view :is(.segmented button, button.small, button.ghost, button.soft, button.primary, button.link, .request-pill, .duty-pill, .duty-button, .sch-card-head, .sch-switch button, .manage-pager-prev, .manage-pager-next, .department-more, [data-act="manage-scope"], [data-act="song-section"], [data-act="song-scope"])) { position: relative; }
+  html[data-appearance="prism"] :is(.header .brand, .header .account-chip, .header .header-icon, #view :is(.segmented button, button.small, button.ghost, button.soft, button.primary, button.link, .request-pill, .duty-pill, .duty-button, .sch-card-head, .sch-switch button, .manage-pager-prev, .manage-pager-next, .department-more, [data-act="manage-scope"], [data-act="song-section"], [data-act="song-scope"]))::after {
     content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%);
   }
   html[data-appearance="prism"] #view select { min-height: 44px; }

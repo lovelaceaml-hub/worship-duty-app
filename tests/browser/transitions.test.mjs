@@ -116,26 +116,43 @@ test('under Reduce Motion the screen swaps at once', async () => {
   await context.close();
 });
 
-test('a swipe from the left edge presses Back and morphs the member back into the list', async () => {
+test('a long swipe from the left edge opens the side menu; nothing else does', async () => {
   const { context, page, errors, cdp } = await phone('S. Grace');
-  await tab(page, 'manage');
-  await section(page, 'manage-section', 'departments');
-  const row = page.locator('#view [data-act="department-member"]', { hasText: 'S. Naomi' });
-  const key = await row.getAttribute('data-vt');
-  await row.click();
-  await page.locator('#view [data-act="department-member-back"]').waitFor();
-  assert.equal(await page.locator(`#view h2.screen-title[data-vt="${key}"]`).count(), 1);
-  await page.waitForTimeout(500);
-  await shot(page, '3-member');
-  await watchVt(page);
-  // An edge swipe let go short of the mark does not go back.
-  await drag(cdp, { x: 6, y: 420 }, { x: 46, y: 422 });
+  const menu = page.locator('[data-slot="menu"]');
+  const closed = async () => assert.equal(await menu.isHidden(), true);
+  // Short of the mark, from too far in, or mostly downward: no menu.
+  await drag(cdp, { x: 6, y: 420 }, { x: 70, y: 422 });
   await page.waitForTimeout(300);
-  assert.equal(await page.locator('#view [data-act="department-member-back"]').count(), 1);
-  await drag(cdp, { x: 6, y: 420 }, { x: 180, y: 430 });
-  await page.locator('#view [data-act="department-member-back"]').waitFor({ state: 'detached' });
-  await page.locator(`#view [data-act="department-member"][data-vt="${key}"]`).waitFor();
-  assert.equal((await page.evaluate(() => window.__vt))[0], 'running');
+  await closed();
+  await drag(cdp, { x: 60, y: 420 }, { x: 300, y: 425 });
+  await page.waitForTimeout(300);
+  await closed();
+  await drag(cdp, { x: 6, y: 300 }, { x: 110, y: 520 });
+  await page.waitForTimeout(300);
+  await closed();
+  // Long and sideways from the edge: the menu opens.
+  await drag(cdp, { x: 6, y: 420 }, { x: 150, y: 430 });
+  await menu.waitFor({ state: 'visible' });
+  assert.equal(await page.locator('.header [data-act="open-side-menu"]').getAttribute('aria-expanded'), 'true');
+  assert.equal(await page.evaluate(() => document.documentElement.dataset.screen), 'schedule', 'still on the Schedule');
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test('a swipe across the page does not change tabs or months', async () => {
+  const { context, page, errors, cdp } = await phone('S. Grace', { scheduleView: 'month' });
+  const label = () => page.locator('#view .sch-period .mc-label').innerText();
+  const month = await label();
+  for (const [from, to] of [[{ x: 330, y: 420 }, { x: 60, y: 425 }], [{ x: 60, y: 420 }, { x: 330, y: 425 }]]) {
+    await drag(cdp, from, to, 6);
+    await page.waitForTimeout(400);
+    assert.equal(await page.evaluate(() => document.documentElement.dataset.screen), 'schedule', 'no tab swipe');
+  }
+  const changer = await page.locator('#view .sch-period .mc').boundingBox();
+  await drag(cdp, { x: changer.x + 40, y: changer.y + 12 }, { x: changer.x + 200, y: changer.y + 14 }, 6);
+  await page.waitForTimeout(300);
+  assert.equal(await label(), month, 'no month swipe');
+  assert.equal(await page.locator('[data-slot="menu"]').isHidden(), true);
   assert.deepEqual(errors, []);
   await context.close();
 });

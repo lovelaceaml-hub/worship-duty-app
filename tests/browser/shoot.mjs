@@ -30,32 +30,32 @@ for (const [label, viewport] of [['phone', PHONE], ['desktop', DESKTOP]]) {
   await unlock(page);
   await shoot(page, label + '-sign-in');
   await signIn(page, 'B. Adam');
-  // The Schedule: Department (Month, the harness's saved view), then Week,
-  // My Duty with and without Show all, the Filter, and a service held.
-  const schedule = async (act, attr, value) => { await page.locator(`#view [data-act="${act}"][${attr}="${value}"]`).click(); await page.waitForTimeout(350); };
+  // The Schedule: Department (Month, the default) and its day card, Week,
+  // My Duty with a card closed and open, and View options.
+  const schedule = async (act, attr, value) => { await page.locator(`[data-act="${act}"][${attr}="${value}"]`).click(); await page.waitForTimeout(350); };
+  const viewOptions = async () => { await page.locator('.header [data-act="schedule-filters"]').click(); await page.locator('#schedule-view-options').waitFor(); };
   await page.evaluate(() => window.scrollTo(0, 0));
   await shoot(page, label + '-schedule');
+  await shoot(page, label + '-schedule-department-month', { fullPage: false });
+  await page.locator('#view .sch-daycard').scrollIntoViewIfNeeded();
+  await page.evaluate(() => window.scrollBy(0, -80));
+  await shoot(page, label + '-schedule-department-day', { fullPage: false });
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await viewOptions();
+  await shoot(page, label + '-schedule-view-options', { fullPage: false });
   await schedule('schedule-mode', 'data-mode', 'week');
+  await page.keyboard.press('Escape');
   await shoot(page, label + '-schedule-week');
+  await viewOptions();
   await schedule('schedule-mode', 'data-mode', 'month');
+  await page.keyboard.press('Escape');
   await schedule('schedule-scope', 'data-scope', 'mine');
   await shoot(page, label + '-schedule-my-duty');
-  await page.locator('#view [data-act="schedule-show-all"]').click();
-  await shoot(page, label + '-schedule-my-duty-all');
-  await page.locator('#view [data-act="schedule-show-all"]').click();
-  await schedule('schedule-scope', 'data-scope', 'department');
-  await shoot(page, label + '-schedule-department');
-  await page.locator('#view [data-act="schedule-filters"]').click();
+  await page.locator('#view .duty-item-head').first().click();
   await page.waitForTimeout(300);
-  await shoot(page, label + '-schedule-filter', { fullPage: false });
-  await page.keyboard.press('Escape');
-  await page.waitForTimeout(200);
-  if (await page.locator('#view .sch-past-row').count()) {
-    await page.locator('#view .sch-past-row').first().click();
-    await page.waitForTimeout(300);
-    await page.locator('#view .sch-earlier').scrollIntoViewIfNeeded();
-    await shoot(page, label + '-schedule-past');
-  }
+  await shoot(page, label + '-schedule-my-duty-open');
+  await page.locator('#view .duty-item-head').first().click();
+  await schedule('schedule-scope', 'data-scope', 'department');
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.locator('[data-act="open-side-menu"]').click();
   await page.waitForTimeout(500);

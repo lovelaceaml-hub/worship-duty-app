@@ -93,17 +93,24 @@ export async function signIn(page, member) {
   await page.waitForTimeout(300);
 }
 
+/* Open a tab. 'my' is My Duties, now the Schedule's My Duty view: the
+   app opens it the way old links and Little's targets do. */
 export async function tab(page, name) {
+  if (name === 'my') {
+    await page.evaluate(() => import('/app/navigation.js').then(module => module.openTab('my')));
+    await page.waitForTimeout(300);
+    return;
+  }
   await page.locator(`nav.tabs [data-tab="${name}"]`).click();
   await page.waitForTimeout(300);
 }
 
-/* Open the Schedule's Filter: the checklist of departments under the
-   Filter button (Department view), unless it is open already. */
+/* Open the Schedule's View options (the header's sliders button) at its
+   checklist of departments (Department view), unless it is open already. */
 export async function scheduleFilters(page) {
   const scope = page.locator('#view [data-act="schedule-scope"][data-scope="department"]');
-  if (await scope.getAttribute('aria-pressed') !== 'true') await scope.click();
-  const chip = page.locator('#view [data-act="schedule-filters"]');
+  if (await scope.count() && await scope.getAttribute('aria-pressed') !== 'true') await scope.click();
+  const chip = page.locator('.header [data-act="schedule-filters"]');
   if (await chip.getAttribute('aria-expanded') !== 'true') await chip.click();
   await page.locator('#schedule-departments').waitFor();
 }

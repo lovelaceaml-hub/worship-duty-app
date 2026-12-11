@@ -1,20 +1,19 @@
 /* The Schedule tab (calendar.js draws it, detail.js a service's own page).
-   At the top, an animated selector: "My Duty" (only the services the
-   member serves, with their duties; "Show all" adds the full duty lists of
-   the departments they serve in) or "Department" (the departments they are
-   in; "Show all departments" shows every one). The Filter button opens a
-   small checklist of departments. The choice is kept on this device.
+   At the top, a small animated switch: "My Duty" (the member's own duties,
+   the same list and rows as My Duties) or "Department" (a calendar of the
+   member's departments' services with the chosen day's card under it).
+   The View options button in the header (Schedule only) opens a small
+   popover with Week or Month (Month unless the member chose Week) and a
+   checklist of departments. The choices are kept on this device.
 
-   Week or Month, paged by the month changer (ui/month-changer.js). Until
+   Week or Month is paged by the month changer (ui/month-changer.js). Until
    the member pages, both follow the next service: the one under way (for
-   20 minutes after it starts, shown as "Now"), else the next to start.
-   Services to come are open cards; services already held sit grey and
-   folded at the bottom, under "Earlier". */
+   20 minutes after it starts, shown as "Now"), else the next to start. */
 import { html, plural } from '../../html.js';
 import { defineActions } from '../../actions.js';
 import { data, ui, feature, readText, writeText } from '../../store.js';
 import { render as redraw, goTo } from '../../render.js';
-import { DEPARTMENTS, ALL_DUTIES } from '../../config/duties.js';
+import { DEPARTMENTS } from '../../config/duties.js';
 import { serviceId, byStart, startsAt, isUpcoming, isNow, departmentHasAssignments, dutiesOf } from '../../lib/services.js';
 import { addDays, addMonths, monthsBetween, monthName, monthShort, dayOfMonth, todayISO } from '../../lib/dates.js';
 import { canManageAnyDepartment, onlyDepartment, memberDepartments } from '../../services/access.js';
@@ -23,6 +22,7 @@ import { draftOnly } from '../../preview.js';
 import { canOpenServiceFromSchedule, openServiceFromSchedule, scheduleManageDepartment } from '../manage/services.js';
 import { isCurrent } from '../../ui/components.js';
 import { sheepEmpty, poseFor } from '../../ui/sheep-art.js';
+import { mountDutyList } from '../my-duties.js';
 import * as calendar from './calendar.js';
 
 const MODES = ['week', 'month'];
@@ -31,21 +31,17 @@ const ALL = DEPARTMENTS.map(department => department.name);
 const VIEW_KEY = 'wds-schedule-view';
 const SCOPE_KEY = 'wds-schedule-scope';
 
-let entering = false;
-export function render({ entering: entered = false } = {}) {
-  if (entered) {
-    entering = true;
-    ui.schedule.filters = false;   // the Filter does not stay open across tabs
-  }
-  return calendar.render();
+export function render({ entering = false } = {}) {
+  if (entering) ui.schedule.filters = false;   // View options does not stay open across tabs
+  return calendar.render({ entering });
 }
 
 /* ---- the member's choices ---- */
 
-/* Week or Month, as the member left it on this device. */
+/* Week or Month, as the member left it on this device; Month at first. */
 export function mode() {
-  const value = ui.schedule.mode || readText(VIEW_KEY, 'week');
-  return value === 'month' || value === 'day' ? 'month' : 'week';
+  const value = ui.schedule.mode || readText(VIEW_KEY, 'month');
+  return value === 'week' ? 'week' : 'month';
 }
 
 /* The departments the member is in (just the separate one, for a member
@@ -65,7 +61,7 @@ export function scope() {
 }
 
 /* The departments the Department view shows: the member's own until they
-   pick others (Show all departments, or the Filter), else every one. */
+   pick others in View options (every one for a member in none). */
 const defaultDepartments = () => myDepartments().length ? myDepartments() : ALL;
 export function departments() {
   const only = onlyDepartment();
@@ -101,21 +97,14 @@ function inScope(service) {
   return everyDepartment(list) || list.some(name => departmentHasAssignments(service, name));
 }
 
-/* The duties a card lists: the member's own in My Duty (with Show all, every
-   filled duty of the departments they serve in that service), else the
-   filled duties of the departments shown. */
-export function dutiesShown(service) {
+/* The departments a day card lists, in order, each with its filled
+   duties: those shown in the Department view that have any. */
+export function departmentDuties(service) {
   const assignments = service.assignments || {};
-  const filled = ALL_DUTIES.filter(duty => assignments[duty]);
-  if (scope() === 'mine') {
-    const mine = dutiesOf(ui.me, [service]);
-    if (!ui.schedule.allMine) return mine.map(item => item.duty);
-    const theirs = new Set(mine.map(item => item.department.name));
-    const only = onlyDepartment();
-    return filled.filter(duty => DEPARTMENTS.some(department => theirs.has(department.name) && (!only || department.name === only) && department.duties.includes(duty)));
-  }
-  const shown = DEPARTMENTS.filter(department => departments().includes(department.name));
-  return shown.flatMap(department => department.duties).filter(duty => assignments[duty]);
+  const shown = departments();
+  return DEPARTMENTS.filter(department => shown.includes(department.name))
+    .map(department => ({ department, duties: department.duties.filter(duty => assignments[duty]) }))
+    .filter(group => group.duties.length);
 }
 
 /* Services in the view, oldest first: those still to come or under way,
@@ -130,8 +119,8 @@ function nowOrNext(services) {
   return services.filter(service => isNow(service)).pop() || services.find(service => isUpcoming(service)) || null;
 }
 
-const weekday = iso => new Date(iso + 'T12:00:00').getDay();
-const weekOf = iso => addDays(iso, -weekday(iso));
+export const weekday = iso => new Date(iso + 'T12:00:00').getDay();
+export const weekOf = iso => addDays(iso, -weekday(iso));
 const weeksBetween = (from, to) => Math.round((new Date(to + 'T12:00:00') - new Date(from + 'T12:00:00')) / (7 * 864e5));
 
 /* "Dec 7 – 13", or "Dec 28 – Jan 3" */
@@ -142,7 +131,8 @@ export function weekRange(start) {
 
 /* What the view shows: the week or month (following the next service until
    the member pages), its services, those to come and those held, the next
-   service and the chosen day. */
+   service, the chosen day (the next service's, else the last held) and the
+   chosen service that day (a time tab, else the next, else the first). */
 export function selection() {
   const all = shownServices();
   const next = nowOrNext(all);
@@ -165,8 +155,11 @@ export function selection() {
   const held = items.filter(service => !isCurrent(service));
   const days = [...new Set(items.map(service => service.date))];
   const first = upcoming[0];
-  const date = days.includes(ui.schedule.date) ? ui.schedule.date : first ? first.date : '';
-  return { mode: view, from, to, offset, items, upcoming, held, next: first || null, date, days };
+  const picked = ui.schedule.date && ui.schedule.date >= from && ui.schedule.date <= to ? ui.schedule.date : '';
+  const date = picked || (first ? first.date : days[days.length - 1] || '');
+  const onDay = items.filter(service => service.date === date);
+  const service = onDay.find(item => serviceId(item) === ui.schedule.time) || onDay.find(isCurrent) || onDay[0] || null;
+  return { mode: view, from, to, offset, items, upcoming, held, next: first || null, date, days, onDay, service };
 }
 
 /* "2 served · 6 to go", from the member's own duties in the services
@@ -185,16 +178,16 @@ export function detailService() {
   return id ? data.services.find(service => serviceId(service) === id) || null : null;
 }
 
-/* Another screen (search, My Duties) shows one service: its month, the
-   day picked, the service in view, its row opened when it was held. */
+/* Another screen (search, My Duties) shows one service: the Department
+   view at its week or month, its day and its time picked, with the
+   member's own departments there added to those shown. */
 export function scheduleAt(service) {
   const id = serviceId(service);
-  Object.assign(ui.schedule, { mode: 'month', month: service.date.slice(0, 7), week: '', date: service.date, detail: '', filters: false });
-  if (!inScope(service)) {
-    ui.schedule.scope = 'department';
-    if (!inScope(service)) ui.schedule.departments = ALL.slice();
-  }
-  if (!isCurrent(service)) ui.expanded['past:' + id] = true;
+  Object.assign(ui.schedule, { scope: 'department', month: service.date.slice(0, 7), week: weekOf(service.date), date: service.date, time: id, detail: '', filters: false });
+  // The member's own duties there show, and the service is in view.
+  const theirs = dutiesOf(ui.me, [service]).map(item => item.department.name);
+  if (theirs.some(name => !departments().includes(name))) ui.schedule.departments = ALL.filter(name => departments().includes(name) || theirs.includes(name));
+  if (!inScope(service)) ui.schedule.departments = ALL.slice();
   ui.scheduleFocus = id;
 }
 
@@ -212,64 +205,37 @@ export function noServices(sel) {
   const where = sel.mode === 'week' ? 'this week' : 'in ' + monthName(sel.from.slice(0, 7));
   const mine = scope() === 'mine';
   const text = mine ? (ui.me ? 'No duties for you ' + where + '.' : 'Sign in to see your duties.')
-    : !departments().length ? 'Choose a department in Filter.' : 'No services ' + where + '.';
-  const action = !mine && !onlyDepartment() && !everyDepartment(departments())
-    ? html`<button type="button" class="link" data-act="schedule-show-all">Show all departments</button>` : '';
+    : !departments().length ? 'Choose a department in View options.' : 'No services ' + where + '.';
+  const action = !mine && !onlyDepartment() ? html`<button type="button" class="link" data-act="schedule-filters">View options</button>` : '';
   return sheepEmpty({ pose: poseFor(text), title: text, className: 'schedule-empty sch-empty', action });
 }
 
 /* ---- after a redraw ---- */
 
 /* The control a member came back to (from editing a service, from a
-   service's page, or a day picked), else, on coming to the Schedule, the
-   next service, just under the selector. */
+   service's page, a day or a time picked, or the View options). */
 let focusAfter = '';
 export function mounted(view) {
-  centerChosenDay(view);
-  const coming = entering;
-  entering = false;
+  mountDutyList(view);
   if (focusAfter) {
-    const target = view.querySelector(focusAfter);
+    const target = view.querySelector(focusAfter) || document.querySelector(focusAfter);
     focusAfter = '';
-    if (target) {
-      target.focus({ preventScroll: true });
-      const box = target.closest('.sch-card, .sch-past-item');
-      if (box) underBar(view, box, true);
-    }
+    if (target) target.focus({ preventScroll: true });
     return;
   }
   const id = ui.scheduleFocus;
   ui.scheduleFocus = '';
   if (id) {
     const key = '[data-service="' + CSS.escape(id) + '"]';
-    const box = view.querySelector('.sch-detail' + key + ', .sch-card' + key + ', .sch-past-item' + key);
-    const target = box && (box.querySelector('[data-act="schedule-edit"]') || box.querySelector('.sch-card-head, .sch-past-row'));
-    if (target) {
-      target.focus({ preventScroll: !box.matches('.sch-detail') });
-      if (!box.matches('.sch-detail')) underBar(view, box, true);
-    }
-    return;
+    const box = view.querySelector('.sch-detail' + key + ', .sch-card' + key);
+    const target = box && (box.querySelector('[data-act="schedule-edit"]') || box.querySelector('.sch-card-head'));
+    if (!target) return;
+    target.focus({ preventScroll: true });
+    if (box.matches('.sch-detail')) return;
+    const top = box.closest('.sch-daycard').getBoundingClientRect().top;
+    const head = parseFloat(getComputedStyle(view.querySelector('.sch-bar') || view).top) || 0;
+    if (top < head || top > innerHeight * 0.6) window.scrollTo({ top: Math.max(0, scrollY + top - head - 10), behavior: 'instant' });
   }
-  if (coming && !detailService()) requestAnimationFrame(() => underBar(view, view.querySelector('.sch-card[data-next]')));
-}
-
-/* Scroll so `box` sits just under the sticky selector, which stays on
-   screen. Without `always`, only when it is not in view already. */
-function underBar(view, box, always = false) {
-  const bar = view.querySelector('.sch-bar');
-  if (!box || !bar) return;
-  const below = (parseFloat(getComputedStyle(bar).top) || 0) + bar.offsetHeight + 10;
-  const top = box.getBoundingClientRect().top;
-  if (!always && top >= below && top <= innerHeight * 0.6) return;
-  window.scrollTo({ top: Math.max(0, scrollY + top - below), behavior: 'instant' });
-}
-
-/* The chosen day's chip, in the middle of the month strip. */
-function centerChosenDay(view) {
-  const row = view.querySelector('.sch-days');
-  const chip = row && row.querySelector('.sch-daychip.is-selected');
-  if (!chip) return;
-  row.scrollLeft = Math.max(0, chip.offsetLeft - (row.clientWidth - chip.offsetWidth) / 2);
 }
 
 /* ---- actions ---- */
@@ -287,17 +253,19 @@ defineActions({
       const value = SCOPES.includes(el.dataset.scope) ? el.dataset.scope : 'department';
       ui.schedule.scope = value;
       writeText(SCOPE_KEY, value);
-      Object.assign(ui.schedule, { week: '', month: '', date: '', filters: false });
+      Object.assign(ui.schedule, { week: '', month: '', date: '', time: '', filters: false });
       redraw();
     }
   },
+  /* Week or Month, in View options (which stays open). */
   'schedule-mode': {
     public: true,
     run: el => {
-      const value = MODES.includes(el.dataset.mode) ? el.dataset.mode : 'week';
+      const value = MODES.includes(el.dataset.mode) ? el.dataset.mode : 'month';
       ui.schedule.mode = value;
       writeText(VIEW_KEY, value);
-      Object.assign(ui.schedule, { week: '', month: '', date: '' });
+      Object.assign(ui.schedule, { week: '', month: '', date: '', time: '' });
+      focusAfter = '[data-act="schedule-mode"][data-mode="' + value + '"]';
       redraw();
     }
   },
@@ -309,34 +277,35 @@ defineActions({
       const sel = selection();
       if (sel.mode === 'week') ui.schedule.week = addDays(sel.from, 7 * step);
       else ui.schedule.month = addMonths(sel.from.slice(0, 7), step);
-      ui.schedule.date = '';
+      Object.assign(ui.schedule, { date: '', time: '' });
       redraw();
     }
   },
-  /* A day in the month strip: its cards come up under the selector. */
+  /* A day in the calendar: its card shows under it. */
   'schedule-day': {
     public: true,
     run: el => {
-      const date = el.dataset.date;
-      ui.schedule.date = date;
-      selection().held.filter(service => service.date === date).forEach(service => { ui.expanded['past:' + serviceId(service)] = true; });
-      focusAfter = '[data-date="' + CSS.escape(date) + '"] :is(.sch-card-head, .sch-past-row)';
+      ui.schedule.date = el.dataset.date;
+      ui.schedule.time = '';
+      focusAfter = '.sch-cell[data-date="' + CSS.escape(el.dataset.date) + '"]';
       redraw();
     }
   },
-  'schedule-show-all': {
+  /* A time tab on the day card. */
+  'schedule-time': {
     public: true,
-    run: () => {
-      if (scope() === 'mine') ui.schedule.allMine = !ui.schedule.allMine;
-      else ui.schedule.departments = everyDepartment(departments()) ? myDepartments().slice() : ALL.slice();
+    run: el => {
+      ui.schedule.time = el.dataset.service;
+      focusAfter = '.sch-time[data-service="' + CSS.escape(el.dataset.service) + '"]';
       redraw();
     }
   },
+  /* View options: the header button (Schedule only) opens or closes it. */
   'schedule-filters': {
     public: true,
     run: () => {
       ui.schedule.filters = !ui.schedule.filters;
-      focusAfter = ui.schedule.filters ? '.sch-pop button' : '[data-act="schedule-filters"]';
+      focusAfter = ui.schedule.filters ? '.sch-pop [aria-pressed="true"]' : '.header [data-act="schedule-filters"]';
       redraw();
     }
   },
@@ -360,16 +329,6 @@ defineActions({
       redraw();
     }
   },
-  /* A service already held: its row opens to show the duties. */
-  'schedule-past': {
-    public: true,
-    run: el => {
-      const key = 'past:' + el.dataset.service;
-      ui.expanded[key] = !ui.expanded[key];
-      focusAfter = '.sch-past-item[data-service="' + CSS.escape(el.dataset.service) + '"] .sch-past-row';
-      redraw();
-    }
-  },
   /* A service's own page. */
   'schedule-service': {
     public: true,
@@ -389,7 +348,7 @@ defineActions({
       ui.schedule.detail = '';
       ui.schedule.cantPick = '';
       const id = CSS.escape(el.dataset.service || '');
-      focusAfter = ':is(.sch-card, .sch-past-item)[data-service="' + id + '"] :is(.sch-card-head, .sch-past-row)';
+      focusAfter = '.sch-card[data-service="' + id + '"] .sch-card-head';
       redraw();
     }
   },
@@ -432,16 +391,16 @@ defineActions({
   }
 });
 
-/* The Filter closes on a tap outside it, or Escape. */
+/* View options closes on a tap outside it, or Escape. */
 document.addEventListener('pointerdown', event => {
   if (!ui.schedule.filters || ui.tab !== 'schedule') return;
-  if (!event.target.closest || event.target.closest('.sch-filter')) return;
+  if (!event.target.closest || event.target.closest('.sch-pop, .header [data-act="schedule-filters"]')) return;
   // A tap on another control redraws anyway, with the Filter closed.
   if (closeFilters() && !event.target.closest('[data-act], [data-change]')) redraw();
 }, true);
 document.addEventListener('keydown', event => {
   if (event.key !== 'Escape' || !ui.schedule.filters || ui.tab !== 'schedule') return;
   closeFilters();
-  focusAfter = '[data-act="schedule-filters"]';
+  focusAfter = '.header [data-act="schedule-filters"]';
   redraw();
 });

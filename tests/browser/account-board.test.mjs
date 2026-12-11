@@ -72,7 +72,7 @@ test('How the app works pages through four cards, opens its questions, and is re
   const text = await page.locator('#view .help').innerText();
   assert.doesNotMatch(text, /swap|reminder/i, 'nothing about swaps or reminder times');
   await page.locator('#view .help-faq').first().click();
-  await page.locator('#view .help-answer', { hasText: 'Request a change' }).waitFor();
+  await page.locator('#view .help-answer', { hasText: 'choose My Duty' }).waitFor();
   await page.locator('#view .help-ask').click();
   await page.locator('#schedule-assistant-dialog[open]').waitFor();
   assert.deepEqual(errors, []);

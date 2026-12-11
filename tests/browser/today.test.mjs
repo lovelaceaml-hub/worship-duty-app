@@ -46,8 +46,8 @@ test('Today card counts down to the service with duties, team, songs and actions
   });
   const card = page.locator('#view .today-card');
   await card.waitFor();
-  // It is the first thing under the title.
-  assert.equal(await page.locator('#view .screen-title + .today-card').count(), 1);
+  // It is the first thing under the month in My Duty.
+  assert.equal(await page.locator('#view .sch-period + .today-card').count(), 1);
   assert.equal(await card.getAttribute('data-today'), 'before');
   assert.equal((await card.locator('.today-countdown').textContent()).trim(), 'Starts in 1 h 20 min');
   assert.match(await card.locator('.today-sub').textContent(), /Evening service at 8:00 PM/);
@@ -119,7 +119,7 @@ test('Today card uses the service length when the schedule has one, and is gone 
   await opened.context.close();
 
   const next = await at('2026-07-08T09:00:00-07:00');
-  await next.page.locator('#view .screen-title').waitFor();
+  await next.page.locator('#view .schedule-calendar.is-mine').waitFor();
   assert.equal(await next.page.locator('#view .today-card').count(), 0);
   assert.deepEqual(next.errors, []);
   await next.context.close();

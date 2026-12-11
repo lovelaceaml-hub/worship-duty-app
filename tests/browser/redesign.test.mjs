@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer, launch, openPage, unlock, signIn } from './harness.mjs';
 
-/* The Schedule opens on this week's services as plain cards. Month shows
-   the calendar, and the app remembers the choice. */
-test('the Schedule opens on This week and remembers Month', async t => {
+/* The Schedule opens on Month; the member can pick Week in View options,
+   and the app remembers it. */
+test('the Schedule opens on Month and remembers Week', async t => {
   const server = await startServer('.');
   t.after(server.stop);
   const browser = await launch();
@@ -12,24 +12,23 @@ test('the Schedule opens on This week and remembers Month', async t => {
   const { page, errors } = await openPage(browser, server.url, { scheduleView: null });
   await unlock(page);
   await signIn(page, 'S. Leah');
+  await page.locator('#view .sch-period .mc-label', { hasText: 'July' }).waitFor();
+  const card = page.locator('.sch-card[data-next]');
+  assert.match(await card.locator('.sch-card-title').innerText(), /Evening/);
+  assert.equal(await card.locator('.sch-dept-name').first().innerText(), 'Usher Sisters', 'her own department');
+  assert.ok((await card.locator('.is-mine dd', { hasText: 'You' }).count()) > 0, 'the member sees "You" on their own duty');
+  await page.locator('.header [data-act="schedule-filters"]').click();
+  await page.getByRole('group', { name: 'View' }).getByRole('button', { name: 'Week' }).click();
   await page.getByRole('heading', { name: 'This week' }).waitFor();
-  const week = page.getByRole('group', { name: 'View' });
-  assert.equal(await week.getByRole('button', { name: 'Week' }).getAttribute('aria-pressed'), 'true');
-  const first = page.locator('.sch-card').first();
-  assert.match(await first.locator('.sch-card-title').innerText(), /^Tue, Jul 7 · Evening$/);
-  assert.equal(await first.locator('.sch-rows dt').first().innerText(), 'Usher Door', 'her own department, Usher Sisters');
-  assert.ok((await page.locator('.sch-card .is-mine dd', { hasText: 'You' }).count()) > 0, 'the member sees "You" on their own duty');
-  await week.getByRole('button', { name: 'Month' }).click();
-  await page.locator('.sch-strip').waitFor();
   await page.reload();
-  await page.locator('.sch-strip').waitFor();
-  assert.equal(await page.getByRole('heading', { name: 'This week' }).count(), 0);
+  await page.getByRole('heading', { name: 'This week' }).waitFor();
+  assert.equal(await page.locator('#view .sch-grid > .sch-cell').count(), 7);
   assert.deepEqual(errors, []);
 });
 
-/* A week card is open; its page shows the songs, the member's own
+/* A day card shows the service open; its page shows the songs, the member's own
    duty with "Can't make it", and each department's duties. */
-test('a Schedule card is open and leads to the service page', async t => {
+test('a Schedule day card is open and leads to the service page', async t => {
   const server = await startServer('.');
   t.after(server.stop);
   const browser = await launch();
@@ -37,10 +36,10 @@ test('a Schedule card is open and leads to the service page', async t => {
   const { page, errors } = await openPage(browser, server.url, { scheduleView: 'week' });
   await unlock(page);
   await signIn(page, 'B. Adam');
+  await page.locator('.sch-cell[data-date="2026-07-11"]').click();
   const card = page.locator('.sch-card[data-service="2026-07-11_morning"]');
   // The Saturday morning service has a real song list (tests/fake/fixture.js).
   await card.locator('.sch-song', { hasText: '001 Holy and Honorable Day' }).waitFor();
-  assert.equal(await page.locator('.sch-card[data-service="2026-07-07_evening"] .sch-song').count(), 0, 'no song line without a song list');
   assert.ok(await card.locator('.sch-rows > div').count() > 3, 'open, with every duty');
   assert.equal(await card.locator('.sch-rows > div[hidden]').count(), 0);
   await card.locator('.sch-card-head').click();
