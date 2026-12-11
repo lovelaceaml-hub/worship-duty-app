@@ -44,9 +44,10 @@ function header() {
   const service = view.section === 'home' ? guided() : null;
   // Home plans one service, so it is the title: "Sat morning", then its date.
   if (service) {
-    return html`<h2 class="planner-title">${weekdayShort(service.date)} ${String(service.service).toLowerCase()}</h2>
-      <p class="planner-head guide-date"><span>${longDate(service.date)} · ${service.worship} · ${serviceClock(service)}</span>
-        <button type="button" class="link guide-runsheet" data-act="song-runsheet" data-id="${serviceId(service)}">Runsheet</button></p>`;
+    // Runsheet sits beside the title, so the head is two rows, not three.
+    return html`<div class="guide-title-row"><h2 class="planner-title">${weekdayShort(service.date)} ${String(service.service).toLowerCase()}</h2>
+        <button type="button" class="link guide-runsheet" data-act="song-runsheet" data-id="${serviceId(service)}">Runsheet</button></div>
+      <p class="planner-head guide-date"><span>${longDate(service.date)} · ${service.worship} · ${serviceClock(service)}</span></p>`;
   }
   // As on the department board: a title, then one quiet summary line.
   const role = editorOnly() ? 'Song editor' : 'Presider';

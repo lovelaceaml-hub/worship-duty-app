@@ -293,6 +293,11 @@ html[data-appearance="prism"] .manage-section .card-note .link { max-width: 100%
 html[data-appearance="prism"] .manage-home-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 4px 0 var(--s-4); }
 html[data-appearance="prism"] .manage-home-head .manage-title { flex: 1; margin: 0; color: var(--ink); font-size: 1.875rem; font-weight: 650; letter-spacing: -.03em; line-height: 1.15; }
 html[data-appearance="prism"] .manage-home-head .manage-new { order: 2; min-height: 38px; padding: 0 16px; border-radius: var(--r-pill); font-size: 0.875rem; font-weight: 600; white-space: nowrap; }
+/* On a phone, + New service is a light outlined chip, not an ink pill. */
+@media (max-width: 640px) {
+  html[data-appearance="prism"] .manage-home-head .manage-new { min-height: 34px; padding: 0 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); box-shadow: none; font-size: 0.8125rem; }
+  html[data-appearance="prism"] .manage-home-head .manage-new[aria-expanded="true"] { background: var(--pill); }
+}
 html[data-appearance="prism"] .manage-switch { order: 1; display: inline-flex; gap: 2px; padding: var(--s-1); border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--surface); }
 html[data-appearance="prism"] .manage-switch button { min-height: 32px; padding: 0 14px; border: 0; border-radius: var(--r-pill); background: transparent; color: var(--ink); font-size: 0.8438rem; font-weight: 500; }
 html[data-appearance="prism"] .manage-switch button[aria-pressed="true"] { background: var(--pill); font-weight: 600; }

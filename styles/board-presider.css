@@ -5,14 +5,16 @@
    cards, 13px muted details, 15px body, black pills. */
 
 /* ---- title and date ---- */
-html[data-appearance="prism"] #song-root p.planner-head.guide-date { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 0 16px; color: var(--muted); font-size: 0.9375rem; }
-html[data-appearance="prism"] #song-root .guide-runsheet { flex: none; min-height: 32px; padding: 0; font-size: 0.8125rem; }
+html[data-appearance="prism"] #song-root .guide-title-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+html[data-appearance="prism"] #song-root .guide-title-row .planner-title { margin-bottom: 0; }
+html[data-appearance="prism"] #song-root p.planner-head.guide-date { margin: 2px 0 12px; color: var(--muted); font-size: 0.875rem; }
+html[data-appearance="prism"] #song-root .guide-runsheet { flex: none; min-height: 36px; padding: 0 2px; font-size: 0.8125rem; }
 
 /* ---- the three steps: a 4px bar each, ink up to the current one ---- */
-html[data-appearance="prism"] #song-root .guide-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 2px 0 16px; padding: 0; list-style: none; }
-html[data-appearance="prism"] #song-root .guide-steps li { display: grid; gap: 8px; color: var(--muted); font-size: 0.8125rem; font-weight: 500; }
+html[data-appearance="prism"] #song-root .guide-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 0 0 12px; padding: 0; list-style: none; }
+html[data-appearance="prism"] #song-root .guide-steps li { display: grid; gap: 4px; color: var(--muted); font-size: 0.75rem; font-weight: 500; }
 html[data-appearance="prism"] #song-root .guide-steps li.is-current { color: var(--ink); font-weight: 600; }
-html[data-appearance="prism"] #song-root .guide-bar { position: relative; display: block; height: 4px; overflow: hidden; border-radius: 2px; background: var(--line); }
+html[data-appearance="prism"] #song-root .guide-bar { position: relative; display: block; height: 3px; overflow: hidden; border-radius: 2px; background: var(--line); }
 html[data-appearance="prism"] #song-root .guide-steps li.is-done .guide-bar::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--ink); transform-origin: left; }
 
 /* A step that was just opened rises in, a beat apart, and its bar fills. */

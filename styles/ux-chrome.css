@@ -107,8 +107,14 @@ html[data-appearance] .ux-options.is-own .sch-filters .search { width: 100%; mar
     font-size: 0.9375rem; font-weight: 600; opacity: 0; transition: opacity .3s var(--ease-out, ease), transform .4s var(--ease-rise, ease);
   }
   html[data-appearance="prism"][data-scrolled] .header .header-title .brand-screen { opacity: 1; }
+  /* Sync: a clean 8px dot beside the screen name, only when not live and
+     only once that name shows. The ring of the live dot is never drawn. */
   html[data-appearance="prism"] .header .header-title .sync-status { display: none; }
-  html[data-appearance="prism"][data-scrolled] .header .header-title .sync-status { display: inline-flex; }
+  html[data-appearance="prism"][data-scrolled] .header .header-title .sync-status:not(.is-live) {
+    display: inline-block; flex: none; width: 8px; height: 8px; min-height: 0; margin: 0 0 0 6px; padding: 0;
+    overflow: visible; border: 0; border-radius: 50%; background: none; font-size: 0; vertical-align: middle;
+  }
+  html[data-appearance="prism"] .header .header-title .sync-status::before { display: block; width: 8px; height: 8px; box-shadow: none; }
 }
 /* The phone header is 66px (--head-h). Compact, it shows 54px: the row
    moves up 6px, the band under it shortens, and the round buttons shrink. */
