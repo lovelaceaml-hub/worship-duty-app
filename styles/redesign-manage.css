@@ -50,8 +50,6 @@ html[data-appearance="prism"] .manage-page .soft:hover { background: var(--pill-
 html[data-appearance="prism"] .manage-page .ghost { border: 1px solid var(--field-line); background: var(--surface); color: var(--ink); font-weight: 600; }
 
 /* ---- month plan: toolbar, stat cards, search and chips ---- */
-
-html[data-appearance="prism"] .manage-section .plan-toolbar { align-items: flex-end; gap: 12px 14px; margin: 2px 0 10px; }
 html[data-appearance="prism"] .plan-toolbar .month-nav { display: flex; align-items: center; gap: 10px; }
 html[data-appearance="prism"] .month-heading { display: grid; gap: 2px; min-width: 0; }
 html[data-appearance="prism"] .plan-toolbar .month-title { margin: 0; font-size: 20px; font-weight: 650; letter-spacing: -.02em; }
