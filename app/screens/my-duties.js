@@ -27,6 +27,8 @@ let visit = null;
 
 const SWAP_ICON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4 3 8l4 4"/><path d="M3 8h13"/><path d="m17 20 4-4-4-4"/><path d="M21 16H8"/></svg>';
 
+const NOTE_ICON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17.5V6l10-2.5v11.5M9 17.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zM19 15a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z"/></svg>';
+
 /* Where focus goes after the next draw, when the control that had it is
    gone (the request form opening or closing). */
 let focusNext = '';
@@ -102,9 +104,10 @@ function songPrompt(duties) {
     : state && state.changed ? 'You changed the songs for ' + when + ' after confirming them. Confirm them again.'
       : state && state.count ? 'You picked ' + plural(state.count, 'song') + ' for ' + when + ' but have not confirmed them.'
         : 'You preside on ' + when + '. Pick the songs for that service.';
-  return html`<section class="song-prompt">
-    <p class="hint">${note}</p>
-    <button type="button" class="primary" data-act="open-songs" data-service="${id}" data-from="prompt">${songLabel(id)}</button>
+  return html`<section class="card song-prompt">
+    <div class="song-prompt-head"><span class="icon-tile" aria-hidden="true">${raw(NOTE_ICON)}</span>
+      <span class="song-prompt-copy"><strong>Songs for ${when}</strong><span class="hint">${note}</span></span></div>
+    <button type="button" class="primary song-prompt-go" data-act="open-songs" data-service="${id}" data-from="prompt">${songLabel(id)}</button>
   </section>`;
 }
 
@@ -262,8 +265,8 @@ function dayCard({ date, services }, duties, next = false) {
         return html`${index ? html`<hr class="duty-divider">` : ''}
         <button type="button" class="duty-when duty-service-link" data-act="duty-change-service" data-service="${serviceId(service)}"
           aria-label="View ${longDate(service.date)}, ${serviceClock(service)} ${service.worship || service.service} on Schedule">
-          <span class="duty-time">${serviceClock(service)}</span><span class="duty-worship">${service.worship || service.service}</span>${isNow(service)
-          ? nowTag(service) : index === 0 && badge ? html`<span class="tag">${badge}</span>` : ''}
+          <span class="duty-worship">${service.worship || service.service}</span>${isNow(service)
+          ? nowTag(service) : index === 0 && badge ? html`<span class="tag">${badge}</span>` : ''}<span class="duty-time">${serviceClock(service)}</span>
         </button>
         ${serviceDuties.map(item => dutyLine(item, open))}
         ${open && feature('whoElse') ? html`<div class="duty-team">${dutyGroups(service, { only: onlyDepartment() })}</div>` : ''}`;
