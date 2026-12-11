@@ -26,18 +26,20 @@ import { dutyDefaults, planned } from './plan-cell.js';
 const fillMode = () => ui.plan.fillMode || readText('wds-fill-mode', 'pattern');
 const mode = () => FILL_MODES.find(([value]) => value === fillMode()) || FILL_MODES[0];
 
+/* Fill gaps: the black pill in the department page's top bar. */
 export function fillControls() {
   const busy = ui.plan.busy || ui.plan.filling;
-  return html`<div class="fill-controls">
-    <label class="fill-mode"><span>Fill by</span>
-      <select data-change="plan-fill-mode">${FILL_MODES.map(([value, label]) => html`<option value="${value}"${mode()[0] === value ? ' selected' : ''}>${label}</option>`)}</select></label>
-    <button type="button" class="primary" data-act="plan-fill"${proposalCount() || busy ? ' disabled' : ''}>${ui.plan.filling ? 'Reading the lists…' : 'Fill empty duties'}</button>
-  </div>`;
+  return html`<button type="button" class="primary fill-button" data-act="plan-fill"${proposalCount() || busy ? ' disabled' : ''}>${ui.plan.filling ? 'Reading…' : 'Fill gaps'}</button>`;
 }
 
-/* One line under the toolbar: what the chosen way does, and what Fill fills. */
+/* A quiet line over the month: how Fill chooses, which can be changed (what
+   the chosen way does is read out with it). */
 export function fillHint() {
-  return html`<p class="hint fill-hint">${mode()[2]} ${draftOnly ? 'Review proposed assignments below.' : 'Review your proposed assignments before saving.'}</p>`;
+  return html`<div class="fill-controls">
+    <label class="fill-mode"><span>Fill gaps by</span>
+      <select data-change="plan-fill-mode" aria-describedby="fill-hint">${FILL_MODES.map(([value, label]) => html`<option value="${value}"${mode()[0] === value ? ' selected' : ''}>${label}</option>`)}</select></label>
+    <p class="sr-only fill-hint" id="fill-hint">${mode()[2]} ${draftOnly ? 'Review proposed assignments below.' : 'Review your proposed assignments before saving.'}</p>
+  </div>`;
 }
 
 /* The proposals as the bar counts them: duties, people, and ushers who also

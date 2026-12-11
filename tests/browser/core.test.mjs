@@ -499,16 +499,19 @@ test('on a phone, the round assistant button sits above the tabs, the account me
   await context.close();
 });
 
-test('Manage does not scroll sideways on a computer, and every section button can be reached', async () => {
+test('Manage does not scroll sideways on a computer or a phone, and every tool can be reached', async () => {
   const { context, page, errors } = await as('B. Adam', { viewport: DESKTOP });
   await tab(page, 'manage');
-  await section(page, 'manage-section', 'services');
-  await page.locator('#view .plan-grid').waitFor();
-  const widths = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
-  assert.ok(widths[0] <= widths[1], 'page ' + widths[0] + 'px wide in a ' + widths[1] + 'px window');
-  const feedback = await page.locator('#view [data-act="manage-section"][data-section="feedback"]').boundingBox();
-  const row = await page.locator('#view nav.sections').boundingBox();
-  assert.ok(feedback.x + feedback.width <= row.x + row.width + 1, 'the Feedback section button is not cut off');
+  for (const width of [DESKTOP.width, 375]) {
+    await page.setViewportSize({ width, height: 812 });
+    await section(page, 'manage-section', 'home');
+    const feedback = await page.locator('#view .manage-tool[data-section="feedback"]').boundingBox();
+    assert.ok(feedback.x >= 0 && feedback.x + feedback.width <= width, 'the Feedback row is not cut off');
+    await section(page, 'manage-section', 'services');
+    await page.locator('#view .plan-toolbar').waitFor();
+    const widths = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
+    assert.ok(widths[0] <= widths[1], 'page ' + widths[0] + 'px wide in a ' + widths[1] + 'px window');
+  }
   assert.deepEqual(errors, []);
   await context.close();
 });

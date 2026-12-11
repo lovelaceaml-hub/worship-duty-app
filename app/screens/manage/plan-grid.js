@@ -23,7 +23,7 @@ import { roster, rosterLoaded, refreshRosters, departments as departmentState } 
 import { proposalCount, saveDuty } from '../../services/planner.js';
 import { departmentsShown, planMonth, serviceById } from './scope.js';
 import { cell, atService, needsLook, notFilled, showsPrayers, prayers, dutyState } from './plan-cell.js';
-import { draftEmptyDuties } from './plan-fill.js';
+import { openPlanAssistant, planAssistantAvailable } from './plan-assistant.js';
 import { answerForm } from './requests.js';
 import { details } from './service-details.js';
 
@@ -75,14 +75,16 @@ function statusOf(state) {
   return ['Assigned', 'is-assigned'];
 }
 
-const FILTERS = [['all', 'All'], ['empty', 'Empty'], ['asked', 'Asked off'], ['look', 'Needs a look']];
-const filtering = () => (ui.plan.filter && ui.plan.filter !== 'all') || !!String(ui.plan.query || '').trim();
+const FILTERS = [['empty', 'Empty only'], ['asked', 'Asked off'], ['look', 'Needs a look']];
+const filtering = () => (ui.plan.filter && ui.plan.filter !== 'all') || !!String(ui.plan.query || '').trim() || !!ui.plan.service || !!ui.plan.member;
 
 function matches(service, state) {
   const filter = ui.plan.filter || 'all';
   if (filter === 'empty' && state.shown) return false;
   if (filter === 'asked' && !state.asked && !(state.shown && state.tone === 'warn')) return false;
   if (filter === 'look' && !state.classes.includes('is-flagged')) return false;
+  if (ui.plan.service && service.service !== ui.plan.service) return false;
+  if (ui.plan.member && state.shown !== ui.plan.member) return false;
   const query = String(ui.plan.query || '').trim().toLowerCase();
   if (!query) return true;
   const text = [dutyName(state.duty), state.shown ? nameOf(state.shown) : 'empty', service.service, weekdayShort(service.date)].join(' ').toLowerCase();
@@ -94,23 +96,39 @@ function rowsOf(service, context) {
   return dutiesAt(service).map(duty => [duty, dutyState(service, duty, context)]).filter(([, state]) => !state.none && matches(service, state));
 }
 
+/* A chip that picks one of a list: "+ Service", then "× Morning". The
+   select lies over the chip, so the phone's own list opens. */
+function pickChip(label, change, picked, options, shown = value => value) {
+  return html`<label class="plan-chip is-pick${picked ? ' is-on' : ''}"><span aria-hidden="true">${picked ? '×' : '+'}</span> ${picked ? shown(picked) : label}
+    <select ${change} aria-label="${label}">
+      <option value=""${picked ? '' : ' selected'}>${picked ? 'Any ' + label.toLowerCase() : label}</option>
+      ${options.map(value => html`<option value="${value}"${value === picked ? ' selected' : ''}>${shown(value)}</option>`)}
+    </select></label>`;
+}
+
 /* The search field and the filter chips, above the month. */
 export function filters(context, services) {
   const filter = ui.plan.filter || 'all';
   // A chip shows when the month has something for it, or it is the one picked.
-  const has = { all: true, empty: false, asked: false, look: false };
+  const has = { empty: false, asked: false, look: false };
+  const members = new Set(), labels = new Set();
   services.forEach(service => dutiesAt(service).forEach(duty => {
     const state = dutyState(service, duty, context);
     if (state.none) return;
+    labels.add(service.service);
+    if (state.shown) members.add(state.shown);
     if (!state.shown) has.empty = true;
     if (state.asked || (state.shown && state.tone === 'warn')) has.asked = true;
     if (state.classes.includes('is-flagged')) has.look = true;
   }));
+  const chip = ([id, label]) => html`<button type="button" class="plan-chip" data-act="plan-filter" data-filter="${id}" aria-pressed="${id === filter}"><span aria-hidden="true">${id === filter ? '×' : '+'}</span> ${label}</button>`;
   return html`<div class="plan-filters">
     <label class="plan-search"><span class="sr-only">Search duties or names</span>
       <input type="search" data-input="plan-search" placeholder="Search duties or names…" value="${ui.plan.query || ''}" autocomplete="off"></label>
     <div class="plan-chips" role="group" aria-label="Show">
-      ${FILTERS.filter(([id]) => has[id] || id === filter).map(([id, label]) => html`<button type="button" class="plan-chip" data-act="plan-filter" data-filter="${id}" aria-pressed="${id === filter}">${id === 'all' ? label : html`<span aria-hidden="true">${id === filter ? '×' : '+'}</span> ${label}${id === 'empty' ? ' only' : ''}`}</button>`)}
+      ${FILTERS.filter(([id]) => id === 'empty' || has[id] || id === filter).map(chip)}
+      ${pickChip('Service', html`data-change="plan-filter-service"`, ui.plan.service, [...labels])}
+      ${pickChip('Member', html`data-change="plan-filter-member"`, ui.plan.member, [...members].sort((a, b) => nameOf(a).localeCompare(nameOf(b))), nameOf)}
     </div>
   </div>`;
 }
@@ -129,17 +147,21 @@ function more(service, state, context, span) {
     note = free.length ? 'No one yet. Free then: ' + free.join(', ') + '.' : 'No one on the ' + state.department + ' list is free then.';
   } else note = state.shown ? '' : 'No one yet.';
   const actions = [];
-  if (!request && state.editable && state.upcoming && !state.shown && !proposalCount() && !ui.plan.filling) {
-    actions.push(html`<button type="button" class="primary small" data-act="plan-fill-one" data-service="${state.id}" data-duty="${state.duty}">Fill this duty</button>`);
+  // Empty: Assign (the duty's own list) or Ask Little. Filled: Swap (the
+  // same list) or Remove. A change request has Approve and Decline instead.
+  const picking = !request && state.editable && state.upcoming && !state.saving;
+  if (picking && !state.shown) {
+    actions.push(html`<button type="button" class="primary small" data-act="plan-pick" data-key="${state.key}">Assign</button>`);
+    if (planAssistantAvailable() && !proposalCount() && !ui.plan.filling) actions.push(html`<button type="button" class="ghost small" data-act="plan-ask" data-service="${state.id}" data-duty="${state.duty}">Ask Little</button>`);
   }
-  if (!request && state.editable && state.upcoming && state.shown && !state.proposal && !state.saving) {
+  if (picking && state.shown && !state.proposal) {
+    actions.push(html`<button type="button" class="primary small" data-act="plan-pick" data-key="${state.key}">Swap</button>`);
     actions.push(html`<button type="button" class="ghost small" data-act="plan-clear" data-service="${state.id}" data-duty="${state.duty}">Remove</button>`);
   }
-  actions.push(html`<button type="button" class="ghost small" data-act="plan-open-row" data-service="${state.id}">Open service</button>`);
   return html`<tr class="plan-more"><td colspan="${span}"><div class="plan-more-body">
     ${note ? html`<p class="plan-more-note">${note}</p>` : ''}
     ${request ? answerForm(request, null, { compact: true }) : ''}
-    <div class="button-row">${actions}</div>
+    ${actions.length ? html`<div class="button-row">${actions}</div>` : ''}
   </div></td></tr>`;
 }
 
@@ -198,8 +220,7 @@ export function askedNotes(services, context) {
   const ids = new Set(services.map(serviceId));
   const shown = departmentsShown().flatMap(department => department.duties);
   return Object.entries(context.asked || {}).filter(([key, request]) => ids.has(request.svcId) && shown.includes(request.duty))
-    .map(([key, request]) => html`<p class="card-note plan-asked">${nameOf(request.name)} asked off ${dutyName(request.duty)} on ${weekdayShort(request.date)} ${monthShort(request.date)} ${dayOfMonth(request.date)}. Open the duty to answer.
-      <button type="button" class="link" data-act="plan-asked" data-key="${key}">Open the duty</button></p>`);
+    .map(([key, request]) => html`<button type="button" class="card-note plan-asked" data-act="plan-asked" data-key="${key}">${nameOf(request.name)} asked off ${dutyName(request.duty)} on ${monthShort(request.date)} ${dayOfMonth(request.date)}. Open the duty to answer.</button>`);
 }
 
 const names = list => list.map(department => department.name);
@@ -253,7 +274,7 @@ export function grid(services, context) {
           const [status, tone] = statusOf(state);
           const open = ui.plan.row === state.key;
           index += 1;
-          return html`<tr class="plan-row${open ? ' is-open' : ''}" style="--i: ${Math.min(index, 12)}">${head()}
+          return html`<tr class="plan-row${open ? ' is-open' : ''}" data-key="${state.key}" style="--i: ${Math.min(index, 12)}">${head()}
             <th scope="row">${dutyName(duty)}${all ? html`<span class="plan-dept">${state.department}</span>` : ''}</th>
             ${cell(service, duty, context)}
             <td class="plan-state ${tone}"><i></i>${status}</td>
@@ -306,7 +327,7 @@ export function list(services, context) {
         ${praying ? html`<p class="plan-praying">Praying: ${praying}</p>` : ''}
         ${open ? details(service, context) : collapsed ? '' : html`<div class="plan-box"><table class="plan-lines"><tbody>${rows.map(([duty, state]) => {
           const expanded = ui.plan.row === state.key;
-          return html`<tr class="plan-row${expanded ? ' is-open' : ''}"><th scope="row"><button type="button" class="plan-toggle" data-act="plan-row" data-key="${state.key}" aria-expanded="${expanded}">${chevron}<span>${dutyName(duty)}</span></button></th>${cell(service, duty, context)}</tr>
+          return html`<tr class="plan-row${expanded ? ' is-open' : ''}" data-key="${state.key}"><th scope="row"><button type="button" class="plan-toggle" data-act="plan-row" data-key="${state.key}" aria-expanded="${expanded}">${chevron}<span>${dutyName(duty)}</span></button></th>${cell(service, duty, context)}</tr>
             ${expanded ? more(service, state, context, 2) : ''}`;
         })}</tbody></table></div>`}
       </div>
@@ -333,6 +354,26 @@ defineActions({
   'plan-roster-retry': el => { refreshRosters(el.dataset.departments.split('|')); },
   'plan-row': el => { ui.plan.row = ui.plan.row === el.dataset.key ? '' : el.dataset.key; redraw(); },
   'plan-filter': el => { ui.plan.filter = el.dataset.filter === ui.plan.filter ? 'all' : el.dataset.filter; ui.plan.row = ''; redraw(); },
+  'plan-filter-service': el => { ui.plan.service = el.value; ui.plan.row = ''; redraw(); },
+  'plan-filter-member': el => { ui.plan.member = el.value; ui.plan.row = ''; redraw(); },
+  // Assign and Swap open the duty's own list, in its row.
+  'plan-pick': el => {
+    const select = Array.from(document.querySelectorAll('#view .plan-row')).find(row => row.dataset.key === el.dataset.key)?.querySelector('select');
+    if (!select) return;
+    select.focus();
+    try { select.showPicker(); } catch (_error) { select.click(); }
+  },
+  // Ask Little who could take an empty duty.
+  'plan-ask': el => {
+    const service = serviceById(el.dataset.service);
+    if (!service) return;
+    openPlanAssistant();
+    const box = document.querySelector('#schedule-assistant-dialog .assistant-form textarea');
+    if (box && !box.value) {
+      box.value = 'Who can take ' + dutyName(el.dataset.duty) + ' on ' + weekdayShort(service.date) + ' ' + monthShort(service.date) + ' ' + dayOfMonth(service.date) + ' ' + service.service + '?';
+      box.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+  },
   'plan-search': el => { ui.plan.query = el.value; ui.plan.row = ''; redraw(); },
   'plan-asked': el => { ui.plan.filter = 'asked'; ui.plan.query = ''; ui.plan.row = el.dataset.key; redraw(); },
   'plan-all': () => { ui.plan.all = !ui.plan.all; redraw(); },
@@ -342,12 +383,5 @@ defineActions({
     if (week) week.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
   },
   'plan-top': () => window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }),
-  'plan-clear': { allowed: el => canEditDuty(el.dataset.duty), run: clearDuty },
-  'plan-fill-one': {
-    allowed: el => canEditDuty(el.dataset.duty),
-    run: el => {
-      const service = serviceById(el.dataset.service);
-      if (service) return draftEmptyDuties({ date: service.date, service: service.service, duty: el.dataset.duty });
-    }
-  }
+  'plan-clear': { allowed: el => canEditDuty(el.dataset.duty), run: clearDuty }
 });

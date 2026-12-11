@@ -29,15 +29,8 @@ function lastImportLine() {
 
 const importButton = () => html`<button type="button" class="primary" data-act="sheet-import"${sheet.busy || !feature('sheetSync') ? ' disabled' : ''}>${sheet.busy ? 'Importing…' : 'Import now'}</button>`;
 
-/* The top of Manage: the last import and Import now, outside Manage, Data. */
-export function sheetBar() {
-  if (!canUseSheet() || !feature('sheetSync')) return '';
-  const line = lastImportLine();
-  return html`<section class="card sheet-bar">
-    <p class="hint small">Google Sheet: ${line || 'checked every 10 minutes.'}</p>
-    ${importButton()}
-  </section>`;
-}
+/* The Sheet's line on Manage home's Data row. */
+export const sheetLine = () => lastImportLine();
 
 function importCard() {
   const line = lastImportLine();
