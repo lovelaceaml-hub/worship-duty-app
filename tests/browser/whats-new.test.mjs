@@ -31,7 +31,7 @@ test('What\'s new opens from the bell, closes with Escape, and its unread dot cl
   assert.equal(await page.locator('.whats-new-bell').getAttribute('aria-expanded'), 'true');
   assert.equal(await page.evaluate(() => document.activeElement?.id), 'whats-new', 'focus moves into the popover');
   assert.deepEqual(await popover.locator('.whats-new-copy strong').allInnerTexts(),
-    ['Ask the sheep anything', 'Request a change in one tap', 'Dark mode follows your phone']);
+    ['Ask Little Assistant anything', 'Request a change in one tap', 'Dark mode follows your phone']);
   assert.deepEqual((await popover.locator('.try-pill').allInnerTexts()).map(text => text.trim()), ['Try it →', 'Show me →', 'Got it →']);
   assert.equal(await page.locator('.whats-new-dot').count(), 0, 'the dot clears once seen');
   assert.equal(await page.evaluate(() => localStorage.getItem('wds-whats-new-seen')), '2026-12');

@@ -193,7 +193,7 @@ function calendarGroup() {
       : linkRow('calendar', 'Add duties to my calendar', 'Apple, Google or Outlook', 'data-act="calendar-subscribe"'));
     if (!android) rows.push(linkRow('link', 'Copy calendar link', 'For Google Calendar on Android or a computer', 'data-act="calendar-copy"'));
   }
-  if (assistant) rows.push(linkRow('chat', 'Ask the assistant', 'Questions, changes and feedback', 'data-act="settings-assistant"'));
+  if (assistant) rows.push(linkRow('chat', 'Ask Little Assistant', 'Questions, changes and feedback', 'data-act="settings-assistant"'));
   if (calendar) {
     rows.push(html`<button type="button" class="settings-row is-link is-disclosure" data-act="expand" data-key="calendar-help" aria-expanded="${open ? 'true' : 'false'}" aria-controls="calendar-help">${tile('help')}${rowText('How the calendar link works', 'Your calendar follows the schedule')}${CHEVRON}</button>
       ${open ? html`<div class="settings-note" id="calendar-help">
