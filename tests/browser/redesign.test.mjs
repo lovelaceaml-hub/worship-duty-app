@@ -84,7 +84,11 @@ test('the skip link stays hidden for a click and the Schedule scrolls to its end
   assert.equal(await skip.evaluate(link => getComputedStyle(link).opacity), '0', 'a script focus does not show it');
   await page.keyboard.press('Tab');
   await page.keyboard.press('Shift+Tab');
-  assert.equal(await skip.evaluate(link => link === document.activeElement && getComputedStyle(link).opacity), '1', 'keyboard focus shows it');
+  assert.equal(await skip.evaluate(link => link === document.activeElement), true);
+  // Shown once its fade-in ends.
+  await skip.evaluate(link => Promise.all(link.getAnimations().map(animation => animation.finished.catch(() => {}))));
+  await page.waitForFunction(() => getComputedStyle(document.querySelector('.skip-link')).opacity === '1', null, { timeout: 2000 }).catch(() => {});
+  assert.equal(await skip.evaluate(link => getComputedStyle(link).opacity), '1', 'keyboard focus shows it');
   const end = page.locator('.scroll-end');
   await end.waitFor();
   // It fades out while the page scrolls, so it never sits over cards being read.
@@ -102,6 +106,7 @@ test('the skip link stays hidden for a click and the Schedule scrolls to its end
   await card.locator('[data-act="schedule-expand"]').click();
   await card.locator('.sch-details').click();
   await page.locator('.sch-detail').waitFor();
+  await end.waitFor({ state: 'hidden', timeout: 2000 }).catch(() => {});
   assert.equal(await end.isVisible(), false, 'no scroll-to-end circle on the service page');
   assert.deepEqual(errors, []);
 });
