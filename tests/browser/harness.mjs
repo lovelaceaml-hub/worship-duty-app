@@ -43,8 +43,10 @@ export async function launch() {
    the fake data (see tests/fake/fixture.js); `hash` is added to the address,
    as an invite link does. `scheduleView` is the Schedule's opening view
    ('day' is Month; most Schedule tests work on the calendar), as if the
-   member had picked it before. */
-export async function openPage(browser, url, { viewport = PHONE, dark = false, query = '', now = NOW, hash = '', fixture = null, scheduleView = 'day' } = {}) {
+   member had picked it before. Pages open on the Schedule, as a ?tab=
+   link does, unless `landing` is true: then the app picks the opening tab
+   and place itself (app/services/landing.js). */
+export async function openPage(browser, url, { viewport = PHONE, dark = false, query = '', now = NOW, hash = '', fixture = null, scheduleView = 'day', landing = false } = {}) {
   const context = await browser.newContext({ viewport, timezoneId: 'America/Los_Angeles', reducedMotion: 'reduce', serviceWorkers: 'block', colorScheme: dark ? 'dark' : 'light' });
   await context.addInitScript(({ overrides, scheduleView }) => {
     if (overrides) window.__fixtureOverrides = overrides;
@@ -70,7 +72,7 @@ export async function openPage(browser, url, { viewport = PHONE, dark = false, q
   page.on('pageerror', error => errors.push(String(error)));
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
   await page.clock.setSystemTime(new Date(now));
-  await page.goto(url + '/?today=' + TODAY + (query ? '&' + query : '') + hash);
+  await page.goto(url + '/?today=' + TODAY + (landing ? '' : '&tab=schedule') + (query ? '&' + query : '') + hash);
   return { context, page, errors };
 }
 

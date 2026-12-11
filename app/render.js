@@ -17,6 +17,7 @@ import { hasNewDuties } from './services/notifications.js';
 import { attentionCounts } from './services/attention.js';
 import { currentAlert } from './services/alerts.js';
 import { enterView } from './ui/motion.js';
+import { openingTab, landed } from './services/landing.js';
 import { countOnce } from './services/usage.js';
 import { dutiesOf, isUpcoming, isInProgress, nextChange } from './lib/services.js';
 import { pacificNow } from './lib/dates.js';
@@ -126,6 +127,7 @@ export function render({ live = false } = {}) {
   if (!view) return;
   const front = gate();
   const inApp = !front;
+  openingTab(inApp);
   if (inApp) checkTab();
   const verified = session.status === 'verified';
   const link = linkState();
@@ -156,6 +158,7 @@ export function render({ live = false } = {}) {
       if (inApp) countOnce('tab_' + ui.tab);
     }
   }
+  if (inApp) landed(view);
   if (inApp && link === 'offline') banner('You are offline. This is the schedule saved on this device.', { id: 'offline', close: false });
   else dismiss('offline');
   paintBanners(inApp || front === lock.offline);
