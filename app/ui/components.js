@@ -20,7 +20,7 @@ export function nowTag(service) {
 
 function person(name) {
   const mine = !!ui.me && name === ui.me;
-  return html`<span class="person${mine ? ' is-me' : ''}">${nameOf(name)}${mine ? ' (You)' : ''}</span>`;
+  return html`<span class="person${mine ? ' is-me' : ''}">${mine ? 'You' : nameOf(name)}</span>`;
 }
 
 /* A small mark after a name that holds two duties in one service: "!" while

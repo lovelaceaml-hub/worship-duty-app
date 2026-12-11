@@ -285,8 +285,9 @@ test('My Duties leads with the next duty, counts the month, groups the rest, and
   assert.equal(await next.locator('.duty-next-status').innerText(), 'Next up · in 4 days');
   assert.equal(await next.locator('h3').innerText(), 'Presider');
   assert.equal(await next.locator('.duty-service-link').innerText(), 'Sat, Jul 11 · Morning · 9:00 AM');
-  await next.locator('.duty-also', { hasText: 'Also at this service: Media Booth #1' }).waitFor();
-  await next.locator('.duty-also', { hasText: 'Later that day: Closing Prayer · Afternoon' }).waitFor();
+  // The day's other duties share one muted line.
+  assert.equal(await next.locator('.duty-also').count(), 1);
+  assert.equal(await next.locator('.duty-also').innerText(), 'Also Media Booth #1 here · Closing Prayer at 3:00 PM');
   assert.match(await next.locator('.duty-with .sr-only').innerText(), /^Serving with /);
   assert.equal(await next.locator('.duty-chip').innerText(), '2 songs, not confirmed');
   assert.equal(await next.locator('[data-act="open-songs"]').innerText(), 'Plan your songs');

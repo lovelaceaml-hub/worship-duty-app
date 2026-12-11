@@ -110,10 +110,10 @@ function songRow(item) {
   return text ? html`<p class="duty-song">${raw(NOTE_ICON)}<span>${text}</span></p>` : '';
 }
 
-function songLink(item) {
+function songLink(item, className = 'duty-link') {
   if (!presides(item)) return '';
   const id = serviceId(item.service);
-  return html`<button type="button" class="duty-link" data-act="open-songs" data-service="${id}" data-from="card">${songLabel(id)}</button>`;
+  return html`<button type="button" class="${className}" data-act="open-songs" data-service="${id}" data-from="card">${songLabel(id)}</button>`;
 }
 
 /* ---- change requests ---- */
@@ -350,11 +350,12 @@ function untilText(service) {
   return 'in ' + plural(days, 'day');
 }
 
-/* The member's other duties that day: at the same service, or later on. */
+/* The member's other duties that day, on one muted line: "Also Media
+   Booth #1 here · Closing Prayer at 3:00 PM". */
 function sameDay(item, duties) {
-  return duties.filter(other => other !== item && other.service.date === item.service.date).map(other => other.service === item.service
-    ? html`<p class="duty-also">Also at this service: <strong>${dutyName(other.duty)}</strong></p>`
-    : html`<p class="duty-also">Later that day: <strong>${dutyName(other.duty)}</strong> · ${whenLine(other.service)}</p>`);
+  const others = duties.filter(other => other !== item && other.service.date === item.service.date);
+  if (!others.length) return '';
+  return html`<p class="duty-also">Also ${others.map((other, index) => html`${index ? ' · ' : ''}<span><strong>${dutyName(other.duty)}</strong> ${other.service === item.service ? 'here' : 'at ' + serviceClock(other.service)}</span>`)}</p>`;
 }
 
 function nextCard(item, duties) {
@@ -422,11 +423,22 @@ function rowChip(item, past) {
 function rowActions(item) {
   const request = pending(item);
   if (request) {
-    return html`<div class="duty-row-actions"><span class="duty-pill is-done">Request sent</span>
-      <button type="button" class="duty-link" data-act="request-withdraw" data-id="${request.id}">Withdraw</button></div>`;
+    return html`<span class="duty-pill is-done">Request sent</span>
+      <button type="button" class="duty-pill" data-act="request-withdraw" data-id="${request.id}">Withdraw</button>`;
   }
-  const ask = cantMakeIt(item, 'duty-pill');
-  return ask ? html`<div class="duty-row-actions">${ask}</div>` : '';
+  return cantMakeIt(item, 'duty-pill');
+}
+
+/* An opened row's chips, all one style: Service details, Plan your songs
+   (a Presider), then Can't make it or the request already sent. */
+function rowChips(item, past) {
+  const canOpen = isCurrent(item.service) || feature('pastServices');
+  const chips = [
+    canOpen ? html`<button type="button" class="duty-pill" data-act="duty-change-service" data-service="${serviceId(item.service)}" data-duty="${item.duty}">Service details</button>` : '',
+    past ? '' : songLink(item, 'duty-pill'),
+    past ? '' : rowActions(item)
+  ].filter(Boolean);
+  return chips.length ? html`<div class="duty-row-actions">${chips}</div>` : '';
 }
 
 function dutyRow(item, past, index) {
@@ -434,7 +446,6 @@ function dutyRow(item, past, index) {
   const open = !!ui.expanded['duty:' + key];
   const id = 'duty-' + key.replace(/[^a-z0-9]+/gi, '-').toLowerCase();
   const soon = !past && daysUntil(item.service.date) <= 2;
-  const canOpen = isCurrent(item.service) || feature('pastServices');
   return html`<article class="card duty-item${open ? ' is-open' : ''}${soon ? ' is-soon' : ''}${turned === key ? ' is-turning' : ''}" style="--i: ${Math.min(index, 10)}">
     <button type="button" class="duty-item-head" data-act="duty-row" data-key="${key}" aria-expanded="${open}" aria-controls="${id}">
       <span class="duty-day" aria-hidden="true"><small>${weekdayShort(item.service.date)}</small><b>${dayOfMonth(item.service.date)}</b></span>
@@ -447,8 +458,7 @@ function dutyRow(item, past, index) {
       ${teamList(item)}
       ${past ? '' : html`${flagged(item) ? html`<p class="duty-note">Your leader was told you cannot make it.</p>` : ''}
         ${pending(item) ? html`<p class="duty-note">You stay on this duty until your leader answers.</p>` : ''}`}
-      <div class="duty-item-links">${canOpen ? html`<button type="button" class="duty-link" data-act="duty-change-service" data-service="${serviceId(item.service)}" data-duty="${item.duty}">Service details ›</button>` : ''}${past ? '' : songLink(item)}</div>
-      ${past ? '' : rowActions(item)}
+      ${rowChips(item, past)}
     </div>` : ''}
   </article>`;
 }

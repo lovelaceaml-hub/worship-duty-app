@@ -46,36 +46,37 @@ html[data-appearance="prism"] .duty-song span { overflow: hidden; text-overflow:
 
 /* ---- M1 the next duty ---- */
 
-html[data-appearance="prism"] #view .duty-next { display: flex; flex-direction: column; align-items: stretch; gap: 12px; margin: 0 0 12px; padding: 18px; }
+html[data-appearance="prism"] #view .duty-next { display: flex; flex-direction: column; align-items: stretch; gap: 6px; margin: 0 0 12px; padding: 14px 16px; }
 html[data-appearance="prism"] .duty-next > * { margin: 0; }
 html[data-appearance="prism"] .duty-next-status { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; font-weight: 500; }
 html[data-appearance="prism"] .duty-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--duty-go); }
 html[data-appearance="prism"] .duty-dot.is-waiting { background: var(--duty-wait); animation: duty-pulse 2s ease-in-out infinite; }
 @keyframes duty-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(240, 180, 41, .45); } 50% { box-shadow: 0 0 0 6px rgba(240, 180, 41, 0); } }
 html[data-appearance="prism"] .duty-next-status .service-now { color: var(--ink); font-weight: 600; }
-html[data-appearance="prism"] .duty-next .duty-next-title { margin-top: -2px; color: var(--ink); font-size: 26px; font-weight: 650; letter-spacing: -.03em; line-height: 1.15; }
+html[data-appearance="prism"] .duty-next .duty-next-title { margin-top: 0; color: var(--ink); font-size: 26px; font-weight: 650; letter-spacing: -.03em; line-height: 1.15; }
 html[data-appearance="prism"] #view .duty-next .duty-service-link {
-  display: block; width: fit-content; max-width: 100%; min-height: 0; margin-top: -8px; padding: 2px 0; border: 0; border-radius: 6px;
+  display: block; width: fit-content; max-width: 100%; min-height: 0; margin-top: -6px; padding: 2px 0; border: 0; border-radius: 6px;
   background: transparent; color: var(--muted); font-size: 15px; font-weight: 400; text-align: left;
 }
 html[data-appearance="prism"] #view .duty-next .duty-service-link::after { content: none; }
 html[data-appearance="prism"] #view .duty-next .duty-service-link:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
-html[data-appearance="prism"] .duty-next .duty-song { margin-top: -6px; }
+html[data-appearance="prism"] .duty-next .duty-song { margin-top: -4px; }
 html[data-appearance="prism"] .duty-songs-state { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
 html[data-appearance="prism"] .duty-with { display: flex; align-items: center; gap: 10px; color: var(--ink); font-size: 14px; }
 html[data-appearance="prism"] .duty-faces { display: flex; padding-left: 8px; }
 html[data-appearance="prism"] .duty-face {
-  display: grid; place-items: center; width: 30px; height: 30px; margin-left: -8px; border-radius: 50%;
+  display: grid; place-items: center; width: 26px; height: 26px; margin-left: -8px; border-radius: 50%;
   background: var(--duty-tint-1); box-shadow: 0 0 0 2px var(--surface); color: var(--ink); font-size: 12px; font-weight: 600;
 }
 html[data-appearance="prism"] .duty-face[data-tint="2"] { background: var(--duty-tint-2); }
 html[data-appearance="prism"] .duty-face[data-tint="3"] { background: var(--duty-tint-3); }
 html[data-appearance="prism"] .duty-face[data-tint="4"] { background: var(--duty-tint-4); }
-html[data-appearance="prism"] .duty-also { padding: 10px 12px; border-radius: 14px; background: var(--pill); color: var(--muted); font-size: 13.5px; line-height: 1.4; }
+html[data-appearance="prism"] .duty-also { color: var(--muted); font-size: 13px; line-height: 1.4; }
+html[data-appearance="prism"] .duty-also > span { white-space: nowrap; }
 html[data-appearance="prism"] .duty-also strong { color: var(--ink); font-weight: 600; }
 html[data-appearance="prism"] .duty-next .duty-state { color: var(--muted); font-size: 13px; line-height: 1.45; }
 html[data-appearance="prism"] .duty-next .duty-state .link { min-height: 32px; padding: 4px 2px; font-size: 13px; }
-html[data-appearance="prism"] .duty-actions { display: flex; gap: 8px; margin-top: 2px; }
+html[data-appearance="prism"] .duty-actions { display: flex; gap: 8px; margin-top: 4px; }
 html[data-appearance="prism"] #view .duty-button {
   flex: 1; min-width: 0; min-height: 44px; padding: 0 14px; border: 0; border-radius: 22px;
   background: var(--pill); color: var(--ink); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer;
@@ -162,9 +163,7 @@ html[data-appearance="prism"] #view .duty-team .duty-name { flex: 1 1 auto; colo
 html[data-appearance="prism"] #view .duty-team .person { color: var(--ink); text-align: right; }
 html[data-appearance="prism"] #view .duty-team .person.is-me { font-weight: 650; }
 html[data-appearance="prism"] .duty-note { color: var(--muted); font-size: 13px; line-height: 1.45; }
-html[data-appearance="prism"] .duty-item-links { display: flex; flex-wrap: wrap; gap: 0 16px; }
-html[data-appearance="prism"] .duty-item-links:empty { display: none; }
-html[data-appearance="prism"] .duty-row-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+html[data-appearance="prism"] .duty-row-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 html[data-appearance="prism"] #view .duty-pill {
   display: inline-flex; align-items: center; min-height: 38px; padding: 0 16px; border: 1px solid var(--line); border-radius: 19px;
   background: var(--surface); color: var(--ink); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;

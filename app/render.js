@@ -163,7 +163,7 @@ export function render({ live = false } = {}) {
   const assistant = inApp && planAssistantAvailable() ? openPlanAssistant : null;
   syncFeedbackButton(inApp && verified && !!assistant, assistant, inApp && verified ? currentAlert(attention) : undefined);
   syncPlanAssistant(inApp);
-  syncScrollEnd(inApp && name === 'schedule');
+  syncScrollEnd(inApp && name === 'schedule' && !schedule.detailService());
   armClock();
 }
 

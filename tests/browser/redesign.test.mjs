@@ -87,9 +87,22 @@ test('the skip link stays hidden for a click and the Schedule scrolls to its end
   assert.equal(await skip.evaluate(link => link === document.activeElement && getComputedStyle(link).opacity), '1', 'keyboard focus shows it');
   const end = page.locator('.scroll-end');
   await end.waitFor();
+  // It fades out while the page scrolls, so it never sits over cards being read.
+  const faded = page.waitForFunction(() => document.querySelector('.scroll-end')?.classList.contains('is-scrolling'), null, { polling: 10 });
+  await page.evaluate(() => window.scrollBy(0, 40));
+  await faded;
+  await page.waitForFunction(() => !document.querySelector('.scroll-end')?.classList.contains('is-scrolling'));
   await end.click();
   await page.waitForFunction(() => window.scrollY + innerHeight >= document.documentElement.scrollHeight - 2);
   await end.waitFor({ state: 'hidden' });
+  // Not on a service's own page.
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await end.waitFor();
+  const card = page.locator('.sch-card[data-service="2026-07-11_morning"]');
+  await card.locator('[data-act="schedule-expand"]').click();
+  await card.locator('.sch-details').click();
+  await page.locator('.sch-detail').waitFor();
+  assert.equal(await end.isVisible(), false, 'no scroll-to-end circle on the service page');
   assert.deepEqual(errors, []);
 });
 
