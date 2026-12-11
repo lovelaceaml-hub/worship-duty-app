@@ -2,6 +2,7 @@
    start the live data, and restore the member's sign-in. */
 import './actions.js';
 import './navigation.js';
+import './ui/search.js';
 import { session, ui, loadCache, saveCache } from './store.js';
 import { connect, fb } from './firebase.js';
 import { startSync } from './sync.js';

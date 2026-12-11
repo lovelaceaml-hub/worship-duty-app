@@ -16,6 +16,7 @@ import { canManageAnyDepartment, canEditSongsFor } from './services/access.js';
 import { hasNewDuties } from './services/notifications.js';
 import { attentionCounts } from './services/attention.js';
 import { currentAlert } from './services/alerts.js';
+import { syncBadge } from './services/badge.js';
 import { enterView } from './ui/motion.js';
 import { syncScrollEnd } from './ui/scroll-end.js';
 import { countOnce } from './services/usage.js';
@@ -161,7 +162,9 @@ export function render({ live = false } = {}) {
   else dismiss('offline');
   paintBanners(inApp || front === lock.offline);
   const assistant = inApp && planAssistantAvailable() ? openPlanAssistant : null;
-  syncFeedbackButton(inApp && verified && !!assistant, assistant, inApp && verified ? currentAlert(attention) : undefined);
+  const alert = inApp && verified ? currentAlert(attention) : undefined;
+  syncFeedbackButton(inApp && verified && !!assistant, assistant, alert);
+  syncBadge(session.status === 'signedOut' ? null : alert); // the app icon's number
   syncPlanAssistant(inApp);
   syncScrollEnd(inApp && name === 'schedule' && !schedule.detailService());
   armClock();
