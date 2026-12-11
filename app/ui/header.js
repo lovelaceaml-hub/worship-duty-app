@@ -7,6 +7,7 @@ import { draftOnly } from '../preview.js';
    Sign out. The initials open Settings. Text is only written when it
    changes, so a screen reader does not hear it again on every redraw. */
 import { html } from '../html.js';
+import { icon } from './icons.js';
 import { defineActions } from '../actions.js';
 import { data, ui, nameOf, canonical } from '../store.js';
 import { initials } from '../lib/names.js';
@@ -116,8 +117,6 @@ function attentionByDepartment() {
   return counts;
 }
 
-const TEAM_ICON = 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 6.5M18 14.5a6.5 6.5 0 0 1 3.5 5.5';
-
 function paintManageRows() {
   const names = ui.me && !viewingAs() ? ledDepartments() : [];
   const counts = names.length ? attentionByDepartment() : {};
@@ -125,7 +124,7 @@ function paintManageRows() {
     ${names.map(name => {
       const count = counts[name] || 0;
       const label = name === 'All' ? 'All departments' : name;
-      return html`<button type="button" role="menuitem" class="side-department" data-act="menu-department" data-department="${name}"${count ? html` aria-label="${label}, ${count} waiting"` : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${TEAM_ICON}"/></svg><span class="side-row-name">${label}</span>${count ? html`<span class="side-badge" aria-hidden="true">${count}</span>` : ''}</button>`;
+      return html`<button type="button" role="menuitem" class="side-department" data-act="menu-department" data-department="${name}"${count ? html` aria-label="${label}, ${count} waiting"` : ''}>${icon('members')}<span class="side-row-name">${label}</span>${count ? html`<span class="side-badge" aria-hidden="true">${count}</span>` : ''}</button>`;
     })}`) : '';
   all('[data-slot="manage-rows"]').forEach(slot => {
     if (slot.dataset.markup !== markup) { slot.innerHTML = markup; slot.dataset.markup = markup; }

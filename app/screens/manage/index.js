@@ -25,6 +25,7 @@ import * as features from './features.js';
 import * as dataSection from './data.js';
 import * as feedback from './feedback.js';
 import { managedDepartment, setManagedDepartment } from './scope.js';
+import { icon } from '../../ui/icons.js';
 
 /* [id, title, module, kind]. `department` pages belong to the department
    managed; `tool` pages to the whole app. */
@@ -68,7 +69,7 @@ function backOf(page) {
 }
 
 const back = target => html`<button type="button" class="manage-back" data-act="manage-section" data-section="${target}" aria-label="Back">
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>`;
+  ${icon('chevron-left')}</button>`;
 
 const departmentTitle = () => managedDepartment() === 'All' ? 'All departments' : managedDepartment();
 

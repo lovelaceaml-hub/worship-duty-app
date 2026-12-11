@@ -108,14 +108,21 @@ html[data-appearance] .ux-options.is-own .sch-filters .search { width: 100%; mar
     font-size: 0.9375rem; font-weight: 600; opacity: 0; transition: opacity .3s var(--ease-out, ease), transform .4s var(--ease-rise, ease);
   }
   html[data-appearance="prism"][data-scrolled] .header .header-title .brand-screen { opacity: 1; }
-  /* Sync: a clean 8px dot beside the screen name, only when not live and
-     only once that name shows. The ring of the live dot is never drawn. */
-  html[data-appearance="prism"] .header .header-title .sync-status { display: none; }
-  html[data-appearance="prism"][data-scrolled] .header .header-title .sync-status:not(.is-live) {
-    display: inline-block; flex: none; width: 8px; height: 8px; min-height: 0; margin: 0 0 0 6px; padding: 0;
-    overflow: visible; border: 0; border-radius: 50%; background: none; font-size: 0; vertical-align: middle;
+  /* Sync, on a phone: nothing while live. Connecting or offline, a small
+     pill with its word at the top, and a clean 8px dot beside the screen
+     name once that shows. The live dot's ring is never drawn. */
+  html[data-appearance="prism"] .header .header-title .sync-status.is-live { display: none; }
+  html[data-appearance="prism"] .header .header-title .sync-status:not(.is-live) {
+    display: inline-flex; align-items: center; gap: 6px; flex: none; width: auto; height: auto; min-height: 0; margin: 0; padding: 3px 9px;
+    overflow: visible; border: 0; border-radius: 999px; background: var(--pill); color: var(--muted); font-size: 0.6875rem; font-weight: 600; line-height: 1.2; white-space: nowrap;
   }
-  html[data-appearance="prism"] .header .header-title .sync-status::before { display: block; width: 8px; height: 8px; box-shadow: none; }
+  html[data-appearance="prism"][data-scrolled] .header .header-title .sync-status:not(.is-live) {
+    width: 8px; height: 8px; margin-left: 6px; padding: 0; overflow: hidden; background: none; color: transparent; font-size: 0;
+  }
+  html[data-appearance="prism"] .header .header-title .sync-status::before { flex: none; width: 6px; height: 6px; box-shadow: none; }
+  html[data-appearance="prism"][data-scrolled] .header .header-title .sync-status::before { width: 8px; height: 8px; }
+  /* At the top the pill stands in for the hidden screen name. */
+  html[data-appearance="prism"]:not([data-scrolled]) .header .header-title:has(.sync-status:not(.is-live)) .brand-screen { display: none; }
 }
 /* The phone header is 66px (--head-h). Compact, it shows 54px: the row
    moves up 6px, the band under it shortens, and the round buttons shrink. */
@@ -148,3 +155,9 @@ html[data-appearance="prism"] #view :is(.sch-day-label, .date-heading, .duty-gro
 }
 /* Inside a card: the card's own white. */
 html[data-appearance="prism"] #view .duty-group-name { position: sticky; top: var(--label-top); z-index: 2; background: var(--surface); }
+
+/* Icons from the one set (ui/icons.js) that keep their old, smaller size. */
+html[data-appearance] :is(.ic.row-chevron, .ic.plan-chevron) { width: 14px; height: 14px; }
+html[data-appearance] :is(.ic.duty-chevron, .ic.help-chevron, .ic.manage-row-chevron, .back-link .ic) { width: 16px; height: 16px; }
+html[data-appearance] .ic.sch-chevron { width: 16px; height: 16px; }
+html[data-appearance] :is(.avail-save .ic, .view-as-search .ic) { width: 18px; height: 18px; }

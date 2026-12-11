@@ -12,11 +12,12 @@ import { planner } from '../../presider/state.js';
 import { songNumber } from '../../presider/catalog.js';
 import { nowTag } from '../../ui/components.js';
 import { shownDepartment } from './index.js';
+import { icon } from '../../ui/icons.js';
 
 const COLLAPSED = 3;
 
 export const NOTE_ICON = raw('<svg class="sch-note" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6 12.5V3.5l7-1.5v9"/><circle cx="4" cy="12.5" r="2"/><circle cx="11" cy="11" r="2"/></svg>');
-const CHEVRON = raw('<svg class="sch-chevron" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="m4 6 4 4 4-4"/></svg>');
+const CHEVRON = icon('chevron-down', { className: 'sch-chevron' });
 
 /* Song titles: the song planner's list once it is loaded, else the song
    seed, fetched once the first time a shown service has songs. */

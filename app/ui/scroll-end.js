@@ -3,6 +3,8 @@
    service's own page. While the page scrolls it fades out (is-scrolling),
    so it never sits over the cards being read, and comes back once the page
    has been still for a moment. Reduced motion drops the fade, not the hiding. */
+import { icon } from './icons.js';
+
 const ROOM = 120;
 const STILL_MS = 700;
 let button = null;
@@ -31,7 +33,7 @@ function make() {
   button.className = 'scroll-end';
   button.hidden = true;
   button.setAttribute('aria-label', 'Scroll to the end');
-  button.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M10 4v11M5 10.5l5 5 5-5"/></svg>';
+  button.innerHTML = String(icon('arrow-down'));
   button.addEventListener('click', () => {
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
     window.scrollTo({ top: document.documentElement.scrollHeight, behavior: still ? 'auto' : 'smooth' });

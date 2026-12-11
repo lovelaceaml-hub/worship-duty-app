@@ -17,6 +17,7 @@ import { reducedMotion, backButton } from './transitions.js';
 import { renderSoon } from '../render.js';
 import { checkReminders } from '../services/notifications.js';
 import { SHEEP } from '../services/alerts.js';
+import { icon } from './icons.js';
 
 const EDGE = 20;          // px from the left edge where a back swipe starts
 const LOCK = 8;           // px before a gesture picks its direction
@@ -101,7 +102,7 @@ function edgeMark() {
   edge = document.createElement('div');
   edge.className = 'edge-back';
   edge.setAttribute('aria-hidden', 'true');
-  edge.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18"><path d="M15 6l-6 6 6 6"/></svg>';
+  edge.innerHTML = String(icon('chevron-left'));
   document.body.append(edge);
   return edge;
 }

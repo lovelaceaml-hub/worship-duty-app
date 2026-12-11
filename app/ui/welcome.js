@@ -15,6 +15,7 @@ import { dutiesOf, serviceClock } from '../lib/services.js';
 import { longDate } from '../lib/dates.js';
 import { viewingAs } from '../services/view-as.js';
 import { isCurrent } from './components.js';
+import { icon } from './icons.js';
 
 const KEY = 'wds-welcome-seen';
 const SHEEP = 'assets/sheep/white.webp?v=DEV';
@@ -157,7 +158,7 @@ export function welcomeRow() {
       <button type="button" class="settings-row is-link" data-act="welcome-again">
         <span class="icon-tile" aria-hidden="true"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5a8.5 8.5 0 1 0 0-17 8.5 8.5 0 0 0 0 17zM10 8.5l5 3.5-5 3.5z"/></svg></span>
         <span class="row-text"><span class="row-name">Show the welcome again</span><span class="row-detail">A quick tour with Little</span></span>
-        <svg class="row-chevron" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+        ${icon('chevron-right', { className: 'row-chevron' })}
       </button>
     </div>
   </section>`;

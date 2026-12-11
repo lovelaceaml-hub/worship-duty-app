@@ -5,7 +5,7 @@
    a page at a time. Until a member picks a day, the Schedule follows the
    service under way (for 20 minutes after it starts, shown as "Now"), else
    the next one. */
-import { html, plural, raw } from '../../html.js';
+import { html, plural } from '../../html.js';
 import { defineActions } from '../../actions.js';
 import { data, ui, feature, nameOf, readText, writeText } from '../../store.js';
 import { render as redraw, goTo } from '../../render.js';
@@ -21,6 +21,7 @@ import { toggleCard } from './cards.js';
 import * as calendar from './calendar.js';
 import { viewOptions, openViewOptions } from '../../ui/header-tools.js';
 import { sheepEmpty, poseFor } from '../../ui/sheep-art.js';
+import { icon } from '../../ui/icons.js';
 
 const PAGE = 12; // services in the list before "Show more services"
 const MODES = ['week', 'day', 'all'];
@@ -135,9 +136,9 @@ export function detailService() {
 
 /* ---- shared pieces ---- */
 
-const ARROW_LEFT = raw('<svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="m12 4-6 6 6 6"/></svg>');
-const ARROW_RIGHT = raw('<svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="m8 4 6 6-6 6"/></svg>');
-const FILTER_ICON = raw('<svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M3 6h14M6 10h8M8.5 14h3"/></svg>');
+const ARROW_LEFT = icon('chevron-left');
+const ARROW_RIGHT = icon('chevron-right');
+const FILTER_ICON = icon('filter');
 
 export function monthNav(month) {
   return html`<div class="sch-title-row">

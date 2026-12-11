@@ -31,6 +31,7 @@ import { departments, loadOwnProfiles } from '../services/rosters.js';
 import { saveOwnAvailability } from '../services/departments.js';
 import { normalizeAvailability, timeKey, timeLabel } from '../lib/availability.js';
 import { longDate, todayISO, addMonths, addDays, monthName } from '../lib/dates.js';
+import { icon } from '../ui/icons.js';
 
 /* The regular services behind each weekly row (functions/service-year.js
    adds them for the year). The other times are held on feast days and
@@ -179,7 +180,7 @@ function saveBar() {
   }
   if (Date.now() < savedUntil) {
     return html`<div class="sticky-actions availability-bar is-saved" role="status">
-      <span class="primary avail-save"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Saved</span>
+      <span class="primary avail-save">${icon('check')}Saved</span>
     </div>`;
   }
   return '';
@@ -221,7 +222,7 @@ function availability() {
 
 /* ---- settings ---- */
 
-const CHEVRON = raw('<svg class="row-chevron" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>');
+const CHEVRON = icon('chevron-right', { className: 'row-chevron' });
 const ICON = {
   calendar: 'M5 6h14v14H5zM5 10h14M9 3.5v4M15 3.5v4',
   link: 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1',

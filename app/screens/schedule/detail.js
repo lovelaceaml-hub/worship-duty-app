@@ -1,7 +1,7 @@
 /* One service on its own page: its date and time, the songs when a song
    list exists, the member's own duty with "Can't make it" (the change
    request on My Duties), then each department's duties. */
-import { html, plural, raw } from '../../html.js';
+import { html, plural } from '../../html.js';
 import { data, ui, session, feature, canonical, nameOf } from '../../store.js';
 import { DEPARTMENTS, dutyName } from '../../config/duties.js';
 import { dutiesOf, serviceId, serviceClock, isUpcoming } from '../../lib/services.js';
@@ -12,9 +12,10 @@ import { openRequestFor } from '../../lib/requests.js';
 import { nowTag } from '../../ui/components.js';
 import { shownDepartment, editLink } from './index.js';
 import { songsFor, NOTE_ICON } from './cards.js';
+import { icon } from '../../ui/icons.js';
 
-const BACK = raw('<svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="m12 4-6 6 6 6"/></svg>');
-const CALENDAR = raw('<svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><rect x="3" y="4.5" width="14" height="12.5" rx="2.5"/><path d="M3 8.5h14M7 2.5v4M13 2.5v4"/></svg>');
+const BACK = icon('chevron-left');
+const CALENDAR = icon('calendar');
 
 function sentenceCase(name) {
   return name.charAt(0) + name.slice(1).toLowerCase();

@@ -3,11 +3,12 @@
    place, and a way to ask Little. The pictures are drawn from plain markup
    with grey bars where names would be, so they never show a real member.
    Paging moves the cards without a redraw, so the slide can be seen. */
-import { html, raw } from '../html.js';
+import { html } from '../html.js';
 import { defineActions } from '../actions.js';
 import { ui } from '../store.js';
 import { SHEEP } from '../services/alerts.js';
 import { planAssistantAvailable } from './manage/plan-assistant.js';
+import { icon } from '../ui/icons.js';
 
 const bar = (width, extra = '') => html`<span class="help-bar${extra}" style="width:${width}%"></span>`;
 
@@ -75,7 +76,7 @@ const FAQS = [
 
 let at = 0;
 
-const CHEVRON = raw('<svg class="help-chevron" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>');
+const CHEVRON = icon('chevron-down', { className: 'help-chevron' });
 
 function carousel() {
   return html`<section class="help-carousel" aria-roledescription="carousel" aria-label="Four things to know">

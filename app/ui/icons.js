@@ -52,6 +52,9 @@ export const ICONS = {
   chart: '<path d="M4 20h16M7 16v-5M12 16V7M17 16v-8"/>',
   bars: '<path d="M5 19V9M12 19V13M19 19V5"/>',
   menu: '<path d="M4 8h16M4 16h10"/>',
+  eye: '<path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
+  'arrow-down': '<path d="M12 5v14m-6-6 6 6 6-6"/>',
+  filter: '<path d="M4 7h16M7 12h10M10 17h4"/>',
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.8h.01"/>',
 
   /* Manage tools */

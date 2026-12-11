@@ -30,6 +30,7 @@ import { swapInbox, swapButton } from '../ui/swap-inbox.js';
 import { coverCards } from '../ui/cover-card.js';
 import { littleHint } from '../ui/little-hint.js'; // Little's inline hints above the duty list
 import { todayCard } from '../ui/today.js';
+import { icon } from '../ui/icons.js';
 
 const phone = matchMedia('(max-width: 640px)');
 phone.addEventListener('change', renderSoon);
@@ -48,7 +49,7 @@ let focusNext = '';
 onMemberChange(() => { list = 'upcoming'; turned = ''; switched = ''; syncSheet(''); });
 
 const NOTE_ICON = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 17.5V6l10-2.5v11.5M9 17.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zM19 15a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z"/></svg>';
-const CHEVRON = '<svg class="duty-chevron" viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" focusable="false"><path d="m5 7.5 5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const CHEVRON = String(icon('chevron-down', { className: 'duty-chevron' }));
 
 /* ---- calendar link (the full controls live in Settings) ---- */
 

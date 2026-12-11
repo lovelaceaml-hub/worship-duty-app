@@ -15,10 +15,11 @@ import { html, plural } from '../html.js';
 import { defineActions } from '../actions.js';
 import { SHEEP, allAlerts, followAlert } from '../services/alerts.js';
 import { floatSheep, readSpot, measure, cardPlace } from './little-spot.js';
+import { icon } from './icons.js';
 
 let button = null, card = null, openAssistant = null, waiting = [], sheep = null, menu = false, said = '';
 
-const closeIcon = html`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>`;
+const closeIcon = icon('close');
 
 /* Little's list, shared with the chat's welcome (screens/manage/plan-assistant.js). */
 export function alertItems(alerts) {

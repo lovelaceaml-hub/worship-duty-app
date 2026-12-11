@@ -17,6 +17,7 @@ import { departments as state, roster, rosterLoaded, loadRoster, draftOf, hasDra
 import { saveProfile, profileSaving, setStatus, searchMembers, addMember, createDepartmentMember, addByName, missingMembers, servedDuties, resetPin, createInvite, cancelInvite, activeInvites, inviteLink, saveDutyDefault, saveManualOnly } from '../../services/departments.js';
 import { manualOnlyIn } from '../../lib/manual-only.js';
 import { managedDepartment } from './scope.js';
+import { icon } from '../../ui/icons.js';
 
 const dutiesOf = department => (departmentNamed(department) || { duties: [] }).duties;
 
@@ -206,7 +207,7 @@ function memberProfile(department, uid) {
   // Only administrators reset the PIN of a leader, an administrator or a song
   // editor, or of someone inactive here (the server counts active members only).
   const reset = canResetPin(profile.memberName, department) && (isAdmin() || (!inactive && !isPrivileged(profile.memberName)));
-  return html`<button type="button" class="back-link" data-act="department-member-back"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Back to ${department}</button>
+  return html`<button type="button" class="back-link" data-act="department-member-back">${icon('chevron-left')}Back to ${department}</button>
     <h2 class="screen-title" data-vt="member-${uid}">${nameOf(profile.memberName)} <span class="status profile-status${inactive ? ' is-inactive' : ''}">${inactive ? 'Inactive' : 'Active'}</span></h2>
     ${lastChange(profile)}
     ${canEdit || reset ? html`<div class="button-row profile-actions">
