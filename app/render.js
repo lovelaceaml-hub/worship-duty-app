@@ -21,7 +21,9 @@ import { enterView } from './ui/motion.js';
 import { syncScrollEnd } from './ui/scroll-end.js';
 import { syncWelcome } from './ui/welcome.js';
 import { syncSaving } from './services/saving.js';
-import { openingTab, landed } from './services/landing.js';
+import { openingTab, landed, holding } from './services/landing.js';
+import { sheepLoading } from './ui/sheep-art.js';
+import { html } from './html.js';
 import { countOnce } from './services/usage.js';
 import { dutiesOf, isUpcoming, isInProgress, nextChange } from './lib/services.js';
 import { pacificNow } from './lib/dates.js';
@@ -125,6 +127,9 @@ function armClock() {
   clock = setTimeout(renderSoon, Math.min(Math.max(wait + 50, 1000), 3600000));
 }
 
+/* Shown while the opening tab is still being chosen (landing.js holding). */
+const OPENING = { render: () => html`<div class="landing-hold" aria-busy="true">${sheepLoading('Opening…')}</div>` };
+
 export function render({ live = false } = {}) {
   if (frame) { cancelAnimationFrame(frame); frame = 0; }
   const view = document.getElementById('view');
@@ -145,8 +150,9 @@ export function render({ live = false } = {}) {
     newDuties: inApp && hasNewDuties(),
     attention: attention.total > 0
   });
-  const current = front || screen();
-  const name = front ? front.name : (accountView() || ui.tab);
+  const hold = inApp && holding();
+  const current = front || (hold ? OPENING : screen());
+  const name = front ? front.name : hold ? 'opening' : (accountView() || ui.tab);
   document.documentElement.dataset.screen = name;
   const same = name === shown;
   if (live && same && busyIn(view)) waiting = true;
@@ -162,7 +168,7 @@ export function render({ live = false } = {}) {
       if (inApp) countOnce('tab_' + ui.tab);
     }
   }
-  if (inApp) landed(view);
+  if (inApp && !hold) landed(view);
   if (inApp && link === 'offline') banner('You are offline. This is the schedule saved on this device.', { id: 'offline', close: false });
   else dismiss('offline');
   paintBanners(inApp || front === lock.offline);

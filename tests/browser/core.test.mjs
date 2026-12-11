@@ -266,7 +266,7 @@ test('offline, a member action says so in plain words, and the app says it is of
   await page.reload();
   await page.locator('#banners .banner', { hasText: 'You are offline. This is the schedule saved on this device.' }).waitFor();
   await tab(page, 'my');
-  const serviceLink = page.locator('#view .duty-service-link').first();
+  const serviceLink = page.locator('#view :is(.duty-next .duty-service-link, [data-today-card] [data-act="duty-change-service"])').first();
   const service = await serviceLink.getAttribute('data-service');
   await serviceLink.click();
   await page.locator(`.sch-day-panel .sch-card[data-service="${service}"]`).waitFor();
@@ -291,7 +291,7 @@ test('start-up shows the saved schedule while the app connects', async () => {
   await page.locator('#view .sch-day-panel .sch-card').first().waitFor();
   assert.equal(await page.locator('nav.tabs').isHidden(), false);
   release();
-  await page.locator('[data-slot="sync"]', { hasText: 'Live' }).waitFor();
+  await page.locator('[data-slot="sync"][data-link="live"]').waitFor({ state: 'attached' });
   assert.deepEqual(errors, []);
   await context.close();
 });
@@ -308,7 +308,7 @@ test('signing out before the app has connected is refused, so the saved sign-in 
   await page.locator('#banners .banner', { hasText: 'The app is still opening. Try again in a moment.' }).waitFor();
   assert.equal(await page.locator('nav.tabs').isHidden(), false, 'the app stays as it was');
   release();
-  await page.locator('[data-slot="sync"]', { hasText: 'Live' }).waitFor();
+  await page.locator('[data-slot="sync"][data-link="live"]').waitFor({ state: 'attached' });
   await signOut(page);
   assert.equal(await page.locator('.gate .form-error').count(), 0, 'a member who signs out is not asked to sign in again');
   await page.reload();

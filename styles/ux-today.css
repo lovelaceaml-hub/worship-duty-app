@@ -91,3 +91,6 @@ html[data-appearance] dialog.welcome { inset: 0; width: 100%; max-width: none; h
 
 /* The Today card says what the reminder banner would; one is enough. */
 body:has([data-today-card]) [data-banner="reminder"] { display: none; }
+
+/* A change already asked about stays said on the card. */
+html[data-appearance="prism"] .today-card .today-asked { margin: 10px 0 0; color: var(--muted); font-size: 0.8125rem; line-height: 1.45; }

@@ -19,6 +19,7 @@ import { openRequestFor } from '../lib/requests.js';
 import { getSetlist, isConfirmed, isDraftSetlist } from '../presider/data.js';
 import { songLine } from '../presider/catalog.js';
 import { isCurrent } from './components.js';
+import { icon } from './icons.js';
 
 const IN_PROGRESS_MS = 3 * 60 * 60 * 1000;
 
@@ -108,7 +109,13 @@ function changeKey(service) {
   return item ? id + ':' + item.duty : '';
 }
 
-const CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6.5 12.5 3.8 3.8 7.2-8.1"/></svg>';
+/* Whether the member has asked about a duty at that service. */
+function asked(service) {
+  const id = serviceId(service);
+  return dutiesOf(ui.me, [service]).some(entry => openRequestFor(data.requests, data.services, id, entry.duty, ui.me));
+}
+
+const CHECK = String(icon('check'));
 
 function thanks(day) {
   return html`<section class="card today-card is-done" data-today-card data-today="done" aria-labelledby="today-title">
@@ -142,6 +149,7 @@ export function todayCard() {
         <span class="today-service">${item.service.service}</span>
       </li>`)}
     </ol>
+    ${asked(next) ? html`<p class="duty-state today-asked">Asked. You stay on this duty until your leader answers.</p>` : ''}
     ${people.length ? html`<div class="today-block">
       <h3 class="today-label">Serving with you</h3>
       ${people.map(({ department, others }) => html`<p class="today-team" style="--dept: ${department.color}">

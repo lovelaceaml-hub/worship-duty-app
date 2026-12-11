@@ -99,8 +99,17 @@ export async function tab(page, name) {
 }
 
 /* Open the Schedule's filters (search, department, past services) behind
-   the Filter chip, unless they are open already. */
+   the Filter chip, unless they are open already. They open in place on a
+   wide screen; on a phone the chip opens the View options sheet instead
+   (chrome.test.mjs covers that). Tests that work the filters in place
+   alongside the page widen it to a tablet first. */
 export async function scheduleFilters(page) {
+  const size = page.viewportSize();
+  if (size && size.width <= 640) {
+    await page.setViewportSize({ width: 768, height: size.height });
+    await page.waitForTimeout(100);
+    await page.evaluate(() => import('/app/render.js').then(module => module.render()));
+  }
   const chip = page.locator('#view [data-act="schedule-filters"]');
   if (await chip.getAttribute('aria-expanded') !== 'true') await chip.click();
   await page.locator('#schedule-filters').waitFor();

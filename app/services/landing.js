@@ -93,6 +93,22 @@ export function openingTab(shown) {
   }), now);
 }
 
+/* A returning member's first paint waits for the choice: until the sign-in
+   and the schedule have arrived (or HOLD_MAX passed), render.js draws a
+   quiet "Opening" state instead of whatever tab happens to be set, so the
+   Schedule does not flash before My Duties. */
+const HOLD_MAX = 3000;
+let holdSince = 0;
+export function holding() {
+  if (decided || touched || linked || !ui.me) return false;
+  if (session.status !== 'loading' && session.status !== 'verified') return false;
+  holdSince = holdSince || Date.now();
+  const left = HOLD_MAX - (Date.now() - holdSince);
+  if (left <= 0) return false;
+  setTimeout(renderSoon, left + 20);
+  return true;
+}
+
 function apply(choice, now) {
   decided = true;
   ui.tab = choice.tab;

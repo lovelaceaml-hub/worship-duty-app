@@ -321,25 +321,27 @@ test('a member opens the exact personal service from My Duties on phone and desk
     await page.setViewportSize(viewport);
     await tab(page, 'my');
 
-    const serviceLink = page.locator('.duty-service-link').first();
+    // The next duty's link, or the Today card's Open service on a day she serves.
+    const serviceLink = page.locator('#view :is(.duty-next .duty-service-link, [data-today-card] [data-act="duty-change-service"])').first();
     const service = await serviceLink.getAttribute('data-service');
     const label = await serviceLink.getAttribute('aria-label');
+    const longDay = await page.evaluate(async id => (await import('/app/lib/dates.js')).longDate(id.slice(0, 10)), service);
     const departments = await page.evaluate(({ service, member }) => {
       const schedule = window.__fake.get('schedule/' + service);
       return Object.entries(window.WorshipDutyPermissions.DEPARTMENT_DUTIES)
         .filter(([, duties]) => duties.some(duty => schedule.assignments[duty] === member))
         .map(([department]) => department);
     }, { service, member });
-    assert.match(label, /^View .* on Schedule$/);
+    if (label) assert.match(label, /^View .* on Schedule$/);
     assert.ok(departments[0]);
-    const expectedDate = label.match(/^View (.*?): /)?.[1];
+    const expectedDate = label ? label.match(/^View (.*?): /)?.[1] : longDay;
     assert.ok(expectedDate);
 
     await tab(page, 'schedule');
     await scheduleFilters(page);
     await page.locator('[data-change="department-filter"]').selectOption(departments[0]);
     await tab(page, 'my');
-    await page.locator('.duty-service-link').first().focus();
+    await page.locator('#view :is(.duty-next .duty-service-link, [data-today-card] [data-act="duty-change-service"])').first().focus();
     await page.keyboard.press('Enter');
     await page.locator(`.sch-day-panel .sch-card[data-service="${service}"]`).waitFor();
     assert.ok((await page.locator('.day-panel-title').innerText()).startsWith(expectedDate + ' · '));
@@ -353,7 +355,7 @@ test('a member opens the exact personal service from My Duties on phone and desk
     assert.ok(mismatch);
     await page.locator('[data-change="department-filter"]').selectOption(mismatch);
     await tab(page, 'my');
-    await page.locator('.duty-service-link').first().focus();
+    await page.locator('#view :is(.duty-next .duty-service-link, [data-today-card] [data-act="duty-change-service"])').first().focus();
     await page.keyboard.press('Enter');
     await page.locator(`.sch-day-panel .sch-card[data-service="${service}"]`).waitFor();
     assert.equal(await page.locator('[data-change="department-filter"]').inputValue(), 'All');
@@ -369,9 +371,10 @@ test('a service under way shows as Now on the Schedule and My Duties, with no As
   const card = page.locator('#view .sch-day-panel .sch-card[data-service="2026-07-07_evening"]');
   await card.locator('.service-now', { hasText: 'Now' }).waitFor();
   await tab(page, 'my');
-  const today = page.locator('#view .duty-next');
-  await today.locator('.service-now', { hasText: 'Now' }).waitFor();
-  assert.equal(await today.locator('.duty-title').first().innerText(), 'Usher Door');
+  // The Today card leads during the service.
+  const today = page.locator('#view [data-today-card]');
+  await today.locator('[data-today-countdown]', { hasText: 'Now' }).waitFor();
+  assert.equal(await today.locator('.today-duties .is-next .today-duty').innerText(), 'Usher Door');
   assert.equal(await today.locator('[data-act="request-open"]').count(), 0);
   assert.deepEqual(errors, []);
   await context.close();
