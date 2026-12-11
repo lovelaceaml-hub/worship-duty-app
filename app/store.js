@@ -39,7 +39,9 @@ export const loaded = { schedule: false, members: false, settings: false, roster
 export const ui = {
   tab: 'schedule',      // schedule, my, songs, manage
   account: '',          // '', 'availability', 'settings' (views inside My Duties)
-  manage: '',           // Manage section ('' until picked: Requests when some wait, else the month plan)
+  manage: '',           // Manage page ('' until picked: home, or the duties of a leader's only department)
+  manageBack: '',       // where a Manage page's back button goes ('home', or '' for its department)
+  manageScope: '',      // Manage home: 'mine' or 'all' departments, for administrators
   manageDepartment: '', // department picked in Manage ('All' for administrators)
   departmentView: null, // { department, uid } while a member's profile is open
   me: '',               // signed-in member name
@@ -57,7 +59,7 @@ export const ui = {
   // save skipped (-> { reason, memberName }); single duties being saved
   // (-> the name going on); Fill reading the lists (filling) and what to
   // scroll to after a redraw. See services/planner.js.
-  plan: { month: '', open: '', proposals: {}, scope: null, unfilled: {}, skipped: {}, saving: {}, busy: false, filling: false, scroll: false, scrollTo: '', adding: false, fillMode: '' },
+  plan: { month: '', open: '', filter: 'all', query: '', service: '', member: '', row: '', proposals: {}, scope: null, unfilled: {}, skipped: {}, saving: {}, busy: false, filling: false, scroll: false, scrollTo: '', adding: false, fillMode: '' },
   manageReturn: null,   // { section, month, serviceId } when opening a service from Checks
   checksFocus: '',      // service link to restore after returning from its month-plan details
   scheduleReturn: null, // Schedule view and scope to restore after editing one service

@@ -6,7 +6,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { repo, startServer, launch, openPage, unlock, signIn, tab, section, DESKTOP } from './harness.mjs';
+import { repo, startServer, launch, openPage, unlock, signIn, tab, section, DESKTOP, manageDepartment } from './harness.mjs';
 
 let server, draftServer, browser;
 before(async () => { server = await startServer(); draftServer = await startServer('.', { draftOnly: true }); browser = await launch(); });
@@ -257,8 +257,7 @@ test('a member marks a day off; the duty that day is flagged and their leader fi
 test('a leader makes and cancels an invite link; a member opens one and joins', async () => {
   const leader = await as('E. Joseph', { viewport: DESKTOP });
   await tab(leader.page, 'manage');
-  await section(leader.page, 'manage-section', 'departments');
-  await leader.page.locator('select[data-change="manage-department"]').selectOption('Media');
+  await manageDepartment(leader.page, 'Media', 'departments');
   await leader.page.locator('[data-act="invite-create"]').click();
   const link = await leader.page.locator('.invite input').inputValue();
   assert.match(link, /\/#join=[A-Za-z0-9_-]{43}$/);
@@ -436,8 +435,7 @@ test('the Schedule\'s own controls work', async () => {
 test('a leader adds people who serve in the department but are not on its list', async () => {
   const { context, page, errors } = await as('B. Adam', { viewport: DESKTOP });
   await tab(page, 'manage');
-  await section(page, 'manage-section', 'departments');
-  await page.locator('[data-act="department-open"][data-department="Translation"]').click();
+  await manageDepartment(page, 'Translation', 'departments');
   const missing = page.locator('#view .missing-members');
   await missing.locator('.list-row', { hasText: 'B. Silas' }).waitFor();
   await missing.locator('[data-act="department-add-name"][data-name="B. Silas"]').click();
@@ -631,8 +629,7 @@ test('Opening Prayer goes to its default: Fill proposes them, a Worship leader c
   const fixture = { patch: { 'schedule/2026-07-18_morning': { assignments: {} } } };
   const { context, page, errors } = await as('E. Joseph', { viewport: DESKTOP, fixture });
   await tab(page, 'manage');
-  await page.locator('#view select[data-change="manage-department"]').selectOption('Worship');
-  await section(page, 'manage-section', 'services');
+  await manageDepartment(page, 'Worship');
   await page.locator('#view .plan-grid').waitFor();
   const sermon = page.locator('#view select[data-service="2026-07-18_morning"][data-duty="Sermon"]');
   assert.ok((await sermon.locator('option').allTextContents()).some(text => /^B\. Samuel \(default\b/.test(text)), 'the default is marked in the list');
@@ -656,8 +653,8 @@ test('Opening Prayer goes to its default: Fill proposes them, a Worship leader c
   // An administrator adds a service: it starts with the default on Opening Prayer.
   const admin = await as('B. Adam', { viewport: DESKTOP });
   await tab(admin.page, 'manage');
-  await section(admin.page, 'manage-section', 'services');
-  await admin.page.locator('#view .plan-add summary').click();
+  await section(admin.page, 'manage-section', 'home');
+  await admin.page.locator('#view [data-act="manage-new-service"]').click();
   const form = admin.page.locator('#view form[data-act="service-add"]');
   await form.locator('input[name="date"]').fill('2026-07-16');
   await form.locator('select[name="service"]').selectOption('Evening');
@@ -731,12 +728,9 @@ test('a department leader imports the Sheet and checks it, and sees nothing else
   await page.locator('#view [data-act="sheet-check"]').click();
   await page.locator('#view .sheet-check', { hasText: 'Read 40 services from 2026 Entry.' }).waitFor();
   assert.equal((await calls(page, 'syncSheetNow')).length, 1);
-  // The top of Manage has Import now too, with the last import.
-  await section(page, 'manage-section', 'services');
-  await page.locator('#view .sheet-bar', { hasText: 'Last import: ' }).waitFor();
-  await page.locator('#view .sheet-bar [data-act="sheet-import"]').click();
-  await banner(page, 'The schedule already matches the Sheet.');
-  assert.equal((await calls(page, 'syncSheetNow')).length, 2);
+  // Manage home's Data row says when the Sheet was last imported.
+  await section(page, 'manage-section', 'home');
+  await page.locator('#view .manage-tool[data-section="data"]', { hasText: 'Google Sheet: Last import: ' }).waitFor();
   assert.deepEqual(errors, []);
   await context.close();
 });
@@ -796,7 +790,7 @@ test('a scoped leader edits a service without reselecting department and returns
   await edit.waitFor();
   await edit.click();
   await page.locator('#view .plan-detail[data-service="2026-07-18_morning"]').waitFor();
-  assert.equal(await page.locator('#view .picker-single').innerText(), 'Usher Sisters');
+  assert.equal(await page.locator('#view .manage-page-title').innerText(), 'Usher Sisters');
   await page.locator('#view [data-act="plan-back-schedule"]').click();
   await page.locator('#view [data-act="schedule-edit"][data-service="2026-07-18_morning"]').waitFor();
   assert.equal(await page.locator('#view').evaluate(view => document.activeElement?.dataset?.service), '2026-07-18_morning');

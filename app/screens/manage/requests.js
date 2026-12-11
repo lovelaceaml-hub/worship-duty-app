@@ -63,6 +63,14 @@ export function answerForm(request, stats, { compact = false } = {}) {
   const people = roster(department);
   const ranked = loaded ? suggestReplacements(service, request.duty, people, stats || workload(data.services, data.members, todayISO()), { exclude: request.name, limit: Infinity }) : [];
   const choice = state.choices[choiceKey(request.id)] || '';
+  // In a duty's row the answer starts as two buttons; Approve and replace
+  // then asks who takes the duty.
+  if (compact && !choice && !refused && !state.choices['pick::' + request.id]) {
+    return html`<div class="request-answer is-compact"><div class="button-row">
+      <button type="button" class="primary" data-act="request-pick" data-id="${request.id}"${working ? ' disabled' : ''}>Approve and replace</button>
+      <button type="button" class="ghost" data-act="request-decline" data-id="${request.id}"${working ? ' disabled' : ''}>Decline</button>
+    </div></div>`;
+  }
   const option = profile => html`<option value="${profile.memberUid}"${choice === profile.memberUid ? ' selected' : ''}>${nameOf(profile.memberName)}</option>`;
   return html`<form class="request-answer${compact ? ' is-compact' : ''}" data-act="request-approve" data-id="${request.id}">
       <label class="field"><span>Who takes ${dutyName(request.duty)}?</span>
@@ -159,6 +167,7 @@ const resolvable = el => canResolveRequest(data.requests.find(item => item.id ==
 defineActions({
   // The department picker's change, from a note about requests waiting there.
   'requests-show': el => { if (setManagedDepartment(el.dataset.department)) { opened(); redraw(); } },
+  'request-pick': { allowed: resolvable, run: el => { state.choices['pick::' + el.dataset.id] = true; redraw(); } },
   'request-choice': el => { state.choices[choiceKey(el.dataset.id)] = el.value; redraw(); },
   'request-approve': {
     allowed: resolvable,

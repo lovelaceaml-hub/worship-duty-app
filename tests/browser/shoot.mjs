@@ -4,7 +4,7 @@
    Files are named <viewport>-<screen>.png. */
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { startServer, launch, openPage, unlock, signIn, tab, section, PHONE, DESKTOP } from './harness.mjs';
+import { startServer, launch, openPage, unlock, signIn, tab, section, manageDepartment, PHONE, DESKTOP } from './harness.mjs';
 
 const args = process.argv.slice(2);
 const option = (name, fallback) => { const at = args.indexOf(name); return at === -1 ? fallback : args[at + 1]; };
@@ -52,12 +52,11 @@ for (const [label, viewport] of [['phone', PHONE], ['desktop', DESKTOP]]) {
     await shoot(page, label + '-presider-' + name);
   }
   await tab(page, 'manage');
-  for (const name of ['departments', 'services', 'planning', 'requests', 'leaders', 'features', 'data', 'feedback']) {
+  for (const name of ['home', 'services', 'planning', 'requests', 'leaders', 'features', 'data', 'feedback']) {
     await section(page, 'manage-section', name);
     await shoot(page, label + '-manage-' + name);
   }
-  await section(page, 'manage-section', 'departments');
-  await page.locator('[data-act="department-open"][data-department="Media"]').click();
+  await manageDepartment(page, 'Media', 'departments');
   await page.waitForTimeout(500);
   await shoot(page, label + '-manage-roster');
   await page.locator('[data-act="department-member"]').first().click();

@@ -93,12 +93,33 @@ export async function tab(page, name) {
   await page.waitForTimeout(300);
 }
 
+/* Open a department from Manage home on one of its pages: 'services' (its
+   duties), 'departments' (Members), 'requests' or 'planning'. */
+export async function manageDepartment(page, name, target = 'services') {
+  await section(page, 'manage-section', 'home');
+  const all = page.locator('#view [data-act="manage-scope"][data-scope="all"]');
+  if (await all.count()) await all.click();
+  await page.locator(`#view .department-open[data-department="${name}"]`).click();
+  await page.waitForTimeout(150);
+  if (target !== 'services') await section(page, 'manage-section', target);
+}
+
 /* Click a section button whether it shows in the page or in the phone row. */
 export async function section(page, action, value) {
   const selector = `[data-act="${action}"][data-section="${value}"]`;
-  const inPage = page.locator('#view ' + selector);
+  const inPage = page.locator('#view ' + selector).first();
   if (await inPage.isVisible()) await inPage.click();
-  else {
+  else if (action === 'manage-section') {
+    // Manage's pages open from Manage home and a department's page; a test
+    // that only needs to be on one goes there directly.
+    await page.evaluate(id => {
+      const button = Object.assign(document.createElement('button'), { type: 'button', hidden: true });
+      Object.assign(button.dataset, { act: 'manage-section', section: id });
+      document.getElementById('view').append(button);
+      button.click();
+      button.remove();
+    }, value);
+  } else {
     const index = await inPage.evaluate(button => [...button.parentElement.querySelectorAll('button')].indexOf(button));
     await page.locator(`.subnav-top button[data-index="${index}"]`).click();
   }

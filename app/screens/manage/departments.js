@@ -11,182 +11,13 @@ import { empty } from '../../ui/components.js';
 import { DUTY_DEFAULTS, departmentNamed, departmentOf, dutyName, dutyDefault } from '../../config/duties.js';
 import { normalizeAvailability, takesDuty, timeLabel, dutiesFor, WEEKLY_TIMES, SPECIAL_TIMES } from '../../lib/availability.js';
 import { longDate, todayISO, shortDate, shortStamp } from '../../lib/dates.js';
-import { managedDepartments, canManageDepartment, canResetPin, leadersOf, isAdmin, isPrivileged } from '../../services/access.js';
+import { canManageDepartment, canResetPin, leadersOf, isAdmin, isPrivileged } from '../../services/access.js';
 import { departments as state, roster, rosterLoaded, loadRoster, draftOf, hasDraft, editDraft, editAvailability, dropDraft } from '../../services/rosters.js';
 import { saveProfile, profileSaving, setStatus, searchMembers, addMember, createDepartmentMember, addByName, missingMembers, servedDuties, resetPin, createInvite, cancelInvite, activeInvites, inviteLink, saveDutyDefault, saveManualOnly } from '../../services/departments.js';
 import { manualOnlyIn } from '../../lib/manual-only.js';
-import { serviceId, byStart, isUpcoming } from '../../lib/services.js';
-import { fillDuties } from '../../lib/fill.js';
-import { doubleDuties, isMarkedOk } from '../../lib/conflicts.js';
-import { managedDepartment, setManagedDepartment, planMonth, shownFor } from './scope.js';
-import { planContext, atService, notFilled } from './plan-cell.js';
-import { opened as planOpened } from './services.js';
-import { opened as requestsOpened } from './requests.js';
+import { managedDepartment } from './scope.js';
 
 const dutiesOf = department => (departmentNamed(department) || { duties: [] }).duties;
-
-/* ---- all departments (Manage home) ---- */
-
-/* A line icon for each department, drawn in a grey rounded tile. */
-const ICONS = {
-  'Worship': 'M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z',
-  'Usher Sisters': 'M7 20v-1.5a5 5 0 0 1 10 0V20M12 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z',
-  'Usher Brothers': 'M5 20v-1.5a5 5 0 0 1 8-4M10 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM16 14v6M13 17h6',
-  'Lobby': 'M5 21h14M7 21V10l5-6 5 6v11M10 21v-5h4v5',
-  'Translation': 'M4 5h8M8 3v2M5.5 9c1.4 2.6 3.6 4.4 6.5 5.5M10.5 5c-.9 4-3 7-6.5 9M13 21l4-9 4 9M14.4 18h5.2',
-  'Media': 'M4 6h16v10H4zM9 20h6M12 16v4',
-  'Parking Lot': 'M4 16v-3l2-5h12l2 5v3zM4 16v3h3v-3M17 16v3h3v-3M7.5 12.5h.01M16.5 12.5h.01',
-  'Offering': 'M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-1.5-3.5-5.5-3-4.5 0M12 7c1.5-3.5 5.5-3 4.5 0',
-  'Children\'s Teachers': 'M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5zM4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5M8 7h8'
-};
-const FALLBACK_ICON = 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z';
-const departmentIcon = (name, size = 18) => html`<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${size > 20 ? 1.7 : 1.8}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICONS[name] || FALLBACK_ICON}"/></svg>`;
-
-/* What needs a leader of a department in the month the planner shows: usual
-   duties still empty, double duties, change requests waiting, and how many
-   services it has. */
-function attentionOf(name, services, context) {
-  const duties = (departmentNamed(name) || { duties: [] }).duties;
-  const coming = services.filter(isUpcoming);
-  let empty = 0, doubles = 0;
-  coming.forEach(service => {
-    duties.forEach(duty => { if (atService(service, duty) && notFilled(service, duty, context)) empty += 1; });
-    doubles += doubleDuties(service).filter(item => !isMarkedOk(service, item) && item.duties.some(duty => duties.includes(duty))).length;
-  });
-  const asked = Object.values(context.asked).filter(request => duties.includes(request.duty) && services.some(service => serviceId(service) === request.svcId));
-  return { empty, doubles, asked, services: services.filter(shownFor(name)).length };
-}
-
-const needsYou = item => item.empty + item.doubles + item.asked.length;
-
-function pills(item) {
-  return html`${item.empty ? html`<span class="department-pill is-danger">${item.empty} empty</span>` : ''}
-    ${item.doubles ? html`<span class="department-pill is-warn">${item.doubles} double</span>` : ''}
-    ${item.asked.length ? html`<span class="department-pill is-warn">${item.asked.length} asked off</span>` : ''}`;
-}
-
-/* "2 empty duties and one change request from S. Leah this month." */
-function featureText(item) {
-  const parts = [];
-  if (item.empty) parts.push(plural(item.empty, 'empty duty', 'empty duties'));
-  if (item.asked.length) parts.push(item.asked.length === 1 ? 'one change request from ' + nameOf(item.asked[0].name) : item.asked.length + ' change requests');
-  if (item.doubles) parts.push(plural(item.doubles, 'double duty', 'double duties'));
-  if (!parts.length) return 'Every usual duty is filled this month.';
-  const text = parts.length > 1 ? parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1] : parts[0];
-  return text.charAt(0).toUpperCase() + text.slice(1) + ' this month.';
-}
-
-const SORTS = [['attention', 'Needs attention first'], ['name', 'Name'], ['members', 'Most members']];
-const sortOf = () => SORTS.find(([id]) => id === ui.manageSort) || SORTS[0];
-
-/* Where the featured department's icon tiles sit, and how far they float. */
-const SPOTS = [['8%', '20%'], ['30%', '9%'], ['58%', '16%'], ['18%', '58%'], ['44%', '52%'], ['72%', '55%']];
-
-/* On a computer: the departments that need the leader this week, one at a
-   time, beside their icon tiles floating; a pager moves between them. */
-function featured(items) {
-  const slides = items.slice(0, 6);
-  if (!slides.length) return '';
-  const at = Math.min(Number(ui.manageFeature) || 0, slides.length - 1);
-  return html`<section class="manage-feature" aria-roledescription="carousel" aria-label="Needs you this week" data-count="${slides.length}">
-    <div class="manage-feature-art">
-      <span class="manage-feature-glow" aria-hidden="true"></span>
-      ${slides.map((item, i) => html`<button type="button" class="manage-tile${i === at ? ' is-active' : ''}" data-act="manage-feature" data-index="${i}" aria-label="${item.name}" aria-pressed="${i === at}"
-        style="left: ${SPOTS[i][0]}; top: ${SPOTS[i][1]}; --ax: ${i % 2 ? 6 : -5}px; --ay: ${i % 3 ? 5 : -6}px; --dur: ${(6 + i * 0.7).toFixed(1)}s; --dur-y: ${((6 + i * 0.7) * 1.83).toFixed(1)}s; --lag: ${(-1.3 - i * 1.7).toFixed(1)}s; --enter: ${i * 90}ms">
-        <span class="manage-tile-face">${departmentIcon(item.name, 28)}</span></button>`)}
-    </div>
-    <div class="manage-feature-copy">
-      ${slides.map((item, i) => html`<div class="manage-feature-slide" data-index="${i}"${i === at ? '' : ' hidden'}>
-        <span class="manage-feature-kicker">${needsYou(item) ? 'Needs you this week' : 'All set this month'}</span>
-        <h2>${item.name}</h2>
-        <p>${featureText(item)}</p>
-        <div class="button-row">
-          ${item.empty ? html`<button type="button" class="primary" data-act="department-plan" data-department="${item.name}">Fill gaps</button>`
-            : item.asked.length ? html`<button type="button" class="primary" data-act="department-requests" data-department="${item.name}">Answer requests</button>`
-              : html`<button type="button" class="primary" data-act="department-plan" data-department="${item.name}">Open month plan</button>`}
-          <button type="button" class="soft" data-act="department-details" data-department="${item.name}">Details</button>
-        </div>
-      </div>`)}
-      ${slides.length > 1 ? html`<div class="manage-pager">
-        <button type="button" class="manage-pager-prev" data-act="manage-feature-step" data-step="-1" aria-label="Previous department">‹</button>
-        <span class="manage-dots" aria-hidden="true">${slides.map((item, i) => html`<span class="manage-dot${i === at ? ' is-active' : ''}"></span>`)}</span>
-        <button type="button" class="manage-pager-next" data-act="manage-feature-step" data-step="1" aria-label="Next department">›</button>
-      </div>` : ''}
-    </div>
-  </section>`;
-}
-
-function departmentList() {
-  const month = planMonth();
-  const services = data.services.filter(service => service.date.startsWith(month)).sort(byStart);
-  const context = planContext(services, fillDuties(data.services, todayISO()));
-  const names = managedDepartments().filter(name => name !== 'All');
-  let items = names.map((name, order) => Object.assign({ name, order }, attentionOf(name, services, context)));
-  const [sort, sortLabel] = sortOf();
-  const members = name => (state.rosters[name] || []).length;
-  if (sort === 'name') items.sort((a, b) => a.name.localeCompare(b.name));
-  else if (sort === 'members') items.sort((a, b) => members(b.name) - members(a.name) || a.order - b.order);
-  else items.sort((a, b) => (needsYou(b) ? 1 : 0) - (needsYou(a) ? 1 : 0) || a.order - b.order);
-  // The featured card: departments that need the leader first, then the rest.
-  const attention = items.filter(needsYou);
-  return html`${featured([...attention, ...items.filter(item => !needsYou(item))])}
-    <div class="department-list-head">
-      <h2 class="section-heading">Departments</h2>
-      <label class="department-sort"><span class="sr-only">Sort departments</span>
-        <select data-change="department-sort">${SORTS.map(([id, label]) => html`<option value="${id}"${id === sort ? ' selected' : ''}>${label}</option>`)}</select>
-        <span aria-hidden="true">${sortLabel} ⌄</span></label>
-    </div>
-    <div class="department-list">${items.map((item, k) => {
-      const department = departmentNamed(item.name);
-      const loaded = state.rosters[item.name];
-      const leaders = leadersOf(item.name);
-      const menu = ui.departmentMenu === item.name;
-      const meta = [loaded ? plural(loaded.length, 'member') : '', plural(item.services, 'service') + ' this month', leaders.length ? 'Led by ' + leaders.map(nameOf).join(', ') : 'No leader set'].filter(Boolean);
-      return html`<div class="department-row" style="--dept: ${department ? department.color : 'currentColor'}; --i: ${Math.min(k, 10)}">
-        <button type="button" class="department-open" data-act="department-open" data-department="${item.name}">
-          <span class="department-tile">${departmentIcon(item.name)}</span>
-          <span class="department-text"><span class="department-name">${item.name}</span><span class="department-meta">${meta.join(' · ')}</span></span>
-          <span class="department-pills">${pills(item)}</span>
-        </button>
-        <button type="button" class="department-more" data-act="department-menu" data-department="${item.name}" aria-expanded="${menu}" aria-label="More for ${item.name}">···</button>
-        ${menu ? html`<div class="department-menu" role="menu" aria-label="${item.name}">
-          <button type="button" role="menuitem" data-act="department-plan" data-department="${item.name}">Month plan</button>
-          <button type="button" role="menuitem" data-act="department-requests" data-department="${item.name}">Requests</button>
-          <button type="button" role="menuitem" data-act="department-details" data-department="${item.name}">Members</button>
-        </div>` : ''}
-      </div>`;
-    })}</div>`;
-}
-
-/* The featured card moves on by itself every 6 seconds (not under Reduce
-   Motion, and not while the pointer or focus is on it), without drawing
-   the screen again. */
-let featureTimer = 0;
-
-function showFeature(root, index) {
-  const count = Number(root.dataset.count) || 1;
-  const at = ((index % count) + count) % count;
-  ui.manageFeature = at;
-  root.querySelectorAll('.manage-feature-slide').forEach(slide => { slide.hidden = Number(slide.dataset.index) !== at; });
-  root.querySelectorAll('.manage-tile').forEach((tile, i) => { tile.classList.toggle('is-active', i === at); tile.setAttribute('aria-pressed', String(i === at)); });
-  root.querySelectorAll('.manage-dot').forEach((dot, i) => {
-    dot.classList.remove('is-active');
-    // Restart the filling bar on the dot that is active now.
-    if (i === at) { void dot.offsetWidth; dot.classList.add('is-active'); }
-  });
-}
-
-export function mounted(view) {
-  const root = view.querySelector('.manage-feature');
-  if (!root || featureTimer || Number(root.dataset.count) < 2) return;
-  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  featureTimer = setInterval(() => {
-    const live = document.querySelector('#view .manage-feature');
-    if (!live) { clearInterval(featureTimer); featureTimer = 0; return; }
-    if (live.matches(':hover, :focus-within') || document.hidden) return;
-    showFeature(live, (Number(ui.manageFeature) || 0) + 1);
-  }, 6000);
-}
 
 /* ---- one department ---- */
 
@@ -306,19 +137,17 @@ function memberRow(department, profile) {
 function departmentRoster(department) {
   loadRoster(department);
   const canEdit = canManageDepartment(department);
-  // Only administrators have the list of every department to go back to.
-  const back = managedDepartments().includes('All') ? html`<button type="button" class="ghost small department-back" data-act="department-list">‹ All departments</button>` : '';
   if (!rosterLoaded(department)) {
     return state.errors[department]
-      ? html`${back}<section class="card"><p class="form-error">${state.errors[department]}</p>
+      ? html`<section class="card"><p class="form-error">${state.errors[department]}</p>
         <button type="button" class="primary" data-act="department-retry" data-department="${department}">Try again</button></section>`
-      : html`${back}${empty('Loading the ' + department + ' roster…')}`;
+      : empty('Loading the ' + department + ' roster…');
   }
   const people = roster(department);
   // Members who still need setting up come first.
   const active = people.filter(profile => profile.status === 'active').sort((a, b) => !notReady(a) - !notReady(b));
   const archived = people.filter(profile => profile.status !== 'active');
-  return html`${back}
+  return html`
     <p class="hint department-leaders"><strong>Leaders:</strong> ${leadersOf(department).map(nameOf).join(', ') || 'none set'}</p>
     ${defaultsPanel(department, canEdit)}
     ${canEdit ? missingPanel(department) : ''}
@@ -421,7 +250,7 @@ function memberProfile(department, uid) {
 
 export function render() {
   const department = managedDepartment();
-  if (department === 'All') return departmentList();
+  if (department === 'All') return empty('Choose a department on Manage home.');
   if (ui.departmentView && ui.departmentView.department === department) return memberProfile(department, ui.departmentView.uid);
   return departmentRoster(department);
 }
@@ -438,41 +267,7 @@ async function copy(text, done) {
 
 const openProfile = (department, uid) => { ui.departmentView = { department, uid }; redraw(); window.scrollTo({ top: 0 }); };
 
-/* Move to another section for a department, from its row or the featured card. */
-function openFor(section, opened) {
-  return {
-    allowed: el => managedDepartments().includes(el.dataset.department),
-    run: el => {
-      if (!setManagedDepartment(el.dataset.department)) return;
-      ui.departmentMenu = '';
-      ui.manage = section;
-      opened();
-      redraw();
-      window.scrollTo({ top: 0 });
-    }
-  };
-}
-
 defineActions({
-  'department-plan': openFor('services', planOpened),
-  'department-requests': openFor('requests', requestsOpened),
-  'department-menu': el => { ui.departmentMenu = ui.departmentMenu === el.dataset.department ? '' : el.dataset.department; redraw(); },
-  'department-sort': el => { ui.manageSort = el.value; redraw(); },
-  'manage-feature': el => { const root = el.closest('.manage-feature'); if (root) showFeature(root, Number(el.dataset.index)); },
-  'manage-feature-step': el => { const root = el.closest('.manage-feature'); if (root) showFeature(root, (Number(ui.manageFeature) || 0) + Number(el.dataset.step)); },
-  'department-open': {
-    allowed: el => managedDepartments().includes(el.dataset.department),
-    run: el => { if (setManagedDepartment(el.dataset.department)) { ui.departmentMenu = ''; redraw(); } }
-  },
-  // The same, from the featured card and a row's menu.
-  'department-details': {
-    allowed: el => managedDepartments().includes(el.dataset.department),
-    run: el => { if (setManagedDepartment(el.dataset.department)) { ui.departmentMenu = ''; redraw(); window.scrollTo({ top: 0 }); } }
-  },
-  'department-list': {
-    allowed: () => managedDepartments().includes('All'),
-    run: () => { if (setManagedDepartment('All')) redraw(); }
-  },
   'department-retry': el => { loadRoster(el.dataset.department, true); },
   'duty-default': {
     allowed: el => canManageDepartment((departmentOf(el.dataset.duty) || {}).name),
