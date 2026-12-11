@@ -109,6 +109,8 @@ test('a leader opens a member page, fills a service and sees who is free', async
   await page.locator('.search-detail-head h2', { hasText: 'Who\'s free' }).waitFor();
   await page.locator('.search-group-label', { hasText: 'Worship' }).waitFor();
   assert.ok(await options(page).count() > 0, 'members free that day are listed');
+  assert.equal(await page.locator('.search-back svg.ic-chevron-left').isVisible(), true, 'Back shows its arrow');
+  assert.equal(await page.locator('.search-option .search-sub', { hasText: /^Free$/ }).count(), 0, 'no "Free" repeated on every row');
 
   await field.fill('fill sat morning');
   const fill = options(page).filter({ hasText: 'Fill gaps' }).first();
@@ -140,6 +142,13 @@ test('an administrator finds songs, pages and the new-service action', async t =
   await page.locator('.search-option', { hasText: 'I Repent of My Sin' }).first().click();
   await page.waitForFunction(() => document.documentElement.dataset.screen === 'songs');
   await page.waitForFunction(() => document.querySelector('#view [data-input="song-search"]')?.value === '311');
+
+  await open(page);
+  await field.fill('help');
+  const help = options(page).filter({ hasText: 'How the app works' });
+  await help.waitFor();
+  await help.click();
+  await page.locator('#view .screen-title', { hasText: 'How the app works' }).waitFor();
 
   await open(page);
   await field.fill('avail');

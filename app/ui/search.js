@@ -34,6 +34,7 @@ import { draftEmptyDuties } from '../screens/manage/plan-fill.js';
 import { setManagedDepartment } from '../screens/manage/scope.js';
 import { planner, view as songView } from '../presider/state.js';
 import { songNumber } from '../presider/catalog.js';
+import { icon } from './icons.js';
 
 const RECENT_KEY = 'wds-search-recent';
 const RECENT_MAX = 5;
@@ -271,14 +272,15 @@ function songResults(query) {
 function pages(query) {
   const words = wordsOf(query);
   if (!words.length) return [];
+  // [label, open, other words that find it]
   const list = [['Schedule', () => openTab('schedule')], ['My Duties', () => openTab('my')]];
   if (verified() && !draftOnly) {
     list.push(['Availability', () => openAccount('availability')], ['Settings', () => openAccount('settings')]);
-    Object.entries(ACCOUNT_VIEWS).filter(([, label]) => /how it works/i.test(label)).forEach(([id, label]) => list.push([label, () => openAccount(id)]));
+    if (ACCOUNT_VIEWS.help) list.push(['How the app works', () => openAccount('help'), 'help guide tour questions']);
   }
   if (tabShown('songs')) list.push(['Presider', () => openTab('songs')]);
   if (tabShown('manage')) list.push(['Manage', () => openTab('manage')]);
-  return list.filter(([label]) => hasAll(label, words)).map(([label, run]) => ({ title: mark(label, words), sub: 'Page', run }));
+  return list.filter(([label, , more = '']) => hasAll(label + ' ' + more, words)).map(([label, run]) => ({ title: mark(label, words), sub: 'Page', run }));
 }
 
 /* Members free for one service, from the lists of the departments this
@@ -298,7 +300,8 @@ function whoIsFree(service) {
         availabilityOn(profile, service.date, timeKey(service)) === 'available' && !serving.has(profile.memberName));
       return { label: department, items: free.map(profile => {
         const can = open.filter(duty => candidates(service, duty, [profile], assignments).length);
-        return { title: html`${nameOf(profile.memberName)}`, sub: can.length ? 'Can take ' + can.map(dutyName).join(', ') : 'Free', run: () => openMember(profile.memberName, department) };
+        // Everyone listed is free; only what they could take is worth a line.
+        return { title: html`${nameOf(profile.memberName)}`, sub: can.length ? 'Can take ' + can.map(dutyName).join(', ') : '', run: () => openMember(profile.memberName, department) };
       }) };
     }).filter(group => group.items.length);
     return { title: 'Who\'s free', note: serviceLine(service) + (groups.length ? '' : ' · no one on your lists is free'), groups };
@@ -344,7 +347,7 @@ function results(query) {
 
 /* ---- the sheet ---- */
 
-const ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>';
+const ICON = String(icon('search'));
 
 function sheet() {
   if (state.sheet) return state.sheet;
@@ -393,7 +396,7 @@ function paint() {
   const head = dialog.querySelector('.search-detail-head');
   head.hidden = !state.detail;
   head.innerHTML = state.detail ? String(html`<button type="button" class="search-back" data-search="back" aria-label="Back to results">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 6-6 6 6 6"/></svg></button>
+      ${icon('chevron-left')}</button>
     <div><h2>${state.detail.title}</h2>${state.detail.note ? html`<p>${state.detail.note}</p>` : ''}</div>`) : '';
   let index = 0;
   const list = dialog.querySelector('#search-results');
@@ -404,7 +407,7 @@ function paint() {
         const at = index++;
         return html`<div class="search-option${item.recent ? ' is-recent' : ''}" role="option" id="search-option-${at}" data-index="${at}" aria-selected="${at === state.active}">
           <span class="search-title">${item.title}</span>${item.sub ? html`<span class="search-sub">${item.sub}</span>` : ''}
-          ${item.detail || item.complete ? html`<svg class="search-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 6 6 6-6 6"/></svg>` : ''}</div>`;
+          ${item.detail || item.complete ? icon('chevron-right', { className: 'search-chevron' }) : ''}</div>`;
       })}</div>`)}`
     : state.detail ? '' : query
       ? html`<p class="search-empty">Nothing matches “${query}”.</p>`
