@@ -74,6 +74,8 @@ export function paintHeader(inApp, link) {
   all('[data-slot="admin-label"]').forEach(label => { label.hidden = !(inApp && canViewAs()); });
   all('[data-slot="ask-little"]').forEach(item => { item.hidden = !(inApp && planAssistantAvailable()); });
   all('[data-slot="search"]').forEach(button => { button.hidden = !person; }); // ui/search.js
+  // Before sign-in (passcode, sign-in) the menu has nothing to offer.
+  all('.header [data-act="open-side-menu"]').forEach(button => { button.hidden = !person; });
   all('[data-slot="initials"]').forEach(el => setText(el, initials(person)));
   all('[data-slot="person"]').forEach(el => setText(el, person));
   all('[data-slot="member-line"]').forEach(el => setText(el, person ? memberLine() : ''));

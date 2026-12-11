@@ -155,7 +155,7 @@ html[data-appearance="prism"] #view :is(.sch-day-label, .date-heading, .duty-gro
   -webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4);
 }
 /* Inside a card: the card's own white. */
-html[data-appearance="prism"] #view .duty-group-name { position: sticky; top: var(--label-top); z-index: 2; background: var(--surface); }
+html[data-appearance="prism"] #view .duty-item .duty-group-name { position: sticky; top: var(--label-top); z-index: 2; background: var(--surface); }
 
 /* Icons from the one set (ui/icons.js) that keep their old, smaller size. */
 html[data-appearance] :is(.ic.row-chevron, .ic.plan-chevron) { width: 14px; height: 14px; }
