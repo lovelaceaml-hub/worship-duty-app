@@ -15,6 +15,19 @@ Anthony asked for a simpler, modern look with almost no color, a sheep mascot fo
 - Department duty lists: dated step list with bordered duty rows that open to actions (phone); a quiet table with filters, stat cards and an "On this page" week list (computer).
 - Settings in grouped cards, What's new popover with an unread ping, Manage home with floating department tiles.
 
+## Name: Little Assistant (Anthony, Dec 10, 2026)
+
+The assistant is **Little Assistant**, replacing "Duty Assistant". Tagline: *Your little companion in Zion.* The sheep mascot can be called **Little** affectionately; "Little Assistant" stays the official name. The phrasing should feel personal and natural:
+- Ask Little Assistant
+- Your Little Assistant has an update.
+- Let Little Assistant handle that.
+- Little Assistant is working on it.
+- Your daily briefing from Little Assistant. (Reserved for a future daily briefing.)
+
+The same name and assistant are planned for lvz.app. The design boards in `artboards/` still say "Duty Assistant"; the name above wins.
+
+Anthony also said to follow the boards rather than the old layout, and the account menu became a left side menu.
+
 ## Reference sites inspected
 anthropic.com (word rise and unblur), openai.com (float loop, pill switcher, dialog scale .96 to 1), ElevenLabs app (scale-in, ping, error shake, SVG spinner, fade masks), labs.google (separate X and Y float loops, blur-scale entrance, filling pager), Antigravity customizations (unread ping, download drop, stepped shimmer text), AI Studio apps (jelly pop, white pill filters). Shared rule: motion is small (2 to 10px), quick (150 to 500ms), ease-out, CSS only, and off under Reduce Motion.
 
