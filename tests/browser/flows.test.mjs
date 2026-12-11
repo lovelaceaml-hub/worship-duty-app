@@ -373,6 +373,7 @@ test('the song planner shows how often songs were sung, adds a song and confirms
   page.once('dialog', dialog => dialog.accept());
   await builder.locator('[data-act="song-confirm"]').click();
   await builder.locator('.confirm.is-done', { hasText: 'Songs confirmed by B. Adam' }).waitFor();
+  assert.equal(await builder.locator('.confirm.is-done .song-check').count(), 1, 'a green check shows the list is confirmed');
   const setlist = (await fakeDocs(page, 'setlists/'))[0];
   assert.deepEqual(setlist.songs, ['001', '015', '002', '003']);
   assert.equal(setlist.glorySong, '003');

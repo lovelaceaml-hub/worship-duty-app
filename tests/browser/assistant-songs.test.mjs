@@ -58,6 +58,13 @@ test('on a phone the assistant fills the space above the tabs, keeps its header 
   assert.equal(sent.history, undefined, 'the server keeps the conversation');
   assert.equal(await dialog.getByText('Earlier answer').count(), 1, 'the last days of conversation load');
   assert.equal(await dialog.locator('.assistant-time').count() >= 2, true, 'turns show their time');
+  // The menu opens topics and earlier chats; Escape closes only the topics.
+  await dialog.getByRole('button', { name: 'Topics and earlier chats' }).click();
+  const topics = dialog.getByRole('region', { name: 'Topics and earlier chats' });
+  await topics.getByRole('button', { name: /Earlier question/ }).waitFor();
+  await page.keyboard.press('Escape');
+  assert.equal(await topics.isVisible(), false);
+  assert.equal(await dialog.isVisible(), true);
   if (SHOTS) await page.screenshot({ path: SHOTS + '/assistant-songs.png' });
 
   await add.click();

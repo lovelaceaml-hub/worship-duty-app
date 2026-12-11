@@ -29,7 +29,7 @@ test('draft preview identifies the signed-in leader, formats answers and stages 
   });
   await page.getByRole('button', { name: 'Open Duty Assistant', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Duty Assistant' });
-  await dialog.getByText('S. Grace', { exact: true }).waitFor();
+  await dialog.getByRole('heading', { name: 'Hi, S. Grace. What can I help with?' }).waitFor();
   assert.equal(await dialog.locator('footer').innerText(), 'Draft preview · Changes last until reload');
   assert.equal(await dialog.getByRole('textbox', { name: 'Message Duty Assistant' }).evaluate(el => el === document.activeElement), true);
   await dialog.getByRole('button', { name: 'When am I serving?' }).click();

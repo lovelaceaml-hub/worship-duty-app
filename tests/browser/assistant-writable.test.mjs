@@ -18,7 +18,7 @@ test('leader can open Duty Assistant; imported assignments stay proposals until 
   await assistantButton.waitFor({ state: 'visible' });
   await assistantButton.click();
   const dialog = page.getByRole('dialog', { name: 'Duty Assistant' });
-  await dialog.getByText('S. Grace', { exact: true }).waitFor();
+  await dialog.getByRole('heading', { name: 'Hi, S. Grace. What can I help with?' }).waitFor();
   assert.equal(await dialog.locator('footer').innerText(), 'Suggestions stay in review until you add them to the schedule.');
   await page.evaluate(async () => {
     const { fb } = await import('/app/firebase.js');

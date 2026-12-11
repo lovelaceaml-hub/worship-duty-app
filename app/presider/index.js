@@ -200,6 +200,9 @@ defineActions({
       const missing = missingSongs(listOf(el), findService(el.dataset.id));
       if (missing.length && !confirm(missing.join(' ') + ' Confirm these songs anyway?')) return;
       confirmSongs(el.dataset.id);
+      // The green check draws itself once, on this list only.
+      view.justConfirmed = el.dataset.id;
+      setTimeout(() => { if (view.justConfirmed === el.dataset.id) view.justConfirmed = null; }, 1200);
       draw();
     }
   },

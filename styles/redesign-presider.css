@@ -1,1 +1,151 @@
-/* December redesign: presider. Follows docs/design/redesign-2026-12 (design boards). Loaded after prism.css. */
+/* December redesign: presider. Follows docs/design/redesign-2026-12 (design boards). Loaded after prism.css.
+   presider.css loads later (with the planner), so every rule here starts with
+   :root[data-appearance="prism"] #song-root to stay ahead of it and of prism.css.
+   Card language as the Schedule week: 20px radius, 1px line, 16px padding,
+   a 30px title, grey pill segments with a white active segment, black pills. */
+
+/* ---- title, who, and the section switch ---- */
+:root[data-appearance="prism"] #song-root .planner-title { margin: 4px 0 10px; color: var(--ink); font-size: 30px; font-weight: 650; letter-spacing: -.03em; line-height: 1.15; }
+:root[data-appearance="prism"] #song-root .planner-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0 0 16px; padding: 0; border-radius: 0; background: none; }
+:root[data-appearance="prism"] #song-root .planner-who { display: flex; flex-direction: column; min-width: 0; }
+:root[data-appearance="prism"] #song-root .planner-role { padding: 0; background: none; color: var(--muted); font-size: 12px; font-weight: 500; letter-spacing: 0; text-transform: none; }
+:root[data-appearance="prism"] #song-root .planner-name { color: var(--ink); font-size: 16px; font-weight: 600; }
+:root[data-appearance="prism"] #song-root .planner-next { margin-left: auto; color: var(--muted); font-size: 13px; }
+
+:root[data-appearance="prism"] #song-root .icon-tile { display: inline-grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 12px; background: var(--pill); color: var(--ink); }
+:root[data-appearance="prism"] #song-root .icon-tile svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+:root[data-appearance="prism"] #song-root .card-subtitle { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; color: var(--ink); font-size: 16px; font-weight: 600; letter-spacing: -.01em; text-transform: none; }
+:root[data-appearance="prism"] #song-root .card-subtitle .icon-tile { width: 36px; height: 36px; border-radius: 11px; }
+:root[data-appearance="prism"] #song-root .card-subtitle .icon-tile svg { width: 18px; height: 18px; }
+
+/* Home / Library / Services / History and My / All services: a grey pill
+   with a white active segment, like the Schedule's Week / Month. */
+:root[data-appearance="prism"] #song-root .planner-sections,
+:root[data-appearance="prism"] #song-root .planner-scope { display: flex; gap: 4px; width: fit-content; max-width: 100%; margin: 0 0 18px; padding: 4px; overflow-x: auto; border: 0; border-radius: 22px; background: var(--pill); scrollbar-width: none; }
+:root[data-appearance="prism"] #song-root .planner-sections button,
+:root[data-appearance="prism"] #song-root .planner-scope button { flex: none; min-width: 0; min-height: 36px; padding: 0 16px; border: 0; border-radius: 18px; background: transparent; color: var(--muted); font-size: 13px; font-weight: 600; box-shadow: none; transition: background-color .2s, color .2s, box-shadow .2s; }
+:root[data-appearance="prism"] #song-root .planner-sections button:hover,
+:root[data-appearance="prism"] #song-root .planner-scope button:hover { background: transparent; color: var(--ink); }
+:root[data-appearance="prism"] #song-root .planner-sections button.is-active,
+:root[data-appearance="prism"] #song-root .planner-scope button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(0, 0, 0, .08); }
+/* On a phone the Presider keeps its own switch under the title instead of
+   the shared scrolling row under the header. */
+@media (max-width: 640px) {
+  :root[data-appearance="prism"][data-subnav="on"]:has(#song-root) .subnav-top { display: none; }
+  :root[data-appearance="prism"][data-subnav="on"] #view #song-root [data-subnav] { display: flex; }
+  :root[data-appearance="prism"] #song-root .planner-sections { width: 100%; }
+  :root[data-appearance="prism"] #song-root .planner-sections button { flex: 1 0 auto; }
+  :root[data-appearance="prism"] #song-root .planner-next { flex-basis: 100%; margin-left: 52px; }
+}
+
+/* ---- cards ---- */
+:root[data-appearance="prism"] #song-root .card { margin-bottom: 14px; padding: 16px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); box-shadow: none; }
+:root[data-appearance="prism"] #song-root .svc-card { transition: transform .2s cubic-bezier(.165, .84, .44, 1), box-shadow .2s; }
+:root[data-appearance="prism"] #song-root .svc-card:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(0, 0, 0, .06); }
+:root[data-appearance="prism"] #song-root .svc-card.is-other { border-style: solid; }
+:root[data-appearance="prism"] #song-root .svc-head { align-items: center; padding-bottom: 0; border-bottom: 0; }
+:root[data-appearance="prism"] #song-root .svc-title { color: var(--ink); font-size: 18px; font-weight: 650; letter-spacing: -.02em; }
+:root[data-appearance="prism"] #song-root .service-label { color: var(--muted); font-weight: 450; }
+:root[data-appearance="prism"] #song-root .presider { padding: 4px 10px; border-radius: 999px; background: var(--pill); color: var(--ink); font-size: 12px; font-weight: 600; }
+:root[data-appearance="prism"] #song-root .svc-meta { margin: 4px 0 12px; font-size: 13px; }
+:root[data-appearance="prism"] #song-root .song-state { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; }
+:root[data-appearance="prism"] #song-root .song-state.is-none { color: var(--warn); }
+:root[data-appearance="prism"] #song-root .song-state.is-picked, :root[data-appearance="prism"] #song-root .song-state.is-changed { color: var(--ink); }
+:root[data-appearance="prism"] #song-root .svc-roles { gap: 6px; margin: 0 0 14px; }
+:root[data-appearance="prism"] #song-root .svc-role { justify-content: space-between; font-size: 14px; }
+:root[data-appearance="prism"] #song-root .svc-role span { flex: none; }
+:root[data-appearance="prism"] #song-root .svc-role strong { color: var(--ink); font-weight: 500; text-align: right; }
+:root[data-appearance="prism"] #song-root .svc-role .is-empty { color: var(--muted); }
+
+/* ---- pills: a black primary, outlined secondaries ---- */
+:root[data-appearance="prism"] #song-root .button-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; }
+:root[data-appearance="prism"] #song-root :is(.primary, .ghost) { min-height: 44px; padding: 0 18px; border-radius: 22px; font-size: 14px; font-weight: 600; box-shadow: none; transition: transform .15s, background-color .15s; }
+:root[data-appearance="prism"] #song-root :is(.primary, .ghost).small { min-height: 40px; padding: 0 16px; border-radius: 20px; font-size: 13.5px; }
+:root[data-appearance="prism"] #song-root .primary { border: 1px solid var(--accent-fill); background: var(--accent-fill); color: var(--on-accent); }
+:root[data-appearance="prism"] #song-root .ghost { border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+:root[data-appearance="prism"] #song-root .ghost:hover:not(:disabled) { border-color: var(--muted); background: var(--surface); }
+:root[data-appearance="prism"] #song-root :is(.primary, .ghost):active { transform: scale(.97); }
+/* One black full-width pill per card, for what the list needs next
+   (Confirm songs, Add songs); the others, Runsheet included, are outlined. */
+:root[data-appearance="prism"] #song-root .button-row > .primary { border-color: var(--line); background: var(--surface); color: var(--ink); }
+:root[data-appearance="prism"] #song-root .button-row > :is([data-act="song-confirm"], [data-act="song-edit"].primary),
+:root[data-appearance="prism"] #song-root .button-row:not(:has(> [data-act="song-confirm"], > [data-act="song-edit"].primary)) > .primary:first-child { order: -1; flex: 1 0 100%; border-color: var(--accent-fill); background: var(--accent-fill); color: var(--on-accent); }
+:root[data-appearance="prism"] #song-root .button-row > [data-act="song-confirm"] ~ [data-act="song-edit"].primary { order: 0; flex: none; border-color: var(--line); background: var(--surface); color: var(--ink); }
+/* Computers: cards side by side, like the Schedule week. */
+@media (min-width: 900px) {
+  :root[data-appearance="prism"] #song-root .planner-body:has(> .svc-card) { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 0 14px; align-items: start; }
+  :root[data-appearance="prism"] #song-root .planner-body:has(> .svc-card) > :not(.svc-card) { grid-column: 1 / -1; }
+}
+:root[data-appearance="prism"] #song-root .button-row > .link.danger { margin-left: auto; padding: 0 6px; font-weight: 600; }
+:root[data-appearance="prism"] #song-root .link { color: var(--ink); font-weight: 600; }
+
+/* ---- song lists: plain rows ---- */
+:root[data-appearance="prism"] #song-root .order { margin: 14px 0 0; padding: 0; border: 0; border-radius: 0; background: none; }
+:root[data-appearance="prism"] #song-root .order-head { margin: 14px 0 4px; color: var(--muted); font-size: 12px; font-weight: 500; letter-spacing: 0; text-transform: none; }
+:root[data-appearance="prism"] #song-root .order-head:first-child { margin-top: 0; }
+:root[data-appearance="prism"] #song-root .order-step { grid-template-columns: 44px minmax(0, 1fr) auto; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+:root[data-appearance="prism"] #song-root .order-step:last-child { border-bottom: 0; }
+:root[data-appearance="prism"] #song-root .order-step .who { color: var(--muted); font-weight: 450; font-variant-numeric: tabular-nums; }
+:root[data-appearance="prism"] #song-root :is(.order-step, .set-row, .song-row) .num { min-width: 0; padding: 0; border: 0; border-radius: 0; background: none; color: var(--muted); font-size: 13px; font-weight: 500; text-align: left; font-variant-numeric: tabular-nums; }
+:root[data-appearance="prism"] #song-root .runsheet .order-step .num { padding: 0; background: none; color: var(--muted); }
+
+:root[data-appearance="prism"] #song-root .song-list { margin-top: 12px; overflow: hidden; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); box-shadow: none; }
+:root[data-appearance="prism"] #song-root .song { border-bottom: 1px solid var(--line); }
+:root[data-appearance="prism"] #song-root .song:last-child { border-bottom: 0; }
+:root[data-appearance="prism"] #song-root .song-row { min-height: 56px; padding: 10px 60px 10px 16px; border-radius: 0 !important; font-size: 15px; }
+:root[data-appearance="prism"] #song-root .song:not(:has(> .add)) > .song-row { padding-right: 16px; }
+:root[data-appearance="prism"] #song-root button.song-row:hover { background: var(--subtle); }
+:root[data-appearance="prism"] #song-root .song-row .title { color: var(--ink); font-weight: 500; }
+:root[data-appearance="prism"] #song-root .song-row.is-static { padding-inline: 0; border-bottom: 1px solid var(--line); }
+:root[data-appearance="prism"] #song-root .song-row.is-static:last-child { border-bottom: 0; }
+:root[data-appearance="prism"] #song-root .add { top: 10px; right: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-weight: 500; }
+:root[data-appearance="prism"] #song-root .add.is-in { border-color: var(--accent-fill); background: var(--accent-fill); color: var(--on-accent); }
+:root[data-appearance="prism"] #song-root .add.is-recent { border-color: var(--warn); }
+:root[data-appearance="prism"] #song-root .song-detail { padding: 0 16px 14px 68px; }
+
+/* The list being built. */
+:root[data-appearance="prism"] #song-root .builder .svc-head { margin-bottom: 2px; }
+:root[data-appearance="prism"] #song-root .total { margin: 12px 0 6px; padding: 12px 14px; border: 0; border-radius: 16px; background: var(--pill); color: var(--muted); }
+:root[data-appearance="prism"] #song-root .total strong { color: var(--ink); font-size: 26px; font-weight: 650; letter-spacing: -.03em; }
+:root[data-appearance="prism"] #song-root .set-row { min-height: 52px; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+:root[data-appearance="prism"] #song-root .set-row:last-child { border-bottom: 0; }
+:root[data-appearance="prism"] #song-root .set-row .icon-button { border: 1px solid var(--line); border-radius: 50%; background: var(--surface); color: var(--ink); }
+:root[data-appearance="prism"] #song-root .set-row .icon-button[data-act="song-remove"],
+:root[data-appearance="prism"] #song-root .set-row .icon-button[data-act="song-slot-clear"] { color: var(--muted); }
+:root[data-appearance="prism"] #song-root .set-row.is-slot.is-selecting { margin-inline: -8px; padding-inline: 8px; border-radius: 14px; background: var(--pill); }
+:root[data-appearance="prism"] #song-root .slot-tag { border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); font-weight: 600; }
+:root[data-appearance="prism"] #song-root .slot-tag[aria-pressed="true"] { border-color: var(--accent-fill); background: var(--accent-fill); color: var(--on-accent); }
+:root[data-appearance="prism"] #song-root .confirm { flex-direction: column; align-items: stretch; margin-top: 14px; padding: 14px; border: 0; border-radius: 16px; background: var(--pill); color: var(--ink); font-size: 14px; }
+:root[data-appearance="prism"] #song-root .confirm p { margin: 0; }
+:root[data-appearance="prism"] #song-root .confirm.is-changed { background: var(--warn-soft); color: var(--warn); }
+:root[data-appearance="prism"] #song-root .confirm > .primary { width: 100%; }
+:root[data-appearance="prism"] #song-root .confirm.is-done { display: flex; flex-direction: row; align-items: center; gap: 10px; background: var(--ok-soft); color: var(--ok); font-weight: 600; }
+
+/* ---- Library controls ---- */
+:root[data-appearance="prism"] #song-root .song-controls input[type=search] { min-height: 48px; padding-inline: 16px; border: 1px solid var(--line); border-radius: 24px; background: var(--surface); box-shadow: none; }
+:root[data-appearance="prism"] #song-root .song-controls input[type=search]:focus { border-color: var(--muted); }
+:root[data-appearance="prism"] #song-root .chip { min-height: 36px; padding: 0 14px; border: 0; border-radius: 18px; background: var(--pill); color: var(--muted); font-weight: 600; }
+:root[data-appearance="prism"] #song-root .chip.is-active { background: var(--accent-fill); color: var(--on-accent); }
+:root[data-appearance="prism"] #song-root .sort select { border-radius: 18px; }
+:root[data-appearance="prism"] #song-root .pager { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: var(--muted); font-size: 13px; }
+:root[data-appearance="prism"] #song-root .pager .icon-button { width: 40px; height: 40px; border: 1px solid var(--line); border-radius: 50%; background: var(--surface); color: var(--ink); }
+:root[data-appearance="prism"] #song-root .banner { border: 0; border-radius: 16px; background: var(--pill); color: var(--ink); }
+:root[data-appearance="prism"] #song-root .section-heading { margin: 4px 0 12px; color: var(--muted); font-size: 13px; font-weight: 500; letter-spacing: 0; text-transform: none; }
+
+/* ---- History bars ---- */
+:root[data-appearance="prism"] #song-root .bar { height: 8px; background: var(--pill); }
+:root[data-appearance="prism"] #song-root .bar span { background: var(--accent-fill); }
+
+/* ---- the green check that draws itself when songs are confirmed ---- */
+:root[data-appearance="prism"] #song-root .song-check { flex: none; width: 18px; height: 18px; fill: none; }
+:root[data-appearance="prism"] #song-root .confirm .song-check { width: 26px; height: 26px; }
+:root[data-appearance="prism"] #song-root .song-check circle { fill: #3faa4a; }
+:root[data-appearance="prism"] #song-root .song-check path { stroke: #ffffff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 18; }
+:root[data-appearance="prism"] #song-root .song-check.is-fresh { animation: presider-pop .45s cubic-bezier(.16, 1, .3, 1) both; }
+:root[data-appearance="prism"] #song-root .song-check.is-fresh path { animation: presider-draw .4s .2s ease-out both; }
+@keyframes presider-pop { 0% { transform: scale(.4); opacity: 0; } 60% { transform: scale(1.15); opacity: 1; } 100% { transform: scale(1); } }
+@keyframes presider-draw { from { stroke-dashoffset: 18; } to { stroke-dashoffset: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-appearance="prism"] #song-root *, :root[data-appearance="prism"] #song-root .song-check.is-fresh path { animation: none !important; transition: none !important; }
+}
