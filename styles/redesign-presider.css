@@ -5,15 +5,15 @@
    a 30px title, grey pill segments with a white active segment, black pills. */
 
 /* ---- title, who, and the section switch ---- */
-:root[data-appearance="prism"] #song-root .planner-title { margin: 4px 0 10px; color: var(--ink); font-size: 30px; font-weight: 650; letter-spacing: -.03em; line-height: 1.15; }
+:root[data-appearance="prism"] #song-root .planner-title { margin: 4px 0 10px; color: var(--ink); font-size: 1.875rem; font-weight: 650; letter-spacing: -.03em; line-height: 1.15; }
 :root[data-appearance="prism"] #song-root .planner-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0 0 16px; padding: 0; border-radius: 0; background: none; }
-:root[data-appearance="prism"] #song-root .planner-role { padding: 0; background: none; color: var(--muted); font-size: 12px; font-weight: 500; letter-spacing: 0; text-transform: none; }
-:root[data-appearance="prism"] #song-root .planner-name { color: var(--ink); font-size: 16px; font-weight: 600; }
-:root[data-appearance="prism"] #song-root .planner-next { margin-left: auto; color: var(--muted); font-size: 13px; }
+:root[data-appearance="prism"] #song-root .planner-role { padding: 0; background: none; color: var(--muted); font-size: 0.75rem; font-weight: 500; letter-spacing: 0; text-transform: none; }
+:root[data-appearance="prism"] #song-root .planner-name { color: var(--ink); font-size: 1rem; font-weight: 600; }
+:root[data-appearance="prism"] #song-root .planner-next { margin-left: auto; color: var(--muted); font-size: 0.8125rem; }
 
 :root[data-appearance="prism"] #song-root .icon-tile { display: inline-grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 12px; background: var(--pill); color: var(--ink); }
 :root[data-appearance="prism"] #song-root .icon-tile svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-:root[data-appearance="prism"] #song-root .card-subtitle { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; color: var(--ink); font-size: 16px; font-weight: 600; letter-spacing: -.01em; text-transform: none; }
+:root[data-appearance="prism"] #song-root .card-subtitle { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; color: var(--ink); font-size: 1rem; font-weight: 600; letter-spacing: -.01em; text-transform: none; }
 :root[data-appearance="prism"] #song-root .card-subtitle .icon-tile { width: 36px; height: 36px; border-radius: 11px; }
 :root[data-appearance="prism"] #song-root .card-subtitle .icon-tile svg { width: 18px; height: 18px; }
 
@@ -22,7 +22,7 @@
 :root[data-appearance="prism"] #song-root .planner-sections,
 :root[data-appearance="prism"] #song-root .planner-scope { display: flex; gap: 4px; width: fit-content; max-width: 100%; margin: 0 0 18px; padding: 4px; overflow-x: auto; border: 0; border-radius: 22px; background: var(--pill); scrollbar-width: none; }
 :root[data-appearance="prism"] #song-root .planner-sections button,
-:root[data-appearance="prism"] #song-root .planner-scope button { flex: none; min-width: 0; min-height: 36px; padding: 0 16px; border: 0; border-radius: 18px; background: transparent; color: var(--muted); font-size: 13px; font-weight: 600; box-shadow: none; transition: background-color .2s, color .2s, box-shadow .2s; }
+:root[data-appearance="prism"] #song-root .planner-scope button { flex: none; min-width: 0; min-height: 36px; padding: 0 16px; border: 0; border-radius: 18px; background: transparent; color: var(--muted); font-size: 0.8125rem; font-weight: 600; box-shadow: none; transition: background-color .2s, color .2s, box-shadow .2s; }
 :root[data-appearance="prism"] #song-root .planner-sections button:hover,
 :root[data-appearance="prism"] #song-root .planner-scope button:hover { background: transparent; color: var(--ink); }
 :root[data-appearance="prism"] #song-root .planner-sections button.is-active,
@@ -43,23 +43,23 @@
 :root[data-appearance="prism"] #song-root .svc-card:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(0, 0, 0, .06); }
 :root[data-appearance="prism"] #song-root .svc-card.is-other { border-style: solid; }
 :root[data-appearance="prism"] #song-root .svc-head { align-items: center; padding-bottom: 0; border-bottom: 0; }
-:root[data-appearance="prism"] #song-root .svc-title { color: var(--ink); font-size: 18px; font-weight: 650; letter-spacing: -.02em; }
+:root[data-appearance="prism"] #song-root .svc-title { color: var(--ink); font-size: 1.125rem; font-weight: 650; letter-spacing: -.02em; }
 :root[data-appearance="prism"] #song-root .service-label { color: var(--muted); font-weight: 450; }
-:root[data-appearance="prism"] #song-root .presider { padding: 4px 10px; border-radius: 999px; background: var(--pill); color: var(--ink); font-size: 12px; font-weight: 600; }
-:root[data-appearance="prism"] #song-root .svc-meta { margin: 4px 0 12px; font-size: 13px; }
+:root[data-appearance="prism"] #song-root .presider { padding: 4px 10px; border-radius: 999px; background: var(--pill); color: var(--ink); font-size: 0.75rem; font-weight: 600; }
+:root[data-appearance="prism"] #song-root .svc-meta { margin: 4px 0 12px; font-size: 0.8125rem; }
 :root[data-appearance="prism"] #song-root .song-state { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; }
 :root[data-appearance="prism"] #song-root .song-state.is-none { color: var(--warn); }
 :root[data-appearance="prism"] #song-root .song-state.is-picked, :root[data-appearance="prism"] #song-root .song-state.is-changed { color: var(--ink); }
 :root[data-appearance="prism"] #song-root .svc-roles { gap: 6px; margin: 0 0 14px; }
-:root[data-appearance="prism"] #song-root .svc-role { justify-content: space-between; font-size: 14px; }
+:root[data-appearance="prism"] #song-root .svc-role { justify-content: space-between; font-size: 0.875rem; }
 :root[data-appearance="prism"] #song-root .svc-role span { flex: none; }
 :root[data-appearance="prism"] #song-root .svc-role strong { color: var(--ink); font-weight: 500; text-align: right; }
 :root[data-appearance="prism"] #song-root .svc-role .is-empty { color: var(--muted); }
 
 /* ---- pills: a black primary, outlined secondaries ---- */
 :root[data-appearance="prism"] #song-root .button-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; }
-:root[data-appearance="prism"] #song-root :is(.primary, .ghost) { min-height: 44px; padding: 0 18px; border-radius: 22px; font-size: 14px; font-weight: 600; box-shadow: none; transition: transform .15s, background-color .15s; }
-:root[data-appearance="prism"] #song-root :is(.primary, .ghost).small { min-height: 40px; padding: 0 16px; border-radius: 20px; font-size: 13.5px; }
+:root[data-appearance="prism"] #song-root :is(.primary, .ghost) { min-height: 44px; padding: 0 18px; border-radius: 22px; font-size: 0.875rem; font-weight: 600; box-shadow: none; transition: transform .15s, background-color .15s; }
+:root[data-appearance="prism"] #song-root :is(.primary, .ghost).small { min-height: 40px; padding: 0 16px; border-radius: 20px; font-size: 0.8438rem; }
 :root[data-appearance="prism"] #song-root .primary { border: 1px solid var(--accent-fill); background: var(--accent-fill); color: var(--on-accent); }
 :root[data-appearance="prism"] #song-root .ghost { border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
 :root[data-appearance="prism"] #song-root .ghost:hover:not(:disabled) { border-color: var(--muted); background: var(--surface); }
@@ -80,18 +80,18 @@
 
 /* ---- song lists: plain rows ---- */
 :root[data-appearance="prism"] #song-root .order { margin: 14px 0 0; padding: 0; border: 0; border-radius: 0; background: none; }
-:root[data-appearance="prism"] #song-root .order-head { margin: 14px 0 4px; color: var(--muted); font-size: 12px; font-weight: 500; letter-spacing: 0; text-transform: none; }
+:root[data-appearance="prism"] #song-root .order-head { margin: 14px 0 4px; color: var(--muted); font-size: 0.75rem; font-weight: 500; letter-spacing: 0; text-transform: none; }
 :root[data-appearance="prism"] #song-root .order-head:first-child { margin-top: 0; }
-:root[data-appearance="prism"] #song-root .order-step { grid-template-columns: 44px minmax(0, 1fr) auto; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+:root[data-appearance="prism"] #song-root .order-step { grid-template-columns: 44px minmax(0, 1fr) auto; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 0.9375rem; }
 :root[data-appearance="prism"] #song-root .order-step:last-child { border-bottom: 0; }
 :root[data-appearance="prism"] #song-root .order-step .who { color: var(--muted); font-weight: 450; font-variant-numeric: tabular-nums; }
-:root[data-appearance="prism"] #song-root :is(.order-step, .set-row, .song-row) .num { min-width: 0; padding: 0; border: 0; border-radius: 0; background: none; color: var(--muted); font-size: 13px; font-weight: 500; text-align: left; font-variant-numeric: tabular-nums; }
+:root[data-appearance="prism"] #song-root :is(.order-step, .set-row, .song-row) .num { min-width: 0; padding: 0; border: 0; border-radius: 0; background: none; color: var(--muted); font-size: 0.8125rem; font-weight: 500; text-align: left; font-variant-numeric: tabular-nums; }
 :root[data-appearance="prism"] #song-root .runsheet .order-step .num { padding: 0; background: none; color: var(--muted); }
 
 :root[data-appearance="prism"] #song-root .song-list { margin-top: 12px; overflow: hidden; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); box-shadow: none; }
 :root[data-appearance="prism"] #song-root .song { border-bottom: 1px solid var(--line); }
 :root[data-appearance="prism"] #song-root .song:last-child { border-bottom: 0; }
-:root[data-appearance="prism"] #song-root .song-row { min-height: 56px; padding: 10px 60px 10px 16px; border-radius: 0 !important; font-size: 15px; }
+:root[data-appearance="prism"] #song-root .song-row { min-height: 56px; padding: 10px 60px 10px 16px; border-radius: 0 !important; font-size: 0.9375rem; }
 :root[data-appearance="prism"] #song-root .song:not(:has(> .add)) > .song-row { padding-right: 16px; }
 :root[data-appearance="prism"] #song-root button.song-row:hover { background: var(--subtle); }
 :root[data-appearance="prism"] #song-root .song-row .title { color: var(--ink); font-weight: 500; }
@@ -105,8 +105,8 @@
 /* The list being built. */
 :root[data-appearance="prism"] #song-root .builder .svc-head { margin-bottom: 2px; }
 :root[data-appearance="prism"] #song-root .total { margin: 12px 0 6px; padding: 12px 14px; border: 0; border-radius: 16px; background: var(--pill); color: var(--muted); }
-:root[data-appearance="prism"] #song-root .total strong { color: var(--ink); font-size: 26px; font-weight: 650; letter-spacing: -.03em; }
-:root[data-appearance="prism"] #song-root .set-row { min-height: 52px; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+:root[data-appearance="prism"] #song-root .total strong { color: var(--ink); font-size: 1.625rem; font-weight: 650; letter-spacing: -.03em; }
+:root[data-appearance="prism"] #song-root .set-row { min-height: 52px; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 0.9375rem; }
 :root[data-appearance="prism"] #song-root .set-row:last-child { border-bottom: 0; }
 :root[data-appearance="prism"] #song-root .set-row .icon-button { border: 1px solid var(--line); border-radius: 50%; background: var(--surface); color: var(--ink); }
 :root[data-appearance="prism"] #song-root .set-row .icon-button[data-act="song-remove"],
@@ -114,7 +114,7 @@
 :root[data-appearance="prism"] #song-root .set-row.is-slot.is-selecting { margin-inline: -8px; padding-inline: 8px; border-radius: 14px; background: var(--pill); }
 :root[data-appearance="prism"] #song-root .slot-tag { border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); font-weight: 600; }
 :root[data-appearance="prism"] #song-root .slot-tag[aria-pressed="true"] { border-color: var(--accent-fill); background: var(--accent-fill); color: var(--on-accent); }
-:root[data-appearance="prism"] #song-root .confirm { flex-direction: column; align-items: stretch; margin-top: 14px; padding: 14px; border: 0; border-radius: 16px; background: var(--pill); color: var(--ink); font-size: 14px; }
+:root[data-appearance="prism"] #song-root .confirm { flex-direction: column; align-items: stretch; margin-top: 14px; padding: 14px; border: 0; border-radius: 16px; background: var(--pill); color: var(--ink); font-size: 0.875rem; }
 :root[data-appearance="prism"] #song-root .confirm p { margin: 0; }
 :root[data-appearance="prism"] #song-root .confirm.is-changed { background: var(--warn-soft); color: var(--warn); }
 :root[data-appearance="prism"] #song-root .confirm > .primary { width: 100%; }
@@ -126,10 +126,10 @@
 :root[data-appearance="prism"] #song-root .chip { min-height: 36px; padding: 0 14px; border: 0; border-radius: 18px; background: var(--pill); color: var(--muted); font-weight: 600; }
 :root[data-appearance="prism"] #song-root .chip.is-active { background: var(--accent-fill); color: var(--on-accent); }
 :root[data-appearance="prism"] #song-root .sort select { border-radius: 18px; }
-:root[data-appearance="prism"] #song-root .pager { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: var(--muted); font-size: 13px; }
+:root[data-appearance="prism"] #song-root .pager { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: var(--muted); font-size: 0.8125rem; }
 :root[data-appearance="prism"] #song-root .pager .icon-button { width: 40px; height: 40px; border: 1px solid var(--line); border-radius: 50%; background: var(--surface); color: var(--ink); }
 :root[data-appearance="prism"] #song-root .banner { border: 0; border-radius: 16px; background: var(--pill); color: var(--ink); }
-:root[data-appearance="prism"] #song-root .section-heading { margin: 4px 0 12px; color: var(--muted); font-size: 13px; font-weight: 500; letter-spacing: 0; text-transform: none; }
+:root[data-appearance="prism"] #song-root .section-heading { margin: 4px 0 12px; color: var(--muted); font-size: 0.8125rem; font-weight: 500; letter-spacing: 0; text-transform: none; }
 
 /* ---- History bars ---- */
 :root[data-appearance="prism"] #song-root .bar { height: 8px; background: var(--pill); }
@@ -150,9 +150,9 @@
 }
 
 /* ---- Pass 3 (phone): the board's summary line and filter chips ---- */
-:root[data-appearance="prism"] #song-root .planner-title { margin: 4px 0 4px; font-size: 30px; font-weight: 700; letter-spacing: -0.03em; }
+:root[data-appearance="prism"] #song-root .planner-title { margin: 4px 0 4px; font-size: 1.875rem; font-weight: 700; letter-spacing: -0.03em; }
 :root[data-appearance="prism"] #song-root p.planner-head {
-  display: block; margin: 0 0 18px; padding: 0; border: 0; background: none; box-shadow: none; color: var(--muted); font-size: 14px;
+  display: block; margin: 0 0 18px; padding: 0; border: 0; background: none; box-shadow: none; color: var(--muted); font-size: 0.875rem;
 }
 :root[data-appearance="prism"] #song-root p.planner-head > span { display: inline; margin: 0; font-size: inherit; font-weight: inherit; color: inherit; flex: none; }
 :root[data-appearance="prism"] #song-root .planner-scope.chip-row {
@@ -160,7 +160,7 @@
 }
 :root[data-appearance="prism"] #song-root .planner-scope.chip-row button {
   min-width: 0; min-height: 36px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px;
-  background: var(--surface); color: var(--ink); font-size: 13px; font-weight: 600; box-shadow: none;
+  background: var(--surface); color: var(--ink); font-size: 0.8125rem; font-weight: 600; box-shadow: none;
 }
 :root[data-appearance="prism"] #song-root .planner-scope.chip-row button[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--surface); }
 /* A service card's actions: the main one full width, the rest a tidy grid. */

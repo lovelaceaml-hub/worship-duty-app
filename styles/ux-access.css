@@ -1,0 +1,34 @@
+/* Access: text size and accessibility fixes that apply across screens.
+   Every font size in styles/*.css is in rem, so the whole app follows the
+   root size set here. */
+
+/* Text size follows the phone. On iPhone and iPad, -apple-system-body
+   carries the Dynamic Type size (17px at the default setting). Elsewhere,
+   including Safari on a Mac where it would be 13px, the root stays 16px. */
+html { font-size: 16px; }
+@supports (font: -apple-system-body) and (-webkit-touch-callout: none) {
+  html { font: -apple-system-body; }
+}
+
+/* Small grey text stays at AA (4.5:1) on the pill grey as well as the
+   canvas: #66666b is 5.0:1 on #efeff1 and 5.3:1 on #f7f7f8. */
+@media (prefers-color-scheme: light) {
+  html[data-appearance="prism"] { --muted: #66666b; --faint: #6a6a6f; }
+}
+
+/* Phone tap targets: every primary control answers a touch at least
+   44 x 44px. Controls drawn smaller keep their look; an invisible layer
+   centred on each takes the touch. Selects simply grow to 44px. */
+@media (max-width: 640px) {
+  html[data-appearance="prism"] :is(.header .brand, .header .account-chip, #view :is(.segmented button, button.small, button.ghost, button.soft, button.primary, button.link, .request-pill, .week-card-head, .manage-pager-prev, .manage-pager-next, .department-more, [data-act="manage-scope"], [data-act="song-section"], [data-act="song-scope"])) { position: relative; }
+  html[data-appearance="prism"] :is(.header .brand, .header .account-chip, #view :is(.segmented button, button.small, button.ghost, button.soft, button.primary, button.link, .request-pill, .week-card-head, .manage-pager-prev, .manage-pager-next, .department-more, [data-act="manage-scope"], [data-act="song-section"], [data-act="song-scope"]))::after {
+    content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%);
+  }
+  html[data-appearance="prism"] #view select { min-height: 44px; }
+}
+
+/* Large text: Next service shares its row with the view switch, so it
+   wraps inside its own column instead of running under the switch. */
+@media (max-width: 640px) {
+  html[data-appearance="prism"] .schedule-toolbar > .ghost { min-width: 0; max-width: 100%; white-space: normal; }
+}

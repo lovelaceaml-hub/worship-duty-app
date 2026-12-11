@@ -173,17 +173,17 @@ html[data-appearance="prism"] .header {
   border-image: linear-gradient(var(--surface) calc(100% - 1px), var(--line) calc(100% - 1px)) fill 0 / 0 / 0 100vmax;
 }
 html[data-appearance="prism"] .brand { gap: 12px; }
-html[data-appearance="prism"] .brand-mark { position: relative; width: 41px; height: 41px; background: var(--accent-fill); color: var(--on-accent); font-size: 15px; font-weight: 720; letter-spacing: -0.04em; }
+html[data-appearance="prism"] .brand-mark { position: relative; width: 41px; height: 41px; background: var(--accent-fill); color: var(--on-accent); font-size: 0.9375rem; font-weight: 720; letter-spacing: -0.04em; }
 html[data-appearance="prism"] .brand-mark::after { content: ""; position: absolute; right: -2px; bottom: -2px; box-sizing: border-box; width: 13px; height: 13px; border: 3px solid var(--surface); border-radius: 50%; background: var(--badge-dot); }
-html[data-appearance="prism"] .brand-screen { margin-top: 4px; color: var(--muted); font-size: 11px; font-weight: 650; letter-spacing: 0.15em; line-height: 1.3; }
-html[data-appearance="prism"] .sync-status { min-height: 30px; padding: 4px 11px; border: 0; border-radius: 999px; background: var(--subtle); color: var(--muted); font-size: 11.5px; font-weight: 700; box-shadow: none; }
+html[data-appearance="prism"] .brand-screen { margin-top: 4px; color: var(--muted); font-size: 0.6875rem; font-weight: 650; letter-spacing: 0.15em; line-height: 1.3; }
+html[data-appearance="prism"] .sync-status { min-height: 30px; padding: 4px 11px; border: 0; border-radius: 999px; background: var(--subtle); color: var(--muted); font-size: 0.7188rem; font-weight: 700; box-shadow: none; }
 html[data-appearance="prism"] .sync-status::before { width: 6px; height: 6px; }
 html[data-appearance="prism"] .sync-status.is-live { background: var(--ok-soft); color: var(--ok); }
 html[data-appearance="prism"] .header-tools { gap: 4px; }
-html[data-appearance="prism"] .account-chip { gap: 9px; padding: 3px 6px 3px 3px; border-radius: 999px; color: var(--ink); font-size: 12.5px; font-weight: 650; }
-html[data-appearance="prism"] .account-initials { width: 34px; height: 34px; background: var(--sand); color: var(--sand-ink); font-size: 11px; font-weight: 700; letter-spacing: 0.02em; }
+html[data-appearance="prism"] .account-chip { gap: 9px; padding: 3px 6px 3px 3px; border-radius: 999px; color: var(--ink); font-size: 0.7813rem; font-weight: 650; }
+html[data-appearance="prism"] .account-initials { width: 34px; height: 34px; background: var(--sand); color: var(--sand-ink); font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.02em; }
 html[data-appearance="prism"] .account-menu { top: calc(100% + 8px); min-width: 200px; padding: 7px; border-color: var(--line); border-radius: 18px; box-shadow: var(--menu-shadow); }
-html[data-appearance="prism"] .account-menu button { min-height: 44px; padding: 8px 13px; border-radius: 12px; color: var(--ink); font-size: 13.5px; }
+html[data-appearance="prism"] .account-menu button { min-height: 44px; padding: 8px 13px; border-radius: 12px; color: var(--ink); font-size: 0.8438rem; }
 html[data-appearance="prism"] .account-menu button:hover,
 html[data-appearance="prism"] .account-menu button:focus-visible { background: var(--accent-soft); color: var(--accent); }
 html[data-appearance="prism"] .account-menu .account-sign-out { border-top-color: var(--hairline); border-radius: 0 0 12px 12px; color: var(--danger); }
@@ -207,7 +207,7 @@ html[data-appearance="prism"] .account-menu .account-sign-out:focus-visible { ba
     border-radius: 30px;
     background: var(--pill);
   }
-  html[data-appearance="prism"] .tab { flex: none; gap: 8px; min-height: 39px; padding: 9px 18px; border: 0; border-radius: 24px; background: none; color: var(--muted); font-size: 13px; font-weight: 650; white-space: nowrap; transition: background-color 0.15s, color 0.15s; }
+  html[data-appearance="prism"] .tab { flex: none; gap: 8px; min-height: 39px; padding: 9px 18px; border: 0; border-radius: 24px; background: none; color: var(--muted); font-size: 0.8125rem; font-weight: 650; white-space: nowrap; transition: background-color 0.15s, color 0.15s; }
   html[data-appearance="prism"] .tab svg { display: block; width: 17px; height: 17px; }
   html[data-appearance="prism"] .tab:hover { background: var(--pill-hover); color: var(--accent); }
   html[data-appearance="prism"] .tab.is-active { background: var(--seg-on); color: var(--ink); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1); }
@@ -247,7 +247,7 @@ html[data-appearance="prism"] .account-menu .account-sign-out:focus-visible { ba
 
 /* ---- banners ---- */
 
-html[data-appearance="prism"] .banner { gap: 14px; padding: 13px 16px; border: 1px solid var(--line); border-left: 3px solid var(--accent-fill); border-radius: 11px; background: var(--accent-soft); color: var(--ink); font-size: 13.5px; line-height: 1.6; }
+html[data-appearance="prism"] .banner { gap: 14px; padding: 13px 16px; border: 1px solid var(--line); border-left: 3px solid var(--accent-fill); border-radius: 11px; background: var(--accent-soft); color: var(--ink); font-size: 0.8438rem; line-height: 1.6; }
 html[data-appearance="prism"] .banner.is-alert { border-color: color-mix(in srgb, var(--warn) 25%, var(--line)); border-left-color: var(--warn); background: var(--warn-soft); }
 html[data-appearance="prism"] .banner-close { color: var(--muted); }
 
@@ -255,30 +255,30 @@ html[data-appearance="prism"] .banner-close { color: var(--muted); }
 
 html[data-appearance="prism"] .card { margin-bottom: 16px; padding: 22px; border-color: var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
 html[data-appearance="prism"] .card.sheet-bar { padding: 10px 14px; }
-html[data-appearance="prism"] .card-title { font-size: 17px; line-height: 1.3; font-weight: 680; letter-spacing: -0.025em; }
-html[data-appearance="prism"] .card-subtitle { margin: 2px 0 10px; font-size: 16px; font-weight: 700; letter-spacing: -0.015em; }
+html[data-appearance="prism"] .card-title { font-size: 1.0625rem; line-height: 1.3; font-weight: 680; letter-spacing: -0.025em; }
+html[data-appearance="prism"] .card-subtitle { margin: 2px 0 10px; font-size: 1rem; font-weight: 700; letter-spacing: -0.015em; }
 html[data-appearance="prism"] .card > .card-subtitle:not(:first-child) { margin-top: 22px; }
-html[data-appearance="prism"] .screen-title { margin: 2px 2px 16px; font-size: 30px; font-weight: 700; letter-spacing: -0.035em; }
-html[data-appearance="prism"] .section-heading { margin: 28px 2px 13px; font-size: 19px; font-weight: 700; letter-spacing: -0.025em; }
-html[data-appearance="prism"] .hint { color: var(--muted); font-size: 13px; line-height: 1.65; }
-html[data-appearance="prism"] .hint.small { font-size: 12px; }
+html[data-appearance="prism"] .screen-title { margin: 2px 2px 16px; font-size: 1.875rem; font-weight: 700; letter-spacing: -0.035em; }
+html[data-appearance="prism"] .section-heading { margin: 28px 2px 13px; font-size: 1.1875rem; font-weight: 700; letter-spacing: -0.025em; }
+html[data-appearance="prism"] .hint { color: var(--muted); font-size: 0.8125rem; line-height: 1.65; }
+html[data-appearance="prism"] .hint.small { font-size: 0.75rem; }
 html[data-appearance="prism"] .hint.warn { color: var(--warn); }
-html[data-appearance="prism"] .empty { margin: 14px 0; padding: 34px 24px; border: 1px dashed var(--line); border-radius: 14px; background: var(--subtle); color: var(--muted); font-size: 14px; line-height: 1.7; }
+html[data-appearance="prism"] .empty { margin: 14px 0; padding: 34px 24px; border: 1px dashed var(--line); border-radius: 14px; background: var(--subtle); color: var(--muted); font-size: 0.875rem; line-height: 1.7; }
 html[data-appearance="prism"] .note { border-left-color: var(--accent-fill); }
-html[data-appearance="prism"] .tag { padding: 2px 8px; border-radius: 6px; background: var(--accent-soft); color: var(--accent); font-size: 11.5px; font-weight: 700; }
+html[data-appearance="prism"] .tag { padding: 2px 8px; border-radius: 6px; background: var(--accent-soft); color: var(--accent); font-size: 0.7188rem; font-weight: 700; }
 html[data-appearance="prism"] .tag.is-done { background: var(--ok-soft); color: var(--ok); }
-html[data-appearance="prism"] .status { padding: 4px 9px; border-radius: 6px; font-size: 12px; letter-spacing: 0.05em; }
-html[data-appearance="prism"] .card-note { padding: 11px 13px; border: 1px solid var(--line); border-radius: 10px; background: var(--subtle); color: var(--muted); font-size: 13px; }
+html[data-appearance="prism"] .status { padding: 4px 9px; border-radius: 6px; font-size: 0.75rem; letter-spacing: 0.05em; }
+html[data-appearance="prism"] .card-note { padding: 11px 13px; border: 1px solid var(--line); border-radius: 10px; background: var(--subtle); color: var(--muted); font-size: 0.8125rem; }
 html[data-appearance="prism"] .card-note.is-warning { border-color: color-mix(in srgb, var(--warn) 22%, var(--line)); background: var(--warn-soft); color: var(--warn); }
 
 /* ---- buttons ---- */
 
 html[data-appearance="prism"] .primary,
-html[data-appearance="prism"] .ghost { min-height: 42px; padding: 10px 16px; border-radius: 10px; font-size: 13.5px; font-weight: 700; }
+html[data-appearance="prism"] .ghost { min-height: 42px; padding: 10px 16px; border-radius: 10px; font-size: 0.8438rem; font-weight: 700; }
 html[data-appearance="prism"] .primary { border-color: var(--accent-fill); background: var(--accent-fill); color: var(--on-accent); box-shadow: none; }
 html[data-appearance="prism"] .ghost { border-color: var(--line); background: var(--surface); color: var(--accent); }
 html[data-appearance="prism"] .primary.small,
-html[data-appearance="prism"] .ghost.small { min-height: 36px; padding: 7px 12px; border-radius: 9px; font-size: 12.5px; }
+html[data-appearance="prism"] .ghost.small { min-height: 36px; padding: 7px 12px; border-radius: 9px; font-size: 0.7813rem; }
 html[data-appearance="prism"] .link:hover { text-decoration: underline; text-underline-offset: 3px; }
 html[data-appearance="prism"] .link.danger,
 html[data-appearance="prism"] .danger { color: var(--danger); }
@@ -299,15 +299,15 @@ html[data-appearance="prism"] textarea:focus { border-color: var(--accent); box-
 html[data-appearance="prism"] select.is-flagged { border-color: var(--warn); background: var(--warn-soft); box-shadow: none; }
 html[data-appearance="prism"] ::placeholder { color: var(--faint); opacity: 1; }
 html[data-appearance="prism"] .field,
-html[data-appearance="prism"] .field-label { color: var(--muted); font-size: 12.5px; font-weight: 700; }
+html[data-appearance="prism"] .field-label { color: var(--muted); font-size: 0.7813rem; font-weight: 700; }
 html[data-appearance="prism"] .check { color: var(--ink); }
 html[data-appearance="prism"] .check input { accent-color: var(--accent-fill); }
 html[data-appearance="prism"] .switch-row { border-top-color: var(--hairline); }
 html[data-appearance="prism"] input[role="switch"] { background: var(--switch-off); }
-html[data-appearance="prism"] .picker { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; margin: 0 0 20px; padding: 16px 22px; border-radius: 14px; background: var(--accent-soft); color: var(--ink); font-size: 14.5px; font-weight: 700; }
+html[data-appearance="prism"] .picker { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; margin: 0 0 20px; padding: 16px 22px; border-radius: 14px; background: var(--accent-soft); color: var(--ink); font-size: 0.9063rem; font-weight: 700; }
 html[data-appearance="prism"] .picker select { flex: 1 1 240px; max-width: 420px; border-color: color-mix(in srgb, var(--accent) 20%, var(--line)); }
-html[data-appearance="prism"] .picker-single { margin: 2px 2px 16px; color: var(--heading); font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
-html[data-appearance="prism"] .help summary { padding: 10px 0; color: var(--accent); line-height: 20px; }
+html[data-appearance="prism"] .picker-single { margin: 2px 2px 16px; color: var(--heading); font-size: 1.25rem; font-weight: 700; letter-spacing: -0.02em; }
+html[data-appearance="prism"] .help summary { padding: 10px 0; color: var(--accent); line-height: 1.25; }
 
 @media (min-width: 641px) and (pointer: fine) {
   html[data-appearance="prism"] input[type=text],
@@ -317,35 +317,35 @@ html[data-appearance="prism"] .help summary { padding: 10px 0; color: var(--acce
   html[data-appearance="prism"] input[type=time],
   html[data-appearance="prism"] input[type=url],
   html[data-appearance="prism"] select,
-  html[data-appearance="prism"] textarea { min-height: 44px; font-size: 14.5px; }
+  html[data-appearance="prism"] textarea { min-height: 44px; font-size: 0.9063rem; }
 }
 
 /* ---- chips, view switch and section menus ---- */
 
 html[data-appearance="prism"] .chips.scroll-x { margin-inline: -6px; padding: 6px; }
 html[data-appearance="prism"] #song-root .song-controls .chips { margin: -6px; }
-html[data-appearance="prism"] .chip { min-height: 40px; padding: 7px 15px; border-color: var(--line); border-radius: 999px; background: var(--surface); color: var(--muted); font-size: 12.5px; font-weight: 650; }
+html[data-appearance="prism"] .chip { min-height: 40px; padding: 7px 15px; border-color: var(--line); border-radius: 999px; background: var(--surface); color: var(--muted); font-size: 0.7813rem; font-weight: 650; }
 /* The scrolling section menus keep room around their buttons, so a focus ring is not cut off. */
-html[data-appearance="prism"] .sections button { min-height: 40px; padding: 9px 15px; border: 0; border-radius: 10px; background: none; color: var(--muted); font-size: 13.5px; font-weight: 650; }
+html[data-appearance="prism"] .sections button { min-height: 40px; padding: 9px 15px; border: 0; border-radius: 10px; background: none; color: var(--muted); font-size: 0.8438rem; font-weight: 650; }
 html[data-appearance="prism"] .sections button:hover { background: var(--pill); color: var(--accent); }
 html[data-appearance="prism"] .sections button.is-active { background: var(--accent-fill); color: var(--on-accent); }
 
 /* ---- services and duties ---- */
 
-html[data-appearance="prism"] .date-heading { margin: 28px 2px 12px; font-size: 17px; font-weight: 700; letter-spacing: -0.02em; }
-html[data-appearance="prism"] .day-badge { padding: 3px 8px; border-radius: 6px; background: var(--accent-soft); color: var(--accent); font-size: 10.5px; letter-spacing: 0.05em; }
+html[data-appearance="prism"] .date-heading { margin: 28px 2px 12px; font-size: 1.0625rem; font-weight: 700; letter-spacing: -0.02em; }
+html[data-appearance="prism"] .day-badge { padding: 3px 8px; border-radius: 6px; background: var(--accent-soft); color: var(--accent); font-size: 0.6563rem; letter-spacing: 0.05em; }
 html[data-appearance="prism"] .service-head { align-items: center; gap: 10px; margin-bottom: 10px; padding-bottom: 12px; border-bottom-color: var(--line); }
-html[data-appearance="prism"] .service-title { font-size: 16px; font-weight: 700; letter-spacing: -0.015em; }
-html[data-appearance="prism"] .service-label { color: var(--muted); font-size: 13px; font-weight: 500; letter-spacing: 0; }
-html[data-appearance="prism"] .service-time { padding: 4px 9px; border-radius: 7px; background: var(--accent-soft); color: var(--accent); font-size: 12.5px; font-weight: 700; }
+html[data-appearance="prism"] .service-title { font-size: 1rem; font-weight: 700; letter-spacing: -0.015em; }
+html[data-appearance="prism"] .service-label { color: var(--muted); font-size: 0.8125rem; font-weight: 500; letter-spacing: 0; }
+html[data-appearance="prism"] .service-time { padding: 4px 9px; border-radius: 7px; background: var(--accent-soft); color: var(--accent); font-size: 0.7813rem; font-weight: 700; }
 html[data-appearance="prism"] button.service-head:hover .service-title { color: var(--accent); }
-html[data-appearance="prism"] .choir-song { display: flex; align-items: center; gap: 8px; margin: 8px 0; color: var(--muted); font-size: 13.5px; }
+html[data-appearance="prism"] .choir-song { display: flex; align-items: center; gap: 8px; margin: 8px 0; color: var(--muted); font-size: 0.8438rem; }
 html[data-appearance="prism"] .choir-song::before { content: ""; flex: none; width: 16px; height: 16px; background: currentColor; -webkit-mask: var(--icon-music) center / contain no-repeat; mask: var(--icon-music) center / contain no-repeat; }
 html[data-appearance="prism"] .duty-group { margin-top: 16px; }
-html[data-appearance="prism"] .duty-group-name { margin-bottom: 5px; color: var(--dept, var(--faint)); font-size: 11px; font-weight: 750; letter-spacing: 0.07em; }
+html[data-appearance="prism"] .duty-group-name { margin-bottom: 5px; color: var(--dept, var(--faint)); font-size: 0.6875rem; font-weight: 750; letter-spacing: 0.07em; }
 html[data-appearance="prism"] .duty-group-name::before { width: 6px; height: 6px; }
-html[data-appearance="prism"] .duty-row { gap: 10px; padding: 5px 0 5px 15px; font-size: 14.5px; }
-html[data-appearance="prism"] .duty-name { color: var(--muted); font-size: 13px; }
+html[data-appearance="prism"] .duty-row { gap: 10px; padding: 5px 0 5px 15px; font-size: 0.9063rem; }
+html[data-appearance="prism"] .duty-name { color: var(--muted); font-size: 0.8125rem; }
 html[data-appearance="prism"] .person { font-weight: 650; }
 html[data-appearance="prism"] .person.is-me { padding: 2px 8px; border-radius: 6px; background: var(--accent-soft); color: var(--accent); }
 html[data-appearance="prism"] .person.is-empty { color: var(--faint); font-weight: 450; }
@@ -377,10 +377,10 @@ html[data-appearance="prism"] .service-editor .duty-group-name { margin-bottom: 
    share one row; the search and filters sit under it in the same card. */
 html[data-appearance="prism"] .schedule-toolbar { align-items: center; gap: 12px 14px; margin: 0; padding: 18px 22px 16px; border: 1px solid var(--line); border-radius: 17px 17px 0 0; background: var(--surface); }
 html[data-appearance="prism"] .schedule-toolbar .month-nav { display: contents; }
-html[data-appearance="prism"] .month-title { font-variant-numeric: tabular-nums; order: 1; font-size: 25px; font-weight: 700; letter-spacing: -0.035em; }
-html[data-appearance="prism"] .month-count { order: 2; margin-top: 4px; color: var(--muted); font-size: 12.5px; }
+html[data-appearance="prism"] .month-title { font-variant-numeric: tabular-nums; order: 1; font-size: 1.5625rem; font-weight: 700; letter-spacing: -0.035em; }
+html[data-appearance="prism"] .month-count { order: 2; margin-top: 4px; color: var(--muted); font-size: 0.7813rem; }
 html[data-appearance="prism"] .month-buttons { order: 3; margin-left: auto; gap: 6px; }
-html[data-appearance="prism"] .month-buttons .icon-button { width: 38px; min-width: 38px; min-height: 38px; padding: 0; border: 0; border-radius: 50%; background: var(--pill); color: var(--ink); font-size: 20px; }
+html[data-appearance="prism"] .month-buttons .icon-button { width: 38px; min-width: 38px; min-height: 38px; padding: 0; border: 0; border-radius: 50%; background: var(--pill); color: var(--ink); font-size: 1.25rem; }
 html[data-appearance="prism"] .month-buttons .icon-button:hover { background: var(--pill-hover); color: var(--accent); }
 html[data-appearance="prism"] .schedule-toolbar > .ghost { order: 4; }
 html[data-appearance="prism"] .schedule-toolbar > .segmented { order: 5; margin: 0; }
@@ -399,7 +399,7 @@ html[data-appearance="prism"] .schedule-body > .month-list { grid-column: 1 / -1
 html[data-appearance="prism"] .month-list > .date-heading:first-child { margin-top: 4px; }
 html[data-appearance="prism"] .calendar { padding: 0; border-color: var(--line); border-radius: 17px; box-shadow: var(--shadow); }
 html[data-appearance="prism"] .calendar-weekdays { padding: 14px 0; border-bottom: 1px solid var(--line); }
-html[data-appearance="prism"] .calendar-weekdays span { padding: 0; color: var(--faint); font-size: 11.5px; font-weight: 650; text-transform: none; }
+html[data-appearance="prism"] .calendar-weekdays span { padding: 0; color: var(--faint); font-size: 0.7188rem; font-weight: 650; text-transform: none; }
 html[data-appearance="prism"] .calendar-day { position: relative; isolation: isolate; overflow: hidden; gap: 5px; min-width: 0; min-height: 117px; padding: 11px 9px; border: 0; border-right: 1px solid var(--hairline); border-bottom: 1px solid var(--hairline); border-radius: 0; background: var(--surface); color: var(--ink); }
 html[data-appearance="prism"] .calendar-day:nth-child(7n) { border-right: 0; }
 html[data-appearance="prism"] .calendar-grid > .calendar-day:nth-last-child(-n+7) { border-bottom: 0; }
@@ -413,11 +413,11 @@ html[data-appearance="prism"] .calendar-day.is-selected { background: var(--acce
 html[data-appearance="prism"] .calendar-day.is-selected:focus-visible { outline-color: var(--on-accent); }
 /* A faint ring in the corner of the chosen day, as Prism drew it. */
 html[data-appearance="prism"] .calendar-day.is-selected::after { content: ""; position: absolute; right: -70px; bottom: -75px; z-index: -1; width: 130px; height: 130px; border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 50%; }
-html[data-appearance="prism"] .calendar-date { gap: 4px; font-size: 13.5px; font-weight: 600; line-height: 1.2; }
-html[data-appearance="prism"] .calendar-you { padding: 1px 5px; border-radius: 4px; background: var(--accent-soft); color: var(--accent); font-size: 11px; font-weight: 750; line-height: 1.5; }
+html[data-appearance="prism"] .calendar-date { gap: 4px; font-size: 0.8438rem; font-weight: 600; line-height: 1.2; }
+html[data-appearance="prism"] .calendar-you { padding: 1px 5px; border-radius: 4px; background: var(--accent-soft); color: var(--accent); font-size: 0.6875rem; font-weight: 750; line-height: 1.5; }
 html[data-appearance="prism"] .calendar-day.is-selected .calendar-you { background: var(--on-accent); color: var(--accent-fill); }
 html[data-appearance="prism"] .calendar-services { gap: 4px; margin-top: 4px; }
-html[data-appearance="prism"] .calendar-service { display: flex; align-items: center; gap: 5px; padding: 3px 6px; border-radius: 5px; background: var(--morning-bg); color: var(--morning-ink); font-size: 11px; font-weight: 650; line-height: 1.4; }
+html[data-appearance="prism"] .calendar-service { display: flex; align-items: center; gap: 5px; padding: 3px 6px; border-radius: 5px; background: var(--morning-bg); color: var(--morning-ink); font-size: 0.6875rem; font-weight: 650; line-height: 1.4; }
 html[data-appearance="prism"] .calendar-service::before { content: ""; flex: none; width: 4px; height: 4px; border-radius: 50%; background: var(--morning-dot); }
 html[data-appearance="prism"] .calendar-service.is-afternoon { background: var(--afternoon-bg); color: var(--afternoon-ink); }
 html[data-appearance="prism"] .calendar-service.is-afternoon::before { background: var(--afternoon-dot); }
@@ -432,11 +432,11 @@ html[data-appearance="prism"] .calendar-day.is-selected .calendar-service.is-min
 /* ---- Schedule: the chosen day ---- */
 
 html[data-appearance="prism"] .day-panel { border: 1px solid var(--line); border-radius: 17px; background: var(--surface); box-shadow: 0 7px 25px rgba(27, 44, 77, 0.05); }
-html[data-appearance="prism"] .day-panel-title { margin: 0; padding: 20px 21px 18px; border-radius: 16px 16px 0 0; background: var(--panel-top); color: var(--heading); font-size: 21px; font-weight: 700; letter-spacing: -0.03em; }
+html[data-appearance="prism"] .day-panel-title { margin: 0; padding: 20px 21px 18px; border-radius: 16px 16px 0 0; background: var(--panel-top); color: var(--heading); font-size: 1.3125rem; font-weight: 700; letter-spacing: -0.03em; }
 html[data-appearance="prism"] .day-panel > .empty { margin: 16px; }
 html[data-appearance="prism"] .day-panel .time-buttons { gap: 7px; margin: 0; padding: 16px 17px 0; }
-html[data-appearance="prism"] .day-panel .time-buttons button { display: flex; flex: 1 1 0; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-width: 0; min-height: 76px; padding: 10px 6px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); font-size: 13px; font-weight: 700; line-height: 1.3; }
-html[data-appearance="prism"] .day-panel .time-buttons button span { color: var(--muted); font-size: 11.5px; font-weight: 550; }
+html[data-appearance="prism"] .day-panel .time-buttons button { display: flex; flex: 1 1 0; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-width: 0; min-height: 76px; padding: 10px 6px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); font-size: 0.8125rem; font-weight: 700; line-height: 1.3; }
+html[data-appearance="prism"] .day-panel .time-buttons button span { color: var(--muted); font-size: 0.7188rem; font-weight: 550; }
 html[data-appearance="prism"] .day-panel .time-buttons button::before { content: ""; width: 19px; height: 19px; margin-bottom: 5px; background: currentColor; -webkit-mask: var(--icon-sun) center / contain no-repeat; mask: var(--icon-sun) center / contain no-repeat; }
 html[data-appearance="prism"] .day-panel .time-buttons button[data-service$="_early-morning"]::before { -webkit-mask-image: var(--icon-sunrise); mask-image: var(--icon-sunrise); }
 html[data-appearance="prism"] .day-panel .time-buttons button[data-service$="_evening"]::before { -webkit-mask-image: var(--icon-moon); mask-image: var(--icon-moon); }
@@ -444,17 +444,17 @@ html[data-appearance="prism"] .day-panel .time-buttons button[data-service$="_co
 html[data-appearance="prism"] .day-panel .time-buttons button:hover { border-color: color-mix(in srgb, var(--accent) 35%, var(--line)); }
 html[data-appearance="prism"] .day-panel .time-buttons button[aria-pressed="true"] { border-color: var(--accent-fill); background: var(--accent-fill); color: var(--on-accent); box-shadow: 0 5px 12px rgba(0, 0, 0, 0.1); }
 html[data-appearance="prism"] .day-panel .time-buttons button[aria-pressed="true"] span { color: var(--on-accent); }
-html[data-appearance="prism"] .my-duties-note { position: relative; padding: 10px 12px 10px 34px; border-radius: 10px; background: var(--note-bg); color: var(--note-ink); font-size: 13px; }
+html[data-appearance="prism"] .my-duties-note { position: relative; padding: 10px 12px 10px 34px; border-radius: 10px; background: var(--note-bg); color: var(--note-ink); font-size: 0.8125rem; }
 html[data-appearance="prism"] .my-duties-note::before { content: ""; position: absolute; top: 12px; left: 12px; width: 15px; height: 15px; background: currentColor; -webkit-mask: var(--icon-check) center / contain no-repeat; mask: var(--icon-check) center / contain no-repeat; }
 html[data-appearance="prism"] .day-panel .my-duties-note { margin: 14px 17px 0; }
 html[data-appearance="prism"] .day-panel .service-card { margin: 0; padding: 16px 21px 18px; border: 0; border-radius: 0 0 16px 16px; background: none; box-shadow: none; }
 html[data-appearance="prism"] .day-panel .service-card:not(:last-child) { border-bottom: 1px solid var(--line); border-radius: 0; }
 html[data-appearance="prism"] .day-panel .duty-group { margin-top: 14px; }
-html[data-appearance="prism"] .day-panel .duty-row { padding: 7px 0; border-bottom: 1px solid var(--hairline); font-size: 14px; }
+html[data-appearance="prism"] .day-panel .duty-row { padding: 7px 0; border-bottom: 1px solid var(--hairline); font-size: 0.875rem; }
 html[data-appearance="prism"] .day-panel .duty-row:last-child { border-bottom: 0; }
-html[data-appearance="prism"] .day-panel .duty-name { flex: 0 1 48%; min-width: 0; margin-right: auto; font-size: 12.5px; }
+html[data-appearance="prism"] .day-panel .duty-name { flex: 0 1 48%; min-width: 0; margin-right: auto; font-size: 0.7813rem; }
 html[data-appearance="prism"] .day-panel .duty-row > .person { text-align: right; }
-html[data-appearance="prism"] .day-panel .edit-link { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: calc(100% - 36px); min-height: 44px; margin: 16px 18px 18px; padding: 10px 14px 10px 16px; border-radius: 10px; background: var(--accent-fill); color: var(--on-accent); font-size: 13.5px; font-weight: 700; }
+html[data-appearance="prism"] .day-panel .edit-link { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: calc(100% - 36px); min-height: 44px; margin: 16px 18px 18px; padding: 10px 14px 10px 16px; border-radius: 10px; background: var(--accent-fill); color: var(--on-accent); font-size: 0.8438rem; font-weight: 700; }
 html[data-appearance="prism"] .month-list .edit-link { min-height: 44px; margin: 8px 0 0 auto; }
 html[data-appearance="prism"] .day-panel .edit-link:hover { background: var(--accent-hover); text-decoration: none; }
 html[data-appearance="prism"] .day-panel .edit-link::after { content: ""; flex: none; width: 16px; height: 16px; background: currentColor; -webkit-mask: var(--icon-arrow) center / contain no-repeat; mask: var(--icon-arrow) center / contain no-repeat; }
@@ -480,7 +480,7 @@ html[data-appearance="prism"] .day-panel .edit-link::after { content: ""; flex: 
 }
 @media (max-width: 1000px) {
   html[data-appearance="prism"] .calendar-day { min-height: 92px; padding: 8px 5px; }
-  html[data-appearance="prism"] .calendar-service { font-size: 11px; }
+  html[data-appearance="prism"] .calendar-service { font-size: 0.6875rem; }
   html[data-appearance="prism"] .calendar-service::before { display: none; }
 }
 
@@ -491,16 +491,16 @@ html[data-appearance="prism"] .song-prompt .hint { flex: 1 1 260px; margin: 0; }
 html[data-appearance="prism"] .duty-card { gap: 0 16px; margin-bottom: 12px; padding: 14px 18px 14px 14px; border-radius: 15px; }
 html[data-appearance="prism"] .duty-card-toggle:focus-visible { outline-offset: -3px; }
 html[data-appearance="prism"] .duty-date { border: 1px solid var(--line); border-radius: 12px; background: var(--subtle); color: var(--accent); }
-html[data-appearance="prism"] .duty-date b { font-size: 24px; font-weight: 650; letter-spacing: -0.04em; }
-html[data-appearance="prism"] .duty-date small { color: var(--faint); font-size: 12px; font-weight: 700; }
+html[data-appearance="prism"] .duty-date b { font-size: 1.5rem; font-weight: 650; letter-spacing: -0.04em; }
+html[data-appearance="prism"] .duty-date small { color: var(--faint); font-size: 0.75rem; font-weight: 700; }
 html[data-appearance="prism"] .duty-body { border-left-color: var(--line); }
 html[data-appearance="prism"] .duty-when { color: var(--ink); }
 html[data-appearance="prism"] .duty-service-link { border-radius: 8px; }
 html[data-appearance="prism"] .duty-service-link::after { color: var(--faint); }
 html[data-appearance="prism"] .duty-service-link:hover { background: var(--subtle); }
-html[data-appearance="prism"] .duty-time { font-size: 16px; font-weight: 700; letter-spacing: -0.01em; }
-html[data-appearance="prism"] .duty-worship { color: var(--muted); font-size: 13.5px; }
-html[data-appearance="prism"] .duty-line { min-height: 40px; margin-top: 0; font-size: 15px; font-weight: 650; }
+html[data-appearance="prism"] .duty-time { font-size: 1rem; font-weight: 700; letter-spacing: -0.01em; }
+html[data-appearance="prism"] .duty-worship { color: var(--muted); font-size: 0.8438rem; }
+html[data-appearance="prism"] .duty-line { min-height: 40px; margin-top: 0; font-size: 0.9375rem; font-weight: 650; }
 html[data-appearance="prism"] .duty-divider { border-top-color: var(--hairline); }
 html[data-appearance="prism"] .duty-team { padding: 2px 14px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--subtle); }
 html[data-appearance="prism"] .request-form { padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--subtle); }
@@ -545,18 +545,18 @@ html[data-appearance="prism"] .maintenance-service .duty-row { padding-left: 0; 
 /* ---- feedback button and dialogs ---- */
 
 html[data-appearance="prism"] dialog { padding: 24px; border-color: var(--line); border-radius: 18px; box-shadow: var(--dialog-shadow); }
-html[data-appearance="prism"] dialog h2 { font-size: 20px; font-weight: 750; letter-spacing: -0.02em; }
+html[data-appearance="prism"] dialog h2 { font-size: 1.25rem; font-weight: 750; letter-spacing: -0.02em; }
 
 /* ---- Presider: the song planner ---- */
-html[data-appearance="prism"] #song-root .planner-role { padding: 4px 8px; border-radius: 6px; background: var(--surface); color: var(--accent); font-size: 11px; letter-spacing: 0.12em; }
+html[data-appearance="prism"] #song-root .planner-role { padding: 4px 8px; border-radius: 6px; background: var(--surface); color: var(--accent); font-size: 0.6875rem; letter-spacing: 0.12em; }
 html[data-appearance="prism"] #song-root .planner-sections { justify-content: flex-start; gap: 8px; margin: 0 0 22px; padding: 0 0 12px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; }
 html[data-appearance="prism"] #song-root .svc-head { border-bottom-color: var(--line); }
 html[data-appearance="prism"] #song-root .svc-role span { color: var(--muted); }
-html[data-appearance="prism"] #song-root .order-step { border-bottom-color: var(--line); font-size: 14px; }
+html[data-appearance="prism"] #song-root .order-step { border-bottom-color: var(--line); font-size: 0.875rem; }
 html[data-appearance="prism"] #song-root .order-step .num,
-html[data-appearance="prism"] #song-root .set-row .num { justify-self: start; min-width: 28px; padding: 2px 5px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); color: var(--muted); font-size: 11px; font-weight: 650; text-align: center; }
+html[data-appearance="prism"] #song-root .set-row .num { justify-self: start; min-width: 28px; padding: 2px 5px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); color: var(--muted); font-size: 0.6875rem; font-weight: 650; text-align: center; }
 html[data-appearance="prism"] #song-root .runsheet .order { padding: 0; border: 0; background: none; }
-html[data-appearance="prism"] #song-root .runsheet .order-step .num { min-width: 32px; padding: 4px 6px; border: 0; background: var(--accent-soft); color: var(--accent); font-size: 12px; }
+html[data-appearance="prism"] #song-root .runsheet .order-step .num { min-width: 32px; padding: 4px 6px; border: 0; background: var(--accent-soft); color: var(--accent); font-size: 0.75rem; }
 html[data-appearance="prism"] #song-root .set-row { border-bottom-color: var(--line); }
 html[data-appearance="prism"] #song-root .confirm { border: 1px solid var(--line); border-left: 3px solid var(--warn); border-radius: 11px; }
 html[data-appearance="prism"] #song-root .confirm.is-changed { border-left-color: var(--danger); }
@@ -569,7 +569,7 @@ html[data-appearance="prism"] #song-root .song-row.is-static { padding-right: 14
 html[data-appearance="prism"] #song-root .card > .song-row.is-static { padding-right: 0; padding-left: 0; }
 html[data-appearance="prism"] #song-root .song:first-child > .song-row { border-radius: 13px 13px 0 0; }
 html[data-appearance="prism"] #song-root .song:last-child > .song-row { border-radius: 0 0 13px 13px; }
-html[data-appearance="prism"] #song-root .song-row .num { padding: 5px 2px; border: 1px solid color-mix(in srgb, var(--accent) 12%, var(--line)); border-radius: 8px; background: var(--accent-soft); color: var(--accent); font-size: 11.5px; font-weight: 700; text-align: center; }
+html[data-appearance="prism"] #song-root .song-row .num { padding: 5px 2px; border: 1px solid color-mix(in srgb, var(--accent) 12%, var(--line)); border-radius: 8px; background: var(--accent-soft); color: var(--accent); font-size: 0.7188rem; font-weight: 700; text-align: center; }
 html[data-appearance="prism"] #song-root .add { top: 10px; border-color: color-mix(in srgb, var(--accent) 22%, var(--line)); background: var(--accent-soft); color: var(--accent); }
 html[data-appearance="prism"] #song-root .song-detail { padding: 12px 16px 14px 68px; background: var(--subtle); }
 html[data-appearance="prism"] #song-root .song:last-child .song-detail { border-radius: 0 0 13px 13px; }
@@ -589,12 +589,12 @@ html[data-appearance="prism"] #song-root .pager { padding: 6px; border: 1px soli
   html[data-appearance="prism"] .brand { gap: 10px; }
   html[data-appearance="prism"] .brand-mark::after { width: 12px; height: 12px; }
 
-  html[data-appearance="prism"] .brand-screen { font-size: 11px; letter-spacing: 0.12em; }
+  html[data-appearance="prism"] .brand-screen { font-size: 0.6875rem; letter-spacing: 0.12em; }
   html[data-appearance="prism"] .sync-status { width: 20px; height: 20px; min-height: 0; padding: 0; justify-content: center; overflow: hidden; background: none; color: transparent; font-size: 0; }
   html[data-appearance="prism"] .sync-status.is-live { background: none; color: transparent; }
   html[data-appearance="prism"] .sync-status::before { width: 9px; height: 9px; }
-  html[data-appearance="prism"] .account-chip { gap: 6px; font-size: 12px; }
-  html[data-appearance="prism"] .account-initials { width: 30px; height: 30px; font-size: 10.5px; }
+  html[data-appearance="prism"] .account-chip { gap: 6px; font-size: 0.75rem; }
+  html[data-appearance="prism"] .account-initials { width: 30px; height: 30px; font-size: 0.6563rem; }
 
   /* The floating tab bar. */
   /* Icons only; a grey pill slides to the tapped tab. Names stay for screen readers. */
@@ -610,9 +610,9 @@ html[data-appearance="prism"] #song-root .pager { padding: 6px; border: 1px soli
 
   /* A screen's section menu, right under the header. */
   html[data-appearance="prism"][data-subnav="on"] .header { margin-bottom: 0; }
-  html[data-appearance="prism"] .subnav-top button { flex: 1 0 auto; min-height: 42px; padding: 9px 14px; border: 0; border-radius: 10px; background: none; color: var(--muted); font-size: 13.5px; font-weight: 650; }
+  html[data-appearance="prism"] .subnav-top button { flex: 1 0 auto; min-height: 42px; padding: 9px 14px; border: 0; border-radius: 10px; background: none; color: var(--muted); font-size: 0.8438rem; font-weight: 650; }
   html[data-appearance="prism"] .subnav-top button.is-active { background: var(--accent-fill); color: var(--on-accent); }
-  html[data-appearance="prism"] .screen-title { font-size: clamp(26px, 7vw, 30px); line-height: 1.15; }
+  html[data-appearance="prism"] .screen-title { font-size: clamp(1.625rem, 7vw, 1.875rem); line-height: 1.15; }
   html[data-appearance="prism"] .picker { padding: 14px 16px; }
   html[data-appearance="prism"] .picker select { max-width: none; }
   html[data-appearance="prism"] .gate { margin-top: 24px; padding: 28px 20px 24px; }
@@ -632,8 +632,8 @@ html[data-appearance="prism"] #song-root .pager { padding: 6px; border: 1px soli
 
   /* Schedule toolbar: title and arrows, then Next service and the view switch. */
   html[data-appearance="prism"] .schedule-toolbar { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "title buttons" "count buttons" "next view"; gap: 0 10px; padding: 16px 14px 14px; border-radius: 14px 14px 0 0; }
-  html[data-appearance="prism"] .month-title { grid-area: title; font-size: 22px; }
-  html[data-appearance="prism"] .month-count { grid-area: count; margin: 0; font-size: 12px; }
+  html[data-appearance="prism"] .month-title { grid-area: title; font-size: 1.375rem; }
+  html[data-appearance="prism"] .month-count { grid-area: count; margin: 0; font-size: 0.75rem; }
   html[data-appearance="prism"] .month-buttons { grid-area: buttons; margin: 0; }
   html[data-appearance="prism"] .month-buttons .icon-button { width: 44px; min-width: 44px; min-height: 44px; }
   html[data-appearance="prism"] .schedule-toolbar > .ghost { grid-area: next; justify-self: start; margin-top: 12px; }
@@ -645,12 +645,12 @@ html[data-appearance="prism"] #song-root .pager { padding: 6px; border: 1px soli
 
   /* The calendar shows each day's services as dots; the chosen day lists them. */
   html[data-appearance="prism"] .calendar-weekdays { padding: 11px 0; }
-  html[data-appearance="prism"] .calendar-weekdays span { font-size: 11px; }
+  html[data-appearance="prism"] .calendar-weekdays span { font-size: 0.6875rem; }
   html[data-appearance="prism"] .calendar-day { align-items: center; gap: 5px; min-height: 54px; padding: 9px 2px 7px; }
   html[data-appearance="prism"] .calendar-grid > .calendar-day:nth-last-child(7) { border-bottom-left-radius: 13px; }
   html[data-appearance="prism"] .calendar-grid > .calendar-day:last-child { border-bottom-right-radius: 13px; }
-  html[data-appearance="prism"] .calendar-date { flex-direction: column; justify-content: flex-start; gap: 3px; font-size: 13.5px; }
-  html[data-appearance="prism"] .calendar-you { padding: 0 4px; font-size: 11px; line-height: 14px; }
+  html[data-appearance="prism"] .calendar-date { flex-direction: column; justify-content: flex-start; gap: 3px; font-size: 0.8438rem; }
+  html[data-appearance="prism"] .calendar-you { padding: 0 4px; font-size: 0.6875rem; line-height: 1.273; }
   html[data-appearance="prism"] .calendar-services { display: flex; flex-direction: row; justify-content: center; gap: 3px; margin: 0; }
   html[data-appearance="prism"] .calendar-service { width: 5px; height: 5px; padding: 0; border-radius: 50%; background: #b4c1d8; color: transparent; font-size: 0; box-shadow: none; }
   html[data-appearance="prism"] .calendar-service.is-afternoon,
@@ -661,12 +661,12 @@ html[data-appearance="prism"] #song-root .pager { padding: 6px; border: 1px soli
   html[data-appearance="prism"] .calendar-day.is-selected .calendar-service.is-mine { background: var(--on-accent); }
   html[data-appearance="prism"] .calendar-day.is-selected::after { display: none; }
   html[data-appearance="prism"] .day-panel { border-radius: 14px; }
-  html[data-appearance="prism"] .day-panel-title { padding: 18px 18px 16px; border-radius: 13px 13px 0 0; font-size: 20px; }
+  html[data-appearance="prism"] .day-panel-title { padding: 18px 18px 16px; border-radius: 13px 13px 0 0; font-size: 1.25rem; }
   html[data-appearance="prism"] .day-panel .time-buttons { padding: 14px 14px 0; }
   html[data-appearance="prism"] .day-panel .my-duties-note { margin: 14px 14px 0; }
   html[data-appearance="prism"] .day-panel .service-card { padding: 14px 18px 16px; border-radius: 0 0 13px 13px; }
   html[data-appearance="prism"] .day-panel .edit-link { width: calc(100% - 28px); margin: 14px; }
-  html[data-appearance="prism"] .duty-date b { font-size: 21px; }
+  html[data-appearance="prism"] .duty-date b { font-size: 1.3125rem; }
   html[data-appearance="prism"] .duty-team { padding: 2px 12px 10px; }
   html[data-appearance="prism"] .duty-team .duty-row { padding-left: 0; }
   html[data-appearance="prism"] .duty-name { flex: 0 1 112px; min-width: 0; }
@@ -677,7 +677,7 @@ html[data-appearance="prism"] #song-root .pager { padding: 6px; border: 1px soli
   html[data-appearance="prism"] #song-root .song-detail { padding-left: 14px; }
 }
 @media (max-width: 380px) {
-  html[data-appearance="prism"] .tab { font-size: 11px; }
+  html[data-appearance="prism"] .tab { font-size: 0.6875rem; }
 }
 
 /* ---- dark mode: colors the tokens cannot reach ---- */
@@ -712,26 +712,26 @@ html[data-appearance="prism"] #song-root .pager { padding: 6px; border: 1px soli
    middle with a small sync dot, and the member's initials are on the right. */
 html[data-appearance="prism"] .header { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; gap: 8px; padding: 14px 0 10px; border-bottom: 0; border-image: none; background: transparent; box-shadow: none; }
 html[data-appearance="prism"] .brand { width: 44px; height: 44px; min-height: 0; padding: 0; margin: 0; }
-html[data-appearance="prism"] .brand-mark { width: 44px; height: 44px; font-size: 14px; font-weight: 700; letter-spacing: .02em; }
+html[data-appearance="prism"] .brand-mark { width: 44px; height: 44px; font-size: 0.875rem; font-weight: 700; letter-spacing: .02em; }
 html[data-appearance="prism"] .brand-mark::after { display: none; }
 html[data-appearance="prism"] .header-title { display: flex; align-items: center; justify-content: center; gap: 7px; min-width: 0; margin: 0; }
-html[data-appearance="prism"] .header-title .brand-screen { margin: 0; overflow: hidden; color: var(--ink); font-size: 15px; font-weight: 600; letter-spacing: 0; text-overflow: ellipsis; text-transform: none; white-space: nowrap; }
+html[data-appearance="prism"] .header-title .brand-screen { margin: 0; overflow: hidden; color: var(--ink); font-size: 0.9375rem; font-weight: 600; letter-spacing: 0; text-overflow: ellipsis; text-transform: none; white-space: nowrap; }
 html[data-appearance="prism"] .header-title .sync-status { width: 8px; height: 8px; min-height: 0; padding: 0; overflow: hidden; border: 0; background: none; color: transparent; font-size: 0; }
 html[data-appearance="prism"] .header-title .sync-status::before { width: 7px; height: 7px; }
 html[data-appearance="prism"] .header-tools { justify-self: end; }
 html[data-appearance="prism"] .account-chip { width: 44px; height: 44px; padding: 0; justify-content: center; border: 1px solid var(--line); border-radius: 50%; background: var(--surface); }
-html[data-appearance="prism"] .account-chip .account-initials { width: auto; height: auto; background: none; color: var(--ink); font-size: 13px; font-weight: 600; }
+html[data-appearance="prism"] .account-chip .account-initials { width: auto; height: auto; background: none; color: var(--ink); font-size: 0.8125rem; font-weight: 600; }
 html[data-appearance="prism"] .account-chip:hover { background: var(--surface); border-color: var(--muted); }
 
 html[data-appearance="prism"] .side-scrim { position: fixed; inset: 0; z-index: 190; background: rgba(0, 0, 0, .28); animation: side-fade .25s ease both; }
 html[data-appearance="prism"] .side-menu.account-menu { position: fixed; top: 0; bottom: 0; left: 0; right: auto; z-index: 200; display: flex; flex-direction: column; gap: 2px; box-sizing: border-box; width: min(320px, 84vw); min-width: 0; padding: max(18px, env(safe-area-inset-top)) 12px max(18px, env(safe-area-inset-bottom)); overflow-y: auto; border: 0; border-right: 1px solid var(--line); border-radius: 0 24px 24px 0; background: var(--surface); box-shadow: 12px 0 40px rgba(0, 0, 0, .12); animation: side-in .32s cubic-bezier(.165, .84, .44, 1) both; }
 html[data-appearance="prism"] .side-menu[hidden] { display: none; }
 html[data-appearance="prism"] .side-who { display: flex; align-items: center; gap: 12px; padding: 8px 8px 18px; }
-html[data-appearance="prism"] .side-who .account-initials { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--accent-fill); color: var(--on-accent); font-size: 14px; font-weight: 650; }
-html[data-appearance="prism"] .side-who strong { display: block; color: var(--ink); font-size: 16px; font-weight: 600; }
-html[data-appearance="prism"] .side-who small { display: block; color: var(--muted); font-size: 12.5px; }
-html[data-appearance="prism"] .side-label { margin: 6px 10px 4px; color: var(--muted); font-size: 12px; font-weight: 500; }
-html[data-appearance="prism"] .side-menu button { display: flex; align-items: center; gap: 14px; min-height: 48px; padding: 0 12px; border-radius: 14px; color: var(--ink); font-size: 15px; font-weight: 500; }
+html[data-appearance="prism"] .side-who .account-initials { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--accent-fill); color: var(--on-accent); font-size: 0.875rem; font-weight: 650; }
+html[data-appearance="prism"] .side-who strong { display: block; color: var(--ink); font-size: 1rem; font-weight: 600; }
+html[data-appearance="prism"] .side-who small { display: block; color: var(--muted); font-size: 0.7813rem; }
+html[data-appearance="prism"] .side-label { margin: 6px 10px 4px; color: var(--muted); font-size: 0.75rem; font-weight: 500; }
+html[data-appearance="prism"] .side-menu button { display: flex; align-items: center; gap: 14px; min-height: 48px; padding: 0 12px; border-radius: 14px; color: var(--ink); font-size: 0.9375rem; font-weight: 500; }
 html[data-appearance="prism"] .side-menu button svg { flex: none; width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 html[data-appearance="prism"] .side-menu button:hover,
 html[data-appearance="prism"] .side-menu button:focus-visible { background: var(--pill); color: var(--ink); }
@@ -744,23 +744,23 @@ html[data-side-open] body { overflow: hidden; }
 
 /* ---- Schedule: Week view (design board "Main") ---- */
 html[data-appearance="prism"] .week-view { display: flex; flex-direction: column; gap: 14px; }
-html[data-appearance="prism"] .week-title { margin: 4px 0 0; color: var(--ink); font-size: 30px; font-weight: 650; letter-spacing: -.03em; line-height: 1.15; }
+html[data-appearance="prism"] .week-title { margin: 4px 0 0; color: var(--ink); font-size: 1.875rem; font-weight: 650; letter-spacing: -.03em; line-height: 1.15; }
 html[data-appearance="prism"] .schedule-range { display: flex; gap: 4px; width: fit-content; padding: 4px; border: 0; border-radius: 22px; background: var(--pill); }
-html[data-appearance="prism"] .schedule-range button { min-height: 36px; padding: 0 16px; border: 0; border-radius: 18px; background: transparent; color: var(--muted); font-size: 13px; font-weight: 600; box-shadow: none; }
+html[data-appearance="prism"] .schedule-range button { min-height: 36px; padding: 0 16px; border: 0; border-radius: 18px; background: transparent; color: var(--muted); font-size: 0.8125rem; font-weight: 600; box-shadow: none; }
 html[data-appearance="prism"] .schedule-range button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(0, 0, 0, .08); }
 html[data-appearance="prism"] .week-list { display: flex; flex-direction: column; gap: 14px; }
 html[data-appearance="prism"] .week-card { padding: 16px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); animation: rise .55s cubic-bezier(.16, 1, .3, 1) both; animation-delay: calc(var(--i, 0) * 60ms + 50ms); transition: transform .2s cubic-bezier(.165, .84, .44, 1), box-shadow .2s; }
 html[data-appearance="prism"] .week-card:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(0, 0, 0, .06); }
 html[data-appearance="prism"] .week-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; width: 100%; min-height: 0; padding: 0; border: 0; background: none; color: var(--ink); text-align: left; }
-html[data-appearance="prism"] .week-card-head strong { font-size: 16px; font-weight: 600; }
-html[data-appearance="prism"] .week-card-head span { flex: none; color: var(--muted); font-size: 13px; font-weight: 450; }
+html[data-appearance="prism"] .week-card-head strong { font-size: 1rem; font-weight: 600; }
+html[data-appearance="prism"] .week-card-head span { flex: none; color: var(--muted); font-size: 0.8125rem; font-weight: 450; }
 html[data-appearance="prism"] .week-rows { display: flex; flex-direction: column; gap: 6px; margin: 10px 0 0; }
-html[data-appearance="prism"] .week-rows div { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
+html[data-appearance="prism"] .week-rows div { display: flex; justify-content: space-between; gap: 12px; font-size: 0.875rem; }
 html[data-appearance="prism"] .week-rows dt { color: var(--muted); }
 html[data-appearance="prism"] .week-rows dd { margin: 0; color: var(--ink); font-weight: 450; text-align: right; }
 html[data-appearance="prism"] .week-rows .is-mine dd { font-weight: 650; }
-html[data-appearance="prism"] .week-empty { margin: 10px 0 0; color: var(--muted); font-size: 14px; }
-html[data-appearance="prism"] .week-more { margin-top: 10px; padding: 0; color: var(--muted); font-size: 13px; }
+html[data-appearance="prism"] .week-empty { margin: 10px 0 0; color: var(--muted); font-size: 0.875rem; }
+html[data-appearance="prism"] .week-more { margin-top: 10px; padding: 0; color: var(--muted); font-size: 0.8125rem; }
 html[data-appearance="prism"] .week-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 6px; }
 html[data-appearance="prism"] .week-tools .search { flex: 1 1 220px; }
 @media (min-width: 900px) {

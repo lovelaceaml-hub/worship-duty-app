@@ -1,0 +1,46 @@
+/* Shared by the accessibility test and its audit: opens each main screen on
+   the fake data and runs axe-core on it. */
+import { createRequire } from 'node:module';
+import { openPage, unlock, signIn, tab, section } from './harness.mjs';
+
+const require = createRequire(import.meta.url);
+export const AXE = require.resolve('axe-core/axe.min.js');
+
+export async function axe(page) {
+  if (!(await page.evaluate(() => !!window.axe))) await page.addScriptTag({ path: AXE });
+  return page.evaluate(async () => {
+    const result = await window.axe.run(document, { resultTypes: ['violations'] });
+    return result.violations.map(v => ({ id: v.id, impact: v.impact, help: v.help, nodes: v.nodes.map(n => n.target.join(' ') + ' :: ' + (n.failureSummary || '').split('\n').slice(1, 3).join(' ')) }));
+  });
+}
+
+async function account(page, view) {
+  await page.locator('[data-act="open-side-menu"]').click();
+  await page.locator(`nav.side-menu [data-view="${view}"]`).click();
+  await page.waitForTimeout(300);
+}
+
+async function scheduleView(page, name, ready) {
+  await tab(page, 'schedule');
+  await page.getByRole('group', { name: 'View' }).getByRole('button', { name }).click();
+  await page.locator(ready).first().waitFor();
+  await page.waitForTimeout(300);
+}
+
+/* Each screen: a name and how to get there from a signed-in admin. */
+export const SCREENS = [
+  ['Schedule week', page => scheduleView(page, 'Week', '.week-card')],
+  ['Schedule month', page => scheduleView(page, 'Month', '.calendar')],
+  ['My Duties', page => tab(page, 'my')],
+  ['Presider', async page => { await tab(page, 'songs'); await page.locator('#song-root').waitFor({ state: 'attached' }); await page.waitForTimeout(300); }],
+  ['Manage home', async page => { await tab(page, 'manage'); await section(page, 'manage-section', 'home'); }],
+  ['Settings', page => account(page, 'settings')],
+  ['Availability', page => account(page, 'availability')],
+];
+
+export async function signedIn(browser, url, options = {}) {
+  const opened = await openPage(browser, url, options);
+  await unlock(opened.page);
+  await signIn(opened.page, 'B. Adam');
+  return opened;
+}

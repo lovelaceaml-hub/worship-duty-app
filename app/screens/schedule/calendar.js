@@ -39,13 +39,14 @@ function monthGrid(month, services, selected) {
       const onDay = servicesByDate.get(iso) || [];
       const mine = dutiesOf(ui.me, onDay).map(({ duty }) => dutyName(duty));
       const outside = !iso.startsWith(month);
-      const label = [longDate(iso), onDay.length
-        ? onDay.map(service => serviceClock(service) + ' ' + service.service + (/^(Morning|Afternoon|Evening)$/i.test(service.service) ? ' Service' : '')).join(', ')
+      // The label starts with what the day shows (date, You, times) so voice control can name it.
+      const label = [longDate(iso) + (mine.length ? ', You' : ''), onDay.length
+        ? onDay.map(serviceClock).join(', ') + '. ' + onDay.map(service => service.service + (/^(Morning|Afternoon|Evening)$/i.test(service.service) ? ' Service' : '')).join(', ')
         : 'No services', mine.length ? 'you serve ' + mine.join(', ') : ''].filter(Boolean).join(', ');
       return html`<button type="button" class="calendar-day${outside ? ' is-outside' : ''}${iso === selected ? ' is-selected' : ''}${onDay.length ? ' has-services' : ''}"
         data-act="schedule-date" data-date="${iso}" aria-pressed="${iso === selected}" aria-label="${label}" aria-current="${iso === today ? 'date' : 'false'}">
-        <span class="calendar-date">${Number(iso.slice(8))}${mine.length ? html`<span class="calendar-you">You</span>` : ''}</span>
-        <span class="calendar-services">${onDay.map(service => html`<span class="calendar-service is-${String(service.service || '').toLowerCase().replace(/\s+/g, '-')}${serves(service) ? ' is-mine' : ''}">${serviceClock(service)}</span>`)}</span>
+        <span class="calendar-date">${Number(iso.slice(8))} ${mine.length ? html`<span class="calendar-you">You</span>` : ''}</span>
+        <span class="calendar-services">${onDay.map(service => html`<span class="calendar-service is-${String(service.service || '').toLowerCase().replace(/\s+/g, '-')}${serves(service) ? ' is-mine' : ''}">${serviceClock(service)}</span> `)}</span>
       </button>`;
     })}</div>
   </section>`;

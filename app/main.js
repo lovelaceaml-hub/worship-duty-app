@@ -14,6 +14,7 @@ import { newerRelease } from './release.js';
 import { watchSwipe, watchKeyboard } from './ui/tabs.js';
 import { syncSubnav } from './ui/subnav.js';
 import { openTab } from './navigation.js';
+import { watchSaving } from './ui/access.js';
 
 /* How long start-up waits for Firebase before showing the saved schedule
    as offline. If it connects later, the app carries on as usual. */
@@ -55,6 +56,7 @@ async function start() {
   watchSwipe(openTab);
   const view = document.getElementById('view');
   new MutationObserver(() => requestAnimationFrame(syncSubnav)).observe(view, { childList: true, subtree: true });
+  watchSaving(view);
   render();
   if (!window.FIREBASE_CONFIG) { goOffline(); return; }
   let late = false;

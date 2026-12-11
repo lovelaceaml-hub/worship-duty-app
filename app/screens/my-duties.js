@@ -234,9 +234,9 @@ function dayCard({ date, services }, duties, next = false) {
         const serviceDuties = duties.filter(item => item.service === service);
         return html`${index ? html`<hr class="duty-divider">` : ''}
         <button type="button" class="duty-when duty-service-link" data-act="duty-change-service" data-service="${serviceId(service)}"
-          aria-label="View ${longDate(service.date)}, ${serviceClock(service)} ${service.worship || service.service} on Schedule">
-          <span class="duty-worship">${service.service || service.worship}</span>${isNow(service)
-          ? nowTag(service) : index === 0 && badge ? html`<span class="tag">${badge}</span>` : ''}<span class="duty-time">${serviceClock(service)}</span>
+          aria-label="View ${longDate(service.date)}: ${service.service || service.worship}${isNow(service) ? ' Now' : index === 0 && badge ? ' ' + badge : ''} ${serviceClock(service)}, ${service.worship || service.service}, on Schedule">
+          <span class="duty-worship">${service.service || service.worship}</span> ${isNow(service)
+          ? nowTag(service) : index === 0 && badge ? html`<span class="tag">${badge}</span>` : ''} <span class="duty-time">${serviceClock(service)}</span>
         </button>
         <div class="duty-rows">${serviceDuties.map(item => dutyLine(item, open))}</div>
         ${open && feature('whoElse') ? html`<div class="duty-team">${dutyGroups(service, { only: onlyDepartment() })}</div>` : ''}`;
