@@ -10,6 +10,7 @@ import { filteredSongs, pages, categories, categoryColor, songNumber, minutes, s
 import { serviceId, byStart } from '../lib/services.js';
 import { shortDate, longDate, dayBadge, todayISO, daysSince, daysUntil, relativeDay } from '../lib/dates.js';
 import { SERVICE_LABELS, WORSHIP_TYPES } from '../config/duties.js';
+import { sheepLoading, sheepNotice } from '../ui/sheep-art.js';
 
 /* ---- frame ---- */
 
@@ -92,8 +93,8 @@ export function home() {
     ${soon ? html`<div class="banner"><span><strong>${soon.service.worship} ${soon.service.service}</strong> on ${shortDate(soon.service.date)} has no songs yet.</span>
       <button type="button" class="link" data-act="song-edit" data-id="${serviceId(soon.service)}">Pick songs</button></div>` : ''}
     ${items.length ? items.map(item => serviceCard(item.service, item.setlist, { home: true }))
-      : loading ? html`<p class="empty">Loading the schedule…</p>`
-        : html`<p class="empty">${mine ? 'You have no Presider duty coming up.' : 'No services coming up.'}</p>`}
+      : loading ? sheepLoading('Loading the schedule…')
+        : sheepNotice(mine ? 'You have no Presider duty coming up.' : 'No services coming up.')}
     ${pastBlock(past)}`;
 }
 
@@ -246,7 +247,7 @@ export function library() {
         <span>${groups.slice(view.page, last + 1).map(group => group.label).join(', ')}</span>
         <button type="button" class="icon-button" data-act="song-page" data-page="${last + 1}"${last >= groups.length - 1 ? ' disabled' : ''} aria-label="Next group">›</button>
       </div>` : ''}
-      <div class="song-list">${shown.length ? shown.map(song => songRow(song, setlist)) : html`<p class="empty">No songs match.</p>`}</div>
+      <div class="song-list">${shown.length ? shown.map(song => songRow(song, setlist)) : sheepNotice('No songs match.')}</div>
       ${last < groups.length - 1 ? html`<div class="center"><button type="button" class="ghost small" data-act="song-more">Show the next ${groups[last + 1].songs.length} songs</button></div>` : ''}
     </section>
   </div>`;
@@ -257,7 +258,7 @@ export function library() {
 export function services() {
   const items = allCurrent();
   return html`<h3 class="section-heading">Coming up</h3>
-    ${items.length ? items.map(item => serviceCard(item.service, item.setlist)) : html`<p class="empty">No services coming up.</p>`}
+    ${items.length ? items.map(item => serviceCard(item.service, item.setlist)) : sheepNotice('No services coming up.')}
     ${pastBlock(pastLists())}`;
 }
 

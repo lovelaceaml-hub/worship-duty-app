@@ -16,6 +16,7 @@ import { draftOnly } from '../../preview.js';
 import { canOpenServiceFromSchedule, openServiceFromSchedule, scheduleManageDepartment } from '../manage/services.js';
 import { serviceCard, serviceList, isCurrent } from '../../ui/components.js';
 import * as calendar from './calendar.js';
+import { sheepEmpty, poseFor } from '../../ui/sheep-art.js';
 
 const PAGE = 12; // services in the list before "Show more services"
 
@@ -191,8 +192,8 @@ export function emptyText(where) {
 
 /* An empty view, with a way out when a department filter caused it. */
 export function noServices(text) {
-  return html`<div class="empty schedule-empty"><p>${text}</p>${ui.departmentFilter !== 'All' && !onlyDepartment()
-    ? html`<button type="button" class="link" data-act="department-filter" data-department="All">Show all departments</button>` : ''}</div>`;
+  return sheepEmpty({ pose: poseFor(text), title: text, className: 'schedule-empty', action: ui.departmentFilter !== 'All' && !onlyDepartment()
+    ? html`<button type="button" class="link" data-act="department-filter" data-department="All">Show all departments</button>` : '' });
 }
 
 /* Every shown service from the chosen month on, or every match while

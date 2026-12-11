@@ -5,6 +5,7 @@ import { defineActions } from '../actions.js';
 import { data, session, ui, loaded, nameOf, feature } from '../store.js';
 import { render } from '../render.js';
 import { notice } from '../ui/banners.js';
+import { sheepLoading } from '../ui/sheep-art.js';
 import { unlockSite, siteUnlocked, signIn as memberSignIn, changePin as memberChangePin } from '../services/session.js';
 import { pendingInvite } from '../services/departments.js';
 import { byTitle } from '../lib/names.js';
@@ -36,7 +37,7 @@ export function pinForm(extra = '') {
 
 export const opening = {
   name: 'opening',
-  render: () => html`<p class="empty">Opening the schedule…</p>`
+  render: () => sheepLoading('Opening the schedule…')
 };
 
 export const sitePasscode = {

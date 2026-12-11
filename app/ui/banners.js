@@ -12,6 +12,7 @@
 import { html, raw, esc } from '../html.js';
 import { ui, onMemberChange } from '../store.js';
 import { replaceMarkup } from './replace.js';
+import { cheerSheep } from './sheep-art.js';
 
 const MAX_BANNERS = 3;
 const TOASTS = 3;
@@ -81,6 +82,7 @@ function toast(text) {
   const item = document.createElement('div');
   item.className = 'toast';
   item.textContent = text;
+  cheerSheep(item);
   region.appendChild(item);
   while (region.children.length > TOASTS) region.firstElementChild.remove();
   // Long enough to read: about 4 seconds, more for a long message, and it
