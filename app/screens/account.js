@@ -5,13 +5,18 @@
    Save: a bar says so meanwhile, and leaving the view asks first. Duties the
    member can no longer make are flagged for their leader to fill.
    Settings: notifications, the calendar link, and the PIN. */
-import { html } from '../html.js';
+import { html, raw } from '../html.js';
 import { defineActions } from '../actions.js';
-import { ui } from '../store.js';
+import { data, ui, feature, nameOf } from '../store.js';
+import { draftOnly } from '../preview.js';
+import { initials } from '../lib/names.js';
+import { isAdmin, canManageAnyDepartment } from '../services/access.js';
+import { notificationsOn } from '../services/notifications.js';
+import { openPlanAssistant, planAssistantAvailable } from './manage/plan-assistant.js';
+import { bell, mountedWhatsNew, closeWhatsNew } from '../ui/whats-new.js';
 import { render as redraw, setLeaveGuard } from '../render.js';
 import { empty } from '../ui/components.js';
 import { accountView, ACCOUNT_VIEWS } from '../ui/header.js';
-import { notifyControls } from './my-duties.js';
 import * as viewAs from './view-as.js';
 import { viewingAs, canViewAs } from '../services/view-as.js';
 import { pinForm } from './lock.js';
@@ -67,14 +72,18 @@ function differing() {
 function weekRow(current, label) {
   const key = timeKey(label);
   const on = current.recurring[key] !== 'unavailable';
-  return html`<label class="availability-row"><span class="availability-label">${label}${WEEKLY[label] ? html`<small>${WEEKLY[label]}</small>` : ''}</span>
-    <select data-change="availability-week" data-key="${key}">
+  return html`<label class="availability-row settings-row"><span class="availability-label row-text"><span class="row-name">${label}</span>${WEEKLY[label] ? html`<small class="row-detail">${WEEKLY[label]}</small>` : ''}</span>
+    <select class="pill-select ${on ? '' : 'is-off'}" data-change="availability-week" data-key="${key}">
       <option value="available"${on ? ' selected' : ''}>Available</option>
       <option value="unavailable"${on ? '' : ' selected'}>Not available</option>
     </select></label>`;
 }
 
 const dayLabel = key => key === '*' ? 'All day' : timeLabel(key);
+
+function availabilityGroup(title, note, body) {
+  return html`<section class="settings-group"><h3 class="settings-label card-subtitle">${title}</h3>${body}${note ? html`<p class="hint settings-foot">${note}</p>` : ''}</section>`;
+}
 
 function availability() {
   // Availability belongs to the member's own sign-in, which View as does not have.
@@ -92,28 +101,27 @@ function availability() {
   const names = departments.own.map(profile => profile.departmentId);
   const others = differing();
   const dates = Object.keys(current.exceptions).sort().filter(date => date >= todayISO());
-  return html`<section class="card availability">
-    <p class="hint">Applies to ${listText(names)}. Your leaders see the same record.</p>
+  return html`<div class="availability">
+    <p class="hint account-lede">Applies to ${listText(names)}. Your leaders see the same record.</p>
     ${others.length ? html`<p class="hint warn">This page shows your times for ${names[0]}. ${listText(others)} ${others.length === 1 ? 'has' : 'have'} different times saved. Saving uses these times for all your departments.</p>` : ''}
-    <h3 class="card-subtitle">Every week</h3>
-    <p class="hint">Not available keeps you off every one of these services, feast days included. To miss one date, add it under Days that are different.</p>
-    <div class="availability-grid">${SERVICE_LABELS.filter(label => WEEKLY[label]).map(label => weekRow(current, label))}</div>
-    <h3 class="card-subtitle">Feast days and special services</h3>
-    <div class="availability-grid">${SERVICE_LABELS.filter(label => !WEEKLY[label]).map(label => weekRow(current, label))}</div>
-    <h3 class="card-subtitle">Days that are different</h3>
-    <p class="hint">A day here overrides the weekly pattern for that date.</p>
-    ${dates.length ? html`<div class="exceptions">${dates.map(date => Object.entries(current.exceptions[date]).map(([key, status]) => html`
-      <div class="exception"><span><strong>${longDate(date)}</strong> ${dayLabel(key)}</span>
-        <span class="exception-status is-${status}">${status === 'available' ? 'Available' : 'Not available'}</span>
-        <button type="button" class="link danger" data-act="availability-remove" data-date="${date}" data-key="${key}">Remove</button></div>`))}</div>`
-      : html`<p class="hint">No days added.</p>`}
-    <form class="inline-form exception-form" data-act="availability-add">
-      <input type="date" name="date" min="${todayISO()}" required aria-label="Date">
-      <select name="key" aria-label="Service time"><option value="*">All day</option>
-        ${SERVICE_LABELS.map(label => html`<option value="${timeKey(label)}">${label}</option>`)}</select>
-      <select name="status" aria-label="Available or not"><option value="unavailable">Not available</option><option value="available">Available</option></select>
-      <button type="submit" class="ghost">Add day</button>
-    </form>
+    ${availabilityGroup('Every week', 'Not available keeps you off every one of these services, feast days included. To miss one date, add it under Days that are different.',
+      html`<div class="settings-card availability-grid">${SERVICE_LABELS.filter(label => WEEKLY[label]).map(label => weekRow(current, label))}</div>`)}
+    ${availabilityGroup('Feast days and special services', '',
+      html`<div class="settings-card availability-grid">${SERVICE_LABELS.filter(label => !WEEKLY[label]).map(label => weekRow(current, label))}</div>`)}
+    ${availabilityGroup('Days that are different', 'A day here overrides the weekly pattern for that date.', html`<div class="settings-card">
+      ${dates.length ? html`<div class="exceptions">${dates.map(date => Object.entries(current.exceptions[date]).map(([key, status]) => html`
+        <div class="exception settings-row"><span class="row-text"><strong class="row-name">${longDate(date)}</strong><span class="row-detail">${dayLabel(key)}</span></span>
+          <span class="exception-status is-${status}"><span class="status-dot" aria-hidden="true"></span>${status === 'available' ? 'Available' : 'Not available'}</span>
+          <button type="button" class="link danger" data-act="availability-remove" data-date="${date}" data-key="${key}">Remove</button></div>`))}</div>`
+        : html`<p class="settings-row availability-none">No days added.</p>`}
+      <form class="inline-form exception-form" data-act="availability-add">
+        <input type="date" name="date" min="${todayISO()}" required aria-label="Date">
+        <select name="key" aria-label="Service time"><option value="*">All day</option>
+          ${SERVICE_LABELS.map(label => html`<option value="${timeKey(label)}">${label}</option>`)}</select>
+        <select name="status" aria-label="Available or not"><option value="unavailable">Not available</option><option value="available">Available</option></select>
+        <button type="submit" class="ghost">Add day</button>
+      </form>
+    </div>`)}
     ${unsaved() ? html`<div class="sticky-actions availability-unsaved">
       <p class="availability-unsaved-text">Unsaved changes. Save them to tell your leaders.</p>
       <div class="button-row">
@@ -121,38 +129,116 @@ function availability() {
         <button type="button" class="ghost" data-act="availability-discard">Discard changes</button>
       </div>
     </div>` : ''}
-  </section>`;
+  </div>`;
 }
 
 /* ---- settings ---- */
 
-function pinCard() {
+const CHEVRON = raw('<svg class="row-chevron" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>');
+const ICON = {
+  calendar: 'M5 6h14v14H5zM5 10h14M9 3.5v4M15 3.5v4',
+  link: 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1',
+  chat: 'M5 5h14v10H9l-4 4z',
+  help: 'M12 20.5a8.5 8.5 0 1 0 0-17 8.5 8.5 0 0 0 0 17zM9.6 9.5a2.5 2.5 0 0 1 4.8.8c0 1.6-2.4 2-2.4 3.5M12 16.8h.01',
+  lock: 'M6.5 11h11v9h-11zM8.5 11V8a3.5 3.5 0 0 1 7 0v3',
+  bell: 'M6.5 16v-5a5.5 5.5 0 0 1 11 0v5l1.5 2h-14zM10 20.5h4'
+};
+const tile = name => raw(`<span class="icon-tile" aria-hidden="true"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${ICON[name]}"/></svg></span>`);
+
+function rowText(name, detail) {
+  return html`<span class="row-text"><span class="row-name">${name}</span>${detail ? html`<span class="row-detail">${detail}</span>` : ''}</span>`;
+}
+
+/* A row that does something when tapped: icon tile, name and detail, chevron. */
+function linkRow(icon, name, detail, attrs) {
+  return html`<button type="button" class="settings-row is-link" ${raw(attrs)}>${tile(icon)}${rowText(name, detail)}${CHEVRON}</button>`;
+}
+
+function group(title, body, extra = '') {
+  return html`<section class="settings-group${extra}"><h3 class="settings-label">${title}</h3>${body}</section>`;
+}
+
+function profileCard() {
+  const name = nameOf(ui.me);
+  const mine = Object.keys(data.rosters || {}).filter(department => (data.rosters[department] || []).includes(ui.me)).sort();
+  const role = isAdmin() ? 'Administrator' : canManageAnyDepartment() ? 'Leader' : 'Member';
+  return html`<div class="settings-profile">
+    <span class="profile-initials" aria-hidden="true">${initials(name)}</span>
+    <span class="row-text"><strong class="row-name">${name}</strong><span class="row-detail">${[mine.join(', '), role].filter(Boolean).join(' · ')}</span></span>
+  </div>`;
+}
+
+/* Notifications: one black switch (the device's notifications, which carry
+   new duties and the day-before reminder). */
+function notificationGroup() {
+  if (draftOnly) return '';
+  const canNotify = 'Notification' in window && (feature('notifications') || feature('reminders'));
+  if (!canNotify) return '';
+  const body = Notification.permission === 'denied'
+    ? html`<div class="settings-row">${tile('bell')}${rowText('Notifications are blocked', 'Allow them for this site in your browser settings to hear about new duties.')}</div>`
+    : html`<label class="settings-row switch-row">${rowText('Notifications', 'New duties, and a little reminder before each duty')}
+        <input type="checkbox" role="switch" class="switch" data-change="notify-switch"${notificationsOn() ? ' checked' : ''}></label>`;
+  return group('Notifications', html`<div class="settings-card">${body}</div>`);
+}
+
+function calendarGroup() {
+  const calendar = !draftOnly && feature('calendarExport');
+  const android = /Android/i.test(navigator.userAgent);
+  const assistant = planAssistantAvailable();
+  const open = !!ui.expanded['calendar-help'];
+  const rows = [];
+  if (calendar) {
+    rows.push(android
+      ? linkRow('calendar', 'Add duties to my calendar', 'Copy the link for Google Calendar', 'data-act="calendar-copy"')
+      : linkRow('calendar', 'Add duties to my calendar', 'Apple, Google or Outlook', 'data-act="calendar-subscribe"'));
+    if (!android) rows.push(linkRow('link', 'Copy calendar link', 'For Google Calendar on Android or a computer', 'data-act="calendar-copy"'));
+  }
+  if (assistant) rows.push(linkRow('chat', 'Ask Little', 'Questions, changes and feedback', 'data-act="settings-assistant"'));
+  if (calendar) {
+    rows.push(html`<button type="button" class="settings-row is-link is-disclosure" data-act="expand" data-key="calendar-help" aria-expanded="${open ? 'true' : 'false'}" aria-controls="calendar-help">${tile('help')}${rowText('How the calendar link works', 'Your calendar follows the schedule')}${CHEVRON}</button>
+      ${open ? html`<div class="settings-note" id="calendar-help">
+        <p>Your phone calendar follows the schedule, so a moved service updates by itself.</p>
+        <p>On Android, copy the link and add it in Google Calendar under Other calendars, From URL.</p>
+      </div>` : ''}`);
+  }
+  if (!rows.length) return calendar === false && !assistant ? group('Calendar and help', html`<div class="settings-card"><p class="settings-note">The calendar link is turned off for everyone right now.</p></div>`) : '';
+  return group('Calendar and help', html`<div class="settings-card">${rows}</div>`);
+}
+
+function pinGroup() {
   const open = !!ui.expanded['change-pin'];
-  return html`<section class="card account-pin"><h3 class="card-subtitle">PIN</h3>
+  return group('Security', html`<div class="settings-card account-pin">
     ${open
-      ? html`<p class="hint">Pick a PIN of 4 to 6 digits that only you know.</p>
-        ${pinForm(html`<button type="button" class="ghost" data-act="pin-cancel">Cancel</button>`)}`
-      : html`<p class="hint">If you still sign in with the PIN you were first given, change it to one only you know.</p>
-        <button type="button" class="ghost" data-act="pin-open">Change your PIN</button>`}
-    <p class="hint small">Forgot your PIN? Your department leader or an administrator can return your account to PIN setup. You then choose a new one when you sign in.</p>
-  </section>`;
+      ? html`<div class="settings-row is-open">${tile('lock')}${rowText('Change your PIN', 'Pick 4 to 6 digits that only you know.')}</div>
+        <div class="settings-form">${pinForm(html`<button type="button" class="ghost" data-act="pin-cancel">Cancel</button>`)}</div>`
+      : linkRow('lock', 'Change your PIN', 'If you still use the PIN you were first given', 'data-act="pin-open"')}
+    <p class="settings-note">Forgot your PIN? Your department leader or an administrator can return your account to PIN setup. You then choose a new one when you sign in.</p>
+  </div>`);
 }
 
 function settings() {
-  const controls = notifyControls();
-  return html`
-    <section class="card"><h3 class="card-subtitle">Notifications and calendar</h3>
-      ${controls || html`<p class="hint">Notifications and the calendar link are turned off for everyone right now.</p>`}</section>
-    ${pinCard()}`;
+  return html`<div class="settings">
+    ${profileCard()}
+    ${notificationGroup()}
+    ${calendarGroup()}
+    ${pinGroup()}
+    <button type="button" class="settings-sign-out" data-act="sign-out">Sign out</button>
+  </div>`;
 }
 
 export function render() {
   const view = accountView();
-  return html`<div class="account-view">
-    <h2 class="screen-title" tabindex="-1">${ACCOUNT_VIEWS[view] || 'Settings'}</h2>
+  if (view !== 'settings') closeWhatsNew();
+  const title = ACCOUNT_VIEWS[view] || 'Settings';
+  return html`<div class="account-view is-${view || 'settings'}">
+    ${view === 'settings'
+      ? html`<div class="account-head"><h2 class="screen-title" tabindex="-1">${title}</h2>${bell()}</div>`
+      : html`<h2 class="screen-title" tabindex="-1">${title}</h2>`}
     ${view === 'availability' ? availability() : view === 'view-as' && canViewAs() ? viewAs.render() : settings()}
   </div>`;
 }
+
+export function mounted(view) { mountedWhatsNew(view); }
 
 function change(update) {
   const current = draft();
@@ -198,5 +284,6 @@ defineActions({
   'availability-discard': () => { discard(); redraw(); },
   'availability-retry': () => { departments.ownError = ''; loadOwnProfiles(true); },
   'pin-open': () => { ui.expanded['change-pin'] = true; ui.signIn.error = ''; redraw(); },
-  'pin-cancel': () => { ui.expanded['change-pin'] = false; ui.signIn.error = ''; redraw(); }
+  'pin-cancel': () => { ui.expanded['change-pin'] = false; ui.signIn.error = ''; redraw(); },
+  'settings-assistant': { public: true, allowed: () => planAssistantAvailable(), run: () => openPlanAssistant() }
 });
