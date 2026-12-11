@@ -5,6 +5,7 @@ import { html } from '../html.js';
 import { ui } from '../store.js';
 import { newerRelease } from '../release.js';
 import { littleHint } from '../ui/little-hint.js'; // Little's inline hint above the planner
+import { sheepLoading } from '../ui/sheep-art.js';
 
 let planner = null, loading = null;
 
@@ -41,7 +42,7 @@ export function keep(view) {
 export function refresh() { planner.draw(); }
 
 export function render() {
-  return html`${littleHint('presider')}<div id="song-root"><p class="empty">Opening the song planner…</p></div>`;
+  return html`${littleHint('presider')}<div id="song-root">${sheepLoading('Opening the song planner…')}</div>`;
 }
 
 export function mounted(view) {
@@ -58,6 +59,6 @@ export function mounted(view) {
       return;
     }
     console.warn('The song planner did not load:', error);
-    root.innerHTML = '<p class="empty">The song planner did not load. Check your connection and try again.</p>';
+    root.innerHTML = String(sheepNotice('The song planner did not load. Check your connection and try again.'));
   });
 }

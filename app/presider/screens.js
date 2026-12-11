@@ -10,6 +10,7 @@ import { filteredSongs, pages, categories, categoryColor, songNumber, songLine, 
 import { serviceId, serviceClock, byStart } from '../lib/services.js';
 import { shortDate, longDate, dayBadge, todayISO, daysSince, relativeDay, weekdayShort } from '../lib/dates.js';
 import { SERVICE_LABELS, WORSHIP_TYPES } from '../config/duties.js';
+import { sheepLoading } from '../ui/sheep-art.js';
 
 /* ---- frame ---- */
 
@@ -220,7 +221,7 @@ function noDuty() {
 export function home() {
   const service = guided();
   const loading = !data.services.length || !planner.loaded.setlists;
-  if (!service) return loading ? html`<p class="empty">Loading the schedule…</p>` : noDuty();
+  if (!service) return loading ? sheepLoading('Loading the schedule…') : noDuty();
   const id = serviceId(service);
   const setlist = planner.setlists[id];
   if (!setlist) return html`<p class="empty">Opening your song list…</p>${upcomingRows(id)}`;
@@ -385,7 +386,7 @@ export function library() {
         <span>${groups.slice(view.page, last + 1).map(group => group.label).join(', ')}</span>
         <button type="button" class="icon-button" data-act="song-page" data-page="${last + 1}"${last >= groups.length - 1 ? ' disabled' : ''} aria-label="Next group">›</button>
       </div>` : ''}
-      <div class="song-list">${shown.length ? shown.map(song => songRow(song, setlist)) : html`<p class="empty">No songs match.</p>`}</div>
+      <div class="song-list">${shown.length ? shown.map(song => songRow(song, setlist)) : sheepNotice('No songs match.')}</div>
       ${last < groups.length - 1 ? html`<div class="center"><button type="button" class="ghost small" data-act="song-more">Show the next ${groups[last + 1].songs.length} songs</button></div>` : ''}
     </section>
   </div>`;
@@ -396,7 +397,7 @@ export function library() {
 export function services() {
   const items = allCurrent();
   return html`<h3 class="section-heading">Coming up</h3>
-    ${items.length ? items.map(item => serviceCard(item.service, item.setlist)) : html`<p class="empty">No services coming up.</p>`}
+    ${items.length ? items.map(item => serviceCard(item.service, item.setlist)) : sheepNotice('No services coming up.')}
     ${pastBlock(pastLists())}`;
 }
 

@@ -1,5 +1,6 @@
 /* Markup pieces shared by every screen. */
 import { html } from '../html.js';
+import { sheepNotice } from './sheep-art.js';
 import { DEPARTMENTS, dutyName } from '../config/duties.js';
 import { ui, feature, nameOf } from '../store.js';
 import { longDate, dayBadge } from '../lib/dates.js';
@@ -109,7 +110,7 @@ export function statusChip(status) {
 }
 
 export function empty(text) {
-  return html`<p class="empty">${text}</p>`;
+  return sheepNotice(text);
 }
 
 export function memberOptions(names, selected = '', placeholder = 'Choose a member') {
