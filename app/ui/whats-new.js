@@ -21,7 +21,7 @@ const ICONS = {
 };
 
 const ITEMS = [
-  { id: 'assistant', icon: 'chat', title: 'Ask Little Assistant anything', action: 'Try it',
+  { id: 'assistant', icon: 'chat', title: 'Ask Little anything', action: 'Try it',
     detail: 'The round sheep button answers questions, sends change requests and takes feedback.' },
   { id: 'request', icon: 'swap', title: 'Request a change in one tap', action: 'Show me',
     detail: 'Open any of your duties and choose Request a change. Your leader sees it in Manage.' },

@@ -50,7 +50,7 @@ export function notifyControls() {
   return html`
     ${canNotify ? (Notification.permission === 'denied'
       ? html`<p class="hint">Notifications are blocked for this site. Allow them in your browser settings to hear about new duties.</p>`
-      : html`<label class="switch-row"><span>Notifications<small>Hear when a duty is added for you, and get a reminder the day before.</small></span>
+      : html`<label class="switch-row"><span>Notifications<small>Hear when a duty is added for you, and get a little reminder before each duty.</small></span>
         <input type="checkbox" role="switch" data-change="notify-switch"${notificationsOn() ? ' checked' : ''}></label>`) : ''}
     ${calendar ? html`<div class="button-row">${android
       ? html`<button type="button" class="ghost" data-act="calendar-copy">Copy calendar link</button>`

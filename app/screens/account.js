@@ -176,7 +176,7 @@ function notificationGroup() {
   if (!canNotify) return '';
   const body = Notification.permission === 'denied'
     ? html`<div class="settings-row">${tile('bell')}${rowText('Notifications are blocked', 'Allow them for this site in your browser settings to hear about new duties.')}</div>`
-    : html`<label class="settings-row switch-row">${rowText('Notifications', 'New duties, and a reminder the day before')}
+    : html`<label class="settings-row switch-row">${rowText('Notifications', 'New duties, and a little reminder before each duty')}
         <input type="checkbox" role="switch" class="switch" data-change="notify-switch"${notificationsOn() ? ' checked' : ''}></label>`;
   return group('Notifications', html`<div class="settings-card">${body}</div>`);
 }
@@ -193,7 +193,7 @@ function calendarGroup() {
       : linkRow('calendar', 'Add duties to my calendar', 'Apple, Google or Outlook', 'data-act="calendar-subscribe"'));
     if (!android) rows.push(linkRow('link', 'Copy calendar link', 'For Google Calendar on Android or a computer', 'data-act="calendar-copy"'));
   }
-  if (assistant) rows.push(linkRow('chat', 'Ask Little Assistant', 'Questions, changes and feedback', 'data-act="settings-assistant"'));
+  if (assistant) rows.push(linkRow('chat', 'Ask Little', 'Questions, changes and feedback', 'data-act="settings-assistant"'));
   if (calendar) {
     rows.push(html`<button type="button" class="settings-row is-link is-disclosure" data-act="expand" data-key="calendar-help" aria-expanded="${open ? 'true' : 'false'}" aria-controls="calendar-help">${tile('help')}${rowText('How the calendar link works', 'Your calendar follows the schedule')}${CHEVRON}</button>
       ${open ? html`<div class="settings-note" id="calendar-help">
