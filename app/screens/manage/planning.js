@@ -29,7 +29,7 @@ function conflicts(stats) {
   return html`<div class="card conflict-list">${list.map(({ service, conflict }) => html`<article class="conflict">
     <div class="conflict-head">
       <h3 class="conflict-who">${nameOf(conflict.name)} <span>${conflict.duties.map(dutyName).join(' + ')}</span></h3>
-      ${draftOnly ? '' : html`<button type="button" class="link small" data-act="double-duty" data-service="${serviceId(service)}" data-name="${conflict.name}" data-ok="true">Mark OK</button>`}
+      ${draftOnly ? '' : html`<button type="button" class="ghost small mark-ok" data-act="double-duty" data-service="${serviceId(service)}" data-name="${conflict.name}" data-ok="true">Mark OK</button>`}
     </div>
     <button type="button" class="link small conflict-when" data-act="planning-checks-open" data-service="${serviceId(service)}">${shortDate(service.date)} · ${service.worship} ${service.service}</button>
     ${draftOnly ? '' : conflict.duties.filter(canEditDuty).map(duty => {

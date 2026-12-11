@@ -121,9 +121,10 @@ function month() {
   return { departments, current, services, canFill };
 }
 
-/* The page's main action, in the top bar: Fill gaps. */
+/* The page's main action, in the top bar on a wide screen: Fill gaps. On a
+   phone it starts the chip row instead. */
 export function action() {
-  return month().canFill ? fillControls() : '';
+  return wide() && month().canFill ? fillControls() : '';
 }
 
 export function render() {
@@ -147,7 +148,7 @@ export function render() {
         <button type="button" class="icon-button" data-act="plan-month" data-step="1" aria-label="Next month">›</button>
       </div>
     </div>
-    ${services.length ? filters(context, services) : ''}
+    ${services.length ? filters(context, services, !isWide && canFill ? fillControls() : '') : ''}
     ${notes()}
     ${askedNotes(services, context)}
     ${rosterNotes()}

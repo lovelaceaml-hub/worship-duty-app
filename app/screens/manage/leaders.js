@@ -16,28 +16,34 @@ function songEditors() {
   return Array.isArray(config.songEditors) ? config.songEditors : [];
 }
 
-function roleBlock(title, names, role, department, hint) {
+/* "a Worship leader", "a choir song editor" */
+const roleName = (role, department) => role === 'songEditor' ? 'a choir song editor' : 'a ' + department + ' leader';
+
+/* One row: the role's name, who has it (each with a small remove button),
+   and an inline add: picking a member adds them. */
+function roleRow(title, names, role, department, i) {
   const others = data.members.filter(name => !names.includes(name)).sort(byTitle);
-  return html`<section class="card">
-    <h3 class="card-subtitle">${title}</h3>
-    ${hint ? html`<p class="hint">${hint}</p>` : ''}
-    ${names.length ? html`<div class="list">${names.map(name => html`<div class="list-row"><span>${nameOf(name)}</span>
-      <button type="button" class="link danger" data-act="role-remove" data-role="${role}" data-department="${department}" data-name="${name}">Remove</button></div>`)}</div>`
-      : html`<p class="hint">No one yet.</p>`}
-    <form class="inline-form" data-act="role-add" data-role="${role}" data-department="${department}">
-      <select name="name" aria-label="Add to ${title}" required>${memberOptions(others)}</select>
-      <button type="submit" class="ghost">Add</button>
-    </form>
-  </section>`;
+  const label = roleName(role, department);
+  return html`<div class="leader-row" style="--i: ${Math.min(i, 10)}">
+    <div class="leader-who">
+      <span class="leader-role">${title}</span>
+      <span class="leader-names">${names.length ? names.map(name => html`<span class="leader-chip">${nameOf(name)}<button type="button" class="leader-remove" data-act="role-remove" data-role="${role}" data-department="${department}" data-name="${name}" aria-label="Remove ${nameOf(name)} as ${label}">×</button></span>`)
+        : html`<span class="leader-none">No one yet</span>`}</span>
+    </div>
+    <select class="leader-add" data-change="role-pick" data-role="${role}" data-department="${department}" aria-label="Add ${label}">${memberOptions(others, '', '+ Add')}</select>
+  </div>`;
 }
 
 export function render() {
-  return html`${DEPARTMENTS.map(department => roleBlock(department.name + ' leaders', leadersOf(department.name), 'departmentLeader', department.name, ''))}
-    ${roleBlock('Choir song editors', songEditors(), 'songEditor', '', 'They can change choir songs and plan songs for any service. They do not get other leader rights.')}`;
+  return html`<section class="card leader-list" aria-label="Department leaders">
+      ${DEPARTMENTS.map((department, i) => roleRow(department.name, leadersOf(department.name), 'departmentLeader', department.name, i))}
+    </section>
+    <section class="card leader-list" aria-label="Choir song editors">
+      ${roleRow('Choir song editors', songEditors(), 'songEditor', '', 0)}
+      <p class="hint small leader-note">They can change choir songs and plan songs for any service. They do not get other leader rights.</p>
+    </section>`;
 }
 
-/* "a Worship leader", "a choir song editor" */
-const roleName = (role, department) => role === 'songEditor' ? 'a choir song editor' : 'a ' + department + ' leader';
 
 async function saveRole(role, department, name, enabled) {
   const memberName = canonical(name);
@@ -55,7 +61,7 @@ async function saveRole(role, department, name, enabled) {
 }
 
 defineActions({
-  'role-add': { allowed: () => canManageLeaders(), run: form => saveRole(form.dataset.role, form.dataset.department, new FormData(form).get('name'), true) },
+  'role-pick': { allowed: () => canManageLeaders(), run: el => { if (el.value) saveRole(el.dataset.role, el.dataset.department, el.value, true); } },
   'role-remove': {
     allowed: () => canManageLeaders(),
     run: el => {
