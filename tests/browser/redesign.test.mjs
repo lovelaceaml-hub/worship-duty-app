@@ -15,15 +15,74 @@ test('the Schedule opens on This week and remembers Month', async t => {
   await page.getByRole('heading', { name: 'This week' }).waitFor();
   const week = page.getByRole('group', { name: 'View' });
   assert.equal(await week.getByRole('button', { name: 'Week' }).getAttribute('aria-pressed'), 'true');
-  const first = page.locator('.week-card').first();
-  assert.match(await first.locator('.week-card-head strong').innerText(), /^Tue, Jul 7 · Evening$/);
-  assert.equal(await first.locator('.week-rows dt').first().innerText(), 'Presider');
-  assert.ok((await page.locator('.week-card .is-mine dd', { hasText: 'You' }).count()) > 0, 'the member sees "You" on their own duty');
+  const first = page.locator('.sch-card').first();
+  assert.match(await first.locator('.sch-card-title').innerText(), /^Tue, Jul 7 · Evening$/);
+  assert.equal(await first.locator('.sch-rows dt').first().innerText(), 'Presider');
+  assert.ok((await page.locator('.sch-card .is-mine dd', { hasText: 'You' }).count()) > 0, 'the member sees "You" on their own duty');
   await week.getByRole('button', { name: 'Month' }).click();
-  await page.locator('.calendar').waitFor();
+  await page.locator('.sch-month').waitFor();
   await page.reload();
-  await page.locator('.calendar').waitFor();
+  await page.locator('.sch-month').waitFor();
   assert.equal(await page.getByRole('heading', { name: 'This week' }).count(), 0);
+  assert.deepEqual(errors, []);
+});
+
+/* A week card opens in place; its page shows the songs, the member's own
+   duty with "Can't make it", and each department's duties. */
+test('a Schedule card opens in place and leads to the service page', async t => {
+  const server = await startServer('.');
+  t.after(server.stop);
+  const browser = await launch();
+  t.after(() => browser.close());
+  const { page, errors } = await openPage(browser, server.url, { scheduleView: 'week' });
+  await unlock(page);
+  await signIn(page, 'B. Adam');
+  const card = page.locator('.sch-card[data-service="2026-07-11_morning"]');
+  // The Saturday morning service has a real song list (tests/fake/fixture.js).
+  await card.locator('.sch-song', { hasText: '001 Holy and Honorable Day' }).waitFor();
+  assert.equal(await page.locator('.sch-card[data-service="2026-07-07_evening"] .sch-song').count(), 0, 'no song line without a song list');
+  assert.equal(await card.locator('.sch-rows > div:not([hidden])').count(), 3);
+  const more = card.locator('[data-act="schedule-expand"]');
+  assert.match(await more.innerText(), /^\d+ more duties$/);
+  await more.click();
+  assert.equal(await more.innerText(), 'Show less');
+  assert.equal(await more.getAttribute('aria-expanded'), 'true');
+  assert.equal(await card.locator('.sch-rows > div[hidden]').count(), 0);
+  await card.locator('.sch-details').click();
+  const detail = page.locator('.sch-detail[data-service="2026-07-11_morning"]');
+  await detail.waitFor();
+  assert.equal(await detail.locator('.sch-songs-title').first().innerText(), '001 Holy and Honorable Day');
+  assert.equal(await detail.locator('.sch-group-name').first().innerText(), 'Worship');
+  assert.ok((await detail.locator('.sch-group-rows .is-mine', { hasText: 'You' }).count()) > 0);
+  const cant = detail.locator('[data-act="schedule-cant-make"]').first();
+  const duty = await cant.getAttribute('data-duty');
+  await cant.click();
+  await page.locator(`form.request-form[data-service="2026-07-11_morning"][data-duty="${duty}"]`).waitFor();
+  assert.equal(await page.evaluate(() => document.activeElement?.id), 'request-note');
+  assert.deepEqual(errors, []);
+});
+
+/* "Skip to content" shows only for keyboard focus, and a long Schedule has
+   a button that scrolls to its end. */
+test('the skip link stays hidden for a click and the Schedule scrolls to its end', async t => {
+  const server = await startServer('.');
+  t.after(server.stop);
+  const browser = await launch();
+  t.after(() => browser.close());
+  const { page, errors } = await openPage(browser, server.url, { scheduleView: 'week' });
+  await unlock(page);
+  await signIn(page, 'B. Adam');
+  const skip = page.locator('.skip-link');
+  await skip.evaluate(link => link.focus());
+  assert.equal(await skip.evaluate(link => getComputedStyle(link).opacity), '0', 'a script focus does not show it');
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Shift+Tab');
+  assert.equal(await skip.evaluate(link => link === document.activeElement && getComputedStyle(link).opacity), '1', 'keyboard focus shows it');
+  const end = page.locator('.scroll-end');
+  await end.waitFor();
+  await end.click();
+  await page.waitForFunction(() => window.scrollY + innerHeight >= document.documentElement.scrollHeight - 2);
+  await end.waitFor({ state: 'hidden' });
   assert.deepEqual(errors, []);
 });
 

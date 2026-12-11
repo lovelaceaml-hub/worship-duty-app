@@ -1,23 +1,27 @@
-/* The Schedule tab: a month calendar beside the chosen day (calendar.js).
-   The tools are built here: search, the
-   department filter, month navigation, past services, "You serve here",
-   "Edit assignments" for leaders, and the list of all services, a page at a
-   time. Until a member picks a day, the Schedule follows the service under
-   way (for 20 minutes after it starts, shown as "Now"), else the next one. */
-import { html, plural } from '../../html.js';
+/* The Schedule tab (calendar.js draws it): Week, Month and All, a service's
+   own page (detail.js), and the tools built here: the view switch, the
+   Filter chip with search, the department filter and past services, month
+   navigation, "Edit assignments" for leaders, and the list of all services,
+   a page at a time. Until a member picks a day, the Schedule follows the
+   service under way (for 20 minutes after it starts, shown as "Now"), else
+   the next one. */
+import { html, plural, raw } from '../../html.js';
 import { defineActions } from '../../actions.js';
 import { data, ui, feature, nameOf, readText, writeText } from '../../store.js';
-import { render as redraw } from '../../render.js';
+import { render as redraw, goTo } from '../../render.js';
 import { DEPARTMENTS, dutyName, departmentNamed } from '../../config/duties.js';
-import { serviceId, byStart, startsAt, isUpcoming, isNow, departmentHasAssignments, serviceClock } from '../../lib/services.js';
+import { serviceId, byStart, startsAt, isUpcoming, isNow, departmentHasAssignments } from '../../lib/services.js';
 import { addMonths, monthName, longDate, shortDate, todayISO } from '../../lib/dates.js';
 import { canManageAnyDepartment, onlyDepartment } from '../../services/access.js';
+import { markDutiesSeen } from '../../services/notifications.js';
 import { draftOnly } from '../../preview.js';
 import { canOpenServiceFromSchedule, openServiceFromSchedule, scheduleManageDepartment } from '../manage/services.js';
-import { serviceCard, serviceList, isCurrent } from '../../ui/components.js';
+import { serviceList, isCurrent, departmentSelect } from '../../ui/components.js';
+import { toggleCard } from './cards.js';
 import * as calendar from './calendar.js';
 
 const PAGE = 12; // services in the list before "Show more services"
+const MODES = ['week', 'day', 'all'];
 
 ui.departmentFilter = (function saved() {
   const value = readText('wds-dept', 'All');
@@ -31,7 +35,19 @@ export function render() {
   return calendar.render();
 }
 
+/* After a redraw: the control a member came back to (from editing a
+   service, or from a service's page), else the search box or the day. */
+let focusAfter = '';
 export function mounted(view) {
+  if (focusAfter) {
+    const target = view.querySelector(focusAfter);
+    focusAfter = '';
+    if (target) {
+      target.focus({ preventScroll: true });
+      target.scrollIntoView?.({ block: 'center', inline: 'nearest' });
+    }
+    return;
+  }
   const id = ui.scheduleFocus;
   ui.scheduleFocus = '';
   if (!id) return;
@@ -107,40 +123,67 @@ export function selection() {
   return { all, month, date, service, onDate, inMonth: all.filter(item => item.date.startsWith(month)) };
 }
 
-export function serves(service) {
-  return !!ui.me && Object.values(service.assignments || {}).includes(ui.me);
+/* The service whose page is open: only while it is still the chosen one,
+   so a link that chooses another service (My Duties) shows its day. */
+export function detailService() {
+  const id = ui.schedule.detail;
+  if (!id || id !== ui.schedule.service) return null;
+  return data.services.find(service => serviceId(service) === id) || null;
 }
 
 /* ---- shared pieces ---- */
 
+const ARROW_LEFT = raw('<svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="m12 4-6 6 6 6"/></svg>');
+const ARROW_RIGHT = raw('<svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="m8 4 6 6-6 6"/></svg>');
+const FILTER_ICON = raw('<svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M3 6h14M6 10h8M8.5 14h3"/></svg>');
+
 export function monthNav(month) {
-  return html`<div class="month-nav">
-    <h2 class="month-title">${monthName(month)}</h2>
-    <div class="month-buttons">
-      <button type="button" class="icon-button" data-act="schedule-month" data-step="-1" aria-label="Previous month">‹</button>
-      <button type="button" class="icon-button" data-act="schedule-month" data-step="1" aria-label="Next month">›</button>
+  return html`<div class="sch-title-row">
+    <h2 class="sch-title" id="schedule-title">${monthName(month)}</h2>
+    <div class="sch-arrows">
+      <button type="button" class="sch-circle is-small" data-act="schedule-month" data-step="-1" aria-label="Previous month">${ARROW_LEFT}</button>
+      <button type="button" class="sch-circle is-small" data-act="schedule-month" data-step="1" aria-label="Next month">${ARROW_RIGHT}</button>
     </div>
   </div>`;
 }
 
 /* Week (the opening view), Month (the calendar), and the list of all
-   services, which keeps the same name in every layout. */
+   services. The thumb slides from the view the member left. */
+let thumbFrom = -1;
 export function modeToggle() {
   const mode = ui.schedule.query ? '' : ui.schedule.mode;
-  return html`<div class="segmented schedule-range" role="group" aria-label="View">
+  const at = MODES.indexOf(mode);
+  const from = thumbFrom;
+  thumbFrom = at;
+  const moving = from >= 0 && at >= 0 && from !== at;
+  return html`<div class="sch-switch${moving ? ' is-moving' : ''}" role="group" aria-label="View" style="--at:${at};--from:${from}">
+    ${at >= 0 ? html`<span class="sch-thumb" aria-hidden="true"></span>` : ''}
     <button type="button" data-act="schedule-mode" data-mode="week" aria-pressed="${mode === 'week'}">Week</button>
     <button type="button" data-act="schedule-mode" data-mode="day" aria-pressed="${mode === 'day'}">Month</button>
     <button type="button" data-act="schedule-mode" data-mode="all" aria-pressed="${mode === 'all'}" aria-label="All services">All</button>
   </div>`;
 }
 
-
-/* Back to the service under way or the next one, from any month or day. */
-export function todayButton() {
-  return html`<button type="button" class="ghost small" data-act="schedule-today">Next service</button>`;
+/* How many filters are on: a search, a department, past services. */
+function filtersOn() {
+  return [!!ui.schedule.query, !onlyDepartment() && ui.departmentFilter !== 'All', pastShown()].filter(Boolean).length;
 }
 
-export function searchBox() {
+/* Search, the department and past services wait behind one chip. */
+export function filterChip() {
+  const open = !!ui.schedule.filters;
+  const on = filtersOn();
+  return html`<button type="button" class="sch-filter-chip${on ? ' is-on' : ''}" data-act="schedule-filters" aria-expanded="${open}" aria-controls="schedule-filters">
+    ${FILTER_ICON}Filter${on ? html`<span class="sch-filter-count"><span class="sr-only">, </span>${on}<span class="sr-only"> on</span></span>` : ''}
+  </button>`;
+}
+
+export function filterPanel() {
+  if (!ui.schedule.filters) return '';
+  return html`<div class="sch-filters" id="schedule-filters">${searchBox()}${onlyDepartment() ? '' : departmentSelect()}${pastControl()}</div>`;
+}
+
+function searchBox() {
   return html`<label class="search">
     <span class="sr-only">Search the schedule</span>
     <input type="search" id="schedule-search" data-input="schedule-search" value="${ui.schedule.query}" placeholder="Search names, duties, services" autocomplete="off">
@@ -149,36 +192,16 @@ export function searchBox() {
 }
 
 /* Past services: one switch, the same words in every layout. */
-export function pastControl() {
+function pastControl() {
   if (!feature('pastServices')) return '';
   return html`<button type="button" class="link schedule-past" data-act="toggle-past">${ui.showPast ? 'Hide past services' : 'Show past services'}</button>`;
 }
 
-export function timeButtons(services, selected) {
-  if (services.length < 2) return '';
-  return html`<div class="time-buttons" role="group" aria-label="Service time">
-    ${services.map(service => html`<button type="button" data-act="schedule-service" data-service="${serviceId(service)}"
-      aria-pressed="${!!selected && serviceId(selected) === serviceId(service)}">${serviceClock(service)} <span>${service.service}</span></button>`)}
-  </div>`;
-}
-
-/* "You serve here: Presider, Opening Prayer" when the member has duties at it. */
-function myDutiesAt(service) {
-  const duties = Object.entries(service.assignments || {}).filter(([, name]) => name && name === ui.me).map(([duty]) => dutyName(duty));
-  return duties.length ? html`<p class="my-duties-note">You serve here: <strong>${duties.join(', ')}</strong></p>` : '';
-}
-
-function editLink(service) {
+export function editLink(service) {
   const department = scheduleManageDepartment(shownDepartment());
   if (!canManageAnyDepartment() || !canOpenServiceFromSchedule(serviceId(service), department)) return '';
   const label = !draftOnly && isUpcoming(service) ? 'Edit assignments' : 'Review assignments';
   return html`<button type="button" class="link edit-link" data-act="schedule-edit" data-service="${serviceId(service)}">${label}</button>`;
-}
-
-/* One service as the Schedule shows it: "You serve here", its team, and
-   "Edit assignments" for leaders. */
-export function servicePanel(service, { withDate = false } = {}) {
-  return html`${myDutiesAt(service)}${serviceCard(service, { only: shownDepartment(), withDate })}${editLink(service)}`;
 }
 
 /* Why nothing shows, given the search and the department filter. `where`
@@ -191,21 +214,20 @@ export function emptyText(where) {
 
 /* An empty view, with a way out when a department filter caused it. */
 export function noServices(text) {
-  return html`<div class="empty schedule-empty"><p>${text}</p>${ui.departmentFilter !== 'All' && !onlyDepartment()
+  return html`<div class="empty schedule-empty sch-empty"><p>${text}</p>${ui.departmentFilter !== 'All' && !onlyDepartment()
     ? html`<button type="button" class="link" data-act="department-filter" data-department="All">Show all departments</button>` : ''}</div>`;
 }
 
 /* Every shown service from the chosen month on, or every match while
-   searching, a page at a time. `skip` leaves out a service shown above. */
-export function allServicesList(sel, { skip = null } = {}) {
+   searching, a page at a time. */
+export function allServicesList(sel) {
   const query = ui.schedule.query;
   const from = query ? '' : sel.month + '-01';
-  const services = sel.all.filter(service => service !== skip && service.date >= from);
+  const services = sel.all.filter(service => service.date >= from);
   const shown = services.slice(0, ui.schedule.size || PAGE);
-  const where = skip && skip.date >= from ? 'after this one' : 'in ' + monthName(sel.month) + ' or later';
   return html`<section class="month-list" aria-label="All services">
     ${query && services.length ? html`<p class="schedule-count">${plural(services.length, 'service')} ${services.length === 1 ? 'matches' : 'match'} your search.</p>` : ''}
-    ${shown.length ? serviceList(shown, shownDepartment(), editLink) : noServices(emptyText(where))}
+    ${shown.length ? serviceList(shown, shownDepartment(), editLink) : noServices(emptyText('in ' + monthName(sel.month) + ' or later'))}
     ${services.length > shown.length ? html`<div class="center"><button type="button" class="ghost" data-act="schedule-more">Show more services</button></div>` : ''}
   </section>`;
 }
@@ -217,10 +239,9 @@ function choose(changes) {
   redraw();
 }
 
-/* Search waits for a pause in typing, then redraws with the field blurred
-   (a focused field pauses redraws) and puts the caret back. */
+/* Search waits for a pause in typing, then redraws. The redraw keeps the
+   search box focused with its caret (ui/replace.js). */
 let searchTimer = 0;
-/* The redraw keeps the search box focused with its caret (ui/replace.js). */
 function applySearch() {
   redraw();
 }
@@ -239,10 +260,6 @@ defineActions({
     public: true,
     run: el => choose({ month: addMonths(selection().month, Number(el.dataset.step)), date: '', service: '' })
   },
-  'schedule-today': {
-    public: true,
-    run: () => { Object.assign(ui.schedule, { chosen: false, mode: 'day', query: '', size: PAGE }); redraw(); }
-  },
   'schedule-date': {
     public: true,
     run: el => {
@@ -252,17 +269,54 @@ defineActions({
       choose({ month: el.dataset.date.slice(0, 7), date: el.dataset.date, service: service ? serviceId(service) : '', mode: 'day' });
     }
   },
+  /* A service's own page. */
   'schedule-service': {
     public: true,
     run: el => {
       const service = data.services.find(item => serviceId(item) === el.dataset.service);
       if (!service) return;
       if (!isCurrent(service)) ui.showPast = true;
-      choose({ month: service.date.slice(0, 7), date: service.date, service: el.dataset.service, mode: 'day' });
+      choose({ month: service.date.slice(0, 7), date: service.date, service: el.dataset.service, detail: el.dataset.service });
+      window.scrollTo({ top: 0 });
+      document.getElementById('schedule-detail-title')?.focus({ preventScroll: true });
+    }
+  },
+  'schedule-back': {
+    public: true,
+    run: el => {
+      ui.schedule.detail = '';
+      focusAfter = '.sch-card-head[data-service="' + CSS.escape(el.dataset.service || '') + '"]';
+      redraw();
+    }
+  },
+  'schedule-expand': { public: true, run: el => toggleCard(el) },
+  'schedule-filters': {
+    public: true,
+    run: () => {
+      ui.schedule.filters = !ui.schedule.filters;
+      if (ui.schedule.filters) focusAfter = '#schedule-search';
+      redraw();
+    }
+  },
+  /* "Can't make it" writes the change request on My Duties. */
+  'schedule-cant-make': {
+    allowed: el => {
+      const service = data.services.find(item => serviceId(item) === el.dataset.service);
+      return !!service && (service.assignments || {})[el.dataset.duty] === ui.me;
+    },
+    run: el => {
+      ui.requestDraft = { owner: ui.me, key: el.dataset.service + ':' + el.dataset.duty, note: '', busy: false };
+      if (!goTo('my')) { ui.requestDraft = null; return; }
+      markDutiesSeen();
+      const note = document.getElementById('request-note');
+      if (note) {
+        note.focus({ preventScroll: true });
+        note.scrollIntoView({ block: 'center' });
+      }
     }
   },
   'schedule-mode': { public: true, run: el => {
-    ui.schedule.mode = ['all', 'week'].includes(el.dataset.mode) ? el.dataset.mode : 'day';
+    ui.schedule.mode = MODES.includes(el.dataset.mode) ? el.dataset.mode : 'day';
     if (ui.schedule.mode !== 'all') writeText('wds-schedule-view', ui.schedule.mode);
     ui.schedule.query = '';
     ui.schedule.size = PAGE;
@@ -303,9 +357,14 @@ defineActions({
   }
 });
 
-/* "/" jumps to the search box. */
+/* "/" opens the filters and jumps to the search box. */
 document.addEventListener('keydown', event => {
   if (event.key !== '/' || /INPUT|TEXTAREA|SELECT/.test(event.target.tagName)) return;
+  if (ui.tab !== 'schedule' || !document.querySelector('#view .sch-top')) return;
+  event.preventDefault();
   const input = document.getElementById('schedule-search');
-  if (input) { event.preventDefault(); input.focus(); }
+  if (input) { input.focus(); return; }
+  ui.schedule.filters = true;
+  focusAfter = '#schedule-search';
+  redraw();
 });

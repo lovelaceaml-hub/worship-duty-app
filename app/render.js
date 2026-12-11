@@ -17,6 +17,7 @@ import { hasNewDuties } from './services/notifications.js';
 import { attentionCounts } from './services/attention.js';
 import { currentAlert } from './services/alerts.js';
 import { enterView } from './ui/motion.js';
+import { syncScrollEnd } from './ui/scroll-end.js';
 import { countOnce } from './services/usage.js';
 import { dutiesOf, isUpcoming, isInProgress, nextChange } from './lib/services.js';
 import { pacificNow } from './lib/dates.js';
@@ -162,6 +163,7 @@ export function render({ live = false } = {}) {
   const assistant = inApp && planAssistantAvailable() ? openPlanAssistant : null;
   syncFeedbackButton(inApp && verified && !!assistant, assistant, inApp && verified ? currentAlert(attention) : undefined);
   syncPlanAssistant(inApp);
+  syncScrollEnd(inApp && name === 'schedule');
   armClock();
 }
 

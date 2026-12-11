@@ -93,6 +93,14 @@ export async function tab(page, name) {
   await page.waitForTimeout(300);
 }
 
+/* Open the Schedule's filters (search, department, past services) behind
+   the Filter chip, unless they are open already. */
+export async function scheduleFilters(page) {
+  const chip = page.locator('#view [data-act="schedule-filters"]');
+  if (await chip.getAttribute('aria-expanded') !== 'true') await chip.click();
+  await page.locator('#schedule-filters').waitFor();
+}
+
 /* Open a department from Manage home on one of its pages: 'services' (its
    duties), 'departments' (Members), 'requests' or 'planning'. */
 export async function manageDepartment(page, name, target = 'services') {

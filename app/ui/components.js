@@ -69,7 +69,7 @@ function serviceHead(service, withDate) {
   </div>`;
 }
 
-export function serviceCard(service, { only = 'All', withDate = false, action = '' } = {}) {
+function serviceCard(service, { only = 'All', withDate = false, action = '' } = {}) {
   const groups = dutyGroups(service, { only });
   return html`<article class="card service-card" data-service="${serviceId(service)}">
     ${serviceHead(service, withDate)}

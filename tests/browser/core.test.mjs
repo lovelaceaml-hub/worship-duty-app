@@ -10,7 +10,7 @@ import os from 'node:os';
 import path from 'node:path';
 import net from 'node:net';
 import { spawn, spawnSync } from 'node:child_process';
-import { repo, startServer, launch, openPage, unlock, signIn, tab, section, PHONE, DESKTOP, TODAY, NOW, PASSCODE } from './harness.mjs';
+import { repo, startServer, launch, openPage, unlock, signIn, tab, section, scheduleFilters, PHONE, DESKTOP, TODAY, NOW, PASSCODE } from './harness.mjs';
 
 let server, browser;
 before(async () => { server = await startServer(); browser = await launch(); });
@@ -121,6 +121,7 @@ test('changing a planner cell with the keyboard keeps focus on that cell', async
 test('department search uses visible assignments and All services exits the search', async () => {
   const { context, page, errors } = await as('S. Leah');
   const view = page.locator('#view');
+  await scheduleFilters(page);
   await view.locator('[data-change="department-filter"]').selectOption('Parking Lot');
   await view.locator('#schedule-search').fill('Usher Door');
   await view.getByText('No services match your search.').waitFor();
@@ -136,6 +137,7 @@ test('department search uses visible assignments and All services exits the sear
 
 test('a tab still opens while the search box has focus', async () => {
   const { context, page, errors } = await as('B. Adam', { viewport: DESKTOP });
+  await scheduleFilters(page);
   await page.locator('#schedule-search').fill('Usher');
   assert.equal((await active(page)).id, 'schedule-search');
   // A tap on iOS leaves focus in the field; a plain click() does the same.
@@ -266,7 +268,7 @@ test('offline, a member action says so in plain words, and the app says it is of
   const serviceLink = page.locator('#view .duty-service-link').first();
   const service = await serviceLink.getAttribute('data-service');
   await serviceLink.click();
-  await page.locator(`.day-panel .service-card[data-service="${service}"]`).waitFor();
+  await page.locator(`.sch-day-panel .sch-card[data-service="${service}"]`).waitFor();
   assert.equal(await page.locator('nav.tabs [data-tab="schedule"]').getAttribute('aria-current'), 'page');
   assert.equal(await page.locator('#banners .banner.is-alert').count(), 0, 'personal read-only navigation works from the cached session');
 
@@ -285,7 +287,7 @@ test('start-up shows the saved schedule while the app connects', async () => {
   await context.route('**/tests/fake/firebase-auth.js', async route => { await held; await route.continue(); });
   await page.reload();
   await page.locator('[data-slot="sync"]', { hasText: 'Connecting' }).waitFor();
-  await page.locator('#view .day-panel .service-card').waitFor();
+  await page.locator('#view .sch-day-panel .sch-card').first().waitFor();
   assert.equal(await page.locator('nav.tabs').isHidden(), false);
   release();
   await page.locator('[data-slot="sync"]', { hasText: 'Live' }).waitFor();
@@ -442,14 +444,14 @@ test('a member whose PIN is locked after too many tries is told to wait', async 
 
 test('an open Schedule marks the service Now at its start minute, and moves on after it, by itself', async () => {
   const { context, page, errors } = await as('B. Adam', { now: '2026-07-07T19:59:10-07:00' });
-  const card = page.locator('.day-panel .service-card');
+  const card = page.locator('.sch-day-panel .sch-card').first();
   assert.equal(await card.getAttribute('data-service'), '2026-07-07_evening');
   assert.equal(await card.locator('.service-now').count(), 0);
   await page.clock.runFor(90 * 1000);
   await card.locator('.service-now').waitFor();
   assert.equal(await card.getAttribute('data-service'), '2026-07-07_evening', 'the service under way stays on');
   await page.clock.runFor(20 * 60 * 1000);
-  await page.waitForFunction(() => document.querySelector('.day-panel .service-card')?.dataset.service === '2026-07-11_morning');
+  await page.waitForFunction(() => document.querySelector('.sch-day-panel .sch-card')?.dataset.service === '2026-07-11_morning');
   assert.deepEqual(errors, []);
   await context.close();
 });
@@ -470,10 +472,10 @@ test('a reminder for a service without a stored time uses its usual time', async
 
 test('a deleted service leaves the Schedule at the next update', async () => {
   const { context, page, errors } = await as('B. Adam', { viewport: DESKTOP });
-  const card = page.locator('.day-panel .service-card');
+  const card = page.locator('.sch-day-panel .sch-card').first();
   const id = await card.getAttribute('data-service');
   await page.evaluate(id => window.__fake.remove('schedule/' + id), id);
-  await page.waitForFunction(id => document.querySelector('.day-panel .service-card')?.dataset.service !== id, id);
+  await page.waitForFunction(id => document.querySelector('.sch-day-panel .sch-card')?.dataset.service !== id, id);
   assert.equal(await page.locator(`#view [data-service="${id}"]`).count(), 0);
   assert.deepEqual(errors, []);
   await context.close();
