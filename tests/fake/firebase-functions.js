@@ -22,7 +22,7 @@ const DEFAULT_REASONS = { 'invalid-argument': 'invalid-input', unauthenticated: 
 function fail(code, message = code, reason = '', extra = {}) {
   throw Object.assign(new Error(message), { code: 'functions/' + code, details: Object.assign({ reason: reason || DEFAULT_REASONS[code] || 'server-error' }, extra) });
 }
-const me = () => decodeURIComponent((sessionStorage.getItem('fake-auth-member') || ''));
+const me = () => decodeURIComponent((localStorage.getItem('fake-auth-member') || ''));
 const profileRef = (department, uid) => doc(null, 'departments', department, 'members', uid);
 const clone = value => structuredClone(value);
 
