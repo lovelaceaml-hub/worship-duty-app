@@ -106,8 +106,9 @@ function pickChip(label, change, picked, options, shown = value => value) {
     </select></label>`;
 }
 
-/* The search field and the filter chips, above the month. */
-export function filters(context, services) {
+/* The search field and the filter chips, above the month. On a phone the
+   page's main action (`lead`, Fill gaps) starts the chip row. */
+export function filters(context, services, lead = '') {
   const filter = ui.plan.filter || 'all';
   // A chip shows when the month has something for it, or it is the one picked.
   const has = { empty: false, asked: false, look: false };
@@ -126,6 +127,7 @@ export function filters(context, services) {
     <label class="plan-search"><span class="sr-only">Search duties or names</span>
       <input type="search" data-input="plan-search" placeholder="Search duties or names…" value="${ui.plan.query || ''}" autocomplete="off"></label>
     <div class="plan-chips" role="group" aria-label="Show">
+      ${lead}
       ${FILTERS.filter(([id]) => id === 'empty' || has[id] || id === filter).map(chip)}
       ${pickChip('Service', html`data-change="plan-filter-service"`, ui.plan.service, [...labels])}
       ${pickChip('Member', html`data-change="plan-filter-member"`, ui.plan.member, [...members].sort((a, b) => nameOf(a).localeCompare(nameOf(b))), nameOf)}

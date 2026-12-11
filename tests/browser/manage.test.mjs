@@ -599,7 +599,7 @@ test('when Approve can no longer work, the request card offers to close it', asy
   const card = page.locator('#view .request', { has: page.locator('.card-subtitle', { hasText: 'S. Leah' }) });
   await card.locator('select[name="uid"]').selectOption('__open');
   await page.evaluate(() => { window.__fakeFail = { resolveDutyAttention: { code: 'failed-precondition', reason: 'not-holder', message: 'That member is no longer on that duty.' } }; });
-  await card.locator('button[type="submit"]', { hasText: 'Approve, leave it open' }).click();
+  await card.locator('button[type="submit"]', { hasText: 'Approve and leave it open' }).click();
   await card.locator('.card-note', { hasText: 'That member is no longer on that duty. Decline the request to close it' }).waitFor();
   await page.evaluate(() => { window.__fakeFail = {}; });
   accept(page);
@@ -896,9 +896,15 @@ test('on a phone the month plan is a dated step list; an asked-off duty opens to
   const more = page.locator('#view .plan-more');
   await more.locator('.plan-more-note', { hasText: 'Family visiting that weekend.' }).waitFor();
   await more.locator('[data-act="request-decline"]').waitFor();
-  // Approve and replace then asks who takes the duty.
-  await more.locator('[data-act="request-pick"]', { hasText: 'Approve and replace' }).click();
-  await more.locator('form.request-answer select[name="uid"]').waitFor();
+  // One tap gives the duty to the top suggestion; Someone else picks another.
+  const give = more.locator('[data-act="request-give"]');
+  await give.waitFor();
+  const top = await give.getAttribute('data-uid');
+  assert.match(await give.innerText(), /^Approve and give to /);
+  const other = await more.locator('select[name="uid"] option').evaluateAll((options, top) => options.map(option => option.value).find(value => value && value !== top && value !== '__open'), top);
+  await more.locator('select[name="uid"]').selectOption(other);
+  await more.locator('form.request-answer button[type="submit"]', { hasText: /^Approve and give to / }).waitFor();
+  assert.equal(await more.locator('[data-act="request-give"]').count(), 0);
   assert.match(await page.locator('#view .plan-chip[aria-pressed="true"]').innerText(), /Asked off/);
   // The chip pressed again shows every duty.
   await page.locator('#view .plan-chip[data-filter="asked"]').click();
@@ -980,28 +986,89 @@ test('the featured card does not float or move by itself under Reduce Motion', a
   await context.close();
 });
 
-test('on a phone Manage home stacks the featured card, then the departments, then the tools; a department page has its own top bar', async () => {
+test('on a phone Manage home is a summary: numbers, what needs the leader, the departments and the tools; a department page has its own top bar', async () => {
   const { context, page, errors } = await as('B. Adam');
   await tab(page, 'manage');
-  const art = await page.locator('#view .manage-feature-art').boundingBox();
-  const copy = await page.locator('#view .manage-feature-copy').boundingBox();
-  assert.ok(art.y + art.height <= copy.y + 1, 'the icons sit above the words');
-  const list = await page.locator('#view .department-list').boundingBox();
+  assert.equal(await page.locator('#view .manage-feature').count(), 0, 'the featured card is for wider screens');
+  assert.match(await page.locator('#view .manage-lede').innerText(), /need you this week\.$|needs you this week\.$/);
+  assert.deepEqual(await page.locator('#view .manage-stat span').allInnerTexts(), ['Services left', 'Members', 'Open items']);
+  const queue = await page.locator('#view .manage-queue').boundingBox();
+  const grid = await page.locator('#view .manage-grid').boundingBox();
   const tools = await page.locator('#view .manage-tools').boundingBox();
-  assert.ok(copy.y < list.y && list.y < tools.y);
+  assert.ok(queue.y < grid.y && grid.y < tools.y);
+  // A change request is answered in its card, in one tap.
+  const request = page.locator('#view .manage-queue-card.is-request', { hasText: 'S. Leah asked off' });
+  await request.locator('[data-act="request-give"]', { hasText: /^Approve and give to / }).waitFor();
+  await request.locator('[data-act="request-decline"]').waitFor();
+  // Two columns of departments, each with a status line.
+  const cards = page.locator('#view .manage-grid .department-open');
+  const [first, second] = [await cards.nth(0).boundingBox(), await cards.nth(1).boundingBox()];
+  assert.ok(Math.abs(first.y - second.y) < 1 && second.x > first.x, 'side by side');
+  await page.locator('#view .manage-grid-card[data-department="Usher Sisters"] .manage-grid-detail', { hasText: '1 request' }).waitFor();
   await page.locator('#view .manage-tool[data-section="data"] .department-meta', { hasText: 'Google Sheet' }).waitFor();
   assert.equal(await page.locator('#view .sheet-bar').count(), 0, 'the Sheet line lives in the Data row');
   // My departments and All.
   await page.locator('#view [data-act="manage-scope"][data-scope="all"][aria-pressed="true"]').waitFor();
   await page.locator('#view .department-open[data-department="Usher Sisters"]').click();
   await page.locator('#view .manage-bar[data-subpage] .manage-back').waitFor();
-  await page.locator('#view .manage-bar [data-act="plan-fill"]', { hasText: 'Fill gaps' }).waitFor();
+  // Fill gaps starts the chip row on a phone, not the top bar.
+  assert.equal(await page.locator('#view .manage-bar [data-act="plan-fill"]').count(), 0);
+  await page.locator('#view .plan-chips [data-act="plan-fill"]', { hasText: 'Fill gaps' }).waitFor();
   assert.match(await page.locator('#view .plan-summary').innerText(), /^July · \d+ services · /);
   await page.locator('#view .plan-chip[data-filter="empty"]', { hasText: 'Empty only' }).waitFor();
   await page.locator('#view .plan-chip.is-pick select[data-change="plan-filter-service"]').waitFor({ state: 'attached' });
   await page.locator('#view .plan-chip.is-pick select[data-change="plan-filter-member"]').waitFor({ state: 'attached' });
   await page.locator('#view .manage-back').click();
   await page.locator('#view .manage-home-head').waitFor();
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test('on a phone, Build next month\'s schedule drafts that month with Fill; approving from Manage home gives the duty at once', async () => {
+  const plain = await as('S. Grace');
+  await tab(plain.page, 'manage');
+  await plain.page.locator('#view .manage-back').click();
+  await plain.page.locator('#view .manage-grid').waitFor();
+  assert.equal(await plain.page.locator('#view [data-act="manage-build"]').count(), 0, 'nothing to build when August is filled');
+  await plain.context.close();
+  const { context, page, errors } = await as('S. Grace', { fixture: { patch: { 'schedule/2026-08-01_morning': { assignments: {} } } } });
+  await tab(page, 'manage');
+  await page.locator('#view .manage-back').click();
+  const build = page.locator('#view [data-act="manage-build"]');
+  assert.equal(await build.innerText(), 'Build August schedule');
+  const request = page.locator('#view .manage-queue-card.is-request', { hasText: 'S. Leah asked off' });
+  const give = request.locator('[data-act="request-give"]');
+  await give.waitFor();
+  const name = (await give.innerText()).replace('Approve and give to ', '');
+  await give.click();
+  await banner(page, 'Approved. ' + name + ' has ');
+  await request.waitFor({ state: 'detached' });
+  await build.click();
+  await page.locator('#view .plan-toolbar').waitFor();
+  assert.equal(await activeSection(page), 'services');
+  assert.match(await page.locator('#view .plan-summary').innerText(), /^August · /);
+  await page.locator('#view .plan-actions').waitFor();
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test('Leaders is one compact row per department, with remove and an inline add', async () => {
+  const { context, page, errors } = await as('B. Adam');
+  await tab(page, 'manage');
+  await section(page, 'manage-section', 'leaders');
+  const rows = page.locator('#view .leader-row');
+  assert.equal(await page.locator('#view .leader-list').first().locator('.leader-row').count(), 9);
+  const worship = rows.filter({ has: page.locator('.leader-role', { hasText: /^Worship$/ }) });
+  await worship.locator('.leader-chip', { hasText: 'E. Joseph' }).waitFor();
+  const box = await worship.boundingBox();
+  assert.ok(box.height < 100, 'a row, not a card');
+  await worship.locator('select[data-change="role-pick"]').selectOption('B. Caleb');
+  await banner(page, 'B. Caleb is a Worship leader now.');
+  const [payload] = await calls(page, 'updateRoleConfiguration');
+  assert.deepEqual([payload.roleType, payload.department, payload.memberName, payload.enabled], ['departmentLeader', 'Worship', 'B. Caleb', true]);
+  accept(page);
+  await worship.locator('[data-act="role-remove"][data-name="E. Joseph"]').click();
+  await page.waitForFunction(() => window.__fakeCalls.filter(call => call.name === 'updateRoleConfiguration').length === 2);
   assert.deepEqual(errors, []);
   await context.close();
 });

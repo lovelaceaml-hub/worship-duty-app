@@ -147,7 +147,7 @@ test('a leader approves a request and gives the duty to someone else in one step
   const name = await choice.textContent();
   assert.equal(await card.locator('button[type="submit"]').isDisabled(), true, 'nothing chosen yet');
   await card.locator('select[name="uid"]').selectOption(uid);
-  await card.locator('button[type="submit"]', { hasText: 'Approve, give it to ' + name }).click();
+  await card.locator('button[type="submit"]', { hasText: 'Approve and give to ' + name }).click();
   await banner(page, 'Approved. ' + name + ' has ');
 
   const request = (await fakeDocs(page, 'requests/')).find(item => item.name === 'S. Leah');
