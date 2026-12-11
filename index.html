@@ -38,6 +38,7 @@
     <h1 class="sr-only">LV Zion Worship Service</h1>
     <p class="header-title"><span class="brand-screen" data-slot="screen">Worship Duty</span><span class="sync-status" data-slot="sync" role="status">Offline</span></p>
     <div class="header-tools">
+      <div class="header-bell" data-slot="bell" hidden></div>
       <div class="account">
         <button type="button" class="account-chip" data-slot="member" aria-haspopup="menu" aria-expanded="false" hidden>
           <span class="account-initials" data-slot="initials" aria-hidden="true"></span>
@@ -47,12 +48,24 @@
   </header>
   <div class="side-scrim" data-slot="scrim" hidden></div>
   <nav class="account-menu side-menu" data-slot="menu" role="menu" aria-label="Your account" hidden>
-    <div class="side-who"><span class="account-initials" data-slot="initials" aria-hidden="true"></span><span><strong data-slot="person"></strong><small>LV Zion Worship Duty</small></span></div>
-    <p class="side-label">You</p>
-    <button type="button" role="menuitem" data-act="account" data-view="availability"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4m6-4v4m-6 8 2 2 4-4"/></svg>Availability</button>
-    <button type="button" role="menuitem" data-act="account" data-view="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6a7 7 0 0 0 0 2.4l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z"/></svg>Settings</button>
-    <button type="button" role="menuitem" data-act="view-as-menu" data-slot="view-as" hidden>View as someone</button>
-    <button type="button" role="menuitem" class="account-sign-out" data-act="sign-out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 8l-4 4 4 4M6 12h10"/></svg>Sign out</button>
+    <div class="side-head">
+      <p class="side-app" aria-hidden="true">Worship Duty</p>
+      <div class="side-who"><span class="account-initials" data-slot="initials" aria-hidden="true"></span><span><strong data-slot="person"></strong><small data-slot="member-line"></small></span></div>
+    </div>
+    <div class="side-rows">
+      <p class="side-label" data-slot="you-label">You</p>
+      <button type="button" role="menuitem" data-act="account" data-view="availability"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3zM4 9.5h16M8.5 2.5v3M15.5 2.5v3M10 13l4 4M14 13l-4 4"/></svg>My availability</button>
+      <button type="button" role="menuitem" data-act="account" data-view="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4"/></svg>Settings</button>
+      <p class="side-label">Help</p>
+      <button type="button" role="menuitem" data-act="ask-little" data-slot="ask-little" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-4 3.5V17H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/></svg>Ask Little</button>
+      <button type="button" role="menuitem" data-act="account" data-view="help"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.4M12 17h.01"/></svg>How the app works</button>
+      <div class="side-group" data-slot="manage-rows" role="none" hidden></div>
+      <p class="side-label" data-slot="admin-label" hidden>Admin</p>
+      <button type="button" role="menuitem" data-act="view-as-menu" data-slot="view-as" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/></svg><span data-slot="view-as-text">View as someone</span></button>
+    </div>
+    <div class="side-foot">
+      <button type="button" role="menuitem" class="account-sign-out" data-act="sign-out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M15 16l4-4-4-4M19 12H9"/></svg>Sign out</button>
+    </div>
   </nav>
 
   <nav class="tabs" aria-label="Main" hidden>

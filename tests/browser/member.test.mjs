@@ -17,13 +17,13 @@ async function as(member, options = {}) {
 }
 
 async function signOut(page) {
-  await page.locator('[data-slot="member"]').click();
+  await page.locator('[data-act="open-side-menu"]').click(); // Settings puts the bell where the chip was.
   await page.locator('[data-slot="menu"] [data-act="sign-out"]').click();
   await page.locator('#sign-in-member').waitFor();
 }
 
 async function openAccount(page, view) {
-  await page.locator('[data-slot="member"]').click();
+  await page.locator('[data-act="open-side-menu"]').click(); // Settings puts the bell where the chip was.
   await page.locator(`[data-slot="menu"] [data-view="${view}"]`).click();
   await page.waitForTimeout(300);
 }
@@ -60,7 +60,7 @@ const editService = (page, id, change) => page.evaluate(({ id, change }) => {
   Object.assign(service, change.fields || {});
   window.__fake.set('schedule/' + id, service);
 }, { id, change });
-const weekly = (page, key) => page.locator(`select[data-change="availability-week"][data-key="${key}"]`);
+const weekly = (page, key) => page.locator(`input[data-change="availability-week"][data-key="${key}"]`);
 
 test('swiping into My Duties marks new duties as seen', async () => {
   const { context, page, errors } = await as('S. Leah', { viewport: PHONE });
@@ -87,20 +87,24 @@ test('availability says which services each row covers, and unsaved changes are 
   await card.locator('.hint', { hasText: 'Applies to Usher Sisters.' }).waitFor();
   assert.deepEqual(await card.locator('.availability-label').allInnerTexts(), [
     'Morning\nSaturdays', 'Afternoon\nSaturdays', 'Evening\nSaturdays and Tuesdays', 'Early Morning', 'Commemoration']);
-  assert.deepEqual(await card.locator('.card-subtitle').allInnerTexts(), ['Every week', 'Feast days and special services', 'Days that are different']);
-  await card.locator('.hint', { hasText: 'Not available keeps you off every one of these services' }).waitFor();
+  assert.deepEqual(await card.locator('.card-subtitle').allInnerTexts(), ['Every week', 'Feast days and special services']);
+  await card.locator('.hint', { hasText: 'Turn off a time you can never serve' }).waitFor();
+  await card.locator('.avail-calendar h3', { hasText: 'July 2026' }).waitFor();
+  assert.equal(await card.locator('.avail-off-count').innerText(), 'No days off');
+  assert.equal(await card.locator('select[name="key"]').count(), 0, 'the part-day form waits behind its row');
+  await card.locator('[data-act="expand"][data-key="availability-part"]').click();
   assert.equal(await card.locator('select[name="key"] option').first().innerText(), 'All day');
   assert.equal(await page.locator('[data-act="availability-save"]').count(), 0, 'nothing to save yet');
 
   // A change waits in a bar until it is saved, and leaving asks first.
-  await weekly(page, 'evening').selectOption('unavailable');
+  await weekly(page, 'evening').uncheck();
   await page.locator('.availability-unsaved', { hasText: 'Unsaved changes' }).waitFor();
   let asked = '';
   page.once('dialog', dialog => { asked = dialog.message(); dialog.dismiss(); });
   await page.locator('nav.tabs [data-tab="schedule"]').click();
   assert.match(asked, /not saved/);
   assert.equal(await page.evaluate(() => document.documentElement.dataset.screen), 'availability');
-  assert.equal(await weekly(page, 'evening').inputValue(), 'unavailable');
+  assert.equal(await weekly(page, 'evening').isChecked(), false);
   const leaving = await page.evaluate(() => {
     const event = new Event('beforeunload', { cancelable: true });
     window.dispatchEvent(event);
@@ -111,17 +115,18 @@ test('availability says which services each row covers, and unsaved changes are 
   await page.locator('nav.tabs [data-tab="schedule"]').click();
   await page.locator('#view .schedule-calendar').waitFor();
   await openAccount(page, 'availability');
-  assert.equal(await weekly(page, 'evening').inputValue(), 'available', 'leaving dropped the change');
+  assert.equal(await weekly(page, 'evening').isChecked(), true, 'leaving dropped the change');
   assert.equal(await page.locator('.availability-unsaved').count(), 0);
 
   // Saving keeps the stored shape: one weekly value per time of day.
-  await weekly(page, 'evening').selectOption('unavailable');
+  await weekly(page, 'evening').uncheck();
   await page.locator('[data-act="availability-save"]').click();
   await banner(page, 'saved');
   const [saved] = await calls(page, 'saveMemberAvailability');
   assert.equal(saved.departments[0].availability.recurring.evening, 'unavailable');
   assert.deepEqual(Object.keys(saved.departments[0].availability).sort(), ['exceptions', 'recurring']);
   await page.locator('.availability-unsaved').waitFor({ state: 'detached' });
+  await page.locator('.availability-bar.is-saved', { hasText: 'Saved' }).waitFor();
   assert.deepEqual(errors, []);
   await context.close();
 });
@@ -140,10 +145,9 @@ test('a draft left on the device is never shown to the next member who signs in'
   assert.equal(await page.evaluate(async () => (await import('/app/store.js')).ui.requestDraft), null);
   // She changes her availability and swipes away without saving, then signs out.
   await openAccount(page, 'availability');
-  await weekly(page, 'evening').selectOption('unavailable');
-  await page.locator('form[data-act="availability-add"] input[name="date"]').fill('2026-07-25');
-  await page.locator('form[data-act="availability-add"] button[type="submit"]').click();
-  await page.locator('.exception', { hasText: 'Saturday, July 25' }).waitFor();
+  await weekly(page, 'evening').uncheck();
+  await page.locator('[data-act="availability-day"][data-date="2026-07-25"]').click();
+  await page.locator('.avail-off-count', { hasText: '1 day off' }).waitFor();
   let asked = '';
   page.once('dialog', dialog => { asked = dialog.message(); dialog.accept(); });
   await swipeRight(page);
@@ -159,8 +163,8 @@ test('a draft left on the device is never shown to the next member who signs in'
   await page.locator(`#view [data-act="duty-row"][data-key="${key}"]`).waitFor();
   assert.equal(await page.locator('dialog.sheet[open]').count(), 0, 'Naomi\'s request sheet is not shown');
   await openAccount(page, 'availability');
-  assert.equal(await weekly(page, 'evening').inputValue(), 'available');
-  await page.locator('.availability', { hasText: 'No days added.' }).waitFor();
+  assert.equal(await weekly(page, 'evening').isChecked(), true);
+  await page.locator('.avail-off-count', { hasText: 'No days off' }).waitFor();
   assert.equal(await page.locator('[data-act="availability-save"]').count(), 0, 'nothing to save');
   assert.deepEqual(await calls(page, 'saveMemberAvailability'), []);
   assert.deepEqual(errors, []);
@@ -175,7 +179,7 @@ test('a member in two departments is told which one has different times, while t
   await warning.waitFor();
   assert.equal(await warning.innerText(), 'This page shows your times for Worship. Media has different times saved. Saving uses these times for all your departments.');
   await page.locator('.availability .hint', { hasText: 'Applies to Worship and Media.' }).waitFor();
-  await weekly(page, 'morning').selectOption('unavailable');
+  await weekly(page, 'morning').uncheck();
   await page.locator('.availability-unsaved').waitFor();
   assert.equal(await warning.isVisible(), true, 'the warning stays while there are changes');
   assert.deepEqual(errors, []);
@@ -427,6 +431,7 @@ test('asking for a change, withdrawing it, and a duty flagged after a day off ea
     return null;
   });
   await openAccount(page, 'availability');
+  await page.locator('[data-act="expand"][data-key="availability-part"]').click();
   await page.locator('form[data-act="availability-add"] input[name="date"]').fill(duty.date);
   await page.locator('form[data-act="availability-add"] button[type="submit"]').click();
   await page.locator('[data-act="availability-save"]').click();
