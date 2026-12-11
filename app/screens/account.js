@@ -17,7 +17,6 @@ import { draftOnly } from '../preview.js';
 import { initials } from '../lib/names.js';
 import { notificationsOn } from '../services/notifications.js';
 import { render as notifySettings } from '../ui/notify-settings.js';
-import { bell, mountedWhatsNew } from '../ui/whats-new.js';
 import { render as redraw, setLeaveGuard } from '../render.js';
 import { empty } from '../ui/components.js';
 import { accountView, ACCOUNT_VIEWS, memberLine } from '../ui/header.js';
@@ -323,13 +322,12 @@ export function render() {
   const body = view === 'availability' ? availability() : view === 'view-as' && canViewAs() ? viewAs.render()
     : view === 'help' ? help.render() : settings();
   return html`<div class="account-view is-${view === 'view-as' && !canViewAs() ? 'settings' : view || 'settings'}">
-    <div class="account-head"><h2 class="screen-title" tabindex="-1">${title}</h2>${isSettings ? bell() : ''}</div>
+    <div class="account-head"><h2 class="screen-title" tabindex="-1">${title}</h2></div>
     ${body}
   </div>`;
 }
 
 export function mounted() {
-  mountedWhatsNew();
   if (accountView() === 'help') help.fit();
 }
 

@@ -800,7 +800,7 @@ test('Sheet writing needs a checked Sheet; the passcode is typed twice', async (
 
 test('a member\'s availability saves after it changed elsewhere, and the save names the duties it flagged', async () => {
   const { context, page, errors } = await as('S. Naomi');
-  await page.locator('[data-slot="member"]').click();
+  await page.locator('.header [data-act="open-side-menu"]').click();
   await page.locator('[data-slot="menu"] [data-view="availability"]').click();
   // A tap on the calendar marks the whole day.
   await page.locator('[data-act="availability-day"][data-date="2026-07-18"]').click();
@@ -841,7 +841,7 @@ test('the kind of worship is chosen from a list, with Other for a feast\'s own n
 test('an administrator views the app as a leader and as a member, with changes off, then comes back', async () => {
   const { page, context } = await as('B. Adam', { viewport: DESKTOP });
   const menuItem = page.locator('[data-slot="view-as"]');
-  await page.locator('[data-slot="member"]').click();
+  await page.locator('.header [data-act="open-side-menu"]').click();
   await menuItem.click();
   await page.locator('#view .view-as-row[data-member="S. Grace"]').click();
   await page.locator('#view .view-as-bar', { hasText: 'View as S. Grace' }).waitFor();
@@ -865,7 +865,7 @@ test('an administrator views the app as a leader and as a member, with changes o
   assert.ok((await sections()).includes('features'), 'back to the administrator\'s own Manage');
   assert.equal(await page.locator('#banners [data-banner="view-as"]').count(), 0);
 
-  await page.locator('[data-slot="member"]').click();
+  await page.locator('.header [data-act="open-side-menu"]').click();
   await menuItem.click();
   await page.locator('#view input[data-input="view-as-search"]').fill('amos');
   assert.deepEqual(await page.locator('#view .view-as-row .row-name').allInnerTexts(), ['B. Amos'], 'the search narrows the list');
@@ -879,7 +879,7 @@ test('an administrator views the app as a leader and as a member, with changes o
 
 test('View as is offered to administrators only', async () => {
   const { page, context } = await as('S. Grace');
-  await page.locator('[data-slot="member"]').click();
+  await page.locator('.header [data-act="open-side-menu"]').click();
   assert.equal(await page.locator('[data-slot="view-as"]').isVisible(), false);
   await context.close();
 });

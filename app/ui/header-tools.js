@@ -1,13 +1,15 @@
 /* The icon group at the top right of the header (index.html, .header-tools):
    - History, "Recent activity": a sheet with the member's duty changes, the
-     answers to their change requests and, for leaders, recent requests to
-     answer. It only reads what the app already keeps (notifications.js,
-     data.requests).
-   - Sliders, "View options": shown only while the screen has filters. The
-     sheet holds copies of the screen's own filter controls (department,
-     past services, Manage's departments and sort), which run the screen's
-     own actions; the copies follow the screen after every redraw.
-   - More: opens the side menu (ui/header.js).
+     answers to their change requests, for leaders recent requests to
+     answer, and What's new in the app (whats-new.js). It only reads what
+     the app already keeps (notifications.js, data.requests).
+   - Sliders, "View options": shown only while the screen has filters. On a
+     phone a screen hands over its own filter controls (viewOptions below),
+     so the Schedule's Filter chip and this button open one and the same
+     sheet, and Manage's departments switch lives only here. Otherwise the
+     sheet holds copies of the screen's filter controls (department, past
+     services, Manage's departments and sort), which run the screen's own
+     actions; the copies follow the screen after every redraw.
    The search builder puts #search-open first in the same group. */
 import { html, raw } from '../html.js';
 import { defineActions } from '../actions.js';
@@ -21,6 +23,7 @@ import { canManageAnyDepartment, canResolveRequest } from '../services/access.js
 import { shownStatus } from '../lib/requests.js';
 import { shortDate, addDays, todayISO } from '../lib/dates.js';
 import { dutyName } from '../config/duties.js';
+import { whatsNewSection, whatsNewUnread, markWhatsNewSeen } from './whats-new.js';
 
 /* The screen's filter controls, as the screens draw them. */
 const FILTERS = [
@@ -31,6 +34,27 @@ const FILTERS = [
 ];
 
 let openSheet = ''; // 'activity', 'options' or ''
+const providers = [];
+
+/* A screen's own phone filters: `draw` returns their markup while the
+   screen shows them in this sheet, else ''. */
+export function viewOptions(draw) { providers.push(draw); }
+function provided() {
+  for (const draw of providers) {
+    const markup = String(draw() || '');
+    if (markup) return markup;
+  }
+  return '';
+}
+
+/* The Schedule's Filter chip opens the same sheet; `focus` is a selector
+   inside it to focus once it shows. */
+export function openViewOptions(focus = '') {
+  if (!inApp) return;
+  show('options');
+  const target = focus && dialog && dialog.querySelector(focus);
+  if (target) target.focus();
+}
 let dialog = null;
 let inApp = false;
 let shownMarkup = '';
@@ -104,10 +128,14 @@ function activity() {
     }
   }
   if (!parts.length) parts.push(html`<p class="ux-empty">Nothing new yet. Changes to your duties and answers to your requests show up here.</p>`);
+  // What's new in the app sits last; it is first while unread.
+  parts[unreadAtOpen ? 'unshift' : 'push'](whatsNewSection());
   return html`${parts}`;
 }
 
 function options() {
+  const own = provided();
+  if (own) return html`<div class="ux-options is-own">${raw(own)}</div>`;
   const controls = filterControls();
   if (!controls.length) return html`<p class="ux-empty">This page has no view options.</p>`;
   const copies = controls.map(el => {
@@ -134,9 +162,12 @@ function fill() {
   replaceMarkup(dialog.querySelector('.ux-sheet-body'), markup, { keep: true });
 }
 
+let unreadAtOpen = false;
+
 function show(name) {
   const el = sheet();
   openSheet = name;
+  if (name === 'activity') { unreadAtOpen = whatsNewUnread(); markWhatsNewSeen(); paintActivityDot(); }
   fill();
   if (!el.open) el.showModal();
   syncButtons();
@@ -148,16 +179,21 @@ function syncButtons() {
   });
 }
 
+/* History carries a dot for new duty changes, or What's new not yet seen. */
+function paintActivityDot() {
+  all('[data-act="header-sheet"][data-sheet="activity"]').forEach(button => {
+    const fresh = inApp && (hasNewDuties() || whatsNewUnread());
+    button.classList.toggle('has-dot', fresh);
+    button.setAttribute('aria-label', fresh ? 'Recent activity, new' : 'Recent activity');
+  });
+}
+
 /* Called with every header paint (ui/header.js). */
 export function paintHeaderTools(appShown) {
   inApp = appShown && !!ui.me;
   drawIcons();
   all('[data-slot="header-tool"]:not([data-sheet="options"])').forEach(button => { button.hidden = !inApp; });
-  all('[data-act="header-sheet"][data-sheet="activity"]').forEach(button => {
-    const fresh = inApp && hasNewDuties();
-    button.classList.toggle('has-dot', fresh);
-    button.setAttribute('aria-label', fresh ? 'Recent activity, new' : 'Recent activity');
-  });
+  paintActivityDot();
   if (!inApp && dialog && dialog.open) dialog.close();
   queueSync();
 }
@@ -169,7 +205,7 @@ function queueSync() {
   if (queued) return;
   queued = requestAnimationFrame(() => {
     queued = 0;
-    const has = inApp && filterControls().length > 0;
+    const has = inApp && (!!provided() || filterControls().length > 0);
     if (!inApp) document.documentElement.removeAttribute('data-header-compact');
     all('[data-act="header-sheet"][data-sheet="options"]').forEach(button => { button.hidden = !has; });
     document.documentElement.toggleAttribute('data-view-options', has);
@@ -185,8 +221,6 @@ if (view && 'MutationObserver' in window) {
 
 defineActions({
   'header-sheet': { public: true, run: el => { if (inApp) show(el.dataset.sheet === 'options' ? 'options' : 'activity'); } },
-  // ui/header.js opens the side menu for this button.
-  'header-more': { public: true, run: () => {} },
   'header-sheet-close': { public: true, run: () => { if (dialog && dialog.open) dialog.close(); } }
 });
 
@@ -194,7 +228,7 @@ defineActions({
    closes it. */
 document.addEventListener('click', event => {
   if (!dialog || !dialog.open) return;
-  if (event.target.closest && event.target.closest('.ux-sheet [data-act="tab"]')) dialog.close();
+  if (event.target.closest && event.target.closest('.ux-sheet :is([data-act="tab"], [data-act="whats-new-try"])')) dialog.close();
 });
 
 /* ---- compact header on scroll ----

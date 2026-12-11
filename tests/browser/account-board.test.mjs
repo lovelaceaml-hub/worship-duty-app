@@ -21,7 +21,7 @@ const labels = page => menu(page).locator('.side-label:visible').allInnerTexts()
 
 test('a member\'s menu has You and Help, with their departments and role under the name', async () => {
   const { context, page, errors } = await as('S. Naomi');
-  await page.locator('[data-slot="member"]').click();
+  await page.locator('.header [data-act="open-side-menu"]').click();
   assert.deepEqual(await labels(page), ['You', 'Help']);
   assert.equal(await menu(page).locator('[data-slot="member-line"]').innerText(), 'Usher Sisters · Member');
   assert.deepEqual((await menu(page).locator('[role="menuitem"]:visible').allInnerTexts()).map(text => text.trim()),
@@ -35,7 +35,7 @@ test('a member\'s menu has You and Help, with their departments and role under t
 
 test('a leader\'s menu lists the departments they lead, with what waits there, and a row opens its duties', async () => {
   const { context, page, errors } = await as('S. Grace');
-  await page.locator('[data-slot="member"]').click();
+  await page.locator('.header [data-act="open-side-menu"]').click();
   assert.deepEqual(await labels(page), ['You', 'Help', 'Manage']);
   const row = menu(page).locator('[data-act="menu-department"]');
   assert.deepEqual(await row.evaluateAll(rows => rows.map(item => item.dataset.department)), ['Usher Sisters']);
@@ -55,14 +55,13 @@ test('a leader\'s menu lists the departments they lead, with what waits there, a
 
 test('How the app works pages through four cards, opens its questions, and is reached from Settings', async () => {
   const { context, page, errors } = await as('S. Leah');
-  await page.locator('[data-slot="member"]').click();
+  await page.locator('.header [data-act="open-side-menu"]').click();
   await page.locator('[data-slot="menu"] [data-view="settings"]').click();
   await page.locator('#view .settings-row', { hasText: 'Ask the assistant' }).waitFor();
-  assert.equal(await page.locator('#view .account-head .whats-new-bell').isVisible(), true, 'the bell sits beside the Settings title');
-  assert.equal(await page.locator('.header [data-slot="member"]').isVisible(), true, 'the header keeps the account chip on Settings');
+  assert.equal(await page.locator('.header [data-slot="member"]').isVisible(), true, 'the header keeps the initials on Settings');
+  assert.equal(await page.locator('.header [data-slot="member"]').getAttribute('aria-current'), '', 'and marks them as the page shown');
   await page.locator('#view [data-act="account"][data-view="help"]').click();
   await page.locator('#view .screen-title', { hasText: 'How the app works' }).waitFor();
-  assert.equal(await page.locator('.whats-new-bell').count(), 0, 'and leaves with it');
   const current = () => page.locator('#view .help-slide:not([inert]) .help-title').innerText();
   assert.equal(await current(), 'See every service');
   assert.equal(await page.locator('#view .help-back').isDisabled(), true);

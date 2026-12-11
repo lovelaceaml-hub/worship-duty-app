@@ -14,7 +14,7 @@ async function settingsAs(member) {
   const opened = await openPage(browser, server.url);
   await unlock(opened.page);
   await signIn(opened.page, member);
-  await opened.page.locator('[data-slot="member"]').click();
+  await opened.page.locator('.header [data-act="open-side-menu"]').click();
   await opened.page.locator('[data-slot="menu"] [data-view="settings"]').click();
   await opened.page.locator('.notify-prefs[data-loaded="true"]').waitFor();
   return opened;
@@ -53,10 +53,10 @@ test('a member turns a kind on and picks Morning of; both are saved as their own
 
   // Saved in Firestore, not on the device: after signing out and in again
   // the choices are read back from there.
-  await page.locator('[data-slot="member"]').click();
+  await page.locator('.header [data-act="open-side-menu"]').click();
   await page.locator('[data-slot="menu"] [data-act="sign-out"]').click();
   await signIn(page, 'S. Naomi');
-  await page.locator('[data-slot="member"]').click();
+  await page.locator('.header [data-act="open-side-menu"]').click();
   await page.locator('[data-slot="menu"] [data-view="settings"]').click();
   await page.locator('.notify-prefs[data-loaded="true"]').waitFor();
   assert.equal(await page.locator('.notify-prefs input[data-type="dutyChanges"]').isChecked(), true);

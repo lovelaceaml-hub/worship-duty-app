@@ -161,7 +161,7 @@ test('the welcome shows once per member on a device, and again from Settings', a
   await page.locator('nav.tabs:not([hidden])').waitFor();
   await page.waitForTimeout(500);
   assert.equal(await page.locator('dialog.welcome').count(), 0);
-  await page.locator('[data-slot="member"]').click();
+  await page.locator('.header [data-act="open-side-menu"]').click();
   await page.locator('[data-slot="menu"] [data-act="sign-out"]').click();
   await page.locator('#sign-in-member').waitFor();
   await signIn(page, day.member);
@@ -169,7 +169,7 @@ test('the welcome shows once per member on a device, and again from Settings', a
   assert.equal(await page.locator('dialog.welcome').count(), 0);
 
   // Settings shows it again; Skip ends it.
-  await page.locator('[data-slot="member"]').click();
+  await page.locator('.header [data-act="open-side-menu"]').click();
   await page.locator('[data-slot="menu"] [data-view="settings"]').click();
   await page.locator('#view [data-act="welcome-again"]').click();
   await dialog.waitFor();

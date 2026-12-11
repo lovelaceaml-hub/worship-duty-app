@@ -18,7 +18,7 @@ async function as(member, options = {}) {
 }
 
 async function signOut(page) {
-  await page.locator('[data-slot="member"]').click();
+  await page.locator('.header [data-act="open-side-menu"]').click();
   await page.locator('[data-slot="menu"] [data-act="sign-out"]').click();
   await page.locator('#sign-in-member').waitFor();
 }

@@ -19,6 +19,7 @@ import { canOpenServiceFromSchedule, openServiceFromSchedule, scheduleManageDepa
 import { serviceList, isCurrent, departmentSelect } from '../../ui/components.js';
 import { toggleCard } from './cards.js';
 import * as calendar from './calendar.js';
+import { viewOptions, openViewOptions } from '../../ui/header-tools.js';
 import { sheepEmpty, poseFor } from '../../ui/sheep-art.js';
 
 const PAGE = 12; // services in the list before "Show more services"
@@ -170,18 +171,30 @@ function filtersOn() {
   return [!!ui.schedule.query, !onlyDepartment() && ui.departmentFilter !== 'All', pastShown()].filter(Boolean).length;
 }
 
+/* On a phone the filters live in the header's View options sheet, which
+   the Filter chip opens; wider screens open them in place. */
+const phone = () => !!window.matchMedia && window.matchMedia('(max-width: 640px)').matches;
+
+function filterControls() {
+  return html`${searchBox()}${onlyDepartment() ? '' : departmentSelect()}${pastControl()}`;
+}
+
+viewOptions(() => ui.tab === 'schedule' && phone() && !detailService() && document.querySelector('#view .sch-top')
+  ? html`<div class="sch-filters is-sheet">${filterControls()}</div>` : '');
+
 /* Search, the department and past services wait behind one chip. */
 export function filterChip() {
   const open = !!ui.schedule.filters;
   const on = filtersOn();
-  return html`<button type="button" class="sch-filter-chip${on ? ' is-on' : ''}" data-act="schedule-filters" aria-expanded="${open}" aria-controls="schedule-filters">
+  const popup = phone() ? html` aria-haspopup="dialog"` : html` aria-expanded="${open}" aria-controls="schedule-filters"`;
+  return html`<button type="button" class="sch-filter-chip${on ? ' is-on' : ''}" data-act="schedule-filters"${popup}>
     ${FILTER_ICON}Filter${on ? html`<span class="sch-filter-count"><span class="sr-only">, </span>${on}<span class="sr-only"> on</span></span>` : ''}
   </button>`;
 }
 
 export function filterPanel() {
-  if (!ui.schedule.filters) return '';
-  return html`<div class="sch-filters" id="schedule-filters">${searchBox()}${onlyDepartment() ? '' : departmentSelect()}${pastControl()}</div>`;
+  if (!ui.schedule.filters || phone()) return '';
+  return html`<div class="sch-filters" id="schedule-filters">${filterControls()}</div>`;
 }
 
 function searchBox() {
@@ -295,6 +308,7 @@ defineActions({
   'schedule-filters': {
     public: true,
     run: () => {
+      if (phone()) { openViewOptions('#schedule-search'); return; }
       ui.schedule.filters = !ui.schedule.filters;
       if (ui.schedule.filters) focusAfter = '#schedule-search';
       redraw();
@@ -374,6 +388,7 @@ document.addEventListener('keydown', event => {
   event.preventDefault();
   const input = document.getElementById('schedule-search');
   if (input) { input.focus(); return; }
+  if (phone()) { openViewOptions('#schedule-search'); return; }
   ui.schedule.filters = true;
   focusAfter = '#schedule-search';
   redraw();

@@ -125,7 +125,7 @@ test('the LV mark opens the side menu with the account items', async t => {
   assert.ok(await menu.getByRole('menuitem', { name: 'Sign out' }).isVisible());
   await page.keyboard.press('Escape');
   await menu.waitFor({ state: 'hidden' });
-  await page.locator('[data-slot="member"]').click();
+  await page.locator('.header [data-act="open-side-menu"]').click();
   await menu.waitFor();
   await page.mouse.click(380, 400);
   await menu.waitFor({ state: 'hidden' });

@@ -303,7 +303,7 @@ test('signing out before the app has connected is refused, so the saved sign-in 
   await context.route('**/tests/fake/firebase-auth.js', async route => { await held; await route.continue(); });
   await page.reload();
   await page.locator('[data-slot="sync"]', { hasText: 'Connecting' }).waitFor();
-  await page.locator('[data-slot="member"]').click();
+  await page.locator('.header [data-act="open-side-menu"]').click();
   await page.locator('[data-slot="menu"] [data-act="sign-out"]').click();
   await page.locator('#banners .banner', { hasText: 'The app is still opening. Try again in a moment.' }).waitFor();
   assert.equal(await page.locator('nav.tabs').isHidden(), false, 'the app stays as it was');
@@ -489,7 +489,7 @@ test('on a phone, the round assistant button floats above the tabs, the account 
   const button = await page.locator('.feedback-button').boundingBox();
   const bar = await page.locator('nav.tabs').boundingBox();
   assert.ok(button && button.y + button.height <= bar.y, 'the assistant button floats above the bar without covering a tab');
-  await page.locator('[data-slot="member"]').click();
+  await page.locator('.header [data-act="open-side-menu"]').click();
   await page.locator('[data-slot="menu"] [data-view="availability"]').waitFor();
   assert.equal(await page.locator('[data-slot="menu"] [data-act="feedback-open"]').count(), 0);
   assert.equal(await page.locator('[data-slot="menu"] [data-act="appearance-open"]').count(), 0);

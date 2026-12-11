@@ -33,7 +33,7 @@ for (const [label, viewport] of [['phone', PHONE], ['desktop', DESKTOP]]) {
   await shoot(page, label + '-schedule');
   const allButton = page.locator('[data-act="schedule-mode"][data-mode="all"]');
   if (await allButton.count()) { await allButton.click(); await shoot(page, label + '-schedule-all'); await page.locator('[data-act="schedule-mode"][data-mode="day"]').click(); }
-  await page.locator('[data-slot="member"]').click();
+  await page.locator('[data-act="open-side-menu"]').click();
   await page.waitForTimeout(500);
   await shoot(page, label + '-menu');
   await page.keyboard.press('Escape');
@@ -52,11 +52,11 @@ for (const [label, viewport] of [['phone', PHONE], ['desktop', DESKTOP]]) {
     await shoot(page, label + '-my-duties-past');
     await page.locator('#view [data-act="duty-list"][data-list="upcoming"]').click();
   }
-  await page.locator('[data-slot="member"]').click();
+  await page.locator('[data-act="open-side-menu"]').click();
   await page.locator('[data-slot="menu"] [data-view="availability"]').click();
   await page.waitForTimeout(400);
   await shoot(page, label + '-availability');
-  await page.locator('[data-slot="member"]').click();
+  await page.locator('[data-act="open-side-menu"]').click();
   await page.locator('[data-slot="menu"] [data-view="settings"]').click();
   await shoot(page, label + '-settings');
   await page.locator('#view [data-act="account"][data-view="help"]').click();
@@ -66,7 +66,7 @@ for (const [label, viewport] of [['phone', PHONE], ['desktop', DESKTOP]]) {
   await page.locator('#view .help-next').click();
   await page.waitForTimeout(600);
   await shoot(page, label + '-help-little');
-  await page.locator('[data-slot="member"]').click();
+  await page.locator('[data-act="open-side-menu"]').click();
   await page.locator('[data-slot="view-as"]').click();
   await page.locator('#view .view-as-row').nth(2).click();
   await page.waitForTimeout(500);

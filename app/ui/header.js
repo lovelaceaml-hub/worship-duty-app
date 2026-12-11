@@ -1,10 +1,10 @@
 import { draftOnly } from '../preview.js';
-/* The header: the LV badge (goes home), the name of the current screen, the
-   sync status, and the member chip. (What's new is a bell beside the
-   Settings title, screens/account.js.) The LV mark and the chip both open the side menu from
-   the left: You (My availability, Settings), Help (Ask Little, How the app
-   works), Manage (one row per department the member leads, with what waits
-   there), Admin (View as) and Sign out. Text is only written when it
+/* The header: the LV badge, the name of the current screen, the sync
+   status, the icon group (ui/header-tools.js) and the member's initials.
+   The LV mark opens the side menu from the left: You (My availability,
+   Settings), Help (Ask Little, How the app works), Manage (one row per
+   department the member leads, with what waits there), Admin (View as) and
+   Sign out. The initials open Settings. Text is only written when it
    changes, so a screen reader does not hear it again on every redraw. */
 import { html } from '../html.js';
 import { defineActions } from '../actions.js';
@@ -17,7 +17,6 @@ import { isAdmin, canManageAnyDepartment, managedDepartments, leadersOf, canReso
 import { openConflicts, replacementsNeeded } from '../services/attention.js';
 import { openPlanAssistant, planAssistantAvailable } from '../screens/manage/plan-assistant.js';
 import { setManagedDepartment } from '../screens/manage/scope.js';
-import { closeWhatsNew } from './whats-new.js';
 import { goTo, mayLeave } from '../render.js';
 import { paintHeaderTools } from './header-tools.js';
 
@@ -66,8 +65,10 @@ export function paintHeader(inApp, link) {
   });
   const person = inApp ? nameOf(ui.me) : '';
   all('[data-slot="member"]').forEach(button => {
-    button.hidden = !person;
-    button.setAttribute('aria-label', person ? initials(person) + ', account menu for ' + person : 'Account menu');
+    // The initials open Settings; the LV mark opens the side menu.
+    button.hidden = !person || draftOnly;
+    button.setAttribute('aria-label', person ? initials(person) + ', Settings for ' + person : 'Settings');
+    button.toggleAttribute('aria-current', accountView() === 'settings');
   });
   all('[data-slot="menu"] [data-view="availability"], [data-slot="menu"] [data-view="settings"], [data-slot="you-label"]').forEach(item => { item.hidden = draftOnly; });
   all('[data-slot="view-as"]').forEach(item => {
@@ -80,7 +81,6 @@ export function paintHeader(inApp, link) {
   all('[data-slot="initials"]').forEach(el => setText(el, initials(person)));
   all('[data-slot="person"]').forEach(el => setText(el, person));
   all('[data-slot="member-line"]').forEach(el => setText(el, person ? memberLine() : ''));
-  if (!(inApp && accountView() === 'settings')) closeWhatsNew();
   if (!person) setMenu(false);
   else if (menuOpen()) paintManageRows();
   paintHeaderTools(inApp);
@@ -141,31 +141,31 @@ function setMenu(open, focus) {
   all('[data-slot="menu"]').forEach(menu => { menu.hidden = !open; });
   all('[data-slot="scrim"]').forEach(scrim => { scrim.hidden = !open; });
   document.documentElement.toggleAttribute('data-side-open', open);
-  all('[data-slot="member"], [data-act="header-more"]').forEach(button => button.setAttribute('aria-expanded', open ? 'true' : 'false'));
+  all('.header [data-act="open-side-menu"]').forEach(button => button.setAttribute('aria-expanded', open ? 'true' : 'false'));
   if (!focus) return;
-  const items = Array.from(all(focus === 'chip' ? '[data-slot="member"]' : '[data-slot="menu"] [role="menuitem"]'))
+  const items = Array.from(all(focus === 'brand' ? '.header [data-act="open-side-menu"]' : '[data-slot="menu"] [role="menuitem"]'))
     .filter(el => el.offsetParent !== null);
   const target = focus === 'last' ? items[items.length - 1] : items[0];
   if (target) target.focus();
 }
 
 document.addEventListener('click', event => {
-  if (event.target.closest('[data-slot="member"], [data-act="open-side-menu"], [data-act="header-more"]')) {
+  if (event.target.closest('.header [data-act="open-side-menu"]')) {
     if (!ui.me) return;
     setMenu(!menuOpen(), 'first');
   } else if (menuOpen() && !event.target.closest('[data-slot="menu"] .side-who')) setMenu(false);
 });
 
 document.addEventListener('keydown', event => {
-  const onChip = event.target.closest && event.target.closest('[data-slot="member"]');
+  const onBrand = event.target.closest && event.target.closest('.header [data-act="open-side-menu"]');
   if (!menuOpen()) {
-    if (onChip && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
+    if (onBrand && ui.me && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
       event.preventDefault();
       setMenu(true, event.key === 'ArrowUp' ? 'last' : 'first');
     }
     return;
   }
-  if (event.key === 'Escape') { event.preventDefault(); setMenu(false, 'chip'); return; }
+  if (event.key === 'Escape') { event.preventDefault(); setMenu(false, 'brand'); return; }
   if (event.key === 'Tab') { setMenu(false); return; }
   const items = Array.from(all('[data-slot="menu"] [role="menuitem"]')).filter(el => el.offsetParent !== null);
   if (!items.length || !['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;

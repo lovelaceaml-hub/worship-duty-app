@@ -24,6 +24,7 @@ import { worshipControl } from './service-details.js';
 import { sheetLine } from './data.js';
 import { answerForm } from './requests.js';
 import { draftEmptyDuties } from './plan-fill.js';
+import { viewOptions } from '../../ui/header-tools.js';
 
 /* ---- icons ---- */
 
@@ -353,6 +354,16 @@ function addForm() {
 
 /* ---- the page ---- */
 
+function scopeSwitch() {
+  return canSwitch() ? html`<div class="manage-switch" role="group" aria-label="Departments shown">
+      ${[['mine', 'My departments'], ['all', 'All']].map(([id, label]) => html`<button type="button" data-act="manage-scope" data-scope="${id}" aria-pressed="${scope() === id}">${label}</button>`)}
+    </div>` : '';
+}
+
+/* On a phone the departments switch lives in the header's View options
+   sheet, the one place for a screen's filters (ui/header-tools.js). */
+viewOptions(() => ui.tab === 'manage' && ui.manage === 'home' && isPhone() && document.querySelector('#view .manage-home-head') ? scopeSwitch() : '');
+
 export function render({ tools = [] } = {}) {
   const names = shownNames();
   names.forEach(name => loadRoster(name));
@@ -372,15 +383,13 @@ export function render({ tools = [] } = {}) {
   const week = names.map((name, order) => Object.assign({ name, order }, attentionOf(name, soon, soonContext))).sort((a, b) => needsYou(b) - needsYou(a) || a.order - b.order);
   const weekly = week.some(needsYou);
   const slides = (weekly ? week : [...items].sort((a, b) => needsYou(b) - needsYou(a) || a.order - b.order)).slice(0, 6);
-  const switcher = canSwitch() ? html`<div class="manage-switch" role="group" aria-label="Departments shown">
-      ${[['mine', 'My departments'], ['all', 'All']].map(([id, label]) => html`<button type="button" data-act="manage-scope" data-scope="${id}" aria-pressed="${scope() === id}">${label}</button>`)}
-    </div>` : '';
+  const switcher = scopeSwitch();
   const adding = !draftOnly && canCreateService();
   return html`
     <header class="manage-home-head">
       <h1 class="manage-title">Manage</h1>
       ${adding ? html`<button type="button" class="primary manage-new" data-act="manage-new-service" aria-expanded="${!!ui.plan.adding}">+ New service</button>` : ''}
-      ${switcher}
+      ${isPhone() ? '' : switcher}
     </header>
     ${adding ? addForm() : ''}
     ${isPhone() ? html`${phoneSummary({ items, slides: weekly ? week : items, when: weekly ? 'this week' : 'this month', names })}

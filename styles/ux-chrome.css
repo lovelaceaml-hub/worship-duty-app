@@ -74,12 +74,17 @@ html[data-appearance] dialog[open].ux-sheet { animation: ux-sheet-up .4s var(--e
 .ux-empty { margin: var(--s-2) 0 var(--s-4); color: var(--muted); font-size: 0.875rem; line-height: 1.45; }
 .ux-sheet-link { display: inline-flex; align-items: center; min-height: 36px; margin-top: var(--s-3); padding: 0 var(--s-4); border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--surface); color: var(--ink); font-size: 0.8438rem; font-weight: 550; }
 .ux-options { display: flex; flex-direction: column; gap: var(--s-3); padding: var(--s-2) 0 var(--s-2); }
-.ux-option-row > select.ux-option { box-sizing: border-box; width: 100%; max-width: none; min-height: 44px; margin: 0; padding: 0 var(--s-4); border: 1px solid var(--line); border-radius: var(--r-2); background-color: var(--surface); color: var(--ink); font: inherit; font-size: 0.9375rem; }
-.ux-option-row > button.ux-option { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; margin: 0; padding: 0 var(--s-4); border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--surface); color: var(--ink); font-size: 0.875rem; font-weight: 550; text-decoration: none; }
-.ux-option-row > button.ux-option::before { content: none; }
-.ux-option-row > .manage-switch.ux-option { display: flex; gap: var(--s-1); margin: 0; padding: var(--s-1); border-radius: var(--r-pill); background: var(--pill); }
-.ux-option-row > .manage-switch.ux-option button { flex: 1; min-height: 36px; border: 0; border-radius: var(--r-pill); background: none; color: var(--muted); font-size: 0.8438rem; font-weight: 600; }
-.ux-option-row > .manage-switch.ux-option button[aria-pressed="true"] { background: var(--seg-on, var(--surface)); color: var(--ink); box-shadow: 0 1px 3px rgba(0, 0, 0, .1); }
+:is(.ux-option-row > select.ux-option, .ux-options.is-own select) { box-sizing: border-box; width: 100%; max-width: none; min-height: 44px; margin: 0; padding: 0 var(--s-4); border: 1px solid var(--line); border-radius: var(--r-2); background-color: var(--surface); color: var(--ink); font: inherit; font-size: 0.9375rem; }
+:is(.ux-option-row > button.ux-option, .ux-options.is-own .schedule-past) { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; margin: 0; padding: 0 var(--s-4); border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--surface); color: var(--ink); font-size: 0.875rem; font-weight: 550; text-decoration: none; }
+:is(.ux-option-row > button.ux-option, .ux-options.is-own .schedule-past)::before { content: none; }
+:is(.ux-option-row > .manage-switch.ux-option, .ux-options.is-own .manage-switch) { display: flex; gap: var(--s-1); margin: 0; padding: var(--s-1); border-radius: var(--r-pill); background: var(--pill); }
+:is(.ux-option-row > .manage-switch.ux-option, .ux-options.is-own .manage-switch) button { flex: 1; min-height: 36px; border: 0; border-radius: var(--r-pill); background: none; color: var(--muted); font-size: 0.8438rem; font-weight: 600; }
+:is(.ux-option-row > .manage-switch.ux-option, .ux-options.is-own .manage-switch) button[aria-pressed="true"] { background: var(--seg-on, var(--surface)); color: var(--ink); box-shadow: 0 1px 3px rgba(0, 0, 0, .1); }
+
+/* A screen's own filters in the sheet (the Schedule's search, department and
+   past services). */
+html[data-appearance] .ux-options.is-own .sch-filters { display: flex; flex-direction: column; gap: var(--s-3); margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }
+html[data-appearance] .ux-options.is-own .sch-filters .search { width: 100%; margin: 0; }
 
 /* ---- compact header on scroll (phones) ----
    html[data-scrolled]: the page has moved; the header turns frosted with a
@@ -129,15 +134,10 @@ html[data-appearance="prism"] { --label-top: 0px; --frost: color-mix(in srgb, va
 html[data-appearance="prism"]:has(#view [data-subpage]) { --label-top: 0px; }
 
 /* On the page: a frosted band the width of the window. */
-html[data-appearance="prism"] #view :is(.week-title, .date-heading, .department-list-head, .section-heading:not(.department-list-head *), .manage-tools-title, [data-sticky-label]) {
+html[data-appearance="prism"] #view :is(.sch-day-label, .date-heading, .duty-group-head, .department-list-head, .section-heading:not(.department-list-head *), .manage-tools-title, [data-sticky-label]) {
   position: sticky; top: var(--label-top); z-index: 6;
   border-image: linear-gradient(var(--frost), var(--frost)) fill 0 / / 0 100vmax;
   -webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4);
 }
 /* Inside a card: the card's own white. */
 html[data-appearance="prism"] #view .duty-group-name { position: sticky; top: var(--label-top); z-index: 2; background: var(--surface); }
-/* My Duties: each day's date tile stays in view while its card scrolls. */
-html[data-appearance="prism"] #view .duty-card .duty-date { position: sticky; top: calc(var(--label-top) + var(--s-2)); z-index: 2; align-self: start; }
-/* overflow: hidden would make each card its own scroll box, which stops the
-   tile from sticking; clip cuts the same edges without that. */
-html[data-appearance="prism"] #view .duty-card { overflow: clip; }
