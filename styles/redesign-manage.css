@@ -369,7 +369,7 @@ html[data-appearance="prism"] .manage-row-chevron { flex: none; color: var(--fai
 }
 @media (max-width: 640px) {
   /* The chips stay on one line and scroll sideways, as on the board. */
-  html[data-appearance="prism"] .plan-chips { flex-wrap: nowrap; margin: 0 -16px; padding: 0 16px 2px; overflow-x: auto; scrollbar-width: none; }
+  html[data-appearance="prism"] .plan-chips { flex-wrap: nowrap; margin: 0 calc(-1 * var(--gutter)); padding: 0 var(--gutter) 2px; overflow-x: auto; scrollbar-width: none; }
   html[data-appearance="prism"] .plan-chips::-webkit-scrollbar { display: none; }
   html[data-appearance="prism"] .plan-chip { flex: none; white-space: nowrap; }
 }
