@@ -89,7 +89,9 @@ html[data-appearance="prism"] #view .duty-button:active { transform: scale(.98);
 
 /* ---- M2 this month's tiles ---- */
 
-html[data-appearance="prism"] .duty-tiles { display: grid; grid-template-columns: repeat(var(--tiles, 2), minmax(0, 1fr)); gap: 8px; margin: 0 0 18px; }
+html[data-appearance="prism"] .duty-month { display: flex; flex-direction: column; gap: 10px; margin: 0 0 18px; }
+html[data-appearance="prism"] .duty-month > .mc { padding: 0 2px; }
+html[data-appearance="prism"] .duty-tiles { display: grid; grid-template-columns: repeat(var(--tiles, 2), minmax(0, 1fr)); gap: 8px; }
 html[data-appearance="prism"] .duty-tile {
   display: grid; gap: 2px; min-width: 0; margin: 0; padding: 12px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface);
 }
@@ -160,6 +162,8 @@ html[data-appearance="prism"] #view .duty-team .duty-row {
   display: flex; align-items: baseline; justify-content: space-between; gap: 10px; min-height: 30px; padding: 5px 0; border-top: 1px solid var(--hairline); font-size: 0.875rem;
 }
 html[data-appearance="prism"] #view .duty-team .duty-row:first-of-type { border-top: 0; }
+html[data-appearance="prism"] #view .duty-team .duty-row.is-mine { margin: 0 -8px; padding-inline: 8px; border-radius: 8px; border-top-color: transparent; }
+html[data-appearance="prism"] #view .duty-team .duty-row.is-mine + .duty-row { border-top-color: transparent; }
 html[data-appearance="prism"] #view .duty-team .duty-name { flex: 1 1 auto; color: var(--muted); font-size: 0.875rem; }
 html[data-appearance="prism"] #view .duty-team .person { color: var(--ink); text-align: right; }
 html[data-appearance="prism"] #view .duty-team .person.is-me { font-weight: 650; }
@@ -180,8 +184,8 @@ html[data-appearance="prism"] #view .duty-lists + .duty-requests { margin-top: 6
 /* ---- motion: blocks and rows rise in, a beat apart ---- */
 
 @keyframes duty-rise { from { opacity: 0; transform: translateY(8px); filter: blur(3px); } to { opacity: 1; transform: none; filter: none; } }
-html[data-appearance="prism"] #view[data-enter] > :is(.duty-next, .duty-tiles, .duty-lists) > * { animation: none; }
-html[data-appearance="prism"] #view[data-enter] > :is(.duty-next, .duty-tiles),
+html[data-appearance="prism"] #view[data-enter] > :is(.duty-next, .duty-month, .duty-lists) > * { animation: none; }
+html[data-appearance="prism"] #view[data-enter] > :is(.duty-next, .duty-month),
 html[data-appearance="prism"] #view[data-enter] .duty-item,
 html[data-appearance="prism"] .duty-lists.is-switching .duty-item {
   animation: duty-rise .5s var(--ease-rise) both; animation-delay: calc(.05s + var(--i, 0) * .06s);

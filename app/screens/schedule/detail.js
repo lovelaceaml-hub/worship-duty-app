@@ -10,7 +10,7 @@ import { hasDuty } from '../../lib/worship.js';
 import { doubleDuties, isMarkedOk } from '../../lib/conflicts.js';
 import { openRequestFor } from '../../lib/requests.js';
 import { nowTag } from '../../ui/components.js';
-import { shownDepartment, editLink } from './index.js';
+import { pageDepartments, editLink } from './index.js';
 import { songsFor, NOTE_ICON } from './cards.js';
 import { icon } from '../../ui/icons.js';
 
@@ -90,9 +90,9 @@ function flagFor(service, conflicts, name) {
 
 /* The departments with duties here, each with the duties it shows. */
 function groupsOf(service) {
-  const only = shownDepartment();
+  const shown = pageDepartments();
   const assignments = service.assignments || {};
-  return DEPARTMENTS.filter(department => only === 'All' || department.name === only)
+  return DEPARTMENTS.filter(department => shown.includes(department.name))
     .map(department => ({ department, duties: department.duties.filter(duty => assignments[duty] || (feature('emptyDuties') && hasDuty(service, duty))) }))
     .filter(group => group.duties.length);
 }
@@ -107,7 +107,7 @@ function groupCards(service, list) {
       const name = assignments[duty];
       const mine = !!name && name === ui.me;
       return html`<li class="${mine ? 'is-mine' : ''}"><span class="sch-group-duty">${dutyName(duty)}</span>
-        <span class="sch-person${name ? '' : ' is-empty'}">${mine ? html`<i aria-hidden="true"></i>You` : name ? nameOf(name) : 'Not filled'}${name ? flagFor(service, conflicts, name) : ''}</span></li>`;
+        <span class="sch-person${name ? '' : ' is-empty'}">${mine ? html`<b>You</b>` : name ? nameOf(name) : 'Not filled'}${name ? flagFor(service, conflicts, name) : ''}</span></li>`;
     })}</ul>
   </section>`);
 }
@@ -118,7 +118,7 @@ export function detailView(service) {
   const list = groupsOf(service);
   const count = list.reduce((sum, group) => sum + group.duties.length, 0);
   const calendar = mine.length && session.status === 'verified';
-  const choir = feature('choirSong') && service.choirSong && ['All', 'Worship'].includes(shownDepartment());
+  const choir = feature('choirSong') && service.choirSong && pageDepartments().includes('Worship');
   return html`<article class="sch-detail" data-service="${id}" aria-labelledby="schedule-detail-title">
     <div class="sch-detail-bar">
       <button type="button" class="sch-circle" data-act="schedule-back" data-service="${id}" aria-label="Back to the schedule">${BACK}</button>

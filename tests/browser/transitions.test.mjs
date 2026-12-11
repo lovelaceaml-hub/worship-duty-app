@@ -145,14 +145,23 @@ test('a duty row swipes left to show Can\'t make it, which opens the change requ
   await tab(page, 'my');
   const row = page.locator('#view [data-swipe-actions]').first();
   const key = await row.getAttribute('data-key');
-  const box = await row.boundingBox();
-  const y = box.y + box.height / 2;
+  // Mid-screen, clear of Little at the bottom corner.
+  await row.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await page.waitForTimeout(500);
+  let box = await row.boundingBox();
+  let y = box.y + box.height / 2;
   // A mouse drag is only a mouse drag.
   await page.mouse.move(box.x + box.width - 20, y);
   await page.mouse.down();
   await page.mouse.move(box.x + box.width - 180, y, { steps: 8 });
   await page.mouse.up();
   assert.equal(await row.locator('.swipe-actions').count(), 0);
+  // The drag's click may have opened the row's team: find it again.
+  await row.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await page.waitForTimeout(300);
+  box = await row.boundingBox();
+  y = box.y + Math.min(box.height / 2, 38);
+  assert.equal(await row.evaluate((el, at) => el.contains(document.elementFromPoint(at.x, at.y)), { x: box.x + box.width - 20, y }), true, 'the row is under the finger');
   // A short swipe springs shut.
   await drag(cdp, { x: box.x + box.width - 20, y }, { x: box.x + box.width - 45, y });
   await page.waitForTimeout(600);
@@ -177,6 +186,9 @@ test('a duty row swipes left to show Can\'t make it, which opens the change requ
 
 test('pulling down at the top brings the white sheep down and refreshes', async () => {
   const { context, page, errors, cdp } = await phone('B. Adam');
+  // The Schedule opens on the next service, scrolled under the selector.
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.waitForTimeout(100);
   await page.evaluate(() => {
     window.__sheep = [];
     new MutationObserver(() => {

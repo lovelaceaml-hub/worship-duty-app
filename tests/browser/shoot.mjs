@@ -17,10 +17,10 @@ const server = await startServer(option('--root', '.'));
 const browser = await launch();
 const problems = [];
 
-async function shoot(page, name) {
+async function shoot(page, name, { fullPage = true } = {}) {
   if (only && !name.includes(only)) return;
   await page.waitForTimeout(250);
-  await page.screenshot({ path: path.join(out, name + '.png'), fullPage: true });
+  await page.screenshot({ path: path.join(out, name + '.png'), fullPage });
 }
 
 for (const [label, viewport] of [['phone', PHONE], ['desktop', DESKTOP]]) {
@@ -30,9 +30,33 @@ for (const [label, viewport] of [['phone', PHONE], ['desktop', DESKTOP]]) {
   await unlock(page);
   await shoot(page, label + '-sign-in');
   await signIn(page, 'B. Adam');
+  // The Schedule: Department (Month, the harness's saved view), then Week,
+  // My Duty with and without Show all, the Filter, and a service held.
+  const schedule = async (act, attr, value) => { await page.locator(`#view [data-act="${act}"][${attr}="${value}"]`).click(); await page.waitForTimeout(350); };
+  await page.evaluate(() => window.scrollTo(0, 0));
   await shoot(page, label + '-schedule');
-  const allButton = page.locator('[data-act="schedule-mode"][data-mode="all"]');
-  if (await allButton.count()) { await allButton.click(); await shoot(page, label + '-schedule-all'); await page.locator('[data-act="schedule-mode"][data-mode="day"]').click(); }
+  await schedule('schedule-mode', 'data-mode', 'week');
+  await shoot(page, label + '-schedule-week');
+  await schedule('schedule-mode', 'data-mode', 'month');
+  await schedule('schedule-scope', 'data-scope', 'mine');
+  await shoot(page, label + '-schedule-my-duty');
+  await page.locator('#view [data-act="schedule-show-all"]').click();
+  await shoot(page, label + '-schedule-my-duty-all');
+  await page.locator('#view [data-act="schedule-show-all"]').click();
+  await schedule('schedule-scope', 'data-scope', 'department');
+  await shoot(page, label + '-schedule-department');
+  await page.locator('#view [data-act="schedule-filters"]').click();
+  await page.waitForTimeout(300);
+  await shoot(page, label + '-schedule-filter', { fullPage: false });
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(200);
+  if (await page.locator('#view .sch-past-row').count()) {
+    await page.locator('#view .sch-past-row').first().click();
+    await page.waitForTimeout(300);
+    await page.locator('#view .sch-earlier').scrollIntoViewIfNeeded();
+    await shoot(page, label + '-schedule-past');
+  }
+  await page.evaluate(() => window.scrollTo(0, 0));
   await page.locator('[data-act="open-side-menu"]').click();
   await page.waitForTimeout(500);
   await shoot(page, label + '-menu');

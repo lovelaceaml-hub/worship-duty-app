@@ -47,11 +47,6 @@ html[data-appearance="prism"] .manage-page .soft:hover { background: var(--pill-
 html[data-appearance="prism"] .manage-page .ghost { border: 1px solid var(--field-line); background: var(--surface); color: var(--ink); font-weight: 600; }
 
 /* ---- month plan: toolbar, stat cards, search and chips ---- */
-html[data-appearance="prism"] .plan-toolbar .month-nav { display: flex; align-items: center; gap: 10px; }
-html[data-appearance="prism"] .month-heading { display: grid; gap: 2px; min-width: 0; }
-html[data-appearance="prism"] .plan-toolbar .month-title { margin: 0; font-size: 1.25rem; font-weight: 650; letter-spacing: -.02em; }
-html[data-appearance="prism"] .plan-summary { margin: 0; color: var(--muted); font-size: 0.8125rem; }
-html[data-appearance="prism"] .plan-toolbar .month-buttons { margin-left: auto; }
 html[data-appearance="prism"] .fill-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: auto; }
 html[data-appearance="prism"] .fill-mode { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 0.8125rem; font-weight: 500; }
 html[data-appearance="prism"] .fill-mode select { min-height: 40px; padding: 0 30px 0 14px; border: 1px solid var(--field-line); border-radius: var(--r-pill); background-color: var(--surface); color: var(--ink); font-size: 0.8438rem; font-weight: 500; }
@@ -288,8 +283,6 @@ html[data-appearance="prism"] .department-menu button:hover { background: var(--
 }
 
 /* ---- fixes over the shared month toolbar rules ---- */
-html[data-appearance="prism"] .plan-toolbar .month-nav { flex: 1 1 260px; display: flex; }
-html[data-appearance="prism"] .month-heading .month-title { order: 0; grid-area: auto; }
 html[data-appearance="prism"] .fill-controls .primary { white-space: nowrap; }
 html[data-appearance="prism"] .manage-section .card-note .link { display: inline; min-height: 0; padding: 0; font-size: inherit; vertical-align: baseline; }
 html[data-appearance="prism"] .manage-section .card-note { overflow-wrap: anywhere; }
@@ -330,9 +323,6 @@ html[data-appearance="prism"] .manage-page:not([data-page="services"]) .manage-p
 
 /* The summary under the title, with small month arrows at its end. */
 html[data-appearance="prism"] .manage-section .plan-toolbar { display: flex; align-items: center; gap: 8px; margin: 0 0 14px; }
-html[data-appearance="prism"] .plan-toolbar .plan-summary { flex: 1; min-width: 0; color: var(--muted); font-size: 0.8438rem; }
-html[data-appearance="prism"] .plan-toolbar .month-buttons { display: flex; gap: 4px; margin: 0; }
-html[data-appearance="prism"] .plan-toolbar .month-buttons .icon-button { width: 30px; min-width: 30px; height: 30px; min-height: 30px; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: var(--surface); color: var(--muted); font-size: 0.9375rem; }
 
 /* Fill by: a quiet line over the month. */
 html[data-appearance="prism"] .manage-section .fill-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; width: auto; margin: 0 0 14px; }

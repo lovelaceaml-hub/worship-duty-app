@@ -17,12 +17,13 @@ import { banner } from '../ui/banners.js';
 import { syncSheet } from '../ui/sheet.js';
 import { dutyGroups, statusChip, empty, isCurrent, nowTag } from '../ui/components.js';
 import { dutiesOf, serviceId, serviceClock, isUpcoming, isNow } from '../lib/services.js';
-import { longDate, dayOfMonth, weekdayShort, shortDate, monthName, addDays, todayISO, daysUntil } from '../lib/dates.js';
+import { longDate, dayOfMonth, weekdayShort, shortDate, monthName, monthsBetween, addDays, addMonths, todayISO, daysUntil } from '../lib/dates.js';
+import { monthChanger } from '../ui/month-changer.js';
 import { openRequestFor, shownStatus } from '../lib/requests.js';
 import { sendRequest, withdrawRequest } from '../services/requests.js';
 import { recentUpdates, clearRecentUpdates, lastDutyVisit, recordDutyVisit, turnOn, turnOff } from '../services/notifications.js';
 import { canEditSongsFor, onlyDepartment } from '../services/access.js';
-import { dutyName, departmentOf } from '../config/duties.js';
+import { dutyName } from '../config/duties.js';
 import { viewingAs } from '../services/view-as.js';
 import { getSetlist, isDraftSetlist } from '../presider/data.js';
 import { songLine } from '../presider/catalog.js';
@@ -31,6 +32,7 @@ import { coverCards } from '../ui/cover-card.js';
 import { littleHint } from '../ui/little-hint.js'; // Little's inline hints above the duty list
 import { todayCard } from '../ui/today.js';
 import { icon } from '../ui/icons.js';
+import { scheduleAt } from './schedule/index.js';
 
 const phone = matchMedia('(max-width: 640px)');
 phone.addEventListener('change', renderSoon);
@@ -46,7 +48,7 @@ let turned = '', switched = '';
    gone (a row's details opening). */
 let focusNext = '';
 
-onMemberChange(() => { list = 'upcoming'; turned = ''; switched = ''; syncSheet(''); });
+onMemberChange(() => { list = 'upcoming'; turned = ''; switched = ''; tileMonth = ''; syncSheet(''); });
 
 const NOTE_ICON = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 17.5V6l10-2.5v11.5M9 17.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zM19 15a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z"/></svg>';
 const CHEVRON = String(icon('chevron-down', { className: 'duty-chevron' }));
@@ -383,19 +385,28 @@ function nextCard(item, duties) {
   </section>`;
 }
 
-/* ---- this month, by kind of duty ---- */
+/* ---- a month, by kind of duty ----
+   This month until the member pages with the month changer. */
 
+let tileMonth = '';
 function tiles(upcomingDuties, pastDuties) {
-  const month = todayISO().slice(0, 7);
+  const all = upcomingDuties.concat(pastDuties);
+  if (!all.length) return '';
+  const thisMonth = todayISO().slice(0, 7);
+  const month = tileMonth || thisMonth;
   const counts = new Map();
-  upcomingDuties.concat(pastDuties).filter(item => item.service.date.startsWith(month)).forEach(item => {
+  const inMonth = all.filter(item => item.service.date.startsWith(month));
+  inMonth.forEach(item => {
     const name = dutyName(item.duty);
     counts.set(name, (counts.get(name) || 0) + 1);
   });
-  if (!counts.size) return '';
   const kinds = [...counts].sort((a, b) => b[1] - a[1]).slice(0, 3);
-  return html`<section class="duty-tiles" aria-label="Your duties in ${monthName(month)}" style="--i: 1; --tiles: ${kinds.length}">
-    ${kinds.map(([name, count]) => html`<p class="duty-tile"><b>${count}</b><span>${name}</span></p>`)}
+  const label = month.slice(0, 4) === thisMonth.slice(0, 4) ? monthName(month).replace(/ \d{4}$/, '') : monthName(month);
+  return html`<section class="duty-month" aria-label="Your duties by month" style="--i: 1">
+    ${monthChanger({ act: html`data-act="duty-month"`, label, sub: inMonth.length ? plural(inMonth.length, 'duty', 'duties') : 'No duties', offset: monthsBetween(thisMonth, month) })}
+    ${kinds.length ? html`<div class="duty-tiles" style="--tiles: ${kinds.length}">
+      ${kinds.map(([name, count]) => html`<p class="duty-tile"><b>${count}</b><span>${name}</span></p>`)}
+    </div>` : ''}
   </section>`;
 }
 
@@ -537,6 +548,10 @@ export function mounted(view) {
 }
 
 defineActions({
+  'duty-month': el => {
+    tileMonth = addMonths(tileMonth || todayISO().slice(0, 7), Number(el.dataset.step) || 0);
+    redraw();
+  },
   'notify-switch': el => (el.checked ? turnOn() : turnOff()),
   'calendar-subscribe': () => { location.href = calendarUrl('webcal:'); },
   'calendar-copy': () => {
@@ -578,24 +593,8 @@ defineActions({
     run: el => {
       const service = data.services.find(item => serviceId(item) === el.dataset.service);
       if (!service || (!isCurrent(service) && !feature('pastServices'))) return;
-      if (!isCurrent(service)) ui.showPast = true;
-      const filter = ui.departmentFilter;
-      const memberHasDutyInFilter = filter !== 'All' && Object.entries(service.assignments || {}).some(([duty, name]) =>
-        name === ui.me && (!el.dataset.duty || el.dataset.duty === duty) && departmentOf(duty)?.name === filter);
-      if (filter !== 'All' && !memberHasDutyInFilter) {
-        ui.departmentFilter = 'All';
-      }
-      Object.assign(ui.schedule, {
-        chosen: true, month: service.date.slice(0, 7), date: service.date,
-        service: serviceId(service), query: '', mode: 'day'
-      });
-      if (!goTo('schedule')) return;
-      const title = document.querySelector('.day-panel-title');
-      if (title) {
-        title.tabIndex = -1;
-        title.focus({ preventScroll: true });
-        title.scrollIntoView({ block: 'start' });
-      }
+      scheduleAt(service);
+      goTo('schedule');
     }
   },
   'open-songs': {

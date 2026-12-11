@@ -100,10 +100,7 @@ html[data-appearance="prism"] .empty { border: 0; border-radius: 20px; backgroun
 /* A wrong PIN shakes */
 
 /* The Month view and lists match the Week cards */
-html[data-appearance="prism"] .schedule-toolbar, html[data-appearance="prism"] .schedule-filters { border: 1px solid var(--line); box-shadow: none; }
 html[data-appearance="prism"] .calendar { border: 1px solid var(--line); border-radius: 20px; box-shadow: none; }
-html[data-appearance="prism"] .service-card { border-radius: 20px; }
-html[data-appearance="prism"] .date-heading { color: var(--ink); font-size: 0.9375rem; font-weight: 600; }
 html[data-appearance="prism"] .day-badge { border-radius: var(--r-pill); background: var(--pill); color: var(--ink); }
 
 html[data-appearance="prism"] .gate:has(.form-error) input[type=password] { animation: shake .4s cubic-bezier(.36,.07,.19,.97); }

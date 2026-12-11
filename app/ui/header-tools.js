@@ -6,10 +6,8 @@
      (screens/manage/plan-assistant.js), with the member's duty changes,
      their change requests, for leaders the requests waiting for them, and
      What's new in the app (whats-new.js). It only reads what the app
-     already keeps (notifications.js, data.requests). The same sheet shows
-     "Filters" when the Schedule's Filter chip is tapped on a phone: the
-     screen hands over its own filter controls (phoneFilters below). */
-import { html, raw } from '../html.js';
+     already keeps (notifications.js, data.requests). */
+import { html } from '../html.js';
 import { defineActions } from '../actions.js';
 import { data, ui, canonical } from '../store.js';
 import { draftOnly } from '../preview.js';
@@ -23,29 +21,8 @@ import { shortDate, addDays, todayISO } from '../lib/dates.js';
 import { dutyName } from '../config/duties.js';
 import { whatsNewSection, whatsNewUnread, markWhatsNewSeen } from './whats-new.js';
 
-let openSheet = ''; // 'activity', 'filters' or ''
-const providers = [];
+let openSheet = ''; // 'activity' or ''
 let onLeave = null; // called when a row in Recent activity goes to another page
-
-/* A screen's own phone filters: `draw` returns their markup while the
-   screen shows them in this sheet, else ''. */
-export function phoneFilters(draw) { providers.push(draw); }
-function provided() {
-  for (const draw of providers) {
-    const markup = String(draw() || '');
-    if (markup) return markup;
-  }
-  return '';
-}
-
-/* The Schedule's Filter chip opens the sheet on a phone; `focus` is a
-   selector inside it to focus once it shows. */
-export function openFilters(focus = '') {
-  if (!inApp || !provided()) return;
-  show('filters');
-  const target = focus && dialog && dialog.querySelector(focus);
-  if (target) target.focus();
-}
 
 /* Recent activity, from Little Assistant. `leave` runs when a row there
    goes to another page, so the assistant can close behind it. */
@@ -133,16 +110,11 @@ function activity() {
   return html`${parts}`;
 }
 
-function filters() {
-  const own = provided();
-  return own ? html`<div class="ux-options is-own">${raw(own)}</div>` : '';
-}
-
 function fill() {
   if (!openSheet || !dialog) return;
-  dialog.querySelector('#ux-sheet-title').textContent = openSheet === 'activity' ? 'Recent activity' : 'Filters';
+  dialog.querySelector('#ux-sheet-title').textContent = 'Recent activity';
   dialog.dataset.sheet = openSheet;
-  const markup = String(openSheet === 'activity' ? activity() : filters());
+  const markup = String(activity());
   if (markup === shownMarkup) return;
   shownMarkup = markup;
   replaceMarkup(dialog.querySelector('.ux-sheet-body'), markup, { keep: true });
@@ -168,16 +140,14 @@ export function paintHeaderTools(appShown) {
 }
 
 /* An open sheet follows the screen: after each redraw of #view it is
-   redrawn, and the Filters sheet closes once the screen has no phone
-   filters (a wider window, another page). */
+   redrawn. */
 let queued = 0;
 function queueSync() {
   if (queued) return;
   queued = requestAnimationFrame(() => {
     queued = 0;
     if (!inApp) document.documentElement.removeAttribute('data-header-compact');
-    if (openSheet === 'filters' && !provided() && dialog) dialog.close();
-    else fill();
+    fill();
   });
 }
 

@@ -1,127 +1,180 @@
 /* Schedule, after the December 2026 design boards (board-gaps.md, S1 to S5
-   and H4): a calm top, outlined week cards that open in place, a quiet month
-   grid with the chosen day's cards under it, a page per service, and a
-   button that scrolls to the end. Every rule is for the prism appearance. */
+   and H4) and Anthony's pass of December 11: a sticky selector, Week or
+   Month with the month changer (ux-month.css) and the month strip, open
+   outlined cards for services to come, the services held folded together
+   at the bottom, the member's own duties marked everywhere, a page per
+   service, and a button that scrolls to the end. Every rule is for the
+   prism appearance. */
 
 /* ---- H4: "Skip to content" only for keyboard focus ---- */
 html[data-appearance="prism"] .skip-link:not(:focus-visible) { transform: translateY(calc(-100% - 16px)); opacity: 0; pointer-events: none; }
 html[data-appearance="prism"] .skip-link:focus-visible { transform: none; opacity: 1; }
 
-/* ---- S1: the calm top ---- */
+/* ---- S1: the top ----
+   A sticky bar with the selector (My Duty or Department) and the Filter,
+   then Week or Month with "Show all", then the month changer. */
+html[data-appearance="prism"] { --mine-tint: color-mix(in srgb, var(--ink) 7%, transparent); }
 html[data-appearance="prism"] .schedule-calendar { display: flex; flex-direction: column; gap: 14px; }
-html[data-appearance="prism"] .sch-top { display: flex; flex-direction: column; gap: 14px; }
-html[data-appearance="prism"] .sch-title-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-html[data-appearance="prism"] .sch-title { margin: 4px 0 0; color: var(--ink); font-size: 1.875rem; font-weight: 650; letter-spacing: -.03em; line-height: 1.15; font-variant-numeric: tabular-nums; }
-html[data-appearance="prism"] .sch-arrows { display: flex; gap: 8px; }
-html[data-appearance="prism"] .sch-circle {
-  display: inline-grid; place-items: center; flex: none; width: 44px; height: 44px; min-height: 0; padding: 0;
-  border: 1px solid var(--line); border-radius: 50%; background: var(--surface); color: var(--ink);
+html[data-appearance="prism"] .sch-bar {
+  position: sticky; top: var(--label-top); z-index: 8; display: flex; align-items: center; gap: 8px; margin: -6px 0 -4px; padding: 6px 0;
+  border-image: linear-gradient(var(--frost), var(--frost)) fill 0 / / 0 100vmax;
+  -webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4);
 }
-html[data-appearance="prism"] .sch-circle.is-small { width: 36px; height: 36px; border: 0; background: var(--pill); }
-html[data-appearance="prism"] .sch-circle svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-html[data-appearance="prism"] .sch-circle:hover { background: var(--pill-hover); }
-html[data-appearance="prism"] .sch-controls { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+html[data-appearance="prism"] .sch-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+html[data-appearance="prism"] .sch-controls > .sch-switch { min-width: 9.5rem; }
 
-/* Week / Month / All: a pill track whose white thumb slides to the view. */
-html[data-appearance="prism"] .sch-switch { position: relative; display: inline-flex; padding: 4px; border-radius: 22px; background: var(--pill); }
-html[data-appearance="prism"] .sch-switch button {
-  position: relative; z-index: 1; width: 76px; height: 36px; min-height: 0; padding: 0; border: 0; border-radius: 18px;
-  background: none; color: var(--muted); font-size: 0.8125rem; font-weight: 600; transition: color .3s cubic-bezier(.165, .84, .44, 1);
+/* The selector and Week / Month: a pill track whose white thumb slides to
+   the choice. */
+html[data-appearance="prism"] .sch-switch {
+  position: relative; display: grid; grid-auto-columns: 1fr; grid-auto-flow: column; padding: 4px; border-radius: 22px; background: var(--pill);
 }
+html[data-appearance="prism"] .sch-switch.is-scope { flex: 1; }
+html[data-appearance="prism"] .sch-switch button {
+  position: relative; z-index: 1; min-width: 64px; height: 36px; min-height: 0; padding: 0 12px; border: 0; border-radius: 18px;
+  background: none; color: var(--muted); font-size: 0.875rem; font-weight: 600; transition: color var(--dur-base) var(--ease-out);
+}
+html[data-appearance="prism"] .sch-switch.is-mode button { height: 32px; font-size: 0.8125rem; }
 html[data-appearance="prism"] .sch-switch button[aria-pressed="true"] { color: var(--ink); }
 html[data-appearance="prism"] .sch-thumb {
-  position: absolute; top: 4px; left: 4px; width: 76px; height: 36px; border-radius: 18px; background: var(--seg-on);
+  position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / var(--n)); border-radius: 18px; background: var(--seg-on);
   box-shadow: 0 1px 3px rgba(0, 0, 0, .08); transform: translateX(calc(var(--at) * 100%));
 }
-html[data-appearance="prism"] .sch-switch.is-moving .sch-thumb { animation: sch-thumb .3s cubic-bezier(.165, .84, .44, 1) both; }
+html[data-appearance="prism"] .sch-switch.is-moving .sch-thumb { animation: sch-thumb var(--dur-base) var(--ease-out) both; }
 @keyframes sch-thumb { from { transform: translateX(calc(var(--from) * 100%)); } to { transform: translateX(calc(var(--at) * 100%)); } }
 
-/* The Filter chip, and the filters it opens. */
+/* "Show all": a quiet chip with a box that fills when on. */
+html[data-appearance="prism"] .sch-toggle {
+  display: inline-flex; align-items: center; gap: 8px; height: 40px; min-height: 0; padding: 0 12px 0 10px;
+  border: 1px solid var(--line); border-radius: 20px; background: var(--surface); color: var(--ink); font-size: 0.8125rem; font-weight: 600; white-space: nowrap;
+}
+html[data-appearance="prism"] .sch-box { display: inline-grid; place-items: center; flex: none; width: 18px; height: 18px; border: 1.5px solid var(--field-line); border-radius: 6px; color: transparent; }
+html[data-appearance="prism"] .sch-box .sch-check { width: 13px; height: 13px; stroke-width: 2.4; transform: scale(.6); opacity: 0; transition: transform var(--dur-fast) var(--ease-out), opacity var(--dur-fast); }
+html[data-appearance="prism"] [aria-pressed="true"] > .sch-box { border-color: var(--ink); background: var(--ink); color: var(--canvas); }
+html[data-appearance="prism"] [aria-pressed="true"] > .sch-box .sch-check { transform: none; opacity: 1; }
+
+/* The Filter button, and the checklist it drops down. */
+html[data-appearance="prism"] .sch-filter { position: relative; flex: none; }
 html[data-appearance="prism"] .sch-filter-chip {
-  display: inline-flex; align-items: center; gap: 6px; height: 40px; min-height: 0; padding: 0 14px 0 12px;
-  border: 1px solid var(--line); border-radius: 20px; background: var(--surface); color: var(--ink); font-size: 0.8125rem; font-weight: 600;
+  display: inline-flex; align-items: center; gap: 6px; height: 44px; min-height: 0; padding: 0 14px 0 12px;
+  border: 1px solid var(--line); border-radius: 22px; background: var(--surface); color: var(--ink); font-size: 0.8125rem; font-weight: 600;
 }
 html[data-appearance="prism"] .sch-filter-chip svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
 html[data-appearance="prism"] .sch-filter-chip[aria-expanded="true"] { border-color: var(--ink); }
 html[data-appearance="prism"] .sch-filter-count { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--ink); color: var(--canvas); font-size: 0.6875rem; font-weight: 650; }
-html[data-appearance="prism"] .sch-filters {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px;
-  border: 1px solid var(--line); border-radius: 20px; background: var(--surface); animation: sch-rise .35s cubic-bezier(.16, 1, .3, 1) both;
+html[data-appearance="prism"] .sch-pop {
+  position: absolute; top: calc(100% + 6px); right: 0; z-index: 20; width: min(280px, calc(100vw - 32px)); padding: 8px;
+  border: 1px solid var(--line); border-radius: 18px; background: var(--surface); box-shadow: 0 12px 32px rgba(0, 0, 0, .12);
+  transform-origin: top right; animation: menu-in .18s var(--ease-dialog) both;
 }
-html[data-appearance="prism"] .sch-filters .search { flex: 1 1 260px; }
-html[data-appearance="prism"] .sch-filters select { flex: 1 1 160px; }
-html[data-appearance="prism"] .sch-filters .schedule-past { flex: none; min-height: 40px; }
+html[data-appearance="prism"] .sch-pop-quick { display: flex; gap: 6px; padding: 2px 2px 8px; border-bottom: 1px solid var(--line); }
+html[data-appearance="prism"] .sch-pop-quick button {
+  flex: 1; height: 34px; min-height: 0; padding: 0 12px; border: 1px solid var(--line); border-radius: 17px;
+  background: none; color: var(--ink); font-size: 0.8125rem; font-weight: 600;
+}
+html[data-appearance="prism"] .sch-pop-quick button[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--canvas); }
+html[data-appearance="prism"] .sch-pop-list { display: flex; flex-direction: column; padding-top: 4px; }
+html[data-appearance="prism"] .sch-pop-item {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 0 8px; border: 0; border-radius: 12px;
+  background: none; color: var(--ink); font-size: 0.875rem; font-weight: 500; text-align: left;
+}
+html[data-appearance="prism"] .sch-pop-item:hover { background: var(--pill); }
+html[data-appearance="prism"] .sch-pop-item > span:not(.sch-box) { flex: 1; min-width: 0; }
+html[data-appearance="prism"] .sch-pop-item small { color: var(--muted); font-size: 0.75rem; }
 
-/* ---- S2: the week card ---- */
+/* Week: the month changer on its own. */
+html[data-appearance="prism"] .sch-period { padding: 2px 2px 0; }
+
+/* ---- S2: the month strip ----
+   The month changer in a card, then the month's service days as chips:
+   outlined with a check once served, ink when chosen, grey pills to come;
+   ×2 when the member serves twice, a dot when they do not serve. */
+html[data-appearance="prism"] .sch-strip { display: flex; flex-direction: column; gap: 12px; padding: 14px 0 14px; border: 1px solid var(--line); border-radius: 22px; background: var(--surface); }
+html[data-appearance="prism"] .sch-strip > .mc { padding: 0 14px 0 18px; }
+html[data-appearance="prism"] .sch-days {
+  display: flex; gap: 8px; overflow-x: auto; padding: 0 14px 2px; scroll-padding-inline: 14px; scrollbar-width: none; overscroll-behavior-x: contain;
+}
+html[data-appearance="prism"] .sch-days::-webkit-scrollbar { display: none; }
+html[data-appearance="prism"] .sch-daychip {
+  position: relative; display: flex; flex: none; flex-direction: column; align-items: center; justify-content: flex-start; gap: 0; width: 52px; height: 74px; min-height: 0; padding: 10px 0 0;
+  border: 1.5px solid transparent; border-radius: 18px; background: var(--pill); color: var(--ink); font-variant-numeric: tabular-nums;
+}
+html[data-appearance="prism"] .sch-daychip small { color: var(--muted); font-size: 0.6875rem; font-weight: 650; letter-spacing: .04em; text-transform: uppercase; }
+html[data-appearance="prism"] .sch-daychip b { font-size: 1.25rem; font-weight: 700; line-height: 1.25; }
+html[data-appearance="prism"] .sch-daymark { color: var(--muted); font-size: 0.75rem; font-weight: 650; line-height: 1.3; }
+html[data-appearance="prism"] .sch-daydot { width: 5px; height: 5px; margin-top: 5px; border-radius: 50%; background: var(--muted); }
+html[data-appearance="prism"] .sch-daychip.is-held { border-color: var(--line); background: var(--surface); }
+html[data-appearance="prism"] .sch-daychip.is-held b { color: var(--muted); }
+html[data-appearance="prism"] .sch-daychip.is-selected { border-color: var(--ink); background: var(--ink); color: var(--canvas); }
+html[data-appearance="prism"] .sch-daychip.is-selected :is(small, b, .sch-daymark) { color: var(--canvas); }
+html[data-appearance="prism"] .sch-daychip.is-selected small { opacity: .75; }
+html[data-appearance="prism"] .sch-daychip.is-selected .sch-daydot { background: var(--canvas); }
+
+/* ---- S3: cards ---- */
 @keyframes sch-rise { from { opacity: 0; transform: translateY(8px); filter: blur(3px); } to { opacity: 1; transform: none; filter: none; } }
 html[data-appearance="prism"] .sch-list { display: flex; flex-direction: column; gap: 12px; }
 html[data-appearance="prism"] .sch-card {
-  padding: 16px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface);
-  animation: sch-rise .5s cubic-bezier(.16, 1, .3, 1) both; animation-delay: calc(.05s + var(--i, 0) * .06s);
+  padding: 14px 16px 16px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); scroll-margin-top: calc(var(--label-top) + 70px);
+  animation: sch-rise var(--dur-slow) var(--ease-rise) both; animation-delay: calc(var(--stagger-start) + min(var(--i, 0), 7) * var(--stagger-step));
 }
 html[data-appearance="prism"] .sch-card-head {
-  display: flex; align-items: baseline; justify-content: space-between; gap: 12px; width: 100%; min-height: 0;
+  display: flex; align-items: baseline; justify-content: space-between; gap: 12px; width: 100%; min-height: 32px;
   padding: 0; border: 0; background: none; color: var(--ink); text-align: left;
 }
 html[data-appearance="prism"] .sch-card-title { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0; font-size: 1rem; font-weight: 600; letter-spacing: -.01em; }
-html[data-appearance="prism"] .sch-card-time { flex: none; color: var(--muted); font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
-html[data-appearance="prism"] .sch-song { display: flex; align-items: center; gap: 6px; min-width: 0; margin: 6px 0 0; color: var(--muted); font-size: 0.8125rem; }
+html[data-appearance="prism"] .sch-card-time { display: inline-flex; flex: none; align-items: center; gap: 2px; color: var(--muted); font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
+html[data-appearance="prism"] .sch-open { width: 14px; height: 14px; margin-right: -4px; transform: translateY(1px); }
+html[data-appearance="prism"] .sch-song { display: flex; align-items: center; gap: 6px; min-width: 0; margin: 4px 0 0; color: var(--muted); font-size: 0.8125rem; }
 html[data-appearance="prism"] .sch-song span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 html[data-appearance="prism"] .sch-note { flex: none; width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-html[data-appearance="prism"] .sch-rows { display: flex; flex-direction: column; gap: 8px; margin: 12px 0 0; }
-html[data-appearance="prism"] .sch-rows > div { display: flex; justify-content: space-between; gap: 12px; font-size: 0.875rem; }
-html[data-appearance="prism"] .sch-rows > div[hidden] { display: none; }
+html[data-appearance="prism"] .sch-rows { display: flex; flex-direction: column; gap: 2px; margin: 10px 0 0; }
+html[data-appearance="prism"] .sch-rows > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 32px; padding: 0 10px; margin: 0 -10px; border-radius: 10px; font-size: 0.875rem; }
 html[data-appearance="prism"] .sch-rows dt { min-width: 0; color: var(--muted); }
 html[data-appearance="prism"] .sch-rows dd { margin: 0; color: var(--ink); text-align: right; }
-html[data-appearance="prism"] .sch-rows .is-mine dd { font-weight: 650; }
-html[data-appearance="prism"] .sch-rows .is-extra:not([hidden]) { animation: sch-rise .35s cubic-bezier(.16, 1, .3, 1) both; }
 html[data-appearance="prism"] .sch-card-empty { margin: 10px 0 0; color: var(--muted); font-size: 0.875rem; }
-html[data-appearance="prism"] .sch-more {
-  display: inline-flex; align-items: center; gap: 4px; min-height: 32px; margin: 8px 0 0; padding: 0;
-  border: 0; background: none; color: var(--muted); font-size: 0.8125rem; font-weight: 500;
+html[data-appearance="prism"] .sch-none { margin: 0; padding: 0 2px; color: var(--muted); font-size: 0.875rem; }
+
+/* The member's own information, everywhere: a soft tint, a 3px ink bar on
+   the left and "You" in bold. */
+html[data-appearance="prism"] :is(.sch-rows > .is-mine, .sch-group-rows > .is-mine, .duty-row.is-mine) {
+  background: var(--mine-tint); box-shadow: inset 3px 0 0 var(--ink);
 }
-html[data-appearance="prism"] .sch-chevron { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transition: transform .3s cubic-bezier(.165, .84, .44, 1); }
-html[data-appearance="prism"] .sch-card.is-open .sch-chevron { transform: rotate(180deg); }
+html[data-appearance="prism"] :is(.sch-rows > .is-mine dt, .sch-group-rows > .is-mine .sch-group-duty) { color: var(--ink); }
+html[data-appearance="prism"] .plan-cell.is-mine:not(.is-flagged, .is-proposed, .is-paired, .is-skipped) { background: var(--mine-tint); box-shadow: inset 3px 0 0 var(--ink); }
+html[data-appearance="prism"] .plan-field.is-mine :is(.plan-pick, .plan-name) { background: color-mix(in srgb, var(--ink) 7%, var(--surface)); box-shadow: inset 3px 0 0 var(--ink); }
+html[data-appearance="prism"] :is(.plan-cell, .plan-field).is-mine .plan-value b { color: var(--ink); font-weight: 700; }
+html[data-appearance="prism"] :is(.sch-rows > .is-mine dd, .sch-group-rows > .is-mine .sch-person) b { font-weight: 700; }
+
+/* ---- Earlier: services already held, grey and folded into one card ---- */
+html[data-appearance="prism"] .sch-earlier { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
+html[data-appearance="prism"] .sch-earlier-label { margin: 0; padding: 0 4px; color: var(--muted); font-size: 0.8125rem; font-weight: 600; }
+html[data-appearance="prism"] .sch-past { overflow: hidden; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); }
+html[data-appearance="prism"] .sch-past-item + .sch-past-item { border-top: 1px solid var(--line); }
+html[data-appearance="prism"] .sch-past-item { scroll-margin-top: calc(var(--label-top) + 70px); }
+html[data-appearance="prism"] .sch-past-row {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto 16px; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 0 14px 0 16px;
+  border: 0; border-radius: 0; background: none; color: var(--muted); font-size: 0.875rem; text-align: left;
+}
+html[data-appearance="prism"] .sch-past-row:hover { background: var(--pill); }
+html[data-appearance="prism"] .sch-past-date { font-weight: 600; font-variant-numeric: tabular-nums; }
+html[data-appearance="prism"] .sch-past-name { display: flex; align-items: center; gap: 8px; min-width: 0; overflow: hidden; white-space: nowrap; }
+html[data-appearance="prism"] .sch-past-time { font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
+html[data-appearance="prism"] .sch-past-you { padding: 1px 8px; border-radius: 9px; background: var(--mine-tint); color: var(--ink); font-size: 0.6875rem; font-weight: 700; }
+html[data-appearance="prism"] .sch-past-item.is-mine > .sch-past-row { box-shadow: inset 3px 0 0 var(--ink); }
+html[data-appearance="prism"] .sch-chevron { width: 16px; height: 16px; transition: transform var(--dur-base) var(--ease-out); }
+html[data-appearance="prism"] .sch-past-item.is-open .sch-chevron { transform: rotate(90deg); }
+html[data-appearance="prism"] .sch-past-body { padding: 0 16px 14px; animation: fade-down var(--dur-base) var(--ease-rise) both; }
+html[data-appearance="prism"] .sch-past-body .sch-rows { margin-top: 0; }
+html[data-appearance="prism"] .sch-past-body .sch-rows dd { color: var(--muted); }
 html[data-appearance="prism"] .sch-details {
   display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; height: 40px; min-height: 0; margin-top: 10px; padding: 0 16px;
   border: 0; border-radius: 20px; background: var(--pill); color: var(--ink); font-size: 0.875rem; font-weight: 600;
-  animation: sch-rise .35s cubic-bezier(.16, 1, .3, 1) both;
 }
-html[data-appearance="prism"] .sch-details[hidden] { display: none; }
 html[data-appearance="prism"] .sch-details span { font-size: 1.125rem; line-height: 1; }
 html[data-appearance="prism"] .sch-details:hover { background: var(--pill-hover); }
 
-/* Empty days and weeks: one dashed card. */
+/* Empty weeks and months: one dashed card. */
 html[data-appearance="prism"] .sch-empty { margin: 0; padding: 22px 16px; border: 1px dashed var(--field-line); border-radius: 20px; background: none; color: var(--muted); font-size: 0.875rem; text-align: center; }
 html[data-appearance="prism"] .sch-empty p { margin: 0; }
-
-/* ---- S3: the month grid ---- */
-html[data-appearance="prism"] .sch-month { padding: 12px 10px 10px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); }
-html[data-appearance="prism"] .sch-weekdays,
-html[data-appearance="prism"] .sch-grid { display: grid; grid-template-columns: repeat(7, 1fr); justify-items: center; }
-html[data-appearance="prism"] .sch-weekdays { margin-bottom: 4px; color: var(--muted); font-size: 0.75rem; font-weight: 500; }
-html[data-appearance="prism"] .sch-weekdays span { display: grid; place-items: center; height: 24px; }
-html[data-appearance="prism"] .sch-grid { row-gap: 2px; }
-html[data-appearance="prism"] .sch-day {
-  position: relative; display: grid; place-items: center; width: 40px; height: 44px; min-height: 0; padding: 0;
-  border: 0; border-radius: 14px; background: none; color: var(--ink); font-size: 0.9375rem; font-variant-numeric: tabular-nums;
-  transition: background-color .2s, color .2s;
-}
-html[data-appearance="prism"] .sch-day span { transform: translateY(-3px); }
-html[data-appearance="prism"] .sch-day::after { content: ""; position: absolute; left: 50%; bottom: 7px; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: transparent; }
-html[data-appearance="prism"] .sch-day.has-services::after { background: var(--muted); }
-html[data-appearance="prism"] .sch-day.is-mine::after { background: var(--ink); }
-html[data-appearance="prism"] .sch-day.is-outside { color: var(--muted); font-weight: 400; } /* still AA: next month reads lighter, not fainter */
-html[data-appearance="prism"] .sch-day.is-today { box-shadow: inset 0 0 0 1px var(--ink); }
-html[data-appearance="prism"] .sch-day:hover { background: var(--pill); }
-html[data-appearance="prism"] .sch-day.is-selected { background: var(--ink); color: var(--canvas); box-shadow: none; opacity: 1; }
-html[data-appearance="prism"] .sch-day.is-selected::after { background: var(--canvas); }
-html[data-appearance="prism"] .sch-day.is-selected:not(.has-services, .is-mine)::after { background: transparent; }
-
-html[data-appearance="prism"] .sch-day-panel { display: flex; flex-direction: column; gap: 12px; }
-html[data-appearance="prism"] .sch-day-panel .day-panel-title.sch-day-label {
-  margin: 4px 0 0; padding: 0; border-radius: 0; background: none; color: var(--muted); font-size: 0.8125rem; font-weight: 500; letter-spacing: 0;
-}
 
 /* ---- S4: a service's page ---- */
 html[data-appearance="prism"] .sch-detail { display: flex; flex-direction: column; gap: 12px; max-width: 640px; animation: sch-rise .45s cubic-bezier(.16, 1, .3, 1) both; }
@@ -166,11 +219,11 @@ html[data-appearance="prism"] .sch-group-name::before { content: none; }
 html[data-appearance="prism"] .sch-group-rows { margin: 0; padding: 0; list-style: none; }
 html[data-appearance="prism"] .sch-group-rows li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; font-size: 0.875rem; }
 html[data-appearance="prism"] .sch-group-rows li + li { border-top: 1px solid var(--line); }
+html[data-appearance="prism"] .sch-group-rows > li.is-mine { margin: 0 -16px; padding: 0 16px; border-top-color: transparent; }
+html[data-appearance="prism"] .sch-group-rows > li.is-mine + li { border-top-color: transparent; }
 html[data-appearance="prism"] .sch-group-duty { min-width: 0; color: var(--muted); }
 html[data-appearance="prism"] .sch-person { display: inline-flex; align-items: center; gap: 6px; color: var(--ink); text-align: right; }
 html[data-appearance="prism"] .sch-person.is-empty { color: var(--faint); }
-html[data-appearance="prism"] .sch-person i { width: 6px; height: 6px; border-radius: 50%; background: var(--ink); }
-html[data-appearance="prism"] .sch-group-rows .is-mine .sch-person { font-weight: 650; }
 html[data-appearance="prism"] .sch-calendar {
   display: flex; align-items: center; justify-content: center; gap: 8px; height: 48px; min-height: 0; margin-top: 4px;
   border: 1px solid var(--line); border-radius: 24px; background: var(--surface); color: var(--ink); font-size: 0.9375rem; font-weight: 600;
@@ -193,23 +246,15 @@ html[data-appearance="prism"] .scroll-end svg { width: 18px; height: 18px; fill:
 
 /* ---- wider screens ---- */
 @media (min-width: 900px) {
-  html[data-appearance="prism"] .is-week .sch-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); align-items: start; }
-  html[data-appearance="prism"] .schedule-calendar.is-month { display: grid; grid-template-columns: minmax(320px, 420px) minmax(0, 1fr); align-items: start; gap: 14px 24px; }
-  html[data-appearance="prism"] .is-month .sch-top { grid-column: 1 / -1; }
-  html[data-appearance="prism"] .is-month .sch-day-panel .day-panel-title { margin-top: 0; }
-  html[data-appearance="prism"] .is-month .sch-title-row { justify-content: flex-start; gap: 18px; }
+  html[data-appearance="prism"] .schedule-calendar .sch-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); align-items: start; }
 }
 
 /* ---- phones ---- */
 @media (max-width: 640px) {
-  html[data-appearance="prism"] .sch-title { font-size: 1.875rem; }
-  html[data-appearance="prism"] .sch-filters { padding: 10px; }
-  html[data-appearance="prism"] .sch-filters .search,
-  html[data-appearance="prism"] .sch-filters select { flex-basis: 100%; }
   html[data-appearance="prism"] .sch-detail-title { font-size: 1.75rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html[data-appearance="prism"] :is(.sch-card, .sch-rows .is-extra, .sch-details, .sch-filters, .sch-detail, .scroll-end, .sch-thumb) { animation: none !important; }
-  html[data-appearance="prism"] :is(.sch-chevron, .sch-day, .sch-switch button, .scroll-end) { transition: none; }
+  html[data-appearance="prism"] :is(.sch-card, .sch-pop, .sch-past-body, .sch-detail, .scroll-end, .sch-thumb) { animation: none !important; }
+  html[data-appearance="prism"] :is(.sch-chevron, .sch-switch button, .sch-box .sch-check, .scroll-end) { transition: none; }
 }

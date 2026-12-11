@@ -1,23 +1,23 @@
-/* A service as a Schedule card (Week, and the chosen day in Month), and the
-   songs planned for it. The song line shows only when the service has a
-   real song list and the song titles are known. */
-import { html, plural, raw } from '../../html.js';
+/* A service as a Schedule card: open, with every duty shown; a service
+   already held as a folded grey row; and the songs planned for a service.
+   The song line shows only when the service has a real song list and the
+   song titles are known. */
+import { html, raw } from '../../html.js';
 import { ui, nameOf } from '../../store.js';
 import { renderSoon } from '../../render.js';
-import { serviceId, serviceClock } from '../../lib/services.js';
+import { serviceId, serviceClock, dutiesOf } from '../../lib/services.js';
 import { shortDate } from '../../lib/dates.js';
-import { dutyName, ALL_DUTIES, departmentNamed } from '../../config/duties.js';
+import { dutyName } from '../../config/duties.js';
 import { getSetlist, isConfirmed, isDraftSetlist } from '../../presider/data.js';
 import { planner } from '../../presider/state.js';
 import { songNumber } from '../../presider/catalog.js';
 import { nowTag } from '../../ui/components.js';
-import { shownDepartment } from './index.js';
+import { dutiesShown } from './index.js';
 import { icon } from '../../ui/icons.js';
 
-const COLLAPSED = 3;
-
 export const NOTE_ICON = raw('<svg class="sch-note" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M6 12.5V3.5l7-1.5v9"/><circle cx="4" cy="12.5" r="2"/><circle cx="11" cy="11" r="2"/></svg>');
-const CHEVRON = icon('chevron-down', { className: 'sch-chevron' });
+const OPEN = icon('chevron-right', { className: 'sch-open' });
+const PAST_CHEVRON = icon('chevron-right', { className: 'sch-chevron' });
 
 /* Song titles: the song planner's list once it is loaded, else the song
    seed, fetched once the first time a shown service has songs. */
@@ -52,52 +52,47 @@ export function songsFor(service) {
   };
 }
 
-/* The duties a card lists, in the department's order. */
-function filledDuties(service) {
-  const department = shownDepartment();
-  const order = department === 'All' ? ALL_DUTIES : departmentNamed(department).duties;
-  return order.filter(duty => service.assignments?.[duty]);
+/* Duty and name rows, the member's own marked: a tint, an ink bar and
+   "You" in bold. */
+function dutyRows(service) {
+  const duties = dutiesShown(service);
+  if (!duties.length) return html`<p class="sch-card-empty">Not planned yet.</p>`;
+  return html`<dl class="sch-rows">${duties.map(duty => {
+    const mine = service.assignments[duty] === ui.me;
+    return html`<div${mine ? raw(' class="is-mine"') : ''}><dt>${dutyName(duty)}</dt><dd>${mine ? html`<b>You</b>` : nameOf(service.assignments[duty])}</dd></div>`;
+  })}</dl>`;
 }
 
-/* One service: its date, service and time, the songs, then duty and name
-   rows. Closed, it lists the first two duties and the member's own (or the
-   third); "N more duties" opens the rest in place. */
-export function weekCard(service, index) {
+/* A service to come: its date, service and time (opening its page), the
+   songs, then every duty, open. The next service is marked data-next. */
+export function serviceCard(service, index, next = false) {
   const id = serviceId(service);
-  const key = 'week:' + id;
-  const duties = filledDuties(service);
-  const mine = duties.findIndex(duty => service.assignments[duty] === ui.me);
-  const shown = new Set([0, 1, mine >= 2 ? mine : 2]);
-  const more = Math.max(0, duties.length - COLLAPSED);
-  const open = more > 0 && !!ui.expanded[key];
   const songs = songsFor(service);
-  const closedLabel = plural(more, 'more duty', 'more duties');
-  return html`<article class="sch-card${open ? ' is-open' : ''}" data-service="${id}" data-vt="service-${id}" style="--i:${index}">
+  const mine = dutiesOf(ui.me, [service]).length > 0;
+  return html`<article class="sch-card${mine ? ' is-mine' : ''}" data-service="${id}" data-date="${service.date}" data-vt="service-${id}" style="--i:${index}"${next ? raw(' data-next') : ''}>
     <button type="button" class="sch-card-head" data-act="schedule-service" data-service="${id}">
-      <h3 class="sch-card-title">${shortDate(service.date)} · ${service.service}${nowTag(service)}</h3><span class="sch-card-time">${serviceClock(service)}</span>
+      <h3 class="sch-card-title">${shortDate(service.date)} · ${service.service}${nowTag(service)}</h3><span class="sch-card-time">${serviceClock(service)}${OPEN}</span>
     </button>
     ${songs ? html`<p class="sch-song">${NOTE_ICON}<span>${songs.titles.join(' · ')}</span></p>` : ''}
-    ${duties.length ? html`<dl class="sch-rows">${duties.map((duty, at) => {
-      const isMine = service.assignments[duty] === ui.me;
-      const extra = !shown.has(at);
-      return html`<div class="${[isMine ? 'is-mine' : '', extra ? 'is-extra' : ''].filter(Boolean).join(' ')}"${extra && !open ? raw(' hidden') : ''}>
-        <dt>${dutyName(duty)}</dt><dd>${isMine ? 'You' : nameOf(service.assignments[duty])}</dd></div>`;
-    })}</dl>` : html`<p class="sch-card-empty">Not planned yet.</p>`}
-    ${more ? html`<button type="button" class="sch-more" data-act="schedule-expand" data-key="${key}" aria-expanded="${open}"
-      data-closed="${closedLabel}"><span>${open ? 'Show less' : closedLabel}</span>${CHEVRON}</button>
-    <button type="button" class="sch-details" data-act="schedule-service" data-service="${id}"${open ? '' : raw(' hidden')}>Service details<span aria-hidden="true">›</span></button>` : ''}
+    ${dutyRows(service)}
   </article>`;
 }
 
-/* Opens or closes a card in place, so its rows can rise without a redraw. */
-export function toggleCard(button) {
-  const key = button.dataset.key;
-  const open = !ui.expanded[key];
-  ui.expanded[key] = open;
-  const card = button.closest('.sch-card');
-  if (!card) return;
-  card.classList.toggle('is-open', open);
-  card.querySelectorAll('.sch-rows .is-extra, .sch-details').forEach(el => { el.hidden = !open; });
-  button.setAttribute('aria-expanded', String(open));
-  button.querySelector('span').textContent = open ? 'Show less' : button.dataset.closed;
+/* A service already held: one grey row (date, service, time and ›) that
+   opens in place to show its duties and a link to its page. */
+export function pastRow(service) {
+  const id = serviceId(service);
+  const open = !!ui.expanded['past:' + id];
+  const mine = dutiesOf(ui.me, [service]).length > 0;
+  const body = 'sch-past-' + id.replace(/[^a-z0-9]+/gi, '-');
+  return html`<div class="sch-past-item${open ? ' is-open' : ''}${mine ? ' is-mine' : ''}" data-service="${id}" data-date="${service.date}">
+    <button type="button" class="sch-past-row" data-act="schedule-past" data-service="${id}" aria-expanded="${open}" aria-controls="${body}">
+      <span class="sch-past-date">${shortDate(service.date)}</span><span class="sch-past-name">${service.service}${mine ? html`<span class="sch-past-you">You served</span>` : ''}</span>
+      <span class="sch-past-time">${serviceClock(service)}</span>${PAST_CHEVRON}
+    </button>
+    ${open ? html`<div class="sch-past-body" id="${body}">
+      ${dutyRows(service)}
+      <button type="button" class="sch-details" data-act="schedule-service" data-service="${id}">Service details<span aria-hidden="true">›</span></button>
+    </div>` : ''}
+  </div>`;
 }

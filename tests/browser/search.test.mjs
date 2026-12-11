@@ -77,7 +77,7 @@ test('a member finds people, services and duties, with the keyboard, and sees no
   await field.press('Enter');
   await page.locator('.search-sheet').waitFor({ state: 'hidden' });
   await page.waitForFunction(date => document.documentElement.dataset.screen === 'schedule' &&
-    !!document.querySelector(`#view [data-act="schedule-date"][data-date="${date}"][aria-pressed="true"]`), SATURDAY);
+    !!document.querySelector(`#view [data-act="schedule-day"][data-date="${date}"][aria-pressed="true"]`), SATURDAY);
 
   // The search is kept as a recent one.
   await open(page);

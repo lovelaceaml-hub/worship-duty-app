@@ -30,7 +30,8 @@ import { SERVICE_LABELS } from '../config/duties.js';
 import { departments, loadOwnProfiles } from '../services/rosters.js';
 import { saveOwnAvailability } from '../services/departments.js';
 import { normalizeAvailability, timeKey, timeLabel } from '../lib/availability.js';
-import { longDate, todayISO, addMonths, addDays, monthName } from '../lib/dates.js';
+import { longDate, todayISO, addMonths, addDays, monthName, monthsBetween } from '../lib/dates.js';
+import { monthChanger } from '../ui/month-changer.js';
 import { icon } from '../ui/icons.js';
 
 /* The regular services behind each weekly row (functions/service-year.js
@@ -115,15 +116,12 @@ function calendar(current) {
   const serviceDays = new Set(data.services.filter(service => String(service.date || '').startsWith(month)).map(service => service.date));
   const days = monthDays(month);
   const off = days.filter(date => date && date >= today && dayOff(current, date)).length;
-  const arrow = (step, label, path, disabled) => html`<button type="button" class="avail-month-step" data-act="availability-month" data-step="${step}" aria-label="${label}"${disabled ? ' disabled' : ''}>
-    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg></button>`;
   return html`<section class="avail-calendar" aria-labelledby="avail-month">
-    <div class="avail-calendar-head">
-      ${arrow(-1, 'Previous month', 'M15 18l-6-6 6-6', month <= thisMonth())}
-      <h3 id="avail-month">${monthName(month)}</h3>
-      <span class="avail-off-count" role="status">${off ? off + (off === 1 ? ' day off' : ' days off') : 'No days off'}</span>
-      ${arrow(1, 'Next month', 'M9 6l6 6-6 6', month >= addMonths(thisMonth(), MONTHS_AHEAD))}
-    </div>
+    ${monthChanger({
+      act: html`data-act="availability-month"`, id: 'avail-month', level: 3, label: monthName(month), offset: monthsBetween(thisMonth(), month),
+      sub: html`<span class="avail-off-count" role="status">${off ? off + (off === 1 ? ' day off' : ' days off') : 'No days off'}</span>`,
+      canBack: month > thisMonth(), canForward: month < addMonths(thisMonth(), MONTHS_AHEAD), className: 'avail-month'
+    })}
     <div class="avail-weekdays" aria-hidden="true"><span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span></div>
     <div class="avail-days">
       ${days.map((date, index) => {

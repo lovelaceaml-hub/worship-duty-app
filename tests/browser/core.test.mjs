@@ -10,7 +10,7 @@ import os from 'node:os';
 import path from 'node:path';
 import net from 'node:net';
 import { spawn, spawnSync } from 'node:child_process';
-import { repo, startServer, launch, openPage, unlock, signIn, tab, section, scheduleFilters, PHONE, DESKTOP, TODAY, NOW, PASSCODE } from './harness.mjs';
+import { repo, startServer, launch, openPage, unlock, signIn, tab, section, scheduleFilters, scheduleDepartment, PHONE, DESKTOP, TODAY, NOW, PASSCODE } from './harness.mjs';
 
 let server, browser;
 before(async () => { server = await startServer(); browser = await launch(); });
@@ -119,32 +119,31 @@ test('changing a planner cell with the keyboard keeps focus on that cell', async
   await context.close();
 });
 
-test('department search uses visible assignments and All services exits the search', async () => {
+test('with no department picked the Schedule says so, and Show all departments brings them back', async () => {
   const { context, page, errors } = await as('S. Leah');
   const view = page.locator('#view');
+  await scheduleDepartment(page, 'Parking Lot');
   await scheduleFilters(page);
-  await view.locator('[data-change="department-filter"]').selectOption('Parking Lot');
-  await view.locator('#schedule-search').fill('Usher Door');
-  await view.getByText('No services match your search.').waitFor();
-  assert.equal(await view.locator('[data-act="schedule-month"]').count(), 0);
-  assert.equal(await view.locator('[data-act="schedule-mode"][aria-pressed="true"]').count(), 0);
-  await view.getByRole('button', { name: 'All services', exact: true }).click();
-  await view.locator('.month-list .service-card').first().waitFor();
-  assert.equal(await view.locator('#schedule-search').inputValue(), '');
-  assert.equal(await view.locator('[data-change="department-filter"]').inputValue(), 'Parking Lot');
+  await page.locator('#schedule-departments [data-department="Parking Lot"]').click();
+  await page.keyboard.press('Escape');
+  await view.locator('.schedule-empty', { hasText: 'Choose a department in Filter.' }).waitFor();
+  await view.locator('.schedule-empty [data-act="schedule-show-all"]').click();
+  await view.locator('.sch-card').first().waitFor();
+  assert.equal(await view.locator('[data-act="schedule-show-all"]').first().getAttribute('aria-pressed'), 'true');
   assert.deepEqual(errors, []);
   await context.close();
 });
 
-test('a tab still opens while the search box has focus', async () => {
+test('a tab still opens while the Filter is open', async () => {
   const { context, page, errors } = await as('B. Adam', { viewport: DESKTOP });
-  await scheduleFilters(page);
-  await page.locator('#schedule-search').fill('Usher');
-  assert.equal((await active(page)).id, 'schedule-search');
-  // A tap on iOS leaves focus in the field; a plain click() does the same.
+  await page.locator('#view [data-act="schedule-filters"]').click();
+  await page.locator('#schedule-departments').waitFor();
   await page.evaluate(() => document.querySelector('nav.tabs [data-tab="my"]').click());
   await page.locator('#view .duty-item').first().waitFor();
   assert.equal(await page.evaluate(() => document.documentElement.dataset.screen), 'my');
+  await page.evaluate(() => document.querySelector('nav.tabs [data-tab="schedule"]').click());
+  await page.locator('#view .sch-card').first().waitFor();
+  assert.equal(await page.locator('#schedule-departments').count(), 0, 'the Filter is closed on coming back');
   assert.deepEqual(errors, []);
   await context.close();
 });
@@ -269,7 +268,7 @@ test('offline, a member action says so in plain words, and the app says it is of
   const serviceLink = page.locator('#view :is(.duty-next .duty-service-link, [data-today-card] [data-act="duty-change-service"])').first();
   const service = await serviceLink.getAttribute('data-service');
   await serviceLink.click();
-  await page.locator(`.sch-day-panel .sch-card[data-service="${service}"]`).waitFor();
+  await page.locator(`#view .sch-card[data-service="${service}"]`).waitFor();
   assert.equal(await page.locator('nav.tabs [data-tab="schedule"]').getAttribute('aria-current'), 'page');
   assert.equal(await page.locator('#banners .banner.is-alert').count(), 0, 'personal read-only navigation works from the cached session');
 
@@ -288,7 +287,7 @@ test('start-up shows the saved schedule while the app connects', async () => {
   await context.route('**/tests/fake/firebase-auth.js', async route => { await held; await route.continue(); });
   await page.reload();
   await page.locator('[data-slot="sync"]', { hasText: 'Connecting' }).waitFor();
-  await page.locator('#view .sch-day-panel .sch-card').first().waitFor();
+  await page.locator('#view .sch-card').first().waitFor();
   assert.equal(await page.locator('nav.tabs').isHidden(), false);
   release();
   await page.locator('[data-slot="sync"][data-link="live"]').waitFor({ state: 'attached' });
@@ -445,14 +444,15 @@ test('a member whose PIN is locked after too many tries is told to wait', async 
 
 test('an open Schedule marks the service Now at its start minute, and moves on after it, by itself', async () => {
   const { context, page, errors } = await as('B. Adam', { now: '2026-07-07T19:59:10-07:00' });
-  const card = page.locator('.sch-day-panel .sch-card').first();
-  assert.equal(await card.getAttribute('data-service'), '2026-07-07_evening');
+  const card = page.locator('#view .sch-card[data-service="2026-07-07_evening"]');
+  assert.equal(await page.locator('#view .sch-card[data-next]').getAttribute('data-service'), '2026-07-07_evening');
   assert.equal(await card.locator('.service-now').count(), 0);
   await page.clock.runFor(90 * 1000);
   await card.locator('.service-now').waitFor();
   assert.equal(await card.getAttribute('data-service'), '2026-07-07_evening', 'the service under way stays on');
   await page.clock.runFor(20 * 60 * 1000);
-  await page.waitForFunction(() => document.querySelector('.sch-day-panel .sch-card')?.dataset.service === '2026-07-11_morning');
+  await page.waitForFunction(() => document.querySelector('#view .sch-card[data-next]')?.dataset.service === '2026-07-11_morning');
+  await page.locator('#view .sch-past-item[data-service="2026-07-07_evening"]').waitFor();
   assert.deepEqual(errors, []);
   await context.close();
 });
@@ -473,10 +473,10 @@ test('a reminder for a service without a stored time uses its usual time', async
 
 test('a deleted service leaves the Schedule at the next update', async () => {
   const { context, page, errors } = await as('B. Adam', { viewport: DESKTOP });
-  const card = page.locator('.sch-day-panel .sch-card').first();
+  const card = page.locator('#view .sch-card').first();
   const id = await card.getAttribute('data-service');
   await page.evaluate(id => window.__fake.remove('schedule/' + id), id);
-  await page.waitForFunction(id => document.querySelector('.sch-day-panel .sch-card')?.dataset.service !== id, id);
+  await page.waitForFunction(id => document.querySelector('#view .sch-card')?.dataset.service !== id, id);
   assert.equal(await page.locator(`#view [data-service="${id}"]`).count(), 0);
   assert.deepEqual(errors, []);
   await context.close();

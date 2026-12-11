@@ -273,7 +273,7 @@ export function grid(services, context) {
         return cell;
       };
       return html`${praying.map(duty => html`<tr class="plan-context">${head()}<th scope="row">${dutyName(duty)}</th>
-          <td class="plan-cell is-context"><span class="plan-name"><span class="plan-value">${(service.assignments || {})[duty] ? nameOf(service.assignments[duty]) : 'Empty'}</span></span></td>
+          <td class="plan-cell is-context${(service.assignments || {})[duty] === ui.me ? ' is-mine' : ''}"><span class="plan-name"><span class="plan-value">${!(service.assignments || {})[duty] ? 'Empty' : service.assignments[duty] === ui.me ? html`<b>${nameOf(service.assignments[duty])}</b>` : nameOf(service.assignments[duty])}</span></span></td>
           <td class="plan-state is-context"><i></i>Praying</td><td></td></tr>`)}
         ${rows.map(([duty, state]) => {
           const [status, tone] = statusOf(state);

@@ -25,7 +25,10 @@ const ACTION = 72;        // px per swipe action button
 const BACK_AT = 64;       // px to swipe before Back is pressed
 const PULL_AT = 70;       // px the sheep comes down before a release refreshes
 const PULL_MAX = 110;
-const SKIP = 'input, select, textarea, [contenteditable], dialog, [data-slot="menu"], .assistant-body, #song-root, [data-no-swipe]';
+const SKIP = 'input, select, textarea, [contenteditable], dialog, [data-slot="menu"], .assistant-body, #song-root';
+// A control with its own sideways swipe (the month changer) still lets a
+// pull down through, but not the edge swipe or a row's actions.
+const OWN_SWIPE = '[data-no-swipe]';
 
 const phone = () => !!window.matchMedia?.('(max-width: 640px)').matches;
 const touchy = event => event.pointerType === 'touch' || event.pointerType === 'pen';
@@ -171,10 +174,11 @@ function start(event) {
   const target = event.target instanceof Element ? event.target : null;
   if (!target || target.closest(SKIP)) return;
   const inView = !!target.closest('#view');
-  const row = inView ? target.closest('[data-swipe-actions]') : null;
+  const own = !!target.closest(OWN_SWIPE);
+  const row = inView && !own ? target.closest('[data-swipe-actions]') : null;
   gesture = {
     id: event.pointerId, x0: event.clientX, y0: event.clientY, lock: '', kind: '',
-    edge: event.clientX <= EDGE && !!backButton(),
+    edge: event.clientX <= EDGE && !own && !!backButton(),
     row: row && actionsOf(row).length ? row : null,
     pull: inView && !refreshing && window.scrollY <= 0,
     base: row && row === openRow ? -rowWidth(row) : 0,

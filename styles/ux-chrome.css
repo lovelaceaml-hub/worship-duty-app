@@ -72,15 +72,6 @@ html[data-appearance] dialog[open].ux-sheet { animation: ux-sheet-up .4s var(--e
 .ux-row-copy small { color: var(--muted); font-size: 0.7812rem; }
 .ux-empty { margin: var(--s-2) 0 var(--s-4); color: var(--muted); font-size: 0.875rem; line-height: 1.45; }
 .ux-sheet-link { display: inline-flex; align-items: center; min-height: 36px; margin-top: var(--s-3); padding: 0 var(--s-4); border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--surface); color: var(--ink); font-size: 0.8438rem; font-weight: 550; }
-.ux-options { display: flex; flex-direction: column; gap: var(--s-3); padding: var(--s-2) 0 var(--s-2); }
-.ux-options.is-own select { box-sizing: border-box; width: 100%; max-width: none; min-height: 44px; margin: 0; padding: 0 var(--s-4); border: 1px solid var(--line); border-radius: var(--r-2); background-color: var(--surface); color: var(--ink); font: inherit; font-size: 0.9375rem; }
-.ux-options.is-own .schedule-past { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; margin: 0; padding: 0 var(--s-4); border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--surface); color: var(--ink); font-size: 0.875rem; font-weight: 550; text-decoration: none; }
-.ux-options.is-own .schedule-past::before { content: none; }
-
-/* A screen's own filters in the sheet (the Schedule's search, department and
-   past services). */
-html[data-appearance] .ux-options.is-own .sch-filters { display: flex; flex-direction: column; gap: var(--s-3); margin: 0; padding: 0; border: 0; background: none; box-shadow: none; }
-html[data-appearance] .ux-options.is-own .sch-filters .search { width: 100%; margin: 0; }
 
 /* ---- compact header on scroll (phones) ----
    html[data-scrolled]: the page has moved; the header turns frosted with a
@@ -143,7 +134,7 @@ html[data-appearance="prism"] { --label-top: 0px; --frost: color-mix(in srgb, va
 html[data-appearance="prism"]:has(#view [data-subpage]) { --label-top: 0px; }
 
 /* On the page: a frosted band the width of the window. */
-html[data-appearance="prism"] #view :is(.sch-day-label, .date-heading, .duty-group-head, .department-list-head, .section-heading:not(.department-list-head *), .manage-tools-title, [data-sticky-label]) {
+html[data-appearance="prism"] #view :is(.duty-group-head, .department-list-head, .section-heading:not(.department-list-head *), .manage-tools-title, [data-sticky-label]) {
   position: sticky; top: var(--label-top); z-index: 6;
   border-image: linear-gradient(var(--frost), var(--frost)) fill 0 / / 0 100vmax;
   -webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4);

@@ -3,7 +3,7 @@
    Firebase). Run: node --test tests/browser/member.test.mjs */
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { startServer, launch, openPage, unlock, signIn, tab, scheduleFilters, DESKTOP, PHONE } from './harness.mjs';
+import { startServer, launch, openPage, unlock, signIn, tab, scheduleFilters, scheduleDepartment, DESKTOP, PHONE } from './harness.mjs';
 
 let server, browser;
 before(async () => { server = await startServer(); browser = await launch(); });
@@ -89,7 +89,7 @@ test('availability says which services each row covers, and unsaved changes are 
     'Morning\nSaturdays', 'Afternoon\nSaturdays', 'Evening\nSaturdays and Tuesdays', 'Early Morning', 'Commemoration']);
   assert.deepEqual(await card.locator('.card-subtitle').allInnerTexts(), ['Every week', 'Feast days and special services']);
   await card.locator('.hint', { hasText: 'Turn off a time you can never serve' }).waitFor();
-  await card.locator('.avail-calendar h3', { hasText: 'July 2026' }).waitFor();
+  await card.locator('.avail-calendar h3.mc-label', { hasText: 'July 2026' }).waitFor();
   assert.equal(await card.locator('.avail-off-count').innerText(), 'No days off');
   assert.equal(await card.locator('select[name="key"]').count(), 0, 'the part-day form waits behind its row');
   await card.locator('[data-act="expand"][data-key="availability-part"]').click();
@@ -270,15 +270,15 @@ test('the chosen name on the sign-in screen stays through a live update', async 
   await context.close();
 });
 
-test('My Duties leads with the next duty, counts the month, groups the rest, and ends with the availability link', async () => {
+test('My Duties leads with the next duty, counts a month, groups the rest, and ends with the availability link', async () => {
   const { context, page, errors } = await as('B. Adam');
   await tab(page, 'my');
   const view = page.locator('#view');
   assert.equal(await view.locator('h2.screen-title').innerText(), 'My Duties');
-  // Title, the next duty, this month's tiles, the list; the extras after it.
+  // Title, the next duty, the month's tiles, the list; the extras after it.
   // Little's inline hints (ui/little-hint.js) may sit above the list.
   const order = await view.evaluate(root => [...root.children].filter(el => !el.classList.contains('little-hints')).map(el => el.className.split(' ').filter(name => name !== 'card').join('.')));
-  assert.deepEqual(order.slice(0, 4), ['screen-title', 'duty-next', 'duty-tiles', 'duty-lists']);
+  assert.deepEqual(order.slice(0, 4), ['screen-title', 'duty-next', 'duty-month', 'duty-lists']);
   assert.equal(order[order.length - 1], 'duty-availability', 'notifications and calendar live in Settings, not here');
 
   // The next duty: when, what, the day's other duties, the team and the songs.
@@ -295,8 +295,14 @@ test('My Duties leads with the next duty, counts the month, groups the rest, and
   assert.equal(await next.locator('[data-act="calendar-subscribe"]').innerText(), 'Add to calendar');
   assert.equal(await next.locator('[data-act="request-open"]').getAttribute('aria-label'), 'Can\'t make it: Presider, Sat, Jul 11, 9:00 AM');
 
-  // One tile per kind of duty this month, then the duties by week and month.
+  // One tile per kind of duty in the month, paged by the month changer,
+  // then the duties by week and month.
   assert.ok(await view.locator('.duty-tile').count() >= 1);
+  assert.equal(await view.locator('.duty-month .mc-label').innerText(), 'July');
+  await view.locator('.duty-month .mc-step[data-step="1"]').click();
+  assert.equal(await view.locator('.duty-month .mc-label').innerText(), 'August');
+  assert.match(await view.locator('.duty-month .mc-sub').innerText(), /^(\d+ dut(y|ies)|No duties)$/);
+  await view.locator('.duty-month .mc-step[data-step="-1"]').click();
   assert.match(await view.locator('[data-act="duty-list"][data-list="upcoming"]').innerText(), /^Upcoming \d+$/);
   const heads = await view.locator('.duty-group-head').allInnerTexts();
   assert.deepEqual(heads.slice(0, 2), ['This week', 'Later in July']);
@@ -337,28 +343,19 @@ test('a member opens the exact personal service from My Duties on phone and desk
     const expectedDate = label ? label.match(/^View (.*?): /)?.[1] : longDay;
     assert.ok(expectedDate);
 
+    // With a department picked that is not hers, the link still shows her
+    // service: the Schedule widens to show it.
     await tab(page, 'schedule');
-    await scheduleFilters(page);
-    await page.locator('[data-change="department-filter"]').selectOption(departments[0]);
+    await scheduleDepartment(page, 'Parking Lot');
     await tab(page, 'my');
     await page.locator('#view :is(.duty-next .duty-service-link, [data-today-card] [data-act="duty-change-service"])').first().focus();
     await page.keyboard.press('Enter');
-    await page.locator(`.sch-day-panel .sch-card[data-service="${service}"]`).waitFor();
-    assert.ok((await page.locator('.day-panel-title').innerText()).startsWith(expectedDate + ' · '));
-    assert.equal(await page.locator('[data-change="department-filter"]').inputValue(), departments[0]);
-    assert.equal(await page.locator('.day-panel-title').evaluate(element => element === document.activeElement), true);
-
-    await tab(page, 'my');
-    await tab(page, 'schedule');
-    const mismatch = await page.locator('[data-change="department-filter"] option').evaluateAll((options, compatible) =>
-      options.map(option => option.value || option.textContent.trim()).find(value => value !== 'All' && !compatible.includes(value)), departments);
-    assert.ok(mismatch);
-    await page.locator('[data-change="department-filter"]').selectOption(mismatch);
-    await tab(page, 'my');
-    await page.locator('#view :is(.duty-next .duty-service-link, [data-today-card] [data-act="duty-change-service"])').first().focus();
-    await page.keyboard.press('Enter');
-    await page.locator(`.sch-day-panel .sch-card[data-service="${service}"]`).waitFor();
-    assert.equal(await page.locator('[data-change="department-filter"]').inputValue(), 'All');
+    const card = page.locator(`#view .sch-card[data-service="${service}"]`);
+    await card.waitFor();
+    assert.equal(await page.locator('#view .sch-daychip[aria-pressed="true"]').getAttribute('data-date'), service.slice(0, 10));
+    assert.equal(await card.locator('.sch-card-head').evaluate(element => element === document.activeElement), true);
+    assert.ok(await card.locator('.sch-rows > .is-mine').count() >= 1, 'her duty is marked');
+    assert.ok(expectedDate && departments.length);
     assert.equal(await page.locator('#view [data-act="schedule-edit"]').count(), 0);
     assert.deepEqual(errors, []);
   }
@@ -368,7 +365,7 @@ test('a member opens the exact personal service from My Duties on phone and desk
 test('a service under way shows as Now on the Schedule and My Duties, with no Ask for a change', async () => {
   // Tuesday 8:10 PM: the 8:00 PM service, where S. Leah ushers, has just started.
   const { context, page, errors } = await as('S. Leah', { now: '2026-07-07T20:10:00-07:00', viewport: DESKTOP });
-  const card = page.locator('#view .sch-day-panel .sch-card[data-service="2026-07-07_evening"]');
+  const card = page.locator('#view .sch-card[data-service="2026-07-07_evening"]');
   await card.locator('.service-now', { hasText: 'Now' }).waitFor();
   await tab(page, 'my');
   // The Today card leads during the service.
@@ -495,24 +492,17 @@ test('a leader\'s own request in a department they do not lead stays on their sc
   await context.close();
 });
 
-test('the Schedule opens on the next service; All services lists the rest a page at a time', async () => {
+test('the Schedule opens on the next service, open, with the member\'s duty marked; leaders can edit', async () => {
   const { context, page, errors } = await as('S. Leah');
-  const panel = page.locator('#view .sch-day-panel');
-  assert.equal(await panel.locator('.sch-card').first().getAttribute('data-service'), '2026-07-07_evening');
-  assert.equal(await panel.locator('.sch-card .is-mine dt').first().innerText(), 'Usher Door');
-  await panel.locator('.sch-card-head').first().click();
+  const card = page.locator('#view .sch-card[data-next]');
+  assert.equal(await card.getAttribute('data-service'), '2026-07-07_evening');
+  assert.equal(await card.locator('.sch-rows > .is-mine dt').first().innerText(), 'Usher Door');
+  assert.equal(await card.locator('.sch-rows > .is-mine dd').first().innerText(), 'You');
+  await card.locator('.sch-card-head').click();
   assert.equal(await page.locator('#view .sch-yours-duty').innerText(), 'Usher Door');
   assert.equal(await page.locator('#view [data-act="schedule-edit"]').count(), 0, 'members do not edit');
   await page.locator('#view [data-act="schedule-back"]').click();
-  await page.locator('#view [data-act="schedule-mode"][data-mode="all"]').click();
-  const cards = page.locator('#view .month-list .service-card');
-  await cards.first().waitFor();
-  const first = await cards.count();
-  assert.ok(first > 0 && first <= 12, 'one page of services');
-  if (await page.locator('#view [data-act="schedule-more"]').count()) {
-    await page.locator('#view [data-act="schedule-more"]').click();
-    assert.ok(await cards.count() > first);
-  }
+  await page.locator('#view .sch-card[data-service="2026-07-07_evening"] .sch-card-head:focus').waitFor();
   await context.close();
   assert.deepEqual(errors, []);
 
@@ -523,34 +513,28 @@ test('the Schedule opens on the next service; All services lists the rest a page
   await leader.context.close();
 });
 
-test('the Schedule has its tools: search, departments, months, past services and All services', async () => {
+test('the Schedule has its tools: the selector, Week and Month, the Filter and the month strip', async () => {
   const { context, page, errors } = await as('S. Leah');
   const view = page.locator('#view');
+  assert.deepEqual(await view.locator('[data-act="schedule-scope"]').allInnerTexts(), ['My Duty', 'Department']);
+  assert.deepEqual(await view.locator('[data-act="schedule-mode"]').allInnerTexts(), ['Week', 'Month']);
+  assert.equal(await view.locator('#schedule-search, [data-act="toggle-past"], [data-act="schedule-more"]').count(), 0, 'no search, past switch or All list');
   await scheduleFilters(page);
-  await view.locator('#schedule-search').waitFor();
-  assert.equal(await view.locator('[data-change="department-filter"]').count(), 1);
-  assert.equal(await view.locator('[data-act="schedule-month"]').count(), 2);
-  assert.equal(await view.locator('[data-act="toggle-past"]').innerText(), 'Show past services');
-  assert.equal(await view.locator('.sch-switch [data-act="schedule-mode"][data-mode="all"]').getAttribute('aria-label'), 'All services', 'All services is the third choice of the view switch');
-  // Search uses the names on screen, across every month.
-  await view.locator('#schedule-search').fill('Opening Prayer Hannah');
-  await view.locator('.schedule-count', { hasText: /services? match/ }).waitFor();
-  await view.locator('#schedule-search').fill('August 8');
-  await view.locator('.month-list .service-card[data-service="2026-08-08_morning"]').waitFor();
-  await view.getByRole('button', { name: 'Month', exact: true }).click();
-  assert.equal(await view.locator('#schedule-search').inputValue(), '');
-  await view.getByRole('button', { name: 'All services', exact: true }).click();
-  await view.getByRole('button', { name: 'Month', exact: true }).click();
-  await view.locator('.sch-day-panel .sch-card').first().waitFor();
+  assert.equal(await view.locator('#schedule-departments [data-act="schedule-department"]').count(), 9);
+  await page.keyboard.press('Escape');
 
-  // The departments stay in reach when the chosen day has none of one.
-  await view.locator('[data-act="schedule-date"][data-date="2026-07-14"]').click();
-  assert.equal(await view.locator('[data-act="schedule-date"][data-date="2026-07-13"].is-mine').count(), 0);
-  assert.equal(await view.locator('[data-act="schedule-date"][data-date="2026-07-11"].is-mine').count(), 1);
-  assert.match(await view.locator('[data-act="schedule-date"][data-date="2026-07-11"]').getAttribute('aria-label'), /you serve Usher Front/);
-  await view.locator('select[data-change="department-filter"]').selectOption('Parking Lot');
-  await view.locator('.schedule-empty', { hasText: 'No services for Parking Lot on this day.' }).waitFor();
-  await view.locator('.schedule-empty [data-act="department-filter"][data-department="All"]').click();
+  // The month strip marks the days she serves.
+  assert.equal(await view.locator('.sch-daychip[data-date="2026-07-11"].is-mine').count(), 1);
+  assert.match(await view.locator('.sch-daychip[data-date="2026-07-11"]').textContent(), /you serve/);
+  assert.equal(await view.locator('.sch-daychip[data-date="2026-07-13"]').count(), 0, 'no chip for a day without services');
+
+  // With every department turned off, it says so, with a way back.
+  await scheduleDepartment(page, 'Parking Lot');
+  await scheduleFilters(page);
+  await page.locator('#schedule-departments [data-department="Parking Lot"]').click();
+  await page.keyboard.press('Escape');
+  await view.locator('.schedule-empty', { hasText: 'Choose a department in Filter.' }).waitFor();
+  await view.locator('.schedule-empty [data-act="schedule-show-all"]').click();
   await view.locator('.sch-card[data-service="2026-07-14_evening"]').waitFor();
   assert.deepEqual(errors, []);
   await context.close();
@@ -559,11 +543,8 @@ test('the Schedule has its tools: search, departments, months, past services and
 test('a service without a stored time shows its usual time everywhere', async () => {
   const patch = { 'schedule/2026-07-11_afternoon': { time: '' } };
   const { context, page, errors } = await as('B. Adam', { fixture: { patch }, viewport: DESKTOP });
-  const calendarDay = page.locator('#view .sch-day[data-date="2026-07-11"]');
-  assert.match(await calendarDay.getAttribute('aria-label'), /Morning Service/);
-  assert.match(await calendarDay.getAttribute('aria-label'), /2:30 PM Afternoon Service/);
-  await calendarDay.click();
-  assert.equal(await page.locator('#view .sch-day-panel .sch-card').count(), 3);
+  await page.locator('#view .sch-daychip[data-date="2026-07-11"]').click();
+  assert.equal(await page.locator('#view .sch-card[data-date="2026-07-11"]').count(), 3);
   assert.equal(await page.locator('#view .sch-card[data-service="2026-07-11_afternoon"] .sch-card-time').innerText(), '2:30 PM');
   await page.locator('#view .sch-card-head[data-service="2026-07-11_afternoon"]').click();
   assert.match(await page.locator('#view .sch-detail-sub').innerText(), /^2:30 PM · /);
@@ -584,7 +565,7 @@ test('double duties are marked in words, and a prayer with an usher duty is not 
   };
   const fixture = { patch: { ['schedule/' + id]: { assignments } } };
   const { context, page, errors } = await as('S. Hannah', { fixture, viewport: DESKTOP });
-  await page.locator('#view [data-act="schedule-date"][data-date="2026-07-14"]').click();
+  await page.locator('#view .sch-daychip[data-date="2026-07-14"]').click();
   await page.locator(`#view .sch-card-head[data-service="${id}"]`).click();
   const card = page.locator(`#view .sch-detail[data-service="${id}"]`);
   await card.waitFor();
@@ -615,21 +596,21 @@ test('double duties are marked in words, and a prayer with an usher duty is not 
 test('a member only in Children\'s Teachers sees only that department; one also in Worship sees everything', async () => {
   const fixture = { childrensTeachers: true };
   const lower = list => list.map(text => text.toLowerCase());
-  const groupNames = async page => lower(await page.locator('#view .duty-group-name').allInnerTexts());
+  const teachers = page => page.evaluate(() => import('/app/config/duties.js').then(module => module.departmentNamed("Children's Teachers").duties.map(module.dutyName)));
+  const rows = page => page.locator('#view .sch-rows dt').allInnerTexts();
 
   const only = await as('S. Abigail', { fixture });
   let page = only.page;
   await tab(page, 'schedule');
-  await scheduleFilters(page);
-  assert.equal(await page.locator('select[data-change="department-filter"]').count(), 0, 'no department filter');
-  await page.locator('[data-act="schedule-mode"][data-mode="all"]').click();
-  await page.waitForTimeout(300);
-  const seen = new Set(await groupNames(page));
-  assert.deepEqual([...seen], ["children's teachers"]);
-  assert.equal(await page.locator('#view .choir-song').count(), 0, 'no choir song');
-  await page.locator('#schedule-search').fill('S. Leah');
-  await page.waitForTimeout(500);
-  assert.equal(await page.locator('#view .service-card').count(), 0, 'a search finds no other department');
+  assert.equal(await page.locator('#view [data-act="schedule-filters"]').count(), 0, 'no Filter');
+  assert.equal(await page.locator('#view [data-act="schedule-show-all"]').count(), 0, 'no Show all');
+  const theirs = await teachers(page);
+  const seen = await rows(page);
+  assert.ok(seen.length && seen.every(name => theirs.includes(name)), seen.join(', '));
+  await page.locator('#view .sch-card-head').first().click();
+  assert.deepEqual([...new Set(await page.locator('#view .sch-group-name').allInnerTexts())].map(name => name.toLowerCase()), ["children's teachers"]);
+  assert.equal(await page.locator('#view .sch-detail-choir').count(), 0, 'no choir song');
+  await page.locator('#view [data-act="schedule-back"]').click();
   await tab(page, 'my');
   await page.locator('.duty-item-head').first().click();
   await page.waitForTimeout(300);
@@ -640,12 +621,9 @@ test('a member only in Children\'s Teachers sees only that department; one also 
   const both = await as('S. Hannah', { fixture });
   page = both.page;
   await tab(page, 'schedule');
-  await scheduleFilters(page);
-  assert.equal(await page.locator('select[data-change="department-filter"]').count(), 1);
-  await page.locator('[data-act="schedule-mode"][data-mode="all"]').click();
-  await page.waitForTimeout(300);
-  const all = new Set(await groupNames(page));
-  assert.ok(all.has("children's teachers") && all.has('worship') && all.has('lobby'), [...all].join(', '));
+  await page.locator('#view [data-act="schedule-show-all"]').click();
+  const all = await rows(page);
+  assert.ok(all.some(name => theirs.includes(name)) && all.includes('Presider') && all.some(name => /Lobby/.test(name)), all.join(', '));
   assert.deepEqual(both.errors, []);
   await both.context.close();
 });

@@ -48,11 +48,12 @@ export const ui = {
   me: '',               // signed-in member name
   banners: [],          // [{ text, alert }]
   expanded: {},         // open cards and lists, by key
-  showPast: false,
-  departmentFilter: 'All',
-  // Schedule: the chosen month, day and service, the view, the search, and
-  // how many services the list shows before "Show more services".
-  schedule: { month: '', date: '', service: '', mode: 'week' /* set from wds-schedule-view below */, query: '', chosen: false, size: 12 },
+  // Schedule (screens/schedule): Week or Month and My Duty or Department
+  // ('' for the device's choice), the week or month paged to ('' follows the
+  // next service), the day picked in the month strip, the departments picked
+  // (null for the member's own), My Duty's "Show all", the Filter open, and
+  // the service whose page is open.
+  schedule: { mode: '', scope: '', week: '', month: '', date: '', departments: null, allMine: false, filters: false, detail: '', cantPick: '' },
   // Manage, month plan: the month shown and the service whose details are
   // open; Fill's proposals ('serviceId|duty' -> { memberUid, memberName })
   // with the { department, month } they belong to, the duties Fill could not
@@ -81,16 +82,14 @@ export const ui = {
    and proposals, banners, the song planner's place. It is cleared when the
    member signs out or a different member signs in, so nothing carries over
    on a shared device. Modules with their own member state register a reset
-   with onMemberChange(). The department filter is the device's choice and
-   stays. */
-const DEVICE_KEYS = ['departmentFilter'];
+   with onMemberChange(). */
 const fresh = structuredClone(ui);
 const resets = [];
 
 export function onMemberChange(reset) { resets.push(reset); }
 
 export function forgetMemberState() {
-  Object.keys(fresh).forEach(key => { if (!DEVICE_KEYS.includes(key)) ui[key] = structuredClone(fresh[key]); });
+  Object.keys(fresh).forEach(key => { ui[key] = structuredClone(fresh[key]); });
   resets.forEach(reset => {
     try { reset(); } catch (error) { console.warn('A reset failed:', error); }
   });

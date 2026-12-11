@@ -329,15 +329,8 @@ html[data-appearance="prism"] .sections button.is-active { background: var(--acc
 
 /* ---- services and duties ---- */
 
-html[data-appearance="prism"] .date-heading { margin: 28px 2px 12px; font-size: 1.0625rem; font-weight: 700; letter-spacing: -0.02em; }
 html[data-appearance="prism"] .day-badge { padding: 3px 8px; border-radius: 6px; background: var(--accent-soft); color: var(--accent); font-size: 0.6562rem; letter-spacing: 0.05em; }
-html[data-appearance="prism"] .service-head { align-items: center; gap: 10px; margin-bottom: 10px; padding-bottom: 12px; border-bottom-color: var(--line); }
-html[data-appearance="prism"] .service-title { font-size: 1rem; font-weight: 700; letter-spacing: -0.015em; }
 html[data-appearance="prism"] .service-label { color: var(--muted); font-size: 0.8125rem; font-weight: 500; letter-spacing: 0; }
-html[data-appearance="prism"] .service-time { padding: 4px 9px; border-radius: 7px; background: var(--accent-soft); color: var(--accent); font-size: 0.7812rem; font-weight: 700; }
-html[data-appearance="prism"] button.service-head:hover .service-title { color: var(--accent); }
-html[data-appearance="prism"] .choir-song { display: flex; align-items: center; gap: 8px; margin: 8px 0; color: var(--muted); font-size: 0.8438rem; }
-html[data-appearance="prism"] .choir-song::before { content: ""; flex: none; width: 16px; height: 16px; background: currentColor; -webkit-mask: var(--icon-music) center / contain no-repeat; mask: var(--icon-music) center / contain no-repeat; }
 html[data-appearance="prism"] .duty-group { margin-top: 16px; }
 html[data-appearance="prism"] .duty-group-name { margin-bottom: 5px; color: var(--dept, var(--faint)); font-size: 0.6875rem; font-weight: 750; letter-spacing: 0.07em; }
 html[data-appearance="prism"] .duty-group-name::before { width: 6px; height: 6px; }
@@ -358,8 +351,6 @@ html[data-appearance="prism"] .service-editor .duty-group-name { margin-bottom: 
 
 /* On wide screens a service's departments sit side by side. */
 @media (min-width: 900px) {
-  html[data-appearance="prism"] .month-list .service-card { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); column-gap: 32px; align-items: start; }
-  html[data-appearance="prism"] .month-list .service-card > :not(.duty-group) { grid-column: 1 / -1; }
   html[data-appearance="prism"] .service-editor .field-grid { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
   html[data-appearance="prism"] .duty-team { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); column-gap: 32px; align-items: start; }
   /* Single fields and pickers keep a readable width on wide screens. */
@@ -370,15 +361,6 @@ html[data-appearance="prism"] .service-editor .duty-group-name { margin-bottom: 
 
 /* ---- Schedule: toolbar ---- */
 
-/* The month title, its count, the arrows, Next service and the view switch
-   share one row; the search and filters sit under it in the same card. */
-html[data-appearance="prism"] .month-title { font-variant-numeric: tabular-nums; order: 1; font-size: 1.5625rem; font-weight: 700; letter-spacing: -0.035em; }
-html[data-appearance="prism"] .month-buttons { order: 3; margin-left: auto; gap: 6px; }
-html[data-appearance="prism"] .month-buttons .icon-button { width: 38px; min-width: 38px; min-height: 38px; padding: 0; border: 0; border-radius: 50%; background: var(--pill); color: var(--ink); font-size: 1.25rem; }
-html[data-appearance="prism"] .month-buttons .icon-button:hover { background: var(--pill-hover); color: var(--accent); }
-html[data-appearance="prism"] .schedule-filters { gap: 10px 14px; margin: 0 0 22px; padding: 14px 22px 16px; border: 1px solid var(--line); border-top: 0; border-radius: 0 0 17px 17px; background: var(--surface); box-shadow: var(--shadow); }
-html[data-appearance="prism"] .schedule-filters .search { flex: 1 1 320px; max-width: 480px; }
-html[data-appearance="prism"] .schedule-filters select { flex: 0 1 230px; }
 html[data-appearance="prism"] .search::before { content: ""; position: absolute; top: 50%; left: 13px; width: 16px; height: 16px; transform: translateY(-50%); background: var(--faint); -webkit-mask: var(--icon-search) center / contain no-repeat; mask: var(--icon-search) center / contain no-repeat; pointer-events: none; }
 html[data-appearance="prism"] .search input { padding-left: 38px; padding-right: 38px; border-color: transparent; background: var(--canvas); }
 html[data-appearance="prism"] .search input:focus { border-color: var(--accent); background: var(--surface); }
@@ -386,13 +368,7 @@ html[data-appearance="prism"] .search kbd { border-color: var(--line); backgroun
 
 /* ---- Schedule: the month calendar ---- */
 
-html[data-appearance="prism"] .month-list > .date-heading:first-child { margin-top: 4px; }
 html[data-appearance="prism"] .calendar { padding: 0; border-color: var(--line); border-radius: 17px; box-shadow: var(--shadow); }
-
-/* ---- Schedule: the chosen day ---- */
-
-html[data-appearance="prism"] .day-panel-title { margin: 0; padding: 20px 21px 18px; border-radius: 16px 16px 0 0; background: var(--panel-top); color: var(--heading); font-size: 1.3125rem; font-weight: 700; letter-spacing: -0.03em; }
-html[data-appearance="prism"] .month-list .edit-link { min-height: 44px; margin: 8px 0 0 auto; }
 
 /* ---- My Duties ---- */
 
@@ -526,17 +502,9 @@ html[data-appearance="prism"] #song-root .pager { padding: 6px; border: 1px soli
   html[data-appearance="prism"] #song-root .add { top: 6px; width: 44px; height: 44px; }
   html[data-appearance="prism"] #song-root .song-row { min-height: 56px; padding-right: 60px; }
 
-  /* Schedule toolbar: title and arrows, then Next service and the view switch. */
-  html[data-appearance="prism"] .month-title { grid-area: title; font-size: 1.375rem; }
-  html[data-appearance="prism"] .month-buttons { grid-area: buttons; margin: 0; }
-  html[data-appearance="prism"] .month-buttons .icon-button { width: 44px; min-width: 44px; min-height: 44px; }
-  html[data-appearance="prism"] .schedule-filters { gap: 10px; margin-bottom: 16px; padding: 12px 14px 14px; border-radius: 0 0 14px 14px; }
-  html[data-appearance="prism"] .schedule-filters .search { flex: 1 0 100%; max-width: none; }
-  html[data-appearance="prism"] .schedule-filters select { flex: 1 1 150px; min-width: 0; }
   html[data-appearance="prism"] .search input { padding-right: 12px; }
 
   /* The calendar shows each day's services as dots; the chosen day lists them. */
-  html[data-appearance="prism"] .day-panel-title { padding: 18px 18px 16px; border-radius: 13px 13px 0 0; font-size: 1.25rem; }
   html[data-appearance="prism"] .duty-team { padding: 2px 12px 10px; }
   html[data-appearance="prism"] .duty-team .duty-row { padding-left: 0; }
   html[data-appearance="prism"] .duty-name { flex: 0 1 112px; min-width: 0; }

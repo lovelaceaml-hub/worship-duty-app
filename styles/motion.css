@@ -44,7 +44,7 @@
 #view[data-enter] > *,
 #view[data-enter] > :only-child > * { animation: rise var(--dur-slow) var(--ease-rise) both; animation-delay: var(--d, var(--stagger-start)); }
 /* ...and cards and list rows follow in their own stagger. */
-#view[data-enter] :is(ul, ol, .month-list, .week-list, .settings-groups, .plan-days, .department-list, .song-list) > *,
+#view[data-enter] :is(ul, ol, .week-list, .settings-groups, .plan-days, .department-list, .song-list) > *,
 #view[data-enter] :is(.card, .week-card, .duty-card, .svc-card, .settings-group, .department-row, .plan-day):not(#view > *, #view > :only-child > *) {
   animation: rise var(--dur-slow) var(--ease-rise) both; animation-delay: calc(.1s + var(--d, var(--stagger-start)));
 }

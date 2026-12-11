@@ -105,9 +105,9 @@ test('Fill\'s proposals stay with their department and month until saved or disc
   await banner(page, 'waiting in Worship, July 2026 first.');
   assert.equal(await managed(page), 'Worship');
   await page.locator('#view [data-act="plan-month"][data-step="1"]').click();
-  assert.equal(await page.locator('#view .plan-toolbar .month-title').innerText(), 'July 2026');
+  assert.equal(await page.locator('#view .plan-toolbar .mc-label').innerText(), 'July 2026');
   await page.evaluate(async () => (await import('/app/screens/manage/services.js')).openService('2026-08-08_morning'));
-  await page.locator('#view .plan-toolbar .month-title', { hasText: 'July 2026' }).waitFor();
+  await page.locator('#view .plan-toolbar .mc-label', { hasText: 'July 2026' }).waitFor();
   assert.equal(await page.locator('#view .plan-cell.is-proposed').count(), proposed, 'the proposals are still on screen');
 
   // More than three proposals: Discard asks first.
@@ -379,7 +379,7 @@ test('a service that has started shows what happened and changes nothing', async
   const { context, page, errors } = await as('S. Grace', { viewport: DESKTOP });
   await monthPlan(page);
   await page.locator('#view [data-act="plan-month"][data-step="-1"]').click();
-  await page.locator('#view .plan-toolbar .month-title', { hasText: 'June 2026' }).waitFor();
+  await page.locator('#view .plan-toolbar .mc-label', { hasText: 'June 2026' }).waitFor();
   await page.locator('#view [data-act="plan-open"]').first().click();
   const details = page.locator('#view .plan-detail');
   await details.locator('.hint', { hasText: 'This service has started' }).waitFor();
@@ -444,7 +444,7 @@ test('a duty someone can no longer make in another month is named above the mont
   const note = page.locator('#view .card-note', { hasText: 'S. Naomi can no longer make Usher Door on Sat, Aug 8 Morning.' });
   await note.waitFor();
   await note.locator('button', { hasText: 'Open' }).click();
-  await page.locator('#view .plan-toolbar .month-title', { hasText: 'August 2026' }).waitFor();
+  await page.locator('#view .plan-toolbar .mc-label', { hasText: 'August 2026' }).waitFor();
   await page.locator('#view .plan-detail form[data-act="replace-duty"]', { hasText: 'S. Naomi can no longer make Usher Door.' }).waitFor();
   assert.equal(await page.locator('#view .card-note', { hasText: 'can no longer make Usher Door on' }).count(), 0, 'in its own month the cell says it');
   assert.deepEqual(errors, []);
@@ -622,7 +622,7 @@ test('Checks lists the usual duties not filled in the next 4 weeks, unplanned se
   await page.locator('#view .open-duty', { hasText: 'Sat, Jul 11 · Morning' }).locator('span', { hasText: 'Usher Door: S. Naomi (not available then)' }).waitFor();
   await page.evaluate(async () => { (await import('/app/store.js')).ui.plan.month = '2026-06'; });
   await page.locator('#view .open-duty', { hasText: 'Sat, Jul 11 · Morning' }).locator('[data-act="planning-checks-open"]').click();
-  await page.locator('#view .plan-toolbar .month-title', { hasText: 'July 2026' }).waitFor();
+  await page.locator('#view .plan-toolbar .mc-label', { hasText: 'July 2026' }).waitFor();
   assert.equal(await page.locator('#view .manage-page-title').innerText(), 'Usher Sisters');
   await page.locator('#view .plan-detail[data-service="2026-07-11_morning"]').waitFor();
   await page.locator('#view [data-act="plan-back-checks"]').click();
@@ -1035,7 +1035,8 @@ test('on a phone Manage home is a summary: numbers, what needs the leader, the d
   // Fill gaps starts the chip row on a phone, not the top bar.
   assert.equal(await page.locator('#view .manage-bar [data-act="plan-fill"]').count(), 0);
   await page.locator('#view .plan-chips [data-act="plan-fill"]', { hasText: 'Fill gaps' }).waitFor();
-  assert.match(await page.locator('#view .plan-summary').innerText(), /^July · \d+ services · /);
+  assert.equal(await page.locator('#view .plan-toolbar .mc-label').innerText(), 'July 2026');
+  assert.match(await page.locator('#view .plan-toolbar .mc-sub').innerText(), /^\d+ services · /);
   await page.locator('#view .plan-chip[data-filter="empty"]', { hasText: 'Empty only' }).waitFor();
   await page.locator('#view .plan-chip.is-pick select[data-change="plan-filter-service"]').waitFor({ state: 'attached' });
   await page.locator('#view .plan-chip.is-pick select[data-change="plan-filter-member"]').waitFor({ state: 'attached' });
@@ -1067,7 +1068,7 @@ test('on a phone, Build next month\'s schedule drafts that month with Fill; appr
   await build.click();
   await page.locator('#view .plan-toolbar').waitFor();
   assert.equal(await activeSection(page), 'services');
-  assert.match(await page.locator('#view .plan-summary').innerText(), /^August · /);
+  assert.equal(await page.locator('#view .plan-toolbar .mc-label').innerText(), 'August 2026');
   await page.locator('#view .plan-actions').waitFor();
   assert.deepEqual(errors, []);
   await context.close();

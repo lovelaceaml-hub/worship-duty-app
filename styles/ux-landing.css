@@ -1,5 +1,0 @@
-
-/* While the opening tab is chosen (render.js OPENING): nothing for the first
-   moment, then a quiet sheep, so a quick sign-in shows no flash at all. */
-html[data-appearance="prism"] .landing-hold { min-height: 50vh; display: grid; place-items: center; }
-html[data-appearance="prism"] .landing-hold > * { animation: fade-in .3s .6s both; }

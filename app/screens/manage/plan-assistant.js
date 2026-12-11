@@ -28,6 +28,7 @@ import { SHEEP as SHEEPS, allAlerts } from '../../services/alerts.js';
 import { alertItems } from '../../ui/feedback-button.js';
 import { openRecentActivity, activityUnseen } from '../../ui/header-tools.js';
 import { icon } from '../../ui/icons.js';
+import { shownDepartment } from '../schedule/index.js';
 
 const SHEEP = SHEEPS.none;
 const TAGLINE = 'Always here to lend a little help.';
@@ -66,7 +67,7 @@ function descriptor() {
   const month = ui.tab === 'schedule' && ui.schedule.month ? ui.schedule.month : current.month;
   const uid = session.user?.uid;
   if (!leading()) return { ...current, department: 'Mine', month: month || todayISO().slice(0, 7), uid };
-  const filtered = ui.departmentFilter;
+  const filtered = shownDepartment();
   const department = allowed.includes(filtered) ? filtered
     : allowed.includes(current.department) ? current.department : (allowed[0] || '');
   return { ...(waiting || { ...current, department, month }), uid };

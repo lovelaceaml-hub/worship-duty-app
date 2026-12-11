@@ -20,7 +20,7 @@ async function signedIn(t, member, options = {}) {
 const shownTools = page => page.locator('.header-tools > button:not([hidden])').evaluateAll(els => els.map(el => el.id || el.getAttribute('aria-label')));
 
 test('header: search and a Settings gear on the right, the menu button on the left', async t => {
-  const { page, errors } = await signedIn(t, 'B. Adam', { scheduleView: 'day' });
+  const { page, errors } = await signedIn(t, 'B. Adam', { scheduleView: 'month' });
   assert.equal(await page.locator('.header .brand, .header [data-slot="member"]').count(), 0, 'no LV mark and no initials');
   const menuButton = page.locator('.header [data-act="open-side-menu"]');
   assert.equal(await menuButton.getAttribute('aria-label'), 'Open menu');
@@ -63,34 +63,21 @@ test('header: search and a Settings gear on the right, the menu button on the le
   assert.deepEqual(errors, []);
 });
 
-test('the page keeps its own filters: the Schedule chip opens the filter sheet, Manage shows My departments and All', async t => {
-  const { page, errors } = await signedIn(t, 'B. Adam', { scheduleView: 'day' });
-  const sheet = page.locator('dialog.ux-sheet');
+test('the page keeps its own filters: the Schedule\'s Filter is a popover, Manage shows My departments and All', async t => {
+  const { page, errors } = await signedIn(t, 'B. Adam', { scheduleView: 'month' });
   await tab(page, 'schedule');
-  assert.equal(await page.locator('#view select[data-change="department-filter"]').count(), 0, 'no filters drawn on the page');
   await page.locator('#view [data-act="schedule-filters"]').click();
-  await sheet.waitFor();
-  assert.equal(await sheet.locator('h2').innerText(), 'Filters');
-  assert.equal(await page.evaluate(() => document.activeElement?.id), 'schedule-search', 'the chip opens on the search box');
-  const select = sheet.locator('select[data-change="department-filter"]');
-  await select.selectOption('Media');
-  await page.locator('#view .sch-filter-count', { hasText: '1' }).waitFor();
-  assert.equal(await select.inputValue(), 'Media');
-  const past = sheet.locator('[data-act="toggle-past"]');
-  if (await past.count()) {
-    const before = await past.innerText();
-    await past.click();
-    await page.waitForTimeout(200);
-    assert.notEqual(await sheet.locator('[data-act="toggle-past"]').innerText(), before, 'the sheet follows the page');
-  }
-  await sheet.locator('[data-act="header-sheet-close"]').click();
-  await sheet.waitFor({ state: 'hidden' });
-  await page.locator('#view [data-act="schedule-filters"]').click();
-  await sheet.waitFor();
-  assert.equal(await sheet.locator('select[data-change="department-filter"]').inputValue(), 'Media', 'the same filters');
-  await sheet.locator('select[data-change="department-filter"]').selectOption('All');
+  const pop = page.locator('#view #schedule-departments');
+  await pop.waitFor();
+  assert.equal(await page.locator('dialog[open]').count(), 0, 'no sheet');
+  await pop.locator('[data-department="Lobby"]').click();
+  await pop.locator('[data-department="Lobby"][aria-pressed="true"]').waitFor();
   await page.keyboard.press('Escape');
-  await sheet.waitFor({ state: 'hidden' });
+  await pop.waitFor({ state: 'detached' });
+  await page.locator('#view [data-act="schedule-filters"]').click();
+  assert.equal(await page.locator('#view #schedule-departments [data-department="Lobby"]').getAttribute('aria-pressed'), 'true', 'the same picks');
+  await page.locator('#view #schedule-departments [data-set="mine"]').click();
+  await page.keyboard.press('Escape');
 
   // Manage home: My departments and All on the page.
   await tab(page, 'manage');
@@ -98,6 +85,7 @@ test('the page keeps its own filters: the Schedule chip opens the filter sheet, 
   await page.locator('#view [data-act="manage-scope"][data-scope="all"]').click();
   await page.locator('#view [data-act="manage-scope"][data-scope="all"][aria-pressed="true"]').waitFor();
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, 'nothing scrolls sideways');
+  assert.equal(await page.locator('dialog[open]').count(), 0);
   assert.deepEqual(errors, []);
 });
 
@@ -132,11 +120,10 @@ test('Recent activity opens from inside Little Assistant, with the member\'s dut
 });
 
 test('a phone header compacts on scroll and section labels stay pinned under it', async t => {
-  const { page, errors } = await signedIn(t, 'B. Adam', { scheduleView: 'week' });
+  const { page, errors } = await signedIn(t, 'B. Adam', { scheduleView: 'month' });
   const html = page.locator('html');
-  for (const [name, label] of [['schedule', '#view .date-heading'], ['manage', '#view .manage-grid-title'], ['my', '#view .duty-group-head']]) {
+  for (const [name, label] of [['schedule', '#view .sch-bar'], ['manage', '#view .manage-grid-title'], ['my', '#view .duty-group-head']]) {
     await tab(page, name);
-    if (name === 'schedule') await page.locator('#view [data-act="schedule-mode"][data-mode="all"]').click();
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.waitForTimeout(150);
     assert.equal(await html.getAttribute('data-header-compact'), null);

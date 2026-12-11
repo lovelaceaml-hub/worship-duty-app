@@ -1,95 +1,142 @@
-/* The Schedule. Week, the opening view, shows this week's services as cards.
-   Month is a calendar with the chosen day's services under it. "All" lists
-   every service one after another; a search lists the matches. A service
+/* The Schedule's page: the sticky selector (My Duty or Department, and the
+   Filter), Week or Month with "Show all", the month changer (in Month,
+   inside the month strip of service days), the services to come as open
+   cards, and those already held folded together under "Earlier". A service
    opens on its own page (detail.js). */
-import { html, plural } from '../../html.js';
+import { html } from '../../html.js';
 import { ui } from '../../store.js';
-import { serviceClock, dutiesOf } from '../../lib/services.js';
-import { toISO, longDate, monthName, todayISO, addDays } from '../../lib/dates.js';
+import { DEPARTMENTS } from '../../config/duties.js';
+import { dutiesOf } from '../../lib/services.js';
+import { monthName, weekdayShort, dayOfMonth, longDate, todayISO } from '../../lib/dates.js';
+import { onlyDepartment } from '../../services/access.js';
+import { isCurrent } from '../../ui/components.js';
+import { monthChanger } from '../../ui/month-changer.js';
+import { icon } from '../../ui/icons.js';
 import {
-  selection, monthNav, modeToggle, filterChip, filterPanel, allServicesList, noServices, emptyText, shownDepartment, detailService
+  selection, mode, scope, departments, myDepartments, picksChanged, tally, weekRange, noServices, detailService
 } from './index.js';
-import { dutyName } from '../../config/duties.js';
-import { weekCard } from './cards.js';
+import { serviceCard, pastRow } from './cards.js';
 import { detailView } from './detail.js';
 
-const WEEKDAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+const FILTER_ICON = icon('filter');
+const CHECK = icon('check', { className: 'sch-check' });
+const STEP = html`data-act="schedule-step"`;
 
-function monthGrid(month, services, selected) {
-  const today = todayISO();
-  const servicesByDate = new Map();
-  services.forEach(service => {
-    const onDay = servicesByDate.get(service.date) || [];
-    onDay.push(service);
-    servicesByDate.set(service.date, onDay);
-  });
-  const first = new Date(month + '-01T12:00:00');
-  const daysInMonth = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
-  const cells = Math.ceil((first.getDay() + daysInMonth) / 7) * 7;
-  const start = new Date(first);
-  start.setDate(1 - first.getDay());
-  const days = [];
-  for (let i = 0; i < cells; i++) {
-    const date = new Date(start);
-    date.setDate(start.getDate() + i);
-    days.push(toISO(date));
-  }
-  return html`<section class="sch-month" aria-label="${monthName(month)}">
-    <div class="sch-weekdays" aria-hidden="true">${WEEKDAYS.map(day => html`<span>${day}</span>`)}</div>
-    <div class="sch-grid">${days.map(iso => {
-      const onDay = servicesByDate.get(iso) || [];
-      const mine = dutiesOf(ui.me, onDay).map(({ duty }) => duty);
-      const label = [longDate(iso), onDay.length
-        ? onDay.map(service => serviceClock(service) + ' ' + service.service + (/^(Morning|Afternoon|Evening)$/i.test(service.service) ? ' Service' : '')).join(', ')
-        : 'No services', mine.length ? 'you serve ' + mine.map(dutyName).join(', ') : ''].filter(Boolean).join(', ');
-      const classes = ['sch-day', iso.startsWith(month) ? '' : 'is-outside', iso === selected ? 'is-selected' : '', iso === today ? 'is-today' : '',
-        mine.length ? 'is-mine' : onDay.length ? 'has-services' : ''].filter(Boolean).join(' ');
-      return html`<button type="button" class="${classes}" data-act="schedule-date" data-date="${iso}" aria-pressed="${iso === selected}"
-        aria-label="${label}" aria-current="${iso === today ? 'date' : 'false'}"><span>${Number(iso.slice(8))}</span></button>`;
-    })}</div>
+/* A pill track whose white thumb slides from the choice the member left. */
+const thumbs = {};
+function segmented(name, label, options, value, act) {
+  const at = options.findIndex(([key]) => key === value);
+  const from = name in thumbs ? thumbs[name] : -1;
+  thumbs[name] = at;
+  const moving = from >= 0 && at >= 0 && from !== at;
+  return html`<div class="sch-switch is-${name}${moving ? ' is-moving' : ''}" role="group" aria-label="${label}" style="--at:${at};--from:${from};--n:${options.length}">
+    <span class="sch-thumb" aria-hidden="true"></span>
+    ${options.map(([key, text]) => html`<button type="button" ${act(key)} aria-pressed="${key === value}">${text}</button>`)}
+  </div>`;
+}
+
+/* The Filter: a checklist of departments anchored under its button. */
+function filter() {
+  if (scope() !== 'department' || onlyDepartment()) return '';
+  const open = !!ui.schedule.filters;
+  const shown = departments();
+  const count = picksChanged() ? shown.length : 0;
+  const mine = myDepartments();
+  const all = shown.length === DEPARTMENTS.length;
+  const same = mine.length === shown.length && mine.every(name => shown.includes(name));
+  return html`<div class="sch-filter">
+    <button type="button" class="sch-filter-chip${count ? ' is-on' : ''}" data-act="schedule-filters" aria-expanded="${open}" aria-controls="schedule-departments">
+      ${FILTER_ICON}Filter${count ? html`<span class="sch-filter-count"><span class="sr-only">, </span>${count}<span class="sr-only"> departments</span></span>` : ''}
+    </button>
+    ${open ? html`<div class="sch-pop" id="schedule-departments" role="group" aria-label="Departments">
+      <div class="sch-pop-quick">
+        <button type="button" id="sch-dept-all" data-act="schedule-departments" data-set="all" aria-pressed="${all}">All</button>
+        ${mine.length ? html`<button type="button" id="sch-dept-mine" data-act="schedule-departments" data-set="mine" aria-pressed="${same}">Mine</button>` : ''}
+      </div>
+      <div class="sch-pop-list">${DEPARTMENTS.map((department, i) => {
+        const on = shown.includes(department.name);
+        return html`<button type="button" class="sch-pop-item" id="sch-dept-${i}" data-act="schedule-department" data-department="${department.name}" aria-pressed="${on}">
+          <span class="sch-box" aria-hidden="true">${CHECK}</span><span>${department.name}</span>${mine.includes(department.name) ? html`<small>Yours</small>` : ''}</button>`;
+      })}</div>
+    </div>` : ''}
+  </div>`;
+}
+
+/* "Show all": in My Duty, the full lists of the departments the member
+   serves in; in Department, every department. */
+function showAll() {
+  if (!ui.me || onlyDepartment()) return '';
+  const mine = scope() === 'mine';
+  if (!mine && !myDepartments().length) return '';
+  const on = mine ? !!ui.schedule.allMine : departments().length === DEPARTMENTS.length;
+  return html`<button type="button" class="sch-toggle" data-act="schedule-show-all" aria-pressed="${on}">
+    <span class="sch-box" aria-hidden="true">${CHECK}</span>${mine ? 'Show all' : 'Show all departments'}</button>`;
+}
+
+function top() {
+  return html`<div class="sch-bar">
+      ${segmented('scope', 'Show', [['mine', 'My Duty'], ['department', 'Department']], scope(),
+        key => html`data-act="schedule-scope" data-scope="${key}"`)}
+      ${filter()}
+    </div>
+    <div class="sch-controls">
+      ${segmented('mode', 'View', [['week', 'Week'], ['month', 'Month']], mode(),
+        key => html`data-act="schedule-mode" data-mode="${key}"`)}
+      ${showAll()}
+    </div>`;
+}
+
+/* Week: the changer, labelled by week. */
+function weekHead(sel) {
+  const names = { 0: 'This week', 1: 'Next week', '-1': 'Last week' };
+  const named = names[sel.offset];
+  const sub = [named ? weekRange(sel.from) : '', tally(sel)].filter(Boolean).join(' · ');
+  return html`<section class="sch-period" aria-label="Week">
+    ${monthChanger({ act: STEP, unit: 'week', id: 'schedule-title', label: named || weekRange(sel.from), sub, offset: sel.offset })}
   </section>`;
 }
 
-/* The chosen day under the calendar: its date and count, then its services. */
-function dayServices(date, onDate) {
-  return html`<section class="sch-day-panel" aria-label="Chosen day">
-    ${date ? html`<h2 class="day-panel-title sch-day-label" tabindex="-1">${longDate(date)} · ${plural(onDate.length, 'service')}</h2>` : ''}
-    ${onDate.length ? html`<div class="sch-list">${onDate.map(weekCard)}</div>`
-      : noServices(!date ? emptyText('this month') : shownDepartment() === 'All' ? 'No services this day.' : emptyText('on this day'))}
+/* Month: the changer inside a card, then a row of the month's service days.
+   ✓ on a day the member served, ink on the chosen day, "×2" when they
+   serve twice that day, and a dot under a day they have no duty. */
+function monthStrip(sel) {
+  const month = sel.from.slice(0, 7);
+  const label = month.slice(0, 4) === todayISO().slice(0, 4) ? monthName(month).replace(/ \d{4}$/, '') : monthName(month);
+  return html`<section class="sch-strip" aria-label="${monthName(month)}">
+    ${monthChanger({ act: STEP, id: 'schedule-title', label, sub: tally(sel), offset: sel.offset })}
+    ${sel.days.length ? html`<div class="sch-days" role="group" aria-label="Service days">${sel.days.map(date => {
+      const onDay = sel.items.filter(service => service.date === date);
+      const count = dutiesOf(ui.me, onDay).length;
+      const held = onDay.every(service => !isCurrent(service));
+      const chosen = date === sel.date;
+      const mark = held && count && !chosen ? html`<span class="sch-daymark" aria-hidden="true">✓</span>`
+        : count > 1 ? html`<span class="sch-daymark" aria-hidden="true">×${count}</span>`
+          : !count ? html`<span class="sch-daydot" aria-hidden="true"></span>` : '';
+      const said = [longDate(date), count ? (held ? 'you served' : count > 1 ? 'you serve ' + count + ' times' : 'you serve') : 'no duty for you'].join(', ');
+      return html`<button type="button" class="sch-daychip${held ? ' is-held' : ''}${chosen ? ' is-selected' : ''}${count ? ' is-mine' : ''}" data-act="schedule-day" data-date="${date}" aria-pressed="${chosen}">
+        <small aria-hidden="true">${weekdayShort(date)}</small><b aria-hidden="true">${dayOfMonth(date)}</b>${mark}<span class="sr-only">${said}</span></button>`;
+    })}</div>` : ''}
   </section>`;
 }
 
-/* The calm top: the title (with the month arrows in Month), the view
-   switch and the Filter chip, and the filters once opened. */
-function top(title, { month = '' } = {}) {
-  return html`<header class="sch-top">
-    ${month ? monthNav(month) : html`<h2 class="sch-title" id="schedule-title">${title}</h2>`}
-    <div class="sch-controls">${modeToggle()}${filterChip()}</div>
-    ${filterPanel()}
-  </header>`;
-}
-
-function weekView(sel) {
-  const today = todayISO();
-  const end = addDays(today, 6);
-  let services = sel.all.filter(service => service.date >= today && service.date <= end);
-  const thisWeek = services.length > 0;
-  if (!thisWeek) services = sel.all.filter(service => service.date >= today).slice(0, 3);
-  return html`${top(thisWeek ? 'This week' : 'Coming up')}
-    ${services.length ? html`<div class="sch-list">${services.map(weekCard)}</div>` : noServices(emptyText('coming up'))}`;
+/* The services to come, open; those held, folded together at the bottom. */
+function listing(sel) {
+  if (!sel.items.length) return noServices(sel);
+  return html`${sel.upcoming.length ? html`<div class="sch-list">${sel.upcoming.map((service, i) => serviceCard(service, i, service === sel.next))}</div>`
+      : html`<p class="sch-none">Nothing more to come ${sel.mode === 'week' ? 'this week' : 'this month'}.</p>`}
+    ${sel.held.length ? html`<section class="sch-earlier" aria-labelledby="sch-earlier">
+      <h3 class="sch-earlier-label" id="sch-earlier">Earlier</h3>
+      <div class="sch-past">${sel.held.map(pastRow)}</div>
+    </section>` : ''}`;
 }
 
 export function render() {
   const detail = detailService();
   if (detail) return html`<div class="schedule-calendar is-detail">${detailView(detail)}</div>`;
   const sel = selection();
-  const { month, date, onDate, inMonth } = sel;
-  if (ui.schedule.query) return html`<div class="schedule-calendar is-list">${top('Search results')}${allServicesList(sel)}</div>`;
-  if (ui.schedule.mode === 'week') return html`<div class="schedule-calendar is-week">${weekView(sel)}</div>`;
-  if (ui.schedule.mode === 'all') return html`<div class="schedule-calendar is-list">${top('', { month })}${allServicesList(sel)}</div>`;
-  return html`<div class="schedule-calendar is-month">
-    ${top('', { month })}
-    ${monthGrid(month, inMonth, date)}
-    ${dayServices(date, onDate)}
+  return html`<div class="schedule-calendar is-${sel.mode}">
+    ${top()}
+    ${sel.mode === 'month' ? monthStrip(sel) : weekHead(sel)}
+    ${listing(sel)}
   </div>`;
 }

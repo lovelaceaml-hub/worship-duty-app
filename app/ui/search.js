@@ -21,7 +21,7 @@ import { openTab } from '../navigation.js';
 import { draftOnly } from '../preview.js';
 import { ACCOUNT_VIEWS } from './header.js';
 import { DEPARTMENTS, ALL_DUTIES, dutyName, departmentOf, departmentNamed } from '../config/duties.js';
-import { serviceId, byStart, upcoming, isUpcoming, isNow, serviceClock, dutiesOf } from '../lib/services.js';
+import { serviceId, byStart, upcoming, isUpcoming, serviceClock, dutiesOf } from '../lib/services.js';
 import { todayISO, shortDate } from '../lib/dates.js';
 import { parseDay } from '../lib/day-query.js';
 import { hasDuty } from '../lib/worship.js';
@@ -35,6 +35,7 @@ import { setManagedDepartment } from '../screens/manage/scope.js';
 import { planner, view as songView } from '../presider/state.js';
 import { songNumber } from '../presider/catalog.js';
 import { icon } from './icons.js';
+import { scheduleAt } from '../screens/schedule/index.js';
 
 const RECENT_KEY = 'wds-search-recent';
 const RECENT_MAX = 5;
@@ -71,13 +72,11 @@ function mark(text, words) {
 const bold = text => raw('<b>' + esc(text) + '</b>');
 
 const serviceLine = service => shortDate(service.date) + ' · ' + service.service;
-const current = service => isUpcoming(service) || isNow(service);
 
 /* ---- going places ---- */
 
 function openScheduleAt(service) {
-  if (!current(service)) ui.showPast = true;
-  Object.assign(ui.schedule, { month: service.date.slice(0, 7), date: service.date, service: serviceId(service), mode: 'day', chosen: true, query: '', size: 12 });
+  scheduleAt(service);
   if (ui.tab === 'schedule') render(); else goTo('schedule');
 }
 

@@ -6,7 +6,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { repo, startServer, launch, openPage, unlock, signIn, tab, section, scheduleFilters, DESKTOP, manageDepartment, openAssistant } from './harness.mjs';
+import { repo, startServer, launch, openPage, unlock, signIn, tab, section, scheduleDepartment, DESKTOP, manageDepartment, openAssistant } from './harness.mjs';
 
 let server, draftServer, browser;
 before(async () => { server = await startServer(); draftServer = await startServer('.', { draftOnly: true }); browser = await launch(); });
@@ -43,7 +43,7 @@ async function openPlanned(page, id) {
   await section(page, 'manage-section', 'services');
   const want = id.slice(0, 7);
   for (let step = 0; step < 12; step++) {
-    const shown = await page.locator('#view .plan-toolbar .month-title').innerText();
+    const shown = await page.locator('#view .plan-toolbar .mc-label').innerText();
     const [name, year] = shown.split(' ');
     const month = year + '-' + String(new Date(name + ' 1, 2000').getMonth() + 1).padStart(2, '0');
     if (month === want) break;
@@ -104,7 +104,7 @@ test('the Schedule opens on the next service, keeps it as Now for 20 minutes, th
   // A service stays on as "Now" for 20 minutes after it starts.
   for (const [time, expected] of [['19:59', '2026-07-07_evening'], ['20:00', '2026-07-07_evening'], ['20:19', '2026-07-07_evening'], ['20:20', '2026-07-11_morning']]) {
     const { context, page, errors } = await as('B. Adam', { now: '2026-07-07T' + time + ':00-07:00' });
-    assert.equal(await page.locator('.sch-day-panel .sch-card').first().getAttribute('data-service'), expected, 'at ' + time);
+    assert.equal(await page.locator('#view .sch-card[data-next]').getAttribute('data-service'), expected, 'at ' + time);
     assert.deepEqual(errors, []);
     await context.close();
   }
@@ -486,27 +486,24 @@ test('Prism is the only look: its calendar Schedule, with no appearance choice',
 test('the Schedule\'s own controls work', async () => {
   const { context, page, errors } = await as('B. Adam', { viewport: DESKTOP });
   const view = page.locator('#view');
-  await view.locator('[data-act="schedule-date"][data-date="2026-07-18"]').click();
-  await view.locator('[data-act="schedule-date"][data-date="2026-07-18"][aria-pressed="true"]').waitFor();
+  await view.locator('[data-act="schedule-day"][data-date="2026-07-18"]').click();
+  await view.locator('[data-act="schedule-day"][data-date="2026-07-18"][aria-pressed="true"]').waitFor();
   await view.locator('.sch-card-head[data-service="2026-07-18_evening"]').click();
   await view.locator('.sch-detail[data-service="2026-07-18_evening"]').waitFor();
   await view.locator('[data-act="schedule-back"]').click();
   await view.locator('.sch-card-head[data-service="2026-07-18_evening"]').waitFor();
   assert.equal(await page.evaluate(() => document.activeElement?.dataset.service), '2026-07-18_evening', 'focus returns to the card');
-  await view.locator('[data-act="schedule-month"][data-step="1"]').click();
-  await page.locator('#view', { hasText: 'August 2026' }).waitFor();
-  await view.locator('[data-act="schedule-month"][data-step="-1"]').click();
-  await page.locator('#view', { hasText: 'July 2026' }).waitFor();
-  await scheduleFilters(page);
-  await view.locator('select[data-change="department-filter"]').selectOption('Media');
-  await page.locator('#view select[data-change="department-filter"]').evaluate(el => el.value === 'Media');
-  await view.locator('[data-act="toggle-past"]').click();
-  await page.locator('#view', { hasText: 'Hide past services' }).waitFor();
-  await view.locator('[data-act="schedule-mode"][data-mode="all"]').click();
-  await view.locator('[data-act="schedule-mode"][data-mode="all"][aria-pressed="true"]').waitFor();
-  await view.locator('select[data-change="department-filter"]').selectOption('All');
-  await view.locator('[data-input="schedule-search"]').fill('Silas');
-  await page.locator('#view', { hasText: 'B. Silas' }).waitFor();
+  await view.locator('[data-act="schedule-step"][data-step="1"]').click();
+  await view.locator('.sch-strip .mc-label', { hasText: 'August' }).waitFor();
+  await view.locator('[data-act="schedule-step"][data-step="-1"]').click();
+  await view.locator('.sch-strip .mc-label', { hasText: 'July' }).waitFor();
+  await scheduleDepartment(page, 'Media');
+  await view.locator('.sch-rows dt', { hasText: 'Media Booth #1' }).first().waitFor();
+  assert.equal(await view.locator('.sch-rows dt', { hasText: 'Presider' }).count(), 0, 'Media only');
+  await view.locator('[data-act="schedule-mode"][data-mode="week"]').click();
+  await view.locator('[data-act="schedule-mode"][data-mode="week"][aria-pressed="true"]').waitFor();
+  await view.locator('[data-act="schedule-scope"][data-scope="mine"]').click();
+  await view.locator('.sch-rows dd', { hasText: 'You' }).first().waitFor();
   assert.deepEqual(errors, []);
   await context.close();
 });
@@ -551,7 +548,7 @@ test('offline, the app shows the schedule this device saw last', async () => {
   await context.route('**/tests/fake/firebase-app.js', route => route.abort());
   await page.reload();
   await page.locator('[data-slot="sync"]', { hasText: 'Offline' }).waitFor();
-  await page.locator('#view .sch-day-panel .sch-card').first().waitFor();
+  await page.locator('#view .sch-card').first().waitFor();
   await tab(page, 'my');
   assert.deepEqual(await page.locator('#view .duty-title').allInnerTexts(), duties);
   await context.close();
@@ -630,7 +627,7 @@ test('a leader plans the month in a table; a changed duty saves at once', async 
 
   // A month that is over shows what happened, and nothing can be changed there.
   await page.locator('#view [data-act="plan-month"][data-step="-1"]').click();
-  await page.locator('#view .plan-toolbar .month-title', { hasText: 'June 2026' }).waitFor();
+  await page.locator('#view .plan-toolbar .mc-label', { hasText: 'June 2026' }).waitFor();
   assert.ok(await grid.locator('.plan-head.is-past').count() > 0);
   assert.equal(await grid.locator('select').count(), 0);
   assert.equal(await page.locator('#view [data-act="plan-fill"]').count(), 0);
@@ -757,7 +754,7 @@ test('on a phone the month is one list, and a service opens in place', async () 
   await page.locator('#view .plan-detail [data-act="plan-close"]').click();
   await page.locator('#view .plan-detail').waitFor({ state: 'detached' });
   await page.locator('#view [data-act="plan-month"][data-step="1"]').click();
-  await page.locator('#view .plan-toolbar .month-title', { hasText: 'August 2026' }).waitFor();
+  await page.locator('#view .plan-toolbar .mc-label', { hasText: 'August 2026' }).waitFor();
   assert.deepEqual(errors, []);
   await context.close();
 });
@@ -814,24 +811,22 @@ test('a department leader imports the Sheet and checks it, and sees nothing else
   await context.close();
 });
 
-test('Schedule search opens a service and returns to the same result and focus', async () => {
+test('Edit assignments from a service\'s page returns to the same page and focus', async () => {
   const { context, page, errors } = await as('B. Adam', { viewport: DESKTOP });
-  await scheduleFilters(page);
-  await page.locator('#view [data-input="schedule-search"]').fill('2026-07-18');
-  const edit = page.locator('#view [data-act="schedule-edit"][data-service="2026-07-18_morning"]');
-  await edit.waitFor();
+  await page.locator('#view [data-act="schedule-day"][data-date="2026-07-18"]').click();
+  await page.locator('#view .sch-card-head[data-service="2026-07-18_morning"]').click();
+  const edit = page.locator('#view .sch-detail [data-act="schedule-edit"][data-service="2026-07-18_morning"]');
   await edit.click();
   await page.locator('#view .plan-detail[data-service="2026-07-18_morning"]').waitFor();
-  assert.equal(await page.locator('#view .plan-toolbar .month-title').innerText(), 'July 2026');
+  assert.equal(await page.locator('#view .plan-toolbar .mc-label').innerText(), 'July 2026');
   await page.locator('#view [data-act="plan-back-schedule"]').click();
-  await page.locator('#view [data-input="schedule-search"]').waitFor();
-  assert.equal(await page.locator('#view [data-input="schedule-search"]').inputValue(), '2026-07-18');
+  await edit.waitFor();
   assert.equal(await page.locator('#view').evaluate(view => document.activeElement?.dataset?.service), '2026-07-18_morning');
   assert.deepEqual(errors, []);
   await context.close();
 });
 
-test('return focus falls back to search when an assignment removes the source result', async () => {
+test('after an assignment changes, Back to Schedule still lands on the service', async () => {
   const { context, page, errors } = await as('B. Adam', { viewport: DESKTOP });
   const id = '2026-07-18_morning';
   const chosen = await page.evaluate(id => {
@@ -842,12 +837,9 @@ test('return focus falls back to search when an assignment removes the source re
     const [duty, name] = entries.find(([, member]) => counts.get(member) === 1);
     return { duty, name };
   }, id);
-  const query = chosen.name + ' 2026-07-18';
-  await scheduleFilters(page);
-  await page.locator('#view [data-input="schedule-search"]').fill(query);
-  const edit = page.locator(`#view [data-act="schedule-edit"][data-service="${id}"]`);
-  await edit.waitFor();
-  await edit.click();
+  await page.locator('#view [data-act="schedule-day"][data-date="2026-07-18"]').click();
+  await page.locator(`#view .sch-card-head[data-service="${id}"]`).click();
+  await page.locator(`#view .sch-detail [data-act="schedule-edit"][data-service="${id}"]`).click();
   await page.locator(`#view .plan-detail[data-service="${id}"]`).waitFor();
   const field = page.locator(`#view .plan-detail select[data-service="${id}"][data-duty="${chosen.duty}"]`);
   await field.waitFor();
@@ -857,16 +849,15 @@ test('return focus falls back to search when an assignment removes the source re
   await field.selectOption(replacement);
   await page.waitForFunction(([id, duty, oldName]) => window.__fake.get('schedule/' + id).assignments[duty] !== oldName, [id, chosen.duty, chosen.name]);
   await page.locator('#view [data-act="plan-back-schedule"]').click();
-  await page.locator('#view [data-input="schedule-search"]').waitFor();
-  assert.equal(await page.locator(`#view [data-act="schedule-edit"][data-service="${id}"]`).count(), 0);
-  assert.equal(await page.locator('#view').evaluate(view => document.activeElement?.dataset?.input), 'schedule-search');
+  await page.locator(`#view .sch-detail[data-service="${id}"]`).waitFor();
+  assert.equal(await page.locator('#view').evaluate(view => document.activeElement?.dataset?.service), id);
   assert.deepEqual(errors, []);
   await context.close();
 });
 
 test('a scoped leader edits a service without reselecting department and returns to Schedule', async () => {
   const { context, page, errors } = await as('S. Grace', { viewport: DESKTOP });
-  await page.locator('#view [data-act="schedule-date"][data-date="2026-07-18"]').click();
+  await page.locator('#view [data-act="schedule-day"][data-date="2026-07-18"]').click();
   await page.locator('#view .sch-card-head[data-service="2026-07-18_morning"]').click();
   const edit = page.locator('#view .sch-detail [data-act="schedule-edit"][data-service="2026-07-18_morning"]');
   await edit.waitFor();
@@ -882,9 +873,8 @@ test('a scoped leader edits a service without reselecting department and returns
 
 test('Schedule does not offer a review action for a department the leader does not manage', async () => {
   const { context, page, errors } = await as('E. Joseph');
-  await scheduleFilters(page);
-  await page.locator('#view select[data-change="department-filter"]').selectOption('Usher Sisters');
-  await page.locator('#view [data-act="schedule-date"][data-date="2026-07-18"]').click();
+  await scheduleDepartment(page, 'Usher Sisters');
+  await page.locator('#view [data-act="schedule-day"][data-date="2026-07-18"]').click();
   await page.locator('#view .sch-card-head[data-service="2026-07-18_morning"]').click();
   await page.locator('#view .sch-detail[data-service="2026-07-18_morning"]').waitFor();
   assert.equal(await page.locator('#view [data-act="schedule-edit"]').count(), 0);
@@ -892,19 +882,17 @@ test('Schedule does not offer a review action for a department the leader does n
   await context.close();
 });
 
-test('a phone can review a started service and return to its Schedule result', async () => {
+test('a phone can review a service held, from Earlier, and return to it', async () => {
   const { context, page, errors } = await as('S. Grace', { now: '2026-07-11T10:00:00-07:00' });
-  await scheduleFilters(page);
-  await page.locator('#view [data-act="toggle-past"]').click();
-  await page.locator('#view [data-input="schedule-search"]').fill('2026-07-07');
-  const review = page.locator('#view [data-act="schedule-edit"][data-service="2026-07-07_evening"]');
-  await review.waitFor();
+  const row = page.locator('#view .sch-past-item[data-service="2026-07-07_evening"]');
+  await row.locator('.sch-past-row').click();
+  await row.locator('[data-act="schedule-service"]').click();
+  const review = page.locator('#view .sch-detail [data-act="schedule-edit"][data-service="2026-07-07_evening"]');
   assert.equal(await review.innerText(), 'Review assignments');
   await review.click();
   await page.locator('#view .plan-detail[data-service="2026-07-07_evening"]').waitFor();
   await page.locator('#view [data-act="plan-back-schedule"]').click();
-  await page.locator('#view [data-input="schedule-search"]').waitFor();
-  assert.equal(await page.locator('#view [data-input="schedule-search"]').inputValue(), '2026-07-07');
+  await review.waitFor();
   assert.equal(await page.locator('#view').evaluate(view => document.activeElement?.dataset?.service), '2026-07-07_evening');
   assert.deepEqual(errors, []);
   await context.close();
@@ -916,17 +904,17 @@ test('draft-only Schedule keeps reviews read-only and hides edits outside pendin
     'schedule/2026-07-25_morning': { assignments: {} }
   } };
   const { context, page, errors } = await as('S. Grace', { viewport: DESKTOP, fixture }, draftServer);
-  await scheduleFilters(page);
-  await page.locator('#view [data-input="schedule-search"]').fill('2026-07-11');
-  const review = page.locator('#view [data-act="schedule-edit"][data-service="2026-07-11_morning"]');
+  await page.locator('#view [data-act="schedule-day"][data-date="2026-07-11"]').click();
+  await page.locator('#view .sch-card-head[data-service="2026-07-11_morning"]').click();
+  const review = page.locator('#view .sch-detail [data-act="schedule-edit"][data-service="2026-07-11_morning"]');
   await review.waitFor();
   assert.equal(await review.innerText(), 'Review assignments');
   await review.click();
   await page.locator('#view .plan-detail[data-service="2026-07-11_morning"]').waitFor();
   assert.equal(await page.locator('#view .plan-detail [data-change="plan-assign"]').count(), 0, 'non-proposed duties stay read-only');
   await page.locator('#view [data-act="plan-back-schedule"]').click();
-  await page.locator('#view [data-input="schedule-search"]').waitFor();
-  await page.locator('#view [data-input="schedule-search"]').fill('');
+  await review.waitFor();
+  await page.locator('#view [data-act="schedule-back"]').click();
   await tab(page, 'manage');
   await section(page, 'manage-section', 'services');
   await page.locator('#view [data-act="plan-fill"]').click();
@@ -934,8 +922,10 @@ test('draft-only Schedule keeps reviews read-only and hides edits outside pendin
   const future = await page.evaluate(() => window.__fake.paths('schedule/').map(path => window.__fake.get(path)).filter(service => service.date.startsWith('2026-08-')).sort((a, b) => a.date.localeCompare(b.date))[0]?.date);
   assert.ok(future, 'fixture has a service in a different month');
   await tab(page, 'schedule');
-  await page.locator('#view [data-input="schedule-search"]').fill(future);
-  await page.locator('#view .schedule-count').waitFor();
+  await page.locator('#view [data-act="schedule-step"][data-step="1"]').click();
+  await page.locator(`#view [data-act="schedule-day"][data-date="${future}"]`).click();
+  await page.locator(`#view .sch-card[data-date="${future}"] .sch-card-head`).first().click();
+  await page.locator('#view .sch-detail').waitFor();
   assert.equal(await page.locator('#view [data-act="schedule-edit"]').count(), 0);
   assert.equal((await calls(page, 'saveDepartmentAssignments')).length, 0);
   await tab(page, 'manage');

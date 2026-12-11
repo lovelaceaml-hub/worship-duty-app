@@ -41,7 +41,8 @@ async function scheduleView(page, name, ready) {
 /* Each screen: a name and how to get there from a signed-in admin. */
 export const SCREENS = [
   ['Schedule week', page => scheduleView(page, 'Week', '.sch-card')],
-  ['Schedule month', page => scheduleView(page, 'Month', '.sch-month')],
+  ['Schedule month', page => scheduleView(page, 'Month', '.sch-strip')],
+  ['Schedule filter', async page => { await scheduleView(page, 'Month', '.sch-strip'); await page.locator('#view [data-act="schedule-filters"]').click(); await page.locator('#schedule-departments').waitFor(); }],
   ['My Duties', page => tab(page, 'my')],
   ['Presider', async page => { await tab(page, 'songs'); await page.locator('#song-root').waitFor({ state: 'attached' }); await page.waitForTimeout(300); }],
   ['Manage home', async page => { await tab(page, 'manage'); await section(page, 'manage-section', 'home'); }],

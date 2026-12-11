@@ -5,7 +5,7 @@ import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { startServer, launch, openPage, unlock, signIn, tab, manageDepartment, scheduleFilters } from './harness.mjs';
+import { startServer, launch, openPage, unlock, signIn, tab, manageDepartment } from './harness.mjs';
 
 const SHOTS = process.env.WDS_SHEEP_SHOTS || '';
 let server, browser;
@@ -60,15 +60,14 @@ for (const dark of [false, true]) {
     await context.close();
   });
 
-  test('a search with no results shows a confused sheep (' + mode + ')', async () => {
+  test('a month with nothing for the member on the Schedule shows a resting sheep (' + mode + ')', async () => {
     const { context, page, errors } = await as('S. Leah', { dark });
     const view = page.locator('#view');
-    await scheduleFilters(page);
-    await view.locator('#schedule-search').fill('Nothing like this');
-    const block = view.locator('.sheep-empty', { hasText: 'No services match your search.' });
-    await checkSheep(block, 'confused', 64);
-    await view.getByText('No services match your search.').waitFor();
-    await shot(page, 'empty-search', dark);
+    await view.locator('[data-act="schedule-scope"][data-scope="mine"]').click();
+    for (let step = 0; step < 6 && !(await view.locator('.sheep-empty').count()); step++) await view.locator('[data-act="schedule-step"][data-step="-1"]').click();
+    const block = view.locator('.sheep-empty', { hasText: 'No duties for you' });
+    await checkSheep(block, 'resting', 64);
+    await shot(page, 'empty-schedule', dark);
     assert.deepEqual(errors, []);
     await context.close();
   });

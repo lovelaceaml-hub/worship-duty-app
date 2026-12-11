@@ -112,6 +112,8 @@ export function dutyState(service, duty, context) {
   state.people = people;
   state.assignments = assignments;
   const say = (note, tone, kind) => { if (!state.note) { state.note = note; state.tone = tone; } if (kind) state.classes.push(kind); };
+  // The leader's own duty is marked, as everywhere in the app.
+  if (shown && shown === ui.me) state.classes.push('is-mine');
   if (proposal) state.classes.push('is-proposed');
   if (state.saving) say('Saving…', 'quiet', 'is-busy');
   const skipped = upcoming && ui.plan.skipped[key];
@@ -176,7 +178,7 @@ function body(service, state, context, change, idPrefix) {
   const noteId = state.note ? idPrefix + state.key.replace(/[^A-Za-z0-9-]+/g, '-') : '';
   // A small yellow dot: the member asked to come off, or can no longer make it.
   const dot = state.asked || (state.shown && state.tone === 'warn') ? html`<i class="plan-dot" title="${state.asked ? 'Asked off' : 'Can no longer make it'}"></i>` : '';
-  const value = html`${dot}<span class="plan-value">${state.shown ? nameOf(state.shown) : 'Empty'}</span>`;
+  const value = html`${dot}<span class="plan-value">${!state.shown ? 'Empty' : state.shown === ui.me ? html`<b>${nameOf(state.shown)}</b>` : nameOf(state.shown)}</span>`;
   return html`${state.editable
     ? html`<span class="plan-pick">${value}${picker(service, state, context, change, noteId)}</span>`
     : html`<span class="plan-name">${value}</span>`}

@@ -17,19 +17,19 @@ test('the Schedule opens on This week and remembers Month', async t => {
   assert.equal(await week.getByRole('button', { name: 'Week' }).getAttribute('aria-pressed'), 'true');
   const first = page.locator('.sch-card').first();
   assert.match(await first.locator('.sch-card-title').innerText(), /^Tue, Jul 7 · Evening$/);
-  assert.equal(await first.locator('.sch-rows dt').first().innerText(), 'Presider');
+  assert.equal(await first.locator('.sch-rows dt').first().innerText(), 'Usher Door', 'her own department, Usher Sisters');
   assert.ok((await page.locator('.sch-card .is-mine dd', { hasText: 'You' }).count()) > 0, 'the member sees "You" on their own duty');
   await week.getByRole('button', { name: 'Month' }).click();
-  await page.locator('.sch-month').waitFor();
+  await page.locator('.sch-strip').waitFor();
   await page.reload();
-  await page.locator('.sch-month').waitFor();
+  await page.locator('.sch-strip').waitFor();
   assert.equal(await page.getByRole('heading', { name: 'This week' }).count(), 0);
   assert.deepEqual(errors, []);
 });
 
-/* A week card opens in place; its page shows the songs, the member's own
+/* A week card is open; its page shows the songs, the member's own
    duty with "Can't make it", and each department's duties. */
-test('a Schedule card opens in place and leads to the service page', async t => {
+test('a Schedule card is open and leads to the service page', async t => {
   const server = await startServer('.');
   t.after(server.stop);
   const browser = await launch();
@@ -41,14 +41,9 @@ test('a Schedule card opens in place and leads to the service page', async t => 
   // The Saturday morning service has a real song list (tests/fake/fixture.js).
   await card.locator('.sch-song', { hasText: '001 Holy and Honorable Day' }).waitFor();
   assert.equal(await page.locator('.sch-card[data-service="2026-07-07_evening"] .sch-song').count(), 0, 'no song line without a song list');
-  assert.equal(await card.locator('.sch-rows > div:not([hidden])').count(), 3);
-  const more = card.locator('[data-act="schedule-expand"]');
-  assert.match(await more.innerText(), /^\d+ more duties$/);
-  await more.click();
-  assert.equal(await more.innerText(), 'Show less');
-  assert.equal(await more.getAttribute('aria-expanded'), 'true');
+  assert.ok(await card.locator('.sch-rows > div').count() > 3, 'open, with every duty');
   assert.equal(await card.locator('.sch-rows > div[hidden]').count(), 0);
-  await card.locator('.sch-details').click();
+  await card.locator('.sch-card-head').click();
   const detail = page.locator('.sch-detail[data-service="2026-07-11_morning"]');
   await detail.waitFor();
   assert.equal(await detail.locator('.sch-songs-title').first().innerText(), '001 Holy and Honorable Day');
@@ -103,8 +98,7 @@ test('the skip link stays hidden for a click and the Schedule scrolls to its end
   await page.evaluate(() => window.scrollTo(0, 0));
   await end.waitFor();
   const card = page.locator('.sch-card[data-service="2026-07-11_morning"]');
-  await card.locator('[data-act="schedule-expand"]').click();
-  await card.locator('.sch-details').click();
+  await card.locator('.sch-card-head').click();
   await page.locator('.sch-detail').waitFor();
   await end.waitFor({ state: 'hidden', timeout: 2000 }).catch(() => {});
   assert.equal(await end.isVisible(), false, 'no scroll-to-end circle on the service page');

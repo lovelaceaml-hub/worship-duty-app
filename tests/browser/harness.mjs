@@ -42,12 +42,12 @@ export async function launch() {
 /* A page at `url` with the fake data and a fixed clock. `fixture` adds to
    the fake data (see tests/fake/fixture.js); `hash` is added to the address,
    as an invite link does. `scheduleView` is the Schedule's opening view
-   ('day' is Month; most Schedule tests work on the calendar), as if the
-   member had picked it before. Pages open on the Schedule, as a ?tab=
-   link does, unless `landing` is true: then the app picks the opening tab
-   and place itself (app/services/landing.js). The first-run welcome is
+   ('month' or 'week'; most Schedule tests work on Month), as if the member
+   had picked it before. Pages open on the Schedule, as a ?tab=
+   link does, unless `landing` is true: then the app opens as it would
+   without a link (app/services/landing.js). The first-run welcome is
    marked seen unless `welcome` is true. */
-export async function openPage(browser, url, { viewport = PHONE, dark = false, query = '', now = NOW, hash = '', fixture = null, scheduleView = 'day', welcome = false, landing = false } = {}) {
+export async function openPage(browser, url, { viewport = PHONE, dark = false, query = '', now = NOW, hash = '', fixture = null, scheduleView = 'month', welcome = false, landing = false } = {}) {
   const context = await browser.newContext({ viewport, timezoneId: 'America/Los_Angeles', reducedMotion: 'reduce', serviceWorkers: 'block', colorScheme: dark ? 'dark' : 'light' });
   await context.addInitScript(({ overrides, scheduleView, welcome }) => {
     if (overrides) window.__fixtureOverrides = overrides;
@@ -98,21 +98,26 @@ export async function tab(page, name) {
   await page.waitForTimeout(300);
 }
 
-/* Open the Schedule's filters (search, department, past services) behind
-   the Filter chip, unless they are open already. They open in place on a
-   wide screen; on a phone the chip opens the Filters sheet instead
-   (chrome.test.mjs covers that). Tests that work the filters in place
-   alongside the page widen it to a tablet first. */
+/* Open the Schedule's Filter: the checklist of departments under the
+   Filter button (Department view), unless it is open already. */
 export async function scheduleFilters(page) {
-  const size = page.viewportSize();
-  if (size && size.width <= 640) {
-    await page.setViewportSize({ width: 768, height: size.height });
-    await page.waitForTimeout(100);
-    await page.evaluate(() => import('/app/render.js').then(module => module.render()));
-  }
+  const scope = page.locator('#view [data-act="schedule-scope"][data-scope="department"]');
+  if (await scope.getAttribute('aria-pressed') !== 'true') await scope.click();
   const chip = page.locator('#view [data-act="schedule-filters"]');
   if (await chip.getAttribute('aria-expanded') !== 'true') await chip.click();
-  await page.locator('#schedule-filters').waitFor();
+  await page.locator('#schedule-departments').waitFor();
+}
+
+/* Show one department on the Schedule (Department view), or 'All'. */
+export async function scheduleDepartment(page, name) {
+  await scheduleFilters(page);
+  await page.locator('#schedule-departments [data-set="all"]').click();
+  if (name !== 'All') {
+    for (const other of await page.locator('#schedule-departments [data-act="schedule-department"][aria-pressed="true"]').evaluateAll(items => items.map(item => item.dataset.department))) {
+      if (other !== name) await page.locator(`#schedule-departments [data-act="schedule-department"][data-department="${other}"]`).click();
+    }
+  }
+  await page.keyboard.press('Escape');
 }
 
 /* Open the Little Assistant chat. A coloured sheep shows Little's card of

@@ -9,7 +9,7 @@
   html[data-appearance="prism"] .header :is(.brand, .brand-mark, .account-chip) { width: 38px; height: 38px; min-width: 38px; min-height: 38px; }
   html[data-appearance="prism"] .header-title .brand-screen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   html[data-appearance="prism"] .preview-notice { margin: 0 0 10px; padding: 6px 12px; border-radius: 12px; font-size: 0.7188rem; }
-  html[data-appearance="prism"] :is(#view .screen-title, #view > h2.screen-title, .planner-title, .manage-title, .month-title) { font-size: 1.625rem; letter-spacing: -.03em; }
+  html[data-appearance="prism"] :is(#view .screen-title, #view > h2.screen-title, .planner-title, .manage-title) { font-size: 1.625rem; letter-spacing: -.03em; }
 
   /* ---- Bottom bar: about 30% shorter. 44px pill, 22px icons. ---- */
   html[data-appearance="prism"] { --above-tabs: calc(54px + max(8px, env(safe-area-inset-bottom))); }
@@ -26,18 +26,7 @@
      Text buttons inside sentences are underlined; stand-alone ones are
      chips; anything that opens something more gets a chevron. */
   html[data-appearance="prism"] #view p button.link { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, currentColor 35%, transparent); }
-  html[data-appearance="prism"] #view .schedule-past {
-    display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 var(--s-3);
-    border: 1px solid var(--line); border-radius: 17px; background: var(--surface);
-    color: var(--ink); font-size: 0.8125rem; font-weight: 550; text-decoration: none;
-  }
-  html[data-appearance="prism"] #view .schedule-past[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--surface); }
-  html[data-appearance="prism"] #view .schedule-past::before { content: "↺"; font-size: 0.8125rem; }
 
-  /* Month view: one compact toolbar, then filter chips on a scrolling row. */
-  html[data-appearance="prism"] .schedule-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; }
-  html[data-appearance="prism"] .schedule-filters .search { flex: 1 1 100%; }
-  html[data-appearance="prism"] .schedule-filters select { flex: 1 1 auto; width: auto; min-height: 34px; padding-block: 0; border-radius: 17px; font-size: 0.8125rem; }
 
   /* The chosen day's duties: department names as small section labels with
      a rule, so the long list reads in groups. */
@@ -82,7 +71,7 @@ html[data-appearance="prism"] .tab.is-active svg { animation: tab-pop .42s var(-
 
 /* Cards further down rise and sharpen as they scroll into view. */
 @supports (animation-timeline: view()) {
-  html[data-appearance="prism"] #view :is(.svc-card, .card, .settings-group, .month-list > *):nth-child(n + 3) {
+  html[data-appearance="prism"] #view :is(.svc-card, .card, .settings-group):nth-child(n + 3) {
     animation: scroll-in linear both; animation-timeline: view(); animation-range: entry 0% entry 80%;
   }
 }

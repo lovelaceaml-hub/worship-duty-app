@@ -88,6 +88,13 @@ function departmentsOf(name) {
   return out;
 }
 
+/* The departments the signed-in member is in, in the app's department
+   order (the Schedule's Department view opens on these). */
+export function memberDepartments() {
+  const mine = departmentsOf(ui.me);
+  return DEPARTMENTS.map(department => department.name).filter(name => mine.has(name));
+}
+
 /* The one department the signed-in member may see, or '' for every
    department. A member whose only department is a separate one (Children's
    Teachers) sees only that department's duties; serving anywhere else, or
