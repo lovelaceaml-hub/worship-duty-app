@@ -28,7 +28,7 @@
      chips; anything that opens something more gets a chevron. */
   html[data-appearance="prism"] #view p button.link { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, currentColor 35%, transparent); }
   html[data-appearance="prism"] #view .schedule-past {
-    display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 13px;
+    display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 var(--s-3);
     border: 1px solid var(--line); border-radius: 17px; background: var(--surface);
     color: var(--ink); font-size: 13px; font-weight: 550; text-decoration: none;
   }
@@ -41,7 +41,7 @@
   html[data-appearance="prism"] .week-list { gap: 10px; }
   html[data-appearance="prism"] .week-card-head strong::after { content: ""; display: inline-block; width: 6px; height: 6px; margin: 0 0 2px 8px; border: solid var(--muted); border-width: 0 1.6px 1.6px 0; transform: rotate(-45deg); }
   html[data-appearance="prism"] .week-rows { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
-  html[data-appearance="prism"] .week-rows > div { padding: 3px 0; }
+  html[data-appearance="prism"] .week-rows > div { padding: var(--s-1) 0; }
   /* My Duties rows a little tighter. */
   html[data-appearance="prism"] #view .duty-rows .duty-line { min-height: 44px; padding-block: 6px; }
   html[data-appearance="prism"] .week-more {
@@ -71,7 +71,7 @@
   :root[data-appearance="prism"] #song-root .svc-card { padding: 14px; }
   :root[data-appearance="prism"] #song-root .svc-card > .button-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
   :root[data-appearance="prism"] #song-root .svc-card > .button-row > * { flex: 1 1 auto; width: auto; min-height: 34px; padding: 0 12px; border-radius: 17px; font-size: 13px; }
-  :root[data-appearance="prism"] #song-root .svc-card > .button-row > .primary { flex: 1 1 100%; min-height: 42px; border-radius: 21px; font-size: 14px; }
+  :root[data-appearance="prism"] #song-root .svc-card > .button-row > .primary { flex: 1 1 100%; min-height: 42px; border-radius: var(--r-pill); font-size: 14px; }
   :root[data-appearance="prism"] #song-root .svc-card > .button-row > .link.danger { flex: 0 0 auto; border: 1px solid color-mix(in srgb, var(--danger, #c0392b) 30%, var(--line)); color: var(--danger, #c0392b); text-decoration: none; }
 
   /* Disclosure lists (<details>) get a turning chevron instead of a triangle. */

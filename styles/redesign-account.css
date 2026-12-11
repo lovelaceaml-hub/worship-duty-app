@@ -112,7 +112,7 @@ html[data-appearance="prism"] .availability .availability-grid { display: block;
 html[data-appearance="prism"] .availability .availability-row { min-height: 56px; padding: 10px 10px 10px 14px; border: 0; border-top: 1px solid var(--row-line); border-radius: 0; background: transparent; }
 html[data-appearance="prism"] .availability .availability-row:first-child { border-top: 0; }
 html[data-appearance="prism"] .availability-label { display: flex; }
-html[data-appearance="prism"] .pill-select { flex: none; width: auto; min-height: 34px; padding: 0 30px 0 14px; border: 0; border-radius: 999px; background-color: var(--pill); color: var(--ink); font-size: 12.5px; font-weight: 600; }
+html[data-appearance="prism"] .pill-select { flex: none; width: auto; min-height: 34px; padding: 0 30px 0 14px; border: 0; border-radius: var(--r-pill); background-color: var(--pill); color: var(--ink); font-size: 12.5px; font-weight: 600; }
 html[data-appearance="prism"] .pill-select.is-off { background-color: var(--ink); color: var(--canvas); }
 html[data-appearance="prism"] .availability .exceptions { display: block; }
 html[data-appearance="prism"] .availability .exception { display: flex; grid-template-columns: none; padding: 10px 14px; border: 0; border-top: 1px solid var(--row-line); border-radius: 0; }
@@ -125,10 +125,10 @@ html[data-appearance="prism"] .availability .exception .link { min-height: 32px;
 html[data-appearance="prism"] .availability-none { min-height: 48px; color: var(--muted); font-size: 13px; }
 html[data-appearance="prism"] .availability .exception-form { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 12px 14px 14px; border-top: 1px solid var(--row-line); background: var(--subtle); }
 html[data-appearance="prism"] .availability .exception-form > :is(input, select) { flex: 1 1 130px; min-height: 40px; border-radius: 12px; background-color: var(--surface); }
-html[data-appearance="prism"] .availability .exception-form > button { min-height: 40px; border-radius: 999px; }
+html[data-appearance="prism"] .availability .exception-form > button { min-height: 40px; border-radius: var(--r-pill); }
 html[data-appearance="prism"] .availability .availability-unsaved { margin: 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); box-shadow: 0 10px 30px rgba(0, 0, 0, .08); }
 html[data-appearance="prism"] .availability-unsaved .primary,
-html[data-appearance="prism"] .availability-unsaved .ghost { min-height: 40px; border-radius: 999px; }
+html[data-appearance="prism"] .availability-unsaved .ghost { min-height: 40px; border-radius: var(--r-pill); }
 
 /* ---- My Duties: Week-card language ---- */
 
@@ -139,8 +139,8 @@ html[data-appearance="prism"] .duty-card.is-next { border-color: var(--line); }
 html[data-appearance="prism"] .duty-card.is-open { box-shadow: 0 6px 20px rgba(0, 0, 0, .06); }
 html[data-appearance="prism"] .duty-card .duty-date { width: 52px; height: 58px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--ink); }
 html[data-appearance="prism"] .duty-card .duty-date b { font-size: 21px; font-weight: 650; letter-spacing: -.03em; line-height: 1; }
-html[data-appearance="prism"] .duty-card .duty-date small { margin-top: 3px; color: var(--muted); font-size: 10.5px; font-weight: 600; letter-spacing: .04em; }
-html[data-appearance="prism"] .duty-card .duty-date small.duty-month { margin: 0 0 3px; color: var(--muted); }
+html[data-appearance="prism"] .duty-card .duty-date small { margin-top: var(--s-1); color: var(--muted); font-size: 10.5px; font-weight: 600; letter-spacing: .04em; }
+html[data-appearance="prism"] .duty-card .duty-date small.duty-month { margin: 0 0 var(--s-1); color: var(--muted); }
 html[data-appearance="prism"] .duty-card .duty-body { min-height: 58px; padding: 0; border-left: 0; gap: 0; }
 html[data-appearance="prism"] .duty-card .duty-when { display: flex; flex-wrap: nowrap; align-items: baseline; gap: 8px; width: 100%; min-height: 28px; padding: 0; color: var(--ink); text-align: left; }
 html[data-appearance="prism"] .duty-card .duty-service-link { min-height: 36px; padding: 0; border-radius: 8px; }
@@ -150,18 +150,18 @@ html[data-appearance="prism"] .duty-card .duty-service-link:hover .duty-worship 
 html[data-appearance="prism"] .duty-card .duty-worship { overflow: hidden; color: var(--ink); font-size: 16px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 html[data-appearance="prism"] .duty-card .duty-time,
 html[data-appearance="prism"] .duty-card.is-next .duty-time { flex: none; margin-left: auto; color: var(--muted); font-size: 13px; font-weight: 450; }
-html[data-appearance="prism"] .duty-card .duty-when .tag { flex: none; min-height: 0; padding: 2px 8px; border-radius: 999px; background: var(--pill); color: var(--ink); font-size: 11px; font-weight: 600; }
+html[data-appearance="prism"] .duty-card .duty-when .tag { flex: none; min-height: 0; padding: 2px 8px; border-radius: var(--r-pill); background: var(--pill); color: var(--ink); font-size: 11px; font-weight: 600; }
 html[data-appearance="prism"] .duty-card .duty-divider { margin: 12px 0; border: 0; border-top: 1px solid var(--row-line); }
 html[data-appearance="prism"] .duty-card .duty-line { display: flex; align-items: center; gap: 10px; min-height: 40px; margin: 2px 0 0; font-size: 14.5px; font-weight: 500; }
 html[data-appearance="prism"] .duty-card .duty-line .dot { flex: none; width: 7px; height: 7px; border-radius: 50%; }
 html[data-appearance="prism"] .duty-card .duty-title { flex: 1; min-width: 0; color: var(--ink); }
 
-html[data-appearance="prism"] .duty-card .duty-state { margin: 0 0 6px 17px; color: var(--muted); font-size: 12.5px; line-height: 1.45; }
-html[data-appearance="prism"] .duty-card .duty-extra { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 6px 17px; }
+html[data-appearance="prism"] .duty-card .duty-state { margin: 0 0 6px var(--s-4); color: var(--muted); font-size: 12.5px; line-height: 1.45; }
+html[data-appearance="prism"] .duty-card .duty-extra { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 6px var(--s-4); }
 html[data-appearance="prism"] .duty-card .request-form { margin: 6px 0 8px; padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--subtle); }
 html[data-appearance="prism"] .duty-card .request-form textarea { border-radius: 12px; }
 html[data-appearance="prism"] .duty-card .request-form .primary,
-html[data-appearance="prism"] .duty-card .request-form .ghost { min-height: 40px; border-radius: 999px; }
+html[data-appearance="prism"] .duty-card .request-form .ghost { min-height: 40px; border-radius: var(--r-pill); }
 html[data-appearance="prism"] .duty-card .duty-team { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--row-line); }
 
 /* The presider's songs: a card with a black full-width pill. */
@@ -170,13 +170,13 @@ html[data-appearance="prism"] .song-prompt-head { display: flex; align-items: fl
 html[data-appearance="prism"] .song-prompt-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 html[data-appearance="prism"] .song-prompt-copy strong { color: var(--ink); font-size: 16px; font-weight: 600; }
 html[data-appearance="prism"] #view > .song-prompt .hint { flex: none; margin: 0; font-size: 13px; line-height: 1.45; }
-html[data-appearance="prism"] #view > .song-prompt .song-prompt-go { width: 100%; min-height: 46px; margin: 0; border: 0; border-radius: 999px; background: var(--ink); color: var(--canvas); font-size: 14px; font-weight: 600; }
+html[data-appearance="prism"] #view > .song-prompt .song-prompt-go { width: 100%; min-height: 46px; margin: 0; border: 0; border-radius: var(--r-pill); background: var(--ink); color: var(--canvas); font-size: 14px; font-weight: 600; }
 
 /* Requests, recent updates, changes and reminders sit in the same cards. */
 html[data-appearance="prism"] #view > :is(.duty-requests, .reminders, .card:not(.duty-card):not(.song-prompt)) { margin: 0 0 14px; padding: 16px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); box-shadow: none; }
 html[data-appearance="prism"] #view > :is(.duty-requests, .reminders, .card) .card-title { margin: 0 0 8px; font-size: 16px; font-weight: 600; letter-spacing: -.01em; }
 html[data-appearance="prism"] #view > .reminders .switch-row { padding: 10px 0; }
-html[data-appearance="prism"] #view > .reminders .button-row .ghost { min-height: 40px; border-radius: 999px; }
+html[data-appearance="prism"] #view > .reminders .button-row .ghost { min-height: 40px; border-radius: var(--r-pill); }
 html[data-appearance="prism"] #view > .duty-availability { margin: 4px 2px 16px; color: var(--muted); font-size: 13.5px; }
 
 /* ---- computers ---- */
@@ -245,7 +245,7 @@ html[data-appearance="prism"] #view .duty-rows > * + .duty-line { border-top: 1p
 html[data-appearance="prism"] #view .duty-rows > :is(.duty-state, .duty-extra, .request-form) { margin: 0; padding: 0 16px 12px; }
 html[data-appearance="prism"] #view .duty-line .dot { display: none; }
 html[data-appearance="prism"] .request-pill {
-  min-height: 36px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface);
+  min-height: 36px; padding: 0 14px; border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--surface);
   color: var(--ink); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
 }
 html[data-appearance="prism"] .request-pill:hover { background: var(--pill); }

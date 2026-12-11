@@ -1,0 +1,143 @@
+/* App chrome shared by every screen (app/ui/header-tools.js, app/ui/icons.js):
+   the header's icon group, the Recent activity and View options sheets, one
+   icon weight, the compact header on scroll, and section labels that stay
+   pinned under it. Motion is transform and opacity only, and none of it
+   moves under Reduce Motion. */
+
+/* ---- one icon set ---- */
+.ic { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: var(--icon-stroke, 1.5); stroke-linecap: round; stroke-linejoin: round; }
+/* Icons other screens still draw inline take the same weight. */
+html[data-appearance="prism"] :is(.tabs .tab svg.ic-line, .side-menu button svg, .department-tile svg, .icon-tile svg, .manage-tool svg, .whats-new-bell svg, .assistant-option svg) {
+  stroke-width: var(--icon-stroke, 1.5); stroke-linecap: round; stroke-linejoin: round;
+}
+@media (max-width: 640px) {
+  html[data-appearance="prism"] .tabs .tab svg.ic-line,
+  html[data-appearance="prism"] .tabs .tab.is-active svg.ic-line { stroke-width: var(--icon-stroke, 1.5); }
+}
+
+/* ---- header: icon group at the top right ---- */
+html[data-appearance="prism"] .header { grid-template-columns: 44px minmax(0, 1fr) auto; }
+html[data-appearance="prism"] .header-tools { display: flex; align-items: center; gap: var(--s-1); min-width: 0; }
+html[data-appearance="prism"] .header-icon {
+  position: relative; display: grid; place-items: center; flex: none;
+  width: 40px; height: 40px; min-height: 0; padding: 0; border: 0; border-radius: var(--r-pill);
+  background: transparent; color: var(--ink); box-shadow: none;
+  transition: background-color .2s var(--ease-out, ease), transform .3s var(--ease-rise, ease);
+}
+html[data-appearance="prism"] .header-icon[hidden] { display: none; }
+html[data-appearance="prism"] .header-icon .ic { width: 22px; height: 22px; }
+html[data-appearance="prism"] .header-icon:is(:hover, :active, [aria-expanded="true"]) { background: var(--pill); }
+html[data-appearance="prism"] .header-icon:focus-visible { outline: 2px solid var(--focus, var(--accent)); outline-offset: 1px; }
+html[data-appearance="prism"] .header-icon.has-dot::after {
+  content: ""; position: absolute; top: 8px; right: 8px; width: 7px; height: 7px; border-radius: 50%;
+  background: var(--ok); box-shadow: 0 0 0 2px var(--canvas);
+}
+html[data-appearance="prism"] .header-tools .account { margin-left: var(--s-1); }
+
+@media (max-width: 640px) {
+  html[data-appearance="prism"] .header { grid-template-columns: 38px minmax(0, 1fr) auto; gap: var(--s-2); }
+  html[data-appearance="prism"] .header-tools { gap: 0; }
+  /* 38px targets, no boxes; a soft pill only on press. */
+  html[data-appearance="prism"] .header-icon { width: 38px; height: 38px; }
+  html[data-appearance="prism"] .header-icon .ic { width: 21px; height: 21px; }
+  html[data-appearance="prism"] .header-tools .account { margin-left: var(--s-1); }
+}
+
+/* ---- the sheets ---- */
+.ux-sheet {
+  position: fixed; inset: auto 0 0; box-sizing: border-box;
+  width: min(560px, 100%); max-width: 100%; max-height: min(80vh, 640px); margin: 0 auto;
+  padding: 0 0 max(var(--s-4), env(safe-area-inset-bottom));
+  overflow: auto; overscroll-behavior: contain;
+  border: 1px solid var(--line); border-bottom: 0; border-radius: var(--r-3) var(--r-3) 0 0;
+  background: var(--surface); color: var(--ink); box-shadow: 0 -12px 40px rgba(0, 0, 0, .12);
+}
+.ux-sheet::backdrop { background: rgba(0, 0, 0, .28); }
+html[data-appearance] dialog[open].ux-sheet { animation: ux-sheet-up .4s var(--ease-rise, ease) both; }
+@keyframes ux-sheet-up { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+@media (min-width: 641px) {
+  .ux-sheet { inset: 0; width: min(480px, calc(100% - 48px)); margin: auto; border-bottom: 1px solid var(--line); border-radius: var(--r-3); box-shadow: var(--dialog-shadow, 0 20px 60px rgba(0, 0, 0, .18)); }
+  html[data-appearance] dialog[open].ux-sheet { animation-name: ux-sheet-in; }
+  @keyframes ux-sheet-in { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: none; } }
+}
+.ux-sheet-head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); padding: var(--s-3) var(--s-3) var(--s-2) var(--s-5); background: var(--surface); }
+.ux-sheet-head h2 { margin: 0; color: var(--ink); font-size: 17px; font-weight: 650; letter-spacing: -.01em; }
+.ux-sheet-body { padding: 0 var(--s-5) var(--s-2); }
+.ux-group + .ux-group { margin-top: var(--s-4); }
+.ux-label { margin: var(--s-2) 0 var(--s-2); color: var(--muted); font-size: 12.5px; font-weight: 600; letter-spacing: 0; }
+.ux-list { margin: 0; padding: 0; list-style: none; border: 1px solid var(--line); border-radius: var(--r-2); }
+.ux-row { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); padding: var(--s-3) var(--s-4); }
+.ux-row + .ux-row { border-top: 1px solid var(--line); }
+.ux-row-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ux-row-copy strong { font-size: 14px; font-weight: 550; line-height: 1.35; }
+.ux-row-copy small { color: var(--muted); font-size: 12.5px; }
+.ux-empty { margin: var(--s-2) 0 var(--s-4); color: var(--muted); font-size: 14px; line-height: 1.45; }
+.ux-sheet-link { display: inline-flex; align-items: center; min-height: 36px; margin-top: var(--s-3); padding: 0 var(--s-4); border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--surface); color: var(--ink); font-size: 13.5px; font-weight: 550; }
+.ux-options { display: flex; flex-direction: column; gap: var(--s-3); padding: var(--s-2) 0 var(--s-2); }
+.ux-option-row > select.ux-option { box-sizing: border-box; width: 100%; max-width: none; min-height: 44px; margin: 0; padding: 0 var(--s-4); border: 1px solid var(--line); border-radius: var(--r-2); background-color: var(--surface); color: var(--ink); font: inherit; font-size: 15px; }
+.ux-option-row > button.ux-option { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; margin: 0; padding: 0 var(--s-4); border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--surface); color: var(--ink); font-size: 14px; font-weight: 550; text-decoration: none; }
+.ux-option-row > button.ux-option::before { content: none; }
+.ux-option-row > .manage-switch.ux-option { display: flex; gap: var(--s-1); margin: 0; padding: var(--s-1); border-radius: var(--r-pill); background: var(--pill); }
+.ux-option-row > .manage-switch.ux-option button { flex: 1; min-height: 36px; border: 0; border-radius: var(--r-pill); background: none; color: var(--muted); font-size: 13.5px; font-weight: 600; }
+.ux-option-row > .manage-switch.ux-option button[aria-pressed="true"] { background: var(--seg-on, var(--surface)); color: var(--ink); box-shadow: 0 1px 3px rgba(0, 0, 0, .1); }
+
+/* ---- compact header on scroll (phones) ----
+   html[data-scrolled]: the page has moved; the header turns frosted with a
+   hairline. html[data-header-compact]: past the top; it shrinks, and grows
+   back on the way up to the top. Labels pin under the compact edge. */
+@media (max-width: 640px) {
+  html[data-appearance="prism"] .app > .header { position: sticky; top: 0; z-index: 70; }
+  html[data-appearance="prism"] .app > .header::before {
+    content: ""; position: absolute; z-index: -1; top: -12px; bottom: 0; left: 50%; width: 100vw;
+    transform: translateX(-50%); pointer-events: none;
+    border-bottom: 1px solid var(--line);
+    background: color-mix(in srgb, var(--canvas) 90%, transparent);
+    -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4);
+    opacity: 0; transition: opacity .3s var(--ease-out, ease);
+  }
+  html[data-appearance="prism"][data-header-compact] .app > .header::before { opacity: 1; }
+  /* The screen's name joins the header once its big title has scrolled away. */
+  html[data-appearance="prism"] .header .header-title .brand-screen {
+    position: static; width: auto; height: auto; overflow: hidden; clip-path: none;
+    font-size: 15px; font-weight: 600; opacity: 0; transition: opacity .3s var(--ease-out, ease), transform .4s var(--ease-rise, ease);
+  }
+  html[data-appearance="prism"][data-scrolled] .header .header-title .brand-screen { opacity: 1; }
+  html[data-appearance="prism"] .header .header-title .sync-status { display: none; }
+  html[data-appearance="prism"][data-scrolled] .header .header-title .sync-status { display: inline-flex; }
+}
+/* The phone header is 66px (--head-h). Compact, it shows 54px: the row
+   moves up 6px, the band under it shortens, and the round buttons shrink. */
+@media (max-width: 640px) and (prefers-reduced-motion: no-preference) {
+  html[data-appearance="prism"] .app > .header { transition: transform .35s var(--ease-rise, ease); }
+  html[data-appearance="prism"] .app > .header::before { transform-origin: 50% 0; transition: opacity .3s var(--ease-out, ease), transform .35s var(--ease-rise, ease); }
+  html[data-appearance="prism"] .header :is(.brand, .account-chip, .header-icon) { transition: transform .35s var(--ease-rise, ease), background-color .2s; }
+  html[data-appearance="prism"] .header .header-title .brand-screen { transform: translateY(6px); }
+  html[data-appearance="prism"][data-scrolled] .header .header-title .brand-screen { transform: none; }
+  html[data-appearance="prism"][data-header-compact] .app > .header { transform: translateY(-6px); }
+  html[data-appearance="prism"][data-header-compact] .app > .header::before { transform: translateX(-50%) scaleY(.923); }
+  html[data-appearance="prism"][data-header-compact] .header :is(.brand, .account-chip) { transform: scale(.84); }
+  html[data-appearance="prism"][data-header-compact] .header .header-icon { transform: scale(.92); }
+}
+
+/* ---- section labels pinned under the header ---- */
+html[data-appearance="prism"] { --label-top: 0px; --frost: color-mix(in srgb, var(--canvas) 86%, transparent); }
+@media (max-width: 640px) { html[data-appearance="prism"] { --label-top: var(--head-h, 66px); } }
+@media (max-width: 640px) and (prefers-reduced-motion: no-preference) {
+  html[data-appearance="prism"] { --label-top: calc(var(--head-h, 66px) - 12px); }
+}
+@media (min-width: 641px) and (min-height: 600px) { html[data-appearance="prism"] { --label-top: var(--sticky-top, 0px); } }
+html[data-appearance="prism"]:has(#view [data-subpage]) { --label-top: 0px; }
+
+/* On the page: a frosted band the width of the window. */
+html[data-appearance="prism"] #view :is(.week-title, .date-heading, .department-list-head, .section-heading:not(.department-list-head *), .manage-tools-title, [data-sticky-label]) {
+  position: sticky; top: var(--label-top); z-index: 6;
+  border-image: linear-gradient(var(--frost), var(--frost)) fill 0 / / 0 100vmax;
+  -webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4);
+}
+/* Inside a card: the card's own white. */
+html[data-appearance="prism"] #view .duty-group-name { position: sticky; top: var(--label-top); z-index: 2; background: var(--surface); }
+/* My Duties: each day's date tile stays in view while its card scrolls. */
+html[data-appearance="prism"] #view .duty-card .duty-date { position: sticky; top: calc(var(--label-top) + var(--s-2)); z-index: 2; align-self: start; }
+/* overflow: hidden would make each card its own scroll box, which stops the
+   tile from sticking; clip cuts the same edges without that. */
+html[data-appearance="prism"] #view .duty-card { overflow: clip; }
