@@ -53,6 +53,7 @@ export function paintHeader(inApp, link) {
     item.hidden = !(inApp && canViewAs());
     setText(item, viewingAs() ? 'Back to me' : 'View as someone');
   });
+  all('[data-slot="search"]').forEach(button => { button.hidden = !person; }); // ui/search.js
   all('[data-slot="initials"]').forEach(el => setText(el, initials(person)));
   all('[data-slot="person"]').forEach(el => setText(el, person));
   if (!person) setMenu(false);
