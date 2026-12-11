@@ -21,7 +21,6 @@ html[data-appearance="prism"] {
   }
 }
 
-@keyframes acct-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 @keyframes acct-pop { from { opacity: 0; transform: scale(.8); } to { opacity: 1; transform: none; } }
 @keyframes acct-ping { 0% { transform: scale(.375); opacity: .5; } 50% { transform: scale(1.25); opacity: 0; } 100% { opacity: 0; } }
 
@@ -35,7 +34,7 @@ html[data-appearance="prism"] .account-view.is-availability > .screen-title { ma
 
 html[data-appearance="prism"] .settings,
 html[data-appearance="prism"] .availability { display: flex; flex-direction: column; gap: 20px; max-width: 640px; }
-html[data-appearance="prism"] .settings-group { display: flex; flex-direction: column; gap: 8px; margin: 0; animation: acct-rise .5s cubic-bezier(.16, 1, .3, 1) both; }
+html[data-appearance="prism"] .settings-group { display: flex; flex-direction: column; gap: 8px; margin: 0; animation: rise .5s cubic-bezier(.16, 1, .3, 1) both; }
 html[data-appearance="prism"] .settings-group:nth-child(2) { animation-delay: .06s; }
 html[data-appearance="prism"] .settings-group:nth-child(3) { animation-delay: .12s; }
 html[data-appearance="prism"] .settings-group:nth-child(n+4) { animation-delay: .18s; }
@@ -72,7 +71,7 @@ html[data-appearance="prism"] .settings .switch-row span { display: flex; }
 
 /* ---- Settings ---- */
 
-html[data-appearance="prism"] .settings-profile { display: flex; align-items: center; gap: 12px; padding: 14px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); animation: acct-rise .5s cubic-bezier(.16, 1, .3, 1) both; }
+html[data-appearance="prism"] .settings-profile { display: flex; align-items: center; gap: 12px; padding: 14px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); animation: rise .5s cubic-bezier(.16, 1, .3, 1) both; }
 html[data-appearance="prism"] .profile-initials { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: var(--ink); color: var(--canvas); font-size: 15px; font-weight: 600; }
 html[data-appearance="prism"] .settings-profile .row-name { font-size: 16px; font-weight: 600; }
 html[data-appearance="prism"] .settings-profile .row-detail { font-size: 13px; }
@@ -95,7 +94,7 @@ html[data-appearance="prism"] .whats-new-ping { position: absolute; inset: 0; bo
 html[data-appearance="prism"] .whats-new { position: absolute; z-index: 30; top: calc(100% + 8px); right: -6px; width: min(342px, calc(100vw - 48px)); max-height: min(470px, calc(100vh - 140px)); overflow: auto; padding: 8px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); box-shadow: 0 18px 50px rgba(0, 0, 0, .14); text-align: left; transform-origin: top right; animation: acct-pop .2s cubic-bezier(.17, .17, .3, 1) both; }
 html[data-appearance="prism"] .whats-new:focus { outline: none; }
 html[data-appearance="prism"] .whats-new:focus-visible { outline: 2px solid var(--focus, var(--ink)); outline-offset: 2px; }
-html[data-appearance="prism"] .whats-new-item { display: flex; gap: 12px; padding: 12px; border-radius: 14px; animation: acct-rise .4s cubic-bezier(.16, 1, .3, 1) both; animation-delay: calc(.06s + var(--i, 0) * .05s); }
+html[data-appearance="prism"] .whats-new-item { display: flex; gap: 12px; padding: 12px; border-radius: 14px; animation: rise .4s cubic-bezier(.16, 1, .3, 1) both; animation-delay: calc(.06s + var(--i, 0) * .05s); }
 html[data-appearance="prism"] .whats-new-item .icon-tile { width: 40px; height: 40px; border-radius: 12px; }
 html[data-appearance="prism"] .whats-new-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
 html[data-appearance="prism"] .whats-new-copy strong { color: var(--ink); font-size: 15px; font-weight: 600; line-height: 1.3; }

@@ -98,7 +98,6 @@ html[data-appearance="prism"] .empty { border: 0; border-radius: 20px; backgroun
 
 /* Loading: an SVG-style ring drawn with a border (System board) */
 /* A wrong PIN shakes */
-@keyframes wrong-shake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
 
 /* The Month view and lists match the Week cards */
 html[data-appearance="prism"] .schedule-toolbar, html[data-appearance="prism"] .schedule-filters { border: 1px solid var(--line); box-shadow: none; }
@@ -107,7 +106,7 @@ html[data-appearance="prism"] .service-card { border-radius: 20px; }
 html[data-appearance="prism"] .date-heading { color: var(--ink); font-size: 15px; font-weight: 600; }
 html[data-appearance="prism"] .day-badge { border-radius: 999px; background: var(--pill); color: var(--ink); }
 
-html[data-appearance="prism"] .gate:has(.form-error) input[type=password] { animation: wrong-shake .4s cubic-bezier(.36,.07,.19,.97); }
+html[data-appearance="prism"] .gate:has(.form-error) input[type=password] { animation: shake .4s cubic-bezier(.36,.07,.19,.97); }
 html[data-appearance="prism"] .form-error { color: #e2413b; font-weight: 500; }
 @media (prefers-reduced-motion: reduce) { html[data-appearance="prism"] .gate:has(.form-error) input[type=password] { animation: none; } }
 

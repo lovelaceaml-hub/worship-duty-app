@@ -89,9 +89,8 @@ html[data-appearance="prism"] .tab.is-active svg { animation: tab-pop .42s var(-
 @keyframes scroll-in { from { opacity: 0; transform: translateY(18px) scale(.98); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
 
 /* Expanding sections open with a short fade-down. */
-html[data-appearance="prism"] #view details[open] > :not(summary) { animation: open-down .3s var(--ease-rise) both; }
-html[data-appearance="prism"] #view [aria-expanded="true"] + * { animation: open-down .3s var(--ease-rise) both; }
-@keyframes open-down { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+html[data-appearance="prism"] #view details[open] > :not(summary) { animation: fade-down .3s var(--ease-rise) both; }
+html[data-appearance="prism"] #view [aria-expanded="true"] + * { animation: fade-down .3s var(--ease-rise) both; }
 
 /* The segmented Week/Month switch and chips change colour smoothly. */
 html[data-appearance="prism"] :is(.segmented) button { transition: background-color .25s var(--ease-out), color .25s var(--ease-out), box-shadow .25s var(--ease-out), transform .18s var(--ease-rise); }
