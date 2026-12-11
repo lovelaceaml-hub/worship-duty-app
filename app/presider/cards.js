@@ -108,7 +108,7 @@ export function serviceCard(service, setlist, { home = false } = {}) {
   const label = (setlist && setlist.serviceLabel) || (service && service.service) || '';
   const needsConfirm = editable && setlist && !sung && songs.length && !isConfirmed(setlist);
   const actions = [];
-  if (home && (today || (service && (service.assignments || {}).Presider === ui.me))) actions.push(html`<button type="button" class="primary small" data-act="song-runsheet" data-id="${id}">Runsheet</button>`);
+  if (home && (today || (service && (service.assignments || {}).Presider === ui.me))) actions.push(html`<button type="button" class="${needsConfirm && !draftOnly ? 'ghost' : 'primary'} small" data-act="song-runsheet" data-id="${id}">Runsheet</button>`);
   if (editable && !sung) {
     if (needsConfirm && !draftOnly) actions.push(html`<button type="button" class="primary small" data-act="song-confirm" data-id="${id}">${changedSinceConfirmed(setlist) ? 'Confirm again' : 'Confirm songs'}</button>`);
     actions.push(html`<button type="button" class="${needsConfirm || (home && today) ? 'ghost' : 'primary'} small" data-act="song-edit" data-id="${id}">${songs.length ? 'Edit songs' : 'Add songs'}</button>`);
@@ -121,7 +121,7 @@ export function serviceCard(service, setlist, { home = false } = {}) {
   return html`<article class="card svc-card${presider === ui.me ? '' : ' is-other'}">
     <div class="svc-head">
       <h3 class="svc-title">${worship} <span class="service-label">${label}</span></h3>
-      ${presider ? html`<span class="presider"><span class="sr-only">Presider: </span>${nameOf(presider)}</span>` : ''}
+      ${presider && presider !== ui.me ? html`<span class="presider"><span class="sr-only">Presider: </span>${nameOf(presider)}</span>` : ''}
       ${setlist && setlist.source === 'signal' ? html`<span class="tag">From Signal</span>` : ''}
       ${draftOnly && isDraftSetlist(id) ? html`<span class="tag">Draft</span>` : ''}
     </div>

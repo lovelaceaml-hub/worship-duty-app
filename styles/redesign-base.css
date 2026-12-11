@@ -121,3 +121,12 @@ html[data-appearance="prism"] * { --dept: var(--muted) !important; }
 html[data-appearance="prism"] :is(.duty-group-name, .plan-group span) { color: var(--muted); font-size: 12px; font-weight: 500; letter-spacing: 0; text-transform: none; }
 html[data-appearance="prism"] .duty-group-name::before { display: none; }
 html[data-appearance="prism"] :is(.primary, .ghost) { white-space: nowrap; }
+
+/* A subpage (e.g. a Manage department) brings its own top bar, as on the
+   Duties board: back ‹, title, one action. On phones the app header steps
+   aside so the title is not shown twice. Mark the subpage's bar with
+   data-subpage. */
+@media (max-width: 640px) {
+  html[data-appearance="prism"]:has(#view [data-subpage]) .app > .header { display: none; }
+  html[data-appearance="prism"] #view [data-subpage] { padding-top: max(10px, env(safe-area-inset-top)); }
+}

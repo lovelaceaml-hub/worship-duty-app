@@ -16,9 +16,10 @@ export function paintTabs({ inApp, presider, manager, newDuties, attention }) {
     const tab = button.dataset.tab;
     if (tab === 'songs') button.hidden = !presider;
     if (tab === 'manage') button.hidden = !manager;
-    const active = tab === ui.tab;
+    // Settings and Availability belong to no tab: none is lit while they show.
+    const active = tab === ui.tab && !accountView();
     button.classList.toggle('is-active', active);
-    if (active) button.setAttribute('aria-current', accountView() ? 'true' : 'page'); else button.removeAttribute('aria-current');
+    if (active) button.setAttribute('aria-current', 'page'); else button.removeAttribute('aria-current');
     const dot = tab === 'my' ? newDuties && ui.tab !== 'my' : tab === 'manage' ? attention && ui.tab !== 'manage' : false;
     button.querySelector('.tab-dot').hidden = !dot;
     const label = SCREEN_NAMES[tab] + (dot ? (tab === 'my' ? ', duties changed' : ', needs a look') : '');
@@ -29,6 +30,7 @@ export function paintTabs({ inApp, presider, manager, newDuties, attention }) {
   const at = shown.findIndex(button => button.dataset.tab === (accountView() ? 'my' : ui.tab));
   nav.style.setProperty('--tab-count', String(shown.length || 1));
   nav.style.setProperty('--tab-index', String(Math.max(0, at)));
+  nav.toggleAttribute('data-no-tab', !!accountView());
 }
 
 function visibleTabs() {

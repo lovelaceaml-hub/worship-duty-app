@@ -149,3 +149,24 @@
 @media (prefers-reduced-motion: reduce) {
   :root[data-appearance="prism"] #song-root *, :root[data-appearance="prism"] #song-root .song-check.is-fresh path { animation: none !important; transition: none !important; }
 }
+
+/* ---- Pass 3 (phone): the board's summary line and filter chips ---- */
+:root[data-appearance="prism"] #song-root .planner-title { margin: 4px 0 4px; font-size: 30px; font-weight: 700; letter-spacing: -0.03em; }
+:root[data-appearance="prism"] #song-root p.planner-head {
+  display: block; margin: 0 0 18px; padding: 0; border: 0; background: none; box-shadow: none; color: var(--muted); font-size: 14px;
+}
+:root[data-appearance="prism"] #song-root p.planner-head > span { display: inline; margin: 0; font-size: inherit; font-weight: inherit; color: inherit; flex: none; }
+:root[data-appearance="prism"] #song-root .planner-scope.chip-row {
+  display: flex; gap: 8px; width: auto; margin: 14px 0 16px; padding: 0; border: 0; border-radius: 0; background: none;
+}
+:root[data-appearance="prism"] #song-root .planner-scope.chip-row button {
+  min-width: 0; min-height: 36px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px;
+  background: var(--surface); color: var(--ink); font-size: 13px; font-weight: 600; box-shadow: none;
+}
+:root[data-appearance="prism"] #song-root .planner-scope.chip-row button[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--surface); }
+/* A service card's actions: the main one full width, the rest a tidy grid. */
+:root[data-appearance="prism"] #song-root .svc-card > .button-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+:root[data-appearance="prism"] #song-root .svc-card > .button-row > * { width: 100%; min-width: 0; margin: 0; justify-content: center; }
+:root[data-appearance="prism"] #song-root .svc-card > .button-row > .primary { order: -1; }
+:root[data-appearance="prism"] #song-root .svc-card > .button-row > .primary,
+:root[data-appearance="prism"] #song-root .svc-card > .button-row > :is(.link, .hint):last-child:nth-child(even) { grid-column: 1 / -1; }

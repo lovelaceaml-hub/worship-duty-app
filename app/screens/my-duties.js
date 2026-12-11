@@ -25,7 +25,6 @@ const phone = matchMedia('(max-width: 640px)');
 phone.addEventListener('change', renderSoon);
 let visit = null;
 
-const SWAP_ICON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4 3 8l4 4"/><path d="M3 8h13"/><path d="m17 20 4-4-4-4"/><path d="M21 16H8"/></svg>';
 
 const NOTE_ICON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17.5V6l10-2.5v11.5M9 17.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zM19 15a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z"/></svg>';
 
@@ -135,8 +134,8 @@ function flagged(item) {
 
 function requestControl(item) {
   if (!feature('changeRequests') || !isUpcoming(item.service) || openRequest(item) || flagged(item) || draftFor(requestKey(item))) return '';
-  return html`<button type="button" class="icon-button request-button" data-act="request-open" data-key="${requestKey(item)}"
-    aria-label="Ask for a change to ${dutyName(item.duty)}, ${shortDate(item.service.date)}, ${serviceClock(item.service)}" title="Ask for a change">${raw(SWAP_ICON)}</button>`;
+  return html`<button type="button" class="request-pill" data-act="request-open" data-key="${requestKey(item)}"
+    aria-label="Ask for a change to ${dutyName(item.duty)}, ${shortDate(item.service.date)}, ${serviceClock(item.service)}">Change</button>`;
 }
 
 /* What happens with a duty the member asked about or cannot make. */
@@ -219,7 +218,7 @@ function dutyChanges(next, entering) {
       const added = entry.change === 'added';
       const label = dutyName(entry.dutyId);
       const inner = html`<span class="duty-change-symbol" data-change-kind="${entry.change}">
-        <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8"/><path d="${added ? 'M6 10h8m-4-4v8' : 'M6 10h8'}"/></svg>
+        <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="${added ? 'M5 10h10m-5-5v10' : 'M5 10h10'}"/></svg>
       </span><span class="duty-change-copy"><strong>${added ? 'Added' : 'Removed'} · ${label}</strong>
         ${service ? html`<small>${shortDate(service.date)} · ${serviceClock(service)}</small>` : html`<small>${entry.txt}</small>`}
       </span>`;
@@ -240,7 +239,7 @@ function availabilityLink() {
 
 function dutyLine(item, open) {
   const id = serviceId(item.service);
-  return html`<div class="duty-line"><span class="dot" style="--dept: ${item.department.color}"></span><span class="duty-title">${dutyName(item.duty)}</span>${requestControl(item)}</div>
+  return html`<div class="duty-line"><span class="duty-title">${dutyName(item.duty)}</span>${requestControl(item)}</div>
     ${dutyState(item)}
     ${open && item.duty === 'Presider' && feature('songPicker') ? html`<div class="duty-extra">${songTag(id)}
       <button type="button" class="link" data-act="open-songs" data-service="${id}" data-from="card">${songLabel(id)}</button></div>` : ''}
@@ -265,10 +264,10 @@ function dayCard({ date, services }, duties, next = false) {
         return html`${index ? html`<hr class="duty-divider">` : ''}
         <button type="button" class="duty-when duty-service-link" data-act="duty-change-service" data-service="${serviceId(service)}"
           aria-label="View ${longDate(service.date)}, ${serviceClock(service)} ${service.worship || service.service} on Schedule">
-          <span class="duty-worship">${service.worship || service.service}</span>${isNow(service)
+          <span class="duty-worship">${service.service || service.worship}</span>${isNow(service)
           ? nowTag(service) : index === 0 && badge ? html`<span class="tag">${badge}</span>` : ''}<span class="duty-time">${serviceClock(service)}</span>
         </button>
-        ${serviceDuties.map(item => dutyLine(item, open))}
+        <div class="duty-rows">${serviceDuties.map(item => dutyLine(item, open))}</div>
         ${open && feature('whoElse') ? html`<div class="duty-team">${dutyGroups(service, { only: onlyDepartment() })}</div>` : ''}`;
       })}
     </div>

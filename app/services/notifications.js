@@ -115,7 +115,7 @@ function checkNewDuties() {
   writeJSON('wds-alerts-' + ui.me, updates.slice(0, 30));
   if (ui.tab !== 'my') {
     writeText('wds-unread-' + ui.me, String(Number(readText('wds-unread-' + ui.me, '0')) + fresh.length + gone.length));
-    banner(dutiesChangedText(fresh.length, gone.length), { id: 'duties', action: { label: 'Open My Duties', act: 'tab', data: { tab: 'my' } } });
+    // The sheep turns blue (alerts.js) and the My Duties tab shows a dot; no banner.
   }
   renderSoon();
 }

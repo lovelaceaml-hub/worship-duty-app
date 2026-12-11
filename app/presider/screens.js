@@ -34,11 +34,10 @@ const TITLES = { home: 'Songs', library: 'Library', services: 'Services', histor
 
 function header() {
   const next = myServices()[0];
+  // As on the department board: a title, then one quiet summary line.
+  const role = editorOnly() ? 'Song editor' : 'Presider';
   return html`<h2 class="planner-title">${TITLES[view.section] || 'Songs'}</h2>
-  <div class="planner-head">${tile('music')}
-    <span class="planner-who"><span class="planner-role">${editorOnly() ? 'Song editor' : 'Presider'}</span><span class="planner-name">${nameOf(ui.me)}</span></span>
-    ${next ? html`<span class="planner-next">Next: ${shortDate(next.date)} · ${next.service}</span>` : ''}
-  </div>`;
+  <p class="planner-head"><span class="planner-role">${role}</span> · <span class="planner-name">${nameOf(ui.me)}</span>${next ? html` · <span class="planner-next">next ${shortDate(next.date)} · ${next.service}</span>` : ''}</p>`;
 }
 
 function sections() {
@@ -85,7 +84,7 @@ export function home() {
   const loading = !data.services.length || !planner.loaded.setlists;
   const past = pastLists().filter(setlist => !mine || setlist.presider === ui.me || (serviceFor(setlist) || { assignments: {} }).assignments.Presider === ui.me);
   return html`
-    <div class="segmented planner-scope" role="group" aria-label="Which services">
+    <div class="planner-scope chip-row" role="group" aria-label="Which services">
       <button type="button" data-act="song-scope" data-scope="mine" aria-pressed="${mine}">My services</button>
       <button type="button" data-act="song-scope" data-scope="all" aria-pressed="${!mine}">All services</button>
     </div>

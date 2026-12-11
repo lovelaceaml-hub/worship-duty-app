@@ -203,3 +203,72 @@ html[data-appearance="prism"] #view > .duty-availability { margin: 4px 2px 16px;
   html[data-appearance="prism"] .whats-new-ping { display: none; }
   html[data-appearance="prism"] .duty-card:hover { transform: none; }
 }
+
+/* ---- My Duties, pass 3: the department board's step list ----
+   A small date box (day over weekday) joined to the next by a thin line;
+   each service's name and time, then one bordered box of duty rows. The
+   month on the tile is for screen readers. Changes since the last visit sit
+   in a grey callout, as on the board. */
+html[data-appearance="prism"] #view .duty-card {
+  position: relative; display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 0 14px;
+  margin: 0; padding: 0 0 22px; border: 0; border-radius: 0; background: transparent; box-shadow: none;
+}
+html[data-appearance="prism"] #view .duty-card:hover, html[data-appearance="prism"] #view .duty-card.is-next { border: 0; background: transparent; }
+html[data-appearance="prism"] #view .duty-card::before {
+  content: ""; position: absolute; left: 21.5px; top: 50px; bottom: 0; width: 1px; background: var(--line);
+}
+html[data-appearance="prism"] #view .duty-card:last-of-type::before { display: none; }
+html[data-appearance="prism"] #view .duty-date {
+  width: 44px; height: 46px; gap: 0; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink);
+}
+html[data-appearance="prism"] #view .duty-date b { font-size: 17px; font-weight: 700; line-height: 1; letter-spacing: -0.02em; }
+html[data-appearance="prism"] #view .duty-date small { margin-top: 2px; color: var(--muted); font-size: 10px; font-weight: 600; letter-spacing: .02em; }
+html[data-appearance="prism"] #view .duty-date small.duty-month {
+  position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}
+html[data-appearance="prism"] #view .duty-body { min-height: 0; padding: 0; border: 0; gap: 0; }
+html[data-appearance="prism"] #view .duty-when {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 8px; min-height: 46px; padding: 0; text-align: left; background: none; border: 0;
+}
+html[data-appearance="prism"] #view .duty-worship { order: 0; color: var(--ink); font-size: 17px; font-weight: 650; letter-spacing: -0.01em; }
+html[data-appearance="prism"] #view .duty-time { order: 2; margin-left: auto; color: var(--muted); font-size: 14px; font-weight: 500; }
+html[data-appearance="prism"] #view .duty-card.is-next .duty-time { font-size: 14px; }
+html[data-appearance="prism"] #view .duty-when .tag { order: 1; }
+html[data-appearance="prism"] #view .duty-divider { margin: 14px 0 0; border: 0; }
+html[data-appearance="prism"] #view .duty-rows {
+  border: 1px solid var(--line); border-radius: 14px; background: var(--surface); overflow: hidden;
+}
+html[data-appearance="prism"] #view .duty-rows:empty { display: none; }
+html[data-appearance="prism"] #view .duty-line {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 52px; margin: 0; padding: 4px 8px 4px 16px;
+  font-size: 15px; font-weight: 500; color: var(--ink);
+}
+html[data-appearance="prism"] #view .duty-rows > * + .duty-line { border-top: 1px solid var(--line); }
+html[data-appearance="prism"] #view .duty-rows > :is(.duty-state, .duty-extra, .request-form) { margin: 0; padding: 0 16px 12px; }
+html[data-appearance="prism"] #view .duty-line .dot { display: none; }
+html[data-appearance="prism"] .request-pill {
+  min-height: 36px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface);
+  color: var(--ink); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+}
+html[data-appearance="prism"] .request-pill:hover { background: var(--pill); }
+html[data-appearance="prism"] #view .duty-team { margin-top: 10px; }
+
+/* Changes since the last visit: the board's grey info callout. */
+html[data-appearance="prism"] #view .duty-changes {
+  display: block; margin: 0 0 22px; padding: 14px 16px; border: 0; border-radius: 14px; background: var(--pill); box-shadow: none;
+}
+html[data-appearance="prism"] #view .duty-changes h3 { font-size: 14px; font-weight: 650; color: var(--ink); }
+html[data-appearance="prism"] #view .duty-changes-head > span, html[data-appearance="prism"] #view .duty-changes-next { color: var(--muted); font-size: 13px; }
+html[data-appearance="prism"] #view .duty-change-row { min-height: 44px; padding: 6px 0; border: 0; background: none; }
+html[data-appearance="prism"] #view li + li .duty-change-row { border-top: 1px solid color-mix(in srgb, var(--line) 70%, transparent); }
+html[data-appearance="prism"] #view .duty-change-symbol { color: var(--muted); }
+html[data-appearance="prism"] #view .duty-change-symbol svg { stroke-width: 1.8; }
+html[data-appearance="prism"] #view .duty-change-copy strong { font-weight: 600; color: var(--ink); }
+
+/* Settings and Availability light no tab. */
+html[data-appearance="prism"] nav.tabs[data-no-tab] .tab-pill { opacity: 0; }
+/* Sign out: a plain centered row, not a red card. */
+html[data-appearance="prism"] #view .settings-sign-out {
+  display: block; width: 100%; min-height: 52px; margin: 8px 0 0; border: 1px solid var(--line); border-radius: 16px;
+  background: var(--surface); color: var(--ink); font: inherit; font-size: 15px; font-weight: 600; box-shadow: none;
+}

@@ -169,17 +169,16 @@ test('a confirmation is a toast that goes by itself; a problem is a banner with 
   await context.close();
 });
 
-test('a new duty and a duty taken away show as news with "Open My Duties", and in Recent updates', async () => {
+test('a new duty and a duty taken away show in Recent updates and the sheep, with no banner', async () => {
   const { context, page, errors } = await as('S. Naomi');
   const ids = await page.evaluate(today => window.__fake.paths('schedule/').sort().filter(docPath => docPath.slice(9, 19) > today), TODAY);
   const free = await page.evaluate(ids => ids.find(id => !Object.values(window.__fake.get(id).assignments).includes('S. Naomi')), ids);
   await page.evaluate(free => window.__fake.set(free, Object.assign(window.__fake.get(free), {
     assignments: Object.assign(window.__fake.get(free).assignments, { 'Usher Back': 'S. Naomi' })
   })), free);
-  const news = page.locator('#banners .banner', { hasText: 'You have a new duty.' });
-  await news.waitFor();
-  assert.equal(await news.evaluate(el => el.classList.contains('is-alert')), false, 'good news is not styled as a problem');
-  await news.locator('[data-act="tab"][data-tab="my"]', { hasText: 'Open My Duties' }).click();
+  await page.waitForFunction(() => Number(localStorage.getItem('wds-unread-S. Naomi') || 0) > 0);
+  assert.equal(await page.locator('#banners .banner', { hasText: /new dut/i }).count(), 0, 'the sheep carries the news, not a banner');
+  await tab(page, 'my');
   await page.locator('#view .update', { hasText: 'New duty: Usher Back' }).waitFor();
   assert.equal(await page.locator('#banners .banner', { hasText: 'new duty' }).count(), 0);
 
@@ -192,7 +191,6 @@ test('a new duty and a duty taken away show as news with "Open My Duties", and i
     window.__fake.set(id, service);
     return duty;
   }, ids);
-  await page.locator('#banners .banner', { hasText: 'You are no longer on one of your duties.' }).waitFor();
   await tab(page, 'my');
   await page.locator('#view .update', { hasText: 'No longer on: ' + held }).waitFor();
   assert.deepEqual(errors, []);
@@ -483,7 +481,7 @@ test('a deleted service leaves the Schedule at the next update', async () => {
 
 /* ---- the shell's design ---- */
 
-test('on a phone, the round assistant button sits above the tabs, the account menu has no feedback form or Appearance, and My Duties stays marked in Availability', async () => {
+test('on a phone, the round assistant button sits above the tabs, the account menu has no feedback form or Appearance, and no tab is lit in Availability', async () => {
   const { context, page, errors } = await as('S. Naomi');
   const button = await page.locator('.feedback-button').boundingBox();
   const tabs = await page.locator('nav.tabs').boundingBox();
@@ -494,7 +492,7 @@ test('on a phone, the round assistant button sits above the tabs, the account me
   assert.equal(await page.locator('[data-slot="menu"] [data-act="appearance-open"]').count(), 0);
   await page.locator('[data-slot="menu"] [data-view="availability"]').click();
   await page.waitForTimeout(300);
-  assert.equal(await page.locator('nav.tabs [data-tab="my"]').evaluate(el => el.classList.contains('is-active')), true);
+  assert.equal(await page.locator('nav.tabs .is-active').count(), 0, 'Availability belongs to no tab');
   assert.deepEqual(errors, []);
   await context.close();
 });
