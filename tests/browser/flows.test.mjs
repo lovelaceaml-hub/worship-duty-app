@@ -118,6 +118,7 @@ test('a member asks for a change; their leader declines it and the member stays 
   await page.locator('form[data-act="request-send"] button[type="submit"]').click();
   await banner(page, 'Your request was sent to your leader.');
   await page.locator('.duty-state', { hasText: 'Asked. You stay on this duty until your leader answers.' }).first().waitFor();
+  await page.locator('#view .duty-next .duty-chip.is-waiting', { hasText: 'Waiting for approval' }).waitFor();
   const request = (await fakeDocs(page, 'requests/')).find(item => item.name === 'S. Naomi');
   assert.deepEqual([request.department, request.note, request.status], ['Usher Sisters', 'Out of town.', 'pending']);
 

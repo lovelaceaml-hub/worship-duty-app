@@ -58,14 +58,14 @@ const active = page => page.evaluate(() => {
 test('a redraw keeps keyboard focus on the control the member used, and through live updates', async () => {
   const { context, page, errors } = await as('B. Adam');
   await tab(page, 'my');
-  const toggle = page.locator('.duty-card-toggle').first();
+  const toggle = page.locator('.duty-item-head').first();
   const key = await toggle.getAttribute('data-key');
   await toggle.focus();
   await page.keyboard.press('Enter');
-  await page.locator('.duty-card.is-open').first().waitFor();
-  assert.deepEqual([(await active(page)).act, (await active(page)).key], ['expand', key], 'focus stays on the card toggle');
+  await page.locator('.duty-item.is-open').first().waitFor();
+  assert.deepEqual([(await active(page)).act, (await active(page)).key], ['duty-row', key], 'focus stays on the row toggle');
   await liveUpdate(page);
-  assert.deepEqual([(await active(page)).act, (await active(page)).key], ['expand', key], 'and after a live update');
+  assert.deepEqual([(await active(page)).act, (await active(page)).key], ['duty-row', key], 'and after a live update');
   assert.deepEqual(errors, []);
   await context.close();
 });
@@ -142,7 +142,7 @@ test('a tab still opens while the search box has focus', async () => {
   assert.equal((await active(page)).id, 'schedule-search');
   // A tap on iOS leaves focus in the field; a plain click() does the same.
   await page.evaluate(() => document.querySelector('nav.tabs [data-tab="my"]').click());
-  await page.locator('#view .duty-card').first().waitFor();
+  await page.locator('#view .duty-item').first().waitFor();
   assert.equal(await page.evaluate(() => document.documentElement.dataset.screen), 'my');
   assert.deepEqual(errors, []);
   await context.close();
@@ -421,7 +421,7 @@ test('a member whose name is fixed while the app is open is signed out, and told
   // Signed in again under the new name, the duties are there and are not news.
   await signIn(page, 'S. Naomi Reyes');
   await tab(page, 'my');
-  await page.locator('#view .duty-card').first().waitFor();
+  await page.locator('#view .duty-item').first().waitFor();
   assert.equal(await page.locator('#banners .banner', { hasText: /new dut|no longer on/i }).count(), 0);
   assert.deepEqual(errors, []);
   await context.close();
