@@ -201,8 +201,8 @@ function askPanel() {
     <div class="assistant-composer">
       <button class="assistant-add" type="button" data-act="assistant-attachments" aria-label="Add attachment" aria-controls="assistant-attachments" aria-expanded="false"${disabled}${state.scope.department === 'Mine' ? ' hidden' : ''}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
       ${attachmentPanel()}
-      <form class="assistant-entry" data-act="assistant-ask">
-        <textarea id="assistant-question" name="question" aria-label="Ask Little Assistant" data-input="assistant-edit" rows="1" maxlength="500" placeholder="Ask Little Assistant"${disabled}>${state.question}</textarea>
+      <form class="assistant-entry" data-act="assistant-ask" autocomplete="off">
+        <textarea id="assistant-question" name="question" aria-label="Ask Little Assistant" data-input="assistant-edit" rows="1" maxlength="500" placeholder="Ask Little Assistant" autocomplete="off" autocapitalize="sentences" enterkeyhint="send" inputmode="text"${disabled}>${state.question}</textarea>
         <button class="assistant-send" aria-label="Send message" type="submit"${state.busy || !state.question.trim() ? ' disabled' : ''}>${upIcon}</button>
       </form>
     </div>
