@@ -48,13 +48,20 @@ function importsOf(source) {
 const all = await files(path.join(repo, 'app'));
 const sources = new Map(await Promise.all(all.map(async file => [file, await fs.readFile(file, 'utf8')])));
 
+/* Comments removed, so a name or an action mentioned only in a comment does
+   not count as used. A block comment counts only after a space, a bracket or
+   punctuation, because a path such as schedule/* in a line comment is not
+   one; line comments go only when they start a line, because // also
+   appears in URLs. */
+const withoutComments = text => text.replace(/(^|[\s(){}[\];,=:])\/\*[\s\S]*?\*\//gm, '$1').replace(/^\s*\/\/.*$/gm, '');
+
 const dependencies = new Map();
 for (const [file, source] of sources) {
   const name = path.relative(repo, file);
   let parsed;
   try { parsed = new vm.SourceTextModule(source, { identifier: name }); }
   catch (error) { problems.push(name + ': ' + error.message); continue; }
-  const body = source.replace(/^import[\s\S]*?;$/gm, '');
+  const body = withoutComments(source.replace(/^import[\s\S]*?;$/gm, ''));
   const imports = parsed.moduleRequests?.map(request => request.specifier) ?? parsed.dependencySpecifiers;
   const lazy = [...source.matchAll(/\bimport\(\s*['"](\.{1,2}\/[^'"]+)['"]\s*\)/g)].map(match => match[1]);
   const targets = [];
@@ -126,7 +133,6 @@ for (const [file, names] of used) {
 
 /* ---- actions without handlers, and handlers without actions ---- */
 
-const withoutComments = text => text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
 const markup = [...sources.values(), await fs.readFile(path.join(repo, 'index.html'), 'utf8')].map(withoutComments).join('\n');
 const wanted = new Set([...markup.matchAll(/data-(?:act|change|input)="([^"$]+)"/g)].map(match => match[1]));
 const handled = new Map();

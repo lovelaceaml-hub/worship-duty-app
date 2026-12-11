@@ -14,8 +14,8 @@ duties they can take before turning on scheduling for them.
 ## Quick links
 
 - Live app: https://lv-zion-duties.web.app
-- [Live Hosting version](https://lv-zion-duties.web.app/release.json) and [historical handoffs](docs/HANDOFF.md)
-- Ten performance opportunities and selected improvements: [docs/PERFORMANCE-REVIEW.md](docs/PERFORMANCE-REVIEW.md)
+- Current status and what is next: [docs/HANDOFF.md](docs/HANDOFF.md)
+- Live Hosting version: https://lv-zion-duties.web.app/release.json
 - Repository: https://github.com/lovelaceaml-hub/worship-duty-app
 - Duty Sheet ("LV Zion Worship Duty Schedule"): https://docs.google.com/spreadsheets/d/17YrNykmijnJ_LQPky512X47LZUDUot3KfiWJbeWnLuQ/edit
 - Firebase console: https://console.firebase.google.com/project/lv-zion-duties/overview
@@ -37,14 +37,15 @@ Functions (Node 22), sign-in (member name and PIN), and push notifications.
 | `app/config/` | Departments and duties (with the names shown for older stored ones: "Sermon" shows as Opening Prayer, "Prayer of Thanks" as Thanks Prayer; the Sheet and database keep the old names), and the feature switches in Manage, Features. |
 | `app/lib/` | The rules, with no side effects: dates, services, availability, double duties, workload, Fill, requests, names. Unit tested. |
 | `app/services/` | Reads, writes and server calls: sign-in, requests, departments, notifications, feedback. |
-| `app/screens/` | One file per screen or Manage section. The Schedule is a month calendar beside the chosen day. |
+| `app/screens/` | One file per screen or Manage section. The Schedule is a month calendar beside the chosen day. The Duty Assistant is `manage/plan-assistant.js` (with its uploads in `plan-assistant-attachments.js`). |
 | `app/ui/` | Pieces used on many screens: header, tabs, banners and toasts, cards. `replace.js` redraws a screen while keeping the member's place: focus, the caret, unsaved field values and scroll. |
 | `app/presider/` | The song planner: each service's prayers, Preparation Songs, Glory (and Thanks) and Choir song, and Copy for Signal. |
+| `app/preview.js` | `draftOnly`: true in the source and in preview builds, where the app blocks its own writes and keeps changes on the device until reload; `scripts/build.mjs` sets it false for the live site. |
 | `styles/base.css` | The layout and structure of every screen. |
 | `styles/prism.css` | Prism, the app's look, drawn over `base.css`. It follows the device's dark mode. |
 | `permissions.js`, `permissions-data.js` | Who may do what: the rules, and the lists they read (departments, duties, default leaders). The server has identical copies in `functions/`; a test keeps them the same. |
 | `song-lib.js`, `song-seed.js` | Song counts and the song list. The Signal song ingest (the song-ingest repository) loads these two files from this folder, so keep them here and keep their behavior. It reads and writes `setlists` and `songStats` through the `songIngest` function with its own token (secret `SONG_INGEST_TOKEN`; the Mac's copy is the Keychain item `worship-duty-song-ingest`), so only signed-in members reach those collections directly. |
-| `functions/` | Cloud Functions. `index.js` only wires each one, through one `callable()` wrapper; the work is in modules by area (`accounts.js` sign-in and PINs, `notify.js` alerts, `schedule-projection.js`, `sheet-io.js`, `public-endpoints.js`, `replacements.js`, ...). Every refusal carries a reason code (`refusals.js`), which `app/lib/reasons.js` turns into plain words. |
+| `functions/` | Cloud Functions. `index.js` only wires each one, through one `callable()` wrapper; the work is in modules by area (`accounts.js` sign-in and PINs, `notify.js` alerts, `schedule-projection.js`, `sheet-io.js`, `public-endpoints.js`, `planner-assistant.js` the Duty Assistant, ...). Every refusal carries a reason code (`refusals.js`), which `app/lib/reasons.js` turns into plain words. |
 | `firestore.rules` | Database rules. They decide from the member's account document, as the server does. |
 | `scripts/` | Local server, build, release, and the functions deploy. |
 | `tests/` | Unit, rules and browser tests, and the fake Firebase they use. |
@@ -71,10 +72,22 @@ Functions (Node 22), sign-in (member name and PIN), and push notifications.
 
 ## Keeping the app maintainable
 
-- When retiring a screen or action, remove its route, markup, handler, selectors, and tests for the retired behavior together. Run `npm run check` to find disconnected modules and actions. Trace dynamic classes, service worker imports, Firebase triggers, and external callers before deleting anything.
-- Keep data parsing separate from rendering and saving. Exercise the user-visible flow with a small fixture, including what happens before a leader presses **Save**. Extract a module when it has its own responsibility and tests.
-- Review weekly dependency pull requests against the release notes and lockfile diff. Check both the root package and `functions/` with `npm audit`. For a Firebase browser SDK upgrade, update the CDN URLs and verify sign-in, offline loading, and messaging together.
-- Check changes to shipped assets against `dist/` after a build. Keep screenshots, reports, and generated output outside the shipped folders. Use repository history for retired code.
+- When retiring a screen or action, remove its route, markup, handler,
+  selectors, and tests for the retired behavior together. Run
+  `npm run check` to find disconnected modules and actions. Trace dynamic
+  classes, service worker imports, Firebase triggers, and external callers
+  before deleting anything.
+- Keep data parsing separate from rendering and saving. Exercise the
+  user-visible flow with a small fixture, including what happens before a
+  leader presses **Save**. Extract a module when it has its own
+  responsibility and tests.
+- Review weekly dependency pull requests against the release notes and
+  lockfile diff. Check both the root package and `functions/` with
+  `npm audit`. For a Firebase browser SDK upgrade, update the CDN URLs and
+  verify sign-in, offline loading, and messaging together.
+- Check changes to shipped assets against `dist/` after a build. Keep
+  screenshots, reports, and generated output outside the shipped folders.
+  Use repository history for retired code.
 
 ## Run it on your computer
 
@@ -94,8 +107,9 @@ Sisters, and M. Ruth edits songs (see `tests/fake/fixture.js`).
 `npm start` serves only this computer; add `-- --host 0.0.0.0` to open it
 from a phone on the same network.
 
-`npm run serve` runs the app against the real database. Anything you change
-there is real.
+`npm run serve` runs the app against the real database as a draft-only
+preview: it reads real records and blocks the app's own writes. Signing in
+is real.
 
 `npm run build` writes the Hosting files to `dist/`. The build and local server
 share the asset list in `scripts/hosting-files.mjs`. A build with `--out <folder>`
@@ -128,7 +142,8 @@ npm run test:rules
 npm run test:browser
 ```
 
-- `check`: every module's imports and exports line up.
+- `check`: every module's imports and exports line up, every module is
+  reachable from `app/main.js`, and every `data-act` has a handler.
 - `test`: the rules in `app/lib/`, permissions, and that the Firestore rules
   know every document and duty the app writes.
 - `test:rules`: the Firestore rules themselves, on the Firestore emulator,
@@ -139,8 +154,9 @@ npm run test:browser
 - `test:functions`: the Cloud Functions. Run `npm ci` in `functions/` once first.
 - `test:browser`: the main flows in a real browser on the fake data: sign-in,
   change requests, assignments, the month plan and Fill, availability, invite
-  links, feedback, the song planner, offline, keyboard focus,
-  and the built files (`tests/browser/*.test.mjs`).
+  links, feedback, the song planner and its draft-only preview, the Duty
+  Assistant and its imports, offline, keyboard focus, and the built files
+  (`tests/browser/*.test.mjs`).
 - `npm run screenshots -- --out /tmp/shots` saves every screen.
 
 GitHub runs `check` and `build` on every push to `main` and every pull request.
@@ -156,14 +172,18 @@ rules) each have their own button; the Mac commands below stay as a fallback.
 
 **From GitHub** (also works from a cloud session):
 
-- App changes pushed to a working branch get a seven-day preview link in the Actions run summary. Previews use real Firebase sign-in and data, so inspect them read-only. Planner assignment proposals are browser drafts and clear on reload. Dependency-bot branches and documentation-only pushes skip preview deployment.
+- App changes pushed to a working branch get a seven-day preview link in the
+  Actions run summary. Previews are draft-only builds that use real Firebase
+  sign-in and data, so inspect them read-only. Planner assignment proposals
+  are browser drafts and clear on reload. Dependency-bot branches and
+  documentation-only pushes skip preview deployment.
 - To go live, run **Firebase release** on `main`
   (https://github.com/lovelaceaml-hub/worship-duty-app/actions/workflows/firebase-release.yml).
   It runs the module check first, and the unit and browser tests too when
   `full_suite_approved` is ticked (the Functions and emulator rules tests
-  belong to the backend release, under the same tick), publishes, then checks
-  that the calendar feed still answers. Tick "maintenance" to show the "being updated" screen, and
-  release again without it to end it.
+  belong to the backend release, under the same tick), publishes, then
+  checks that the calendar feed still answers. Tick "maintenance" to show
+  the "being updated" screen, and release again without it to end it.
 - `.github/scripts/deploy-guard.sh` lets these workflows run only the pinned
   Hosting command for this project. The deploy key (service account
   `gh-hosting-deploy`, repository secret `FIREBASE_SERVICE_ACCOUNT`) must be
@@ -210,10 +230,11 @@ the app needs the new server code.
 node scripts/deploy-functions.mjs plannerAssistant
 ```
 
-This example deploys only Little Assistant. Pass the names approved for the release to deploy those functions with `firebase-tools@15`. Never run a bare `firebase deploy`
-or `firebase deploy --only functions`: the Firebase project also holds another
-app's functions (`onVercelScheduleWrite` and `worshipVercelReconcile`), and
-those commands would offer to delete them.
+This example deploys only Little Assistant. Pass the names approved for the
+release to deploy those functions with `firebase-tools@15`. Never run a bare
+`firebase deploy` or `firebase deploy --only functions`: the Firebase project
+also holds another app's functions (`onVercelScheduleWrite` and
+`worshipVercelReconcile`), and those commands would offer to delete them.
 
 Database rules, only when `firestore.rules` changed:
 
@@ -238,32 +259,33 @@ list, not available, already serving), a dashed cell for a Fill proposal not
 saved yet, and a green edge for an usher who also gives a prayer there (an
 allowed pair). Usher leaders see who prays in each service. A service that
 has started can no longer be changed by leaders (administrators use the
-override, which is recorded), and a past month only shows what happened. A service shows only the
-duties it has: Thanks Prayer only at Sabbath Day Morning and feast-day
-mornings, Closing Prayer and the choir song only at Sabbath Day and Third Day
-(`app/lib/worship.js`).
+override, which is recorded), and a past month only shows what happened. A
+service shows only the duties it has: Thanks Prayer only at Sabbath Day
+Morning and feast-day mornings, Closing Prayer and the choir song only at
+Sabbath Day and Third Day (`app/lib/worship.js`).
 
-**Fill** ("Fill by" Usual, Auto, Rotation or Random) reads the department lists
-again, then proposes someone for every empty duty that kind of service (same
-worship and time) has had filled in the past year, or every duty it has when
-there is no history. Proposals belong to their department and month: until
-they are saved or discarded, the month and the department stay put. A save
-that fails keeps the proposals, and a duty the server refuses says why. The grid dims the duties Fill leaves
-alone. It only picks members who are active in the department, can take that
-duty, are available, and may hold it alongside what they already do in that
-service (see "One duty each" below). A member a department leader set to
-**Manual only** (Manage, Departments, the member; app/settings `manualOnly`
-per department) is never proposed in that department, is left out of short
-suggestion lists and comes last in full ones; a leader still gives them a duty
-by hand.
+**Fill** ("Fill by" Usual, Auto, Rotation or Random) reads the department
+lists again, then proposes someone for every empty duty that kind of service
+(same worship and time) has had filled in the past year, or every duty it
+has when there is no history. Proposals belong to their department and
+month: until they are saved or discarded, the month and the department stay
+put. A save that fails keeps the proposals, and a duty the server refuses
+says why. The grid dims the duties Fill leaves alone. It only picks members
+who are active in the department, can take that duty, are available, and may
+hold it alongside what they already do in that service (see "One duty each"
+below). A member a department leader set to **Manual only** (Manage,
+Departments, the member; app/settings `manualOnly` per department) is never
+proposed in that department, is left out of short suggestion lists and comes
+last in full ones; a leader still gives them a duty by hand.
 
 Opening Prayer is given by whoever delivers the sermon. Fill always gives it
-to its default, the church overseer (E. Simon) unless a Worship leader or an
-administrator chooses someone else, or no default, in Manage, Departments,
-Worship. When the default cannot take it, it stays empty, outlined, for the
-leader to fill by hand; another preacher is always put on by hand. Fill never
-gives the default any other duty. New services, added by hand or by the
-yearly batch, start with the default on Opening Prayer.
+to its default, the church overseer (`DUTY_DEFAULTS` in
+`app/config/duties.js`) unless a Worship leader or an administrator chooses
+someone else, or no default, in Manage, Departments, Worship. When the
+default cannot take it, it stays empty, outlined, for the leader to fill by
+hand; another preacher is always put on by hand. Fill never gives the
+default any other duty. New services, added by hand or by the yearly batch,
+start with the default on Opening Prayer.
 
 An usher duty goes first to someone giving the Thanks or Closing Prayer in
 that service, whichever way the leader fills: the prayers lead and the ushers
@@ -309,17 +331,46 @@ A member holds one duty in a service, with one exception: Thanks Prayer or
 Closing Prayer together with an usher duty (Usher Door, Front or Back, Usher
 #1 or #2; Lobby Security does not count). Opening Prayer is never paired:
 whoever gives it delivers the sermon and does nothing else. The planner
-offers the pair, with the prayer shown next to the name, and Fill makes it as
-above. The
-server refuses any other second duty, whichever way it is saved. A double
-duty that arrives another way (the Sheet, an administrator's override) is
-flagged on the schedule until a leader marks it OK; the mark holds while the
-person's duties stay the same. A leader of either duty's department can also
-mark two duties **always OK** together, for anyone (app/settings `okPairs`,
-saved by `setOkPair`): the pair is then offered, proposed by Fill, accepted
-by the server and not flagged. Manage, Checks lists the pairs, with Remove. `app/lib/conflicts.js` has the rule and
+offers the pair, with the prayer shown next to the name, and Fill makes it
+as above. The server refuses any other second duty, whichever way it is
+saved. A double duty that arrives another way (the Sheet, an administrator's
+override) is flagged on the schedule until a leader marks it OK; the mark
+holds while the person's duties stay the same. A leader of either duty's
+department can also mark two duties **always OK** together, for anyone
+(app/settings `okPairs`, saved by `setOkPair`): the pair is then offered,
+proposed by Fill, accepted by the server and not flagged. Manage, Checks
+lists the pairs, with Remove. `app/lib/conflicts.js` has the rule and
 `permissions.js` the same rule for the server; a test checks that they agree
 on every pair and three of duties.
+
+## Duty Assistant
+
+A leader or administrator who can change duties (not while using View as)
+opens the Duty Assistant from the round button at the bottom of the screen;
+for everyone else that button is the feedback form, which the account menu
+also opens. It works on the month and department the Schedule or Month plan
+shows, and never saves anything itself.
+
+- **Questions.** "When am I serving?" and other questions about the
+  member's own duties are answered from the schedule directly. Other
+  questions go to the AI service, with member names replaced by
+  placeholders. "Show gaps" lists the usual duties still empty in the
+  month's upcoming services; "Draft empty duties" opens the Month plan and
+  runs Fill there.
+- **Imports.** Paste rows or a Google Sheets link, upload a CSV or TSV (up
+  to 180 KB and 60,000 characters), an Excel workbook (`.xlsx` up to 4 MB;
+  pick the worksheet when it has several), or a photo or screenshot (PNG,
+  JPEG or WebP up to 4 MB, read by the AI service), or read the linked
+  Sheet's `<year> Entry` tab. Each row is matched to a service, a duty and
+  one roster member; rows that do not match are listed with the reason.
+  Matched rows become Month plan proposals that the leader saves or
+  discards as usual. A song schedule is reviewed against the song list
+  instead.
+- **Limits.** Six AI requests a minute and 60 a day per member, up to 120
+  rows per import. The server side is `plannerAssistant`
+  (`functions/planner-assistant.js`, secret `WORSHIP_DUTY_OPENAI_API_KEY`).
+  It answers only pages from the addresses in `PLANNER_ASSISTANT_ORIGINS`
+  (`functions/index.js`): the live site and one older preview channel.
 
 ## Change requests and flagged duties
 
@@ -430,21 +481,21 @@ services. Manage, Data can also add a year by hand.
 
 ## The Google Sheet
 
-The Sheet stays the master. People type duties into its "<year> Entry"
+The Sheet stays the master. People type duties into its `<year> Entry`
 tabs (one row per service, one column per duty, header on row 2); the
 Sheet's own script copies them into "Raw Data".
 
 - By default the app only reads the Sheet: checked every 10 minutes (or
-  Import now in Manage) from the published Raw Data link. A duty changed in the app
-  stays changed: each service remembers what the Sheet said at the last
-  import (`sheetSeen`), and the Sheet's name replaces the app's only when
-  that cell changed in the Sheet since then. The Sheet itself is not
+  Import now in Manage) from the published Raw Data link. A duty changed in
+  the app stays changed: each service remembers what the Sheet said at the
+  last import (`sheetSeen`), and the Sheet's name replaces the app's only
+  when that cell changed in the Sheet since then. The Sheet itself is not
   updated, so change it there too if people use it; Check the Sheet lists
   where the two differ. The first import after this was released takes the
   Sheet's names once, as before. Times set in the app stay, and a service
-  deleted in the app is not added again; add it again in the app to bring
-  it back. A row's year follows its weekday (a word before the date that is
-  not a weekday, such as a feast's name, is left out).
+  deleted in the app is not added again; add it again in the app to bring it
+  back. A row's year follows its weekday (a word before the date that is not
+  a weekday, such as a feast's name, is left out).
 - With **Write changes to the Sheet** on (Manage, Features), the app writes
   every duty change and new service into the Entry tabs within seconds, adds
   each new year's tab, and reads the Entry tabs directly. A blank cell never
@@ -486,15 +537,15 @@ Sheet's own script copies them into "Raw Data".
   Manage says how many, and Import now clears them.
 
 - Department leaders see Import now at the top of Manage, and Manage, Data
-  with only **Import now** and **Check the Sheet**. The Sheet's link, Fix a member's name, adding a year and the
-  backup stay with administrators.
+  with only **Import now** and **Check the Sheet**. The Sheet's link, Fix a
+  member's name, adding a year and the backup stay with administrators.
 
 ## Where the data comes from
 
 - The schedule is imported from the Google Sheet within 10 minutes of a
-  change, or right away from Import now in Manage (see "The Google Sheet" above). New names in the Sheet
-  join the member list, and names listed in `app/nameMap` count as one
-  person.
+  change, or right away from Import now in Manage (see "The Google Sheet"
+  above). New names in the Sheet join the member list, and names listed in
+  `app/nameMap` count as one person.
 - Everything else lives in Firestore: `schedule`, `app/*` (settings, members,
   leaders), `requests`, `departments/*/members` (rosters and availability),
   `setlists` and `songStats` (songs), and `feedback`.

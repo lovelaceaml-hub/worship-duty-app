@@ -345,7 +345,7 @@ function planMerge(sheetServices, existingById, { patchTime = true, canonical = 
 }
 
 module.exports = {
-  CATEGORIES, DEFAULT_SHEET_URL,
-  parseCSV, parseSheetDate, inferYearISO, worshipWeekday, parseSheetTime,
+  DEFAULT_SHEET_URL,
+  parseCSV, parseSheetDate, inferYearISO, parseSheetTime,
   sheetRowsToServices, planMerge, svcId
 };

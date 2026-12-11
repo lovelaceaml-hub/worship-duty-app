@@ -694,13 +694,13 @@ dialog h2 { margin-bottom: 4px; font-size: 19px; }
 }
 
 /* This notice is built only for the Firebase test channel. */
-.luna-preview-notice {
+.preview-notice {
   display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;
   gap: 4px 12px; margin: 2px 0 12px; padding: 8px 12px;
   border: 1px solid var(--line); border-radius: 10px;
   background: var(--surface); color: var(--ink); font-size: 12px;
 }
-.luna-preview-notice span { color: var(--muted); }
+.preview-notice span { color: var(--muted); }
 
 .skip-link {
   position: fixed; top: 8px; left: 8px; z-index: 100;

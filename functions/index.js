@@ -172,7 +172,8 @@ function asHttpsError(error, unavailable) {
 
 /* A callable. `access` says who may call it: 'anyone' (signing in),
    'session' (a current session, also one that must still choose its PIN),
-   'member' (a current member with their own PIN) or 'admin' (an
+   'member' (a current member with their own PIN), 'leader' (an
+   administrator or the leader of any department) or 'admin' (an
    administrator). Handlers get the verified caller as request.auth. */
 function callable(access, handler, { unavailable = 'The server could not finish that. Try again.', refused, secrets = [], options = {} } = {}) {
   return onCall({ region: REGION, secrets, ...options }, async request => {
@@ -186,7 +187,6 @@ function callable(access, handler, { unavailable = 'The server could not finish 
       if (access === 'admin' && !permissions.isAdmin(actor, await runtimePermissionConfig())) {
         throw refusal('permission-denied', 'administrator-required', refused);
       }
-      // An administrator, or the leader of any department.
       if (access === 'leader' && !permissions.departmentsForLeader(actor, await runtimePermissionConfig()).length) {
         throw refusal('permission-denied', 'not-allowed', refused);
       }

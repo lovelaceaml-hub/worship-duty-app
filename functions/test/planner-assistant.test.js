@@ -5,7 +5,9 @@ const assert = require('node:assert/strict');
 const { memoryDb } = require('./memory-db');
 const { fakeSheets } = require('./fake-sheets');
 const { isoToSerial } = require('../entry-grid');
-const { createPlannerAssistant, delimitedRows, parseDelimitedDocument, imagePart, matchRows } = require('../planner-assistant');
+const { createPlannerAssistant, parseDelimitedDocument, imagePart, matchRows, publicSheetDocument } = require('../planner-assistant');
+const delimitedRows = source => parseDelimitedDocument(source).rows;
+const publicSheetRows = async (id, gid, fetchResponse) => (await publicSheetDocument(id, gid, {}, fetchResponse)).rows;
 
 const scope = { month: '2026-07', department: 'Worship' };
 const actor = { uid: 'leader', memberName: 'F. Leader' };
@@ -292,6 +294,32 @@ test('first-person schedule questions use the verified member and former-name ma
     { kind: 'answer', answer: 'You are assigned to Closing Prayer at Morning Service on Saturday, July 18 at 9:00 AM.', at: Date.parse('2026-07-08T00:00:00Z') });
 });
 
+test('personal schedule answers name prayers as the app shows them, not as they are stored', async () => {
+  const { run, docs } = assistant(() => assert.fail('personal schedule answers are deterministic'));
+  docs['schedule/2026-07-18_morning'] = { ...service, assignments: { Sermon: 'F. Leader' } };
+  docs['schedule/2026-07-21_evening'] = { date: '2026-07-21', service: 'Evening', time: '19:30', assignments: { 'Prayer of Thanks': 'F. Leader' } };
+  const result = await run({ kind: 'question', question: 'When am I serving?' });
+  assert.match(result.answer, /- Opening Prayer · Morning Service, Saturday, July 18 at 9:00 AM/);
+  assert.match(result.answer, /- Thanks Prayer · Evening Service, Tuesday, July 21 at 7:30 PM/);
+  assert.doesNotMatch(result.answer, /Sermon|Prayer of Thanks/);
+});
+
+test('member view and model context use the displayed prayer names', async () => {
+  const assignments = { Sermon: 'M. Member', 'Prayer of Thanks': 'M. Member' };
+  const extra = { 'schedule/2026-07-18_morning': { ...service, assignments } };
+  const member = { uid: 'member', memberName: 'M. Member' };
+  const ask = memberAssistant(async parts => {
+    const context = JSON.parse(parts[0].text);
+    assert.deepEqual(context.schedule, ['2026-07-18 Morning 09:00 · Opening Prayer MEMBER_1; Thanks Prayer MEMBER_1']);
+    assert.deepEqual(context.myDuties, ['2026-07-18 Morning 09:00 · Opening Prayer', '2026-07-18 Morning 09:00 · Thanks Prayer']);
+    return { answer: 'Both prayers.', action: 'answer' };
+  }, extra);
+  const personal = await ask({ kind: 'question', question: 'When am I serving?' }, member);
+  assert.match(personal.answer, /Opening Prayer/);
+  assert.match(personal.answer, /Thanks Prayer/);
+  await ask({ kind: 'question', question: 'Who is serving on July 18?' }, member);
+});
+
 test('personal schedule question does not claim another member’s assigned duty', async () => {
   const { run } = assistant(() => assert.fail('personal schedule response must not call the model'));
   const result = await run({ kind: 'question', question: 'When am I serving?' });
@@ -421,7 +449,6 @@ test('validates a pasted Sheet URL and requires its selected tab to match the pl
 });
 
 test('public Sheet URL export uses a fixed endpoint, disables redirects and caps response size', async () => {
-  const { publicSheetRows } = require('../planner-assistant');
   const calls = [];
   const fakeFetch = async (url, options) => {
     calls.push({ url: String(url), options });
@@ -437,7 +464,6 @@ test('public Sheet URL export uses a fixed endpoint, disables redirects and caps
 });
 
 test('follows only the bounded public Google Sheets CSV redirect and preserves layout errors', async () => {
-  const { publicSheetRows } = require('../planner-assistant');
   const id = '1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms';
   const calls = [];
   const fakeFetch = async (url, options) => {
