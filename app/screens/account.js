@@ -8,7 +8,8 @@
    view asks first. Duties the member can no longer make are flagged for
    their leader to fill.
    Settings: notifications, the calendar link, help, and the PIN. The What's
-   new bell sits in the header (ui/header.js). */
+   new bell sits beside the Settings title; the header's right slot keeps the
+   account chip. */
 import { html, raw } from '../html.js';
 import { defineActions } from '../actions.js';
 import { data, ui, feature, nameOf } from '../store.js';
@@ -16,7 +17,7 @@ import { draftOnly } from '../preview.js';
 import { initials } from '../lib/names.js';
 import { notificationsOn } from '../services/notifications.js';
 import { render as notifySettings } from '../ui/notify-settings.js';
-import { mountedWhatsNew } from '../ui/whats-new.js';
+import { bell, mountedWhatsNew } from '../ui/whats-new.js';
 import { render as redraw, setLeaveGuard } from '../render.js';
 import { empty } from '../ui/components.js';
 import { accountView, ACCOUNT_VIEWS, memberLine } from '../ui/header.js';
@@ -316,10 +317,11 @@ const TITLES = { availability: 'My availability', 'view-as': 'View as someone', 
 export function render() {
   const view = accountView();
   const title = TITLES[view] || ACCOUNT_VIEWS[view] || 'Settings';
+  const isSettings = !(view === 'availability' || view === 'help' || (view === 'view-as' && canViewAs()));
   const body = view === 'availability' ? availability() : view === 'view-as' && canViewAs() ? viewAs.render()
     : view === 'help' ? help.render() : settings();
   return html`<div class="account-view is-${view === 'view-as' && !canViewAs() ? 'settings' : view || 'settings'}">
-    <div class="account-head"><h2 class="screen-title" tabindex="-1">${title}</h2></div>
+    <div class="account-head"><h2 class="screen-title" tabindex="-1">${title}</h2>${isSettings ? bell() : ''}</div>
     ${body}
   </div>`;
 }

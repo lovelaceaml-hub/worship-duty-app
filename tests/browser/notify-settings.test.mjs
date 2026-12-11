@@ -37,7 +37,10 @@ test('a member turns a kind on and picks Morning of; both are saved as their own
   assert.equal(record.reminderTime, 'dayBefore');
 
   // The switch: 51 x 31, a green track when on.
-  const look = await changes.evaluate(input => {
+  // Found and measured in one step: a redraw after the save replaces the
+  // row, so a handle resolved earlier could be detached by now.
+  const look = await page.evaluate(() => {
+    const input = document.querySelector('.notify-prefs input[data-type="dutyChanges"]');
     const style = getComputedStyle(input);
     const knob = getComputedStyle(input, '::after');
     return { width: style.width, height: style.height, track: style.backgroundColor, knob: knob.width };

@@ -10,7 +10,7 @@ import { defineActions } from '../../actions.js';
 import { data, ui, feature, nameOf, readText, writeText } from '../../store.js';
 import { render as redraw, goTo } from '../../render.js';
 import { DEPARTMENTS, dutyName, departmentNamed } from '../../config/duties.js';
-import { serviceId, byStart, startsAt, isUpcoming, isNow, departmentHasAssignments } from '../../lib/services.js';
+import { serviceId, byStart, startsAt, isUpcoming, isNow, departmentHasAssignments, dutiesOf } from '../../lib/services.js';
 import { addMonths, monthName, longDate, shortDate, todayISO } from '../../lib/dates.js';
 import { canManageAnyDepartment, onlyDepartment } from '../../services/access.js';
 import { markDutiesSeen } from '../../services/notifications.js';
@@ -285,6 +285,7 @@ defineActions({
     public: true,
     run: el => {
       ui.schedule.detail = '';
+      ui.schedule.cantPick = '';
       focusAfter = '.sch-card-head[data-service="' + CSS.escape(el.dataset.service || '') + '"]';
       redraw();
     }
@@ -304,15 +305,23 @@ defineActions({
       const service = data.services.find(item => serviceId(item) === el.dataset.service);
       return !!service && (service.assignments || {})[el.dataset.duty] === ui.me;
     },
+    /* My Duties opens its "Can't make it" sheet for this duty. */
     run: el => {
-      ui.requestDraft = { owner: ui.me, key: el.dataset.service + ':' + el.dataset.duty, note: '', busy: false };
+      ui.requestDraft = { owner: ui.me, key: el.dataset.service + ':' + el.dataset.duty, note: '', reason: '', busy: false };
+      ui.schedule.cantPick = '';
       if (!goTo('my')) { ui.requestDraft = null; return; }
       markDutiesSeen();
-      const note = document.getElementById('request-note');
-      if (note) {
-        note.focus({ preventScroll: true });
-        note.scrollIntoView({ block: 'center' });
-      }
+    }
+  },
+  /* "Can't make it" on a service where the member has more than one duty:
+     show or hide the choice of which. */
+  'schedule-cant-pick': {
+    allowed: el => dutiesOf(ui.me, data.services.filter(item => serviceId(item) === el.dataset.service)).length > 1,
+    run: el => {
+      const id = el.dataset.service;
+      ui.schedule.cantPick = ui.schedule.cantPick === id ? '' : id;
+      focusAfter = ui.schedule.cantPick ? '#sch-cant-which .sch-cant-duty' : '[data-act="schedule-cant-pick"]';
+      redraw();
     }
   },
   'schedule-mode': { public: true, run: el => {

@@ -58,10 +58,11 @@ test('How the app works pages through four cards, opens its questions, and is re
   await page.locator('[data-slot="member"]').click();
   await page.locator('[data-slot="menu"] [data-view="settings"]').click();
   await page.locator('#view .settings-row', { hasText: 'Ask the assistant' }).waitFor();
-  assert.equal(await page.locator('.header-bell .whats-new-bell').isVisible(), true, 'the bell sits in the header on Settings');
+  assert.equal(await page.locator('#view .account-head .whats-new-bell').isVisible(), true, 'the bell sits beside the Settings title');
+  assert.equal(await page.locator('.header [data-slot="member"]').isVisible(), true, 'the header keeps the account chip on Settings');
   await page.locator('#view [data-act="account"][data-view="help"]').click();
   await page.locator('#view .screen-title', { hasText: 'How the app works' }).waitFor();
-  assert.equal(await page.locator('.header-bell .whats-new-bell').count(), 0, 'and leaves with it');
+  assert.equal(await page.locator('.whats-new-bell').count(), 0, 'and leaves with it');
   const current = () => page.locator('#view .help-slide:not([inert]) .help-title').innerText();
   assert.equal(await current(), 'See every service');
   assert.equal(await page.locator('#view .help-back').isDisabled(), true);

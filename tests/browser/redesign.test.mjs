@@ -54,11 +54,18 @@ test('a Schedule card opens in place and leads to the service page', async t => 
   assert.equal(await detail.locator('.sch-songs-title').first().innerText(), '001 Holy and Honorable Day');
   assert.equal(await detail.locator('.sch-group-name').first().innerText(), 'Worship');
   assert.ok((await detail.locator('.sch-group-rows .is-mine', { hasText: 'You' }).count()) > 0);
+  // One "Can't make it" for the service; with more than one duty it asks which.
+  assert.equal(await detail.locator('.sch-cant').count(), 1);
+  const several = await detail.locator('[data-act="schedule-cant-pick"]').count();
+  if (several) {
+    await detail.locator('[data-act="schedule-cant-pick"]').click();
+    assert.ok(await detail.locator('#sch-cant-which .sch-cant-duty').count() > 1, 'one choice per duty');
+  }
   const cant = detail.locator('[data-act="schedule-cant-make"]').first();
   const duty = await cant.getAttribute('data-duty');
   await cant.click();
-  await page.locator(`form.request-form[data-service="2026-07-11_morning"][data-duty="${duty}"]`).waitFor();
-  assert.equal(await page.evaluate(() => document.activeElement?.id), 'request-note');
+  await page.locator(`form.request-sheet[data-service="2026-07-11_morning"][data-duty="${duty}"]`).waitFor();
+  assert.equal(await page.evaluate(() => !!document.activeElement?.closest('.request-sheet')), true, 'focus moves into the sheet');
   assert.deepEqual(errors, []);
 });
 

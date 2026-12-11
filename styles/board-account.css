@@ -37,11 +37,6 @@ html[data-appearance="prism"] .side-menu:not([hidden]) .side-rows > :nth-child(n
 html[data-appearance="prism"] .side-menu:not([hidden]) .side-rows > :nth-child(n + 7) { animation-delay: .1s; }
 html[data-appearance="prism"] .side-menu:not([hidden]) .side-foot { animation-delay: .15s; }
 
-/* ---- T1 the What's new bell in the header's right slot ---- */
-html[data-appearance="prism"] .header-bell[hidden] { display: none; }
-html[data-appearance="prism"][data-header-bell] .header .account { display: none; }
-html[data-appearance="prism"] .header-bell .whats-new { right: 0; }
-
 /* ---- T4 Sign out: an outlined pill with red words ---- */
 html[data-appearance="prism"] #view .settings .settings-sign-out { min-height: 48px; margin: 4px 0 0; border: 1px solid var(--line); border-radius: 24px; background: var(--surface); color: var(--danger); font-size: 14px; font-weight: 600; }
 html[data-appearance="prism"] #view .settings .settings-sign-out:hover { background: var(--pill); }
@@ -167,9 +162,6 @@ html[data-appearance="prism"] .help-ask .row-detail { font-size: 13px; }
 
 /* ---- phones ---- */
 @media (max-width: 640px) {
-  html[data-appearance="prism"] .header-bell .whats-new-bell { width: 38px; min-width: 38px; height: 38px; min-height: 38px; }
-  html[data-appearance="prism"] .header-bell .whats-new-dot { top: 7px; right: 8px; }
-  html[data-appearance="prism"] .header-bell .whats-new { position: fixed; top: 58px; left: 30px; right: 14px; width: auto; }
   html[data-appearance="prism"] .availability .availability-bar { bottom: calc(var(--above-tabs) + 6px); }
   html[data-appearance="prism"] .view-as-bar { bottom: calc(var(--above-tabs) + 12px); }
   html[data-appearance="prism"] .avail-day { width: 40px; max-width: 100%; }

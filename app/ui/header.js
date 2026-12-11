@@ -1,7 +1,7 @@
 import { draftOnly } from '../preview.js';
 /* The header: the LV badge (goes home), the name of the current screen, the
-   sync status, and the member chip; on Settings the What's new bell takes
-   the chip's place. The LV mark and the chip both open the side menu from
+   sync status, and the member chip. (What's new is a bell beside the
+   Settings title, screens/account.js.) The LV mark and the chip both open the side menu from
    the left: You (My availability, Settings), Help (Ask Little, How the app
    works), Manage (one row per department the member leads, with what waits
    there), Admin (View as) and Sign out. Text is only written when it
@@ -17,7 +17,7 @@ import { isAdmin, canManageAnyDepartment, managedDepartments, leadersOf, canReso
 import { openConflicts, replacementsNeeded } from '../services/attention.js';
 import { openPlanAssistant, planAssistantAvailable } from '../screens/manage/plan-assistant.js';
 import { setManagedDepartment } from '../screens/manage/scope.js';
-import { bell, closeWhatsNew } from './whats-new.js';
+import { closeWhatsNew } from './whats-new.js';
 import { goTo, mayLeave } from '../render.js';
 
 export const SCREEN_NAMES = { schedule: 'Schedule', my: 'My Duties', songs: 'Presider', manage: 'Manage' };
@@ -78,20 +78,9 @@ export function paintHeader(inApp, link) {
   all('[data-slot="initials"]').forEach(el => setText(el, initials(person)));
   all('[data-slot="person"]').forEach(el => setText(el, person));
   all('[data-slot="member-line"]').forEach(el => setText(el, person ? memberLine() : ''));
-  paintBell(inApp && accountView() === 'settings');
+  if (!(inApp && accountView() === 'settings')) closeWhatsNew();
   if (!person) setMenu(false);
   else if (menuOpen()) paintManageRows();
-}
-
-/* Settings: the What's new bell sits in the header's right slot. */
-function paintBell(show) {
-  if (!show) closeWhatsNew();
-  document.documentElement.toggleAttribute('data-header-bell', show);
-  all('[data-slot="bell"]').forEach(slot => {
-    const markup = show ? String(bell()) : '';
-    if (slot.dataset.markup !== markup) { slot.innerHTML = markup; slot.dataset.markup = markup; }
-    slot.hidden = !show;
-  });
 }
 
 /* ---- the side menu's Manage rows ---- */

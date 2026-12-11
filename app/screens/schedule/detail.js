@@ -27,14 +27,33 @@ function flagged(service, duty) {
   return canonical(flag.memberName) === ui.me || (!!flag.memberUid && !!session.user && flag.memberUid === session.user.uid);
 }
 
-/* "Can't make it" for one of the member's duties, or what already happened. */
-function cantMake(service, duty, several) {
-  if (!feature('changeRequests') || !isUpcoming(service)) return '';
+/* What already happened to one of the member's duties here, if anything:
+   a change asked, or their leader told after they marked the day off. */
+function dutyNote(service, duty, several) {
+  const which = several ? ' (' + dutyName(duty) + ')' : '';
   if (openRequestFor(data.requests, data.services, serviceId(service), duty, ui.me)) {
-    return html`<p class="sch-yours-note">Change asked. You stay on this duty until your leader answers.</p>`;
+    return html`<p class="sch-yours-note">Change asked${which}. You stay on this duty until your leader answers.</p>`;
   }
-  if (flagged(service, duty)) return html`<p class="sch-yours-note">Your leader was told you can't make it.</p>`;
-  return html`<button type="button" class="sch-cant" data-act="schedule-cant-make" data-service="${serviceId(service)}" data-duty="${duty}">${several ? "Can't make " + dutyName(duty) : "Can't make it"}</button>`;
+  if (flagged(service, duty)) return html`<p class="sch-yours-note">Your leader was told you can't make it${which}.</p>`;
+  return '';
+}
+
+/* One "Can't make it" for the service (the change request on My Duties).
+   With more than one duty still to ask about, it first asks which. */
+function cantMake(service, mine) {
+  if (!feature('changeRequests') || !isUpcoming(service)) return '';
+  const id = serviceId(service);
+  const open = mine.filter(item => !openRequestFor(data.requests, data.services, id, item.duty, ui.me) && !flagged(service, item.duty));
+  if (!open.length) return '';
+  if (open.length === 1) {
+    return html`<button type="button" class="sch-cant" data-act="schedule-cant-make" data-service="${id}" data-duty="${open[0].duty}">Can't make it</button>`;
+  }
+  const picking = ui.schedule.cantPick === id;
+  return html`<button type="button" class="sch-cant" data-act="schedule-cant-pick" data-service="${id}" aria-expanded="${picking ? 'true' : 'false'}" aria-controls="sch-cant-which">Can't make it</button>
+    ${picking ? html`<div class="sch-cant-which" id="sch-cant-which" role="group" aria-labelledby="sch-cant-which-label">
+      <p class="sch-yours-note" id="sch-cant-which-label">Which duty?</p>
+      ${open.map(item => html`<button type="button" class="sch-cant-duty" data-act="schedule-cant-make" data-service="${id}" data-duty="${item.duty}">${dutyName(item.duty)}</button>`)}
+    </div>` : ''}`;
 }
 
 function yourDuty(service, mine) {
@@ -43,7 +62,8 @@ function yourDuty(service, mine) {
   return html`<section class="sch-yours" aria-label="${several ? 'Your duties' : 'Your duty'}">
     <p class="sch-yours-label">${several ? 'Your duties' : 'Your duty'}</p>
     <p class="sch-yours-duty">${mine.map(item => dutyName(item.duty)).join(' · ')}</p>
-    ${mine.map(item => cantMake(service, item.duty, several))}
+    ${mine.map(item => dutyNote(service, item.duty, several))}
+    ${cantMake(service, mine)}
   </section>`;
 }
 
