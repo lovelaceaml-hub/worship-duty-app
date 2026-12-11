@@ -20,12 +20,13 @@ import { candidates } from '../../lib/availability.js';
 import { reasonText } from '../../lib/reasons.js';
 import { canEditDuty } from '../../services/access.js';
 import { roster, rosterLoaded, refreshRosters, departments as departmentState } from '../../services/rosters.js';
-import { proposalCount, saveDuty } from '../../services/planner.js';
+import { proposalCount } from '../../services/planner.js';
 import { departmentsShown, planMonth, serviceById } from './scope.js';
 import { cell, atService, needsLook, notFilled, showsPrayers, prayers, dutyState } from './plan-cell.js';
 import { openPlanAssistant, planAssistantAvailable } from './plan-assistant.js';
 import { answerForm } from './requests.js';
 import { details } from './service-details.js';
+import { saveDutyWithUndo } from '../../ui/undo-duty.js';
 
 /* Duties of the departments shown that a service has. */
 const dutiesAt = service => departmentsShown().flatMap(department => department.duties).filter(duty => atService(service, duty));
@@ -347,9 +348,8 @@ function clearDuty(el) {
   const holder = service && (service.assignments || {})[duty];
   if (!service || !holder) { redraw(); return; }
   if (!isUpcoming(service)) { notice(reasonText('service-started'), true); return; }
-  if (!confirm('Take ' + nameOf(holder) + ' off ' + dutyName(duty) + '?')) return;
   ui.plan.row = '';
-  saveDuty(service, duty, null);
+  saveDutyWithUndo(service, duty, null);
 }
 
 defineActions({

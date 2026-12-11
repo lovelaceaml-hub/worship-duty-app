@@ -4,8 +4,8 @@
 import { html, plural } from '../../html.js';
 import { defineActions } from '../../actions.js';
 import { data, feature, nameOf } from '../../store.js';
-import { render as redraw } from '../../render.js';
 import { notice } from '../../ui/banners.js';
+import { withUndo } from '../../ui/undo.js';
 import { isAdmin, canManageAnyDepartment } from '../../services/access.js';
 import { downloadBackup, importSheetNow, lastSheetImport, sheet, checkSheet, addServiceYear, renameMember, saveSettings } from '../../services/data-tools.js';
 import { todayISO, shortStamp } from '../../lib/dates.js';
@@ -158,7 +158,12 @@ defineActions({
     run: el => {
       const url = el.value.trim();
       if (url && !/^https:\/\/docs\.google\.com\//.test(url)) { notice('Use the link Google Sheets gives you under Publish to web.', true); return; }
-      if (!url && data.settings.sheetUrl && !confirm('Remove the published Sheet link? The import stops until a link is pasted again.')) { redraw(); return; }
+      const before = data.settings.sheetUrl || '';
+      if (!url && before) {
+        withUndo('Published Sheet link removed. The import stops until a link is pasted again.',
+          () => saveSettings({ sheetUrl: '' }), () => saveSettings({ sheetUrl: before }));
+        return;
+      }
       saveSettings({ sheetUrl: url }, url ? 'Sheet link saved.' : 'Sheet link removed.', { optimistic: false });
     }
   },
@@ -168,8 +173,13 @@ defineActions({
       const value = el.value.trim();
       const match = value.match(/\/spreadsheets\/d\/([A-Za-z0-9_-]{20,})/);
       if (value && !match) { notice('Paste the Sheet\'s address from your browser while you edit it (it has /spreadsheets/d/ in it).', true); return; }
-      if (!value && data.settings.sheetId && !confirm('Remove the Sheet\'s link?' + (feature('sheetWrite') ? ' The app stops writing duty changes into the Sheet.' : ''))) { redraw(); return; }
       sheet.check = null;
+      const before = data.settings.sheetId || '';
+      if (!value && before) {
+        withUndo('Sheet link removed.' + (feature('sheetWrite') ? ' The app stops writing duty changes into the Sheet.' : ''),
+          () => saveSettings({ sheetId: '' }), () => saveSettings({ sheetId: before }));
+        return;
+      }
       saveSettings({ sheetId: match ? match[1] : '' }, value ? 'Sheet link saved. Check the Sheet next.' : 'Sheet link removed.', { optimistic: false });
     }
   },

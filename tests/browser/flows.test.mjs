@@ -128,10 +128,10 @@ test('a member asks for a change; their leader declines it and the member stays 
   await section(page, 'manage-section', 'requests');
   const card = requestCard(page, 'S. Naomi');
   await card.waitFor();
-  page.once('dialog', dialog => dialog.accept());
   await card.locator('[data-act="request-decline"]').click();
   await banner(page, 'Request declined.');
-  assert.equal((await fakeDoc(page, 'requests/' + request.id)).status, 'declined');
+  // No question first: the toast offers Undo, and the answer goes when it does.
+  await page.waitForFunction(id => window.__fake.get('requests/' + id).status === 'declined', request.id);
   assert.equal((await fakeDoc(page, 'schedule/' + request.svcId)).assignments[request.duty], 'S. Naomi');
   assert.deepEqual(errors, []);
   await context.close();
