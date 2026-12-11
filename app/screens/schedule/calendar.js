@@ -78,7 +78,7 @@ function weekCard(service, index) {
   const rows = filled.slice().sort((a, b) => rank(a) - rank(b));
   const shown = rows.slice(0, WEEK_ROWS);
   const more = rows.length - shown.length;
-  return html`<article class="week-card" data-service="${serviceId(service)}" style="--i:${index}">
+  return html`<article class="week-card" data-service="${serviceId(service)}" data-vt="service-${serviceId(service)}" style="--i:${index}">
     <button type="button" class="week-card-head" data-act="schedule-service" data-service="${serviceId(service)}">
       <strong>${shortDate(service.date)} · ${service.service}</strong><span>${serviceClock(service)}</span>
     </button>

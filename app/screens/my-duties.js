@@ -210,7 +210,7 @@ function availabilityLink() {
 
 function dutyLine(item, open) {
   const id = serviceId(item.service);
-  return html`<div class="duty-line"><span class="duty-title">${dutyName(item.duty)}</span>${requestControl(item)}</div>
+  return html`<div class="duty-line"${requestControl(item) ? html` data-swipe-actions="request-open:Can't make it" data-key="${requestKey(item)}"` : ''}><span class="duty-title">${dutyName(item.duty)}</span>${requestControl(item)}</div>
     ${dutyState(item)}
     ${open && item.duty === 'Presider' && feature('songPicker') ? html`<div class="duty-extra">${songTag(id)}
       <button type="button" class="link" data-act="open-songs" data-service="${id}" data-from="card">${songLabel(id)}</button></div>` : ''}
@@ -223,7 +223,7 @@ function dayCard({ date, services }, duties, next = false) {
   const key = 'day:' + date;
   const open = !!ui.expanded[key];
   const badge = dayBadge(date);
-  return html`<article class="card duty-card${open ? ' is-open' : ''}${next ? ' is-next' : ''}">
+  return html`<article class="card duty-card${open ? ' is-open' : ''}${next ? ' is-next' : ''}" data-vt="day-${date}">
     <button type="button" class="duty-card-toggle" data-act="expand" data-key="${key}" aria-expanded="${open}">
       <span class="sr-only">${open ? 'Hide' : 'Show'} details for ${longDate(date)}</span>
     </button>

@@ -149,7 +149,7 @@ function departmentRows(items) {
     const loaded = state.rosters[item.name];
     const menu = ui.departmentMenu === item.name;
     const meta = [loaded ? plural(loaded.length, 'member') : '', plural(item.services, 'service') + ' this month'].filter(Boolean);
-    return html`<div class="department-row" style="--dept: ${department ? department.color : 'currentColor'}; --i: ${Math.min(k, 10)}">
+    return html`<div class="department-row" data-vt="department-${item.name}" style="--dept: ${department ? department.color : 'currentColor'}; --i: ${Math.min(k, 10)}">
       <button type="button" class="department-open" data-act="department-plan" data-department="${item.name}">
         <span class="department-tile">${departmentIcon(item.name)}</span>
         <span class="department-text"><span class="department-name">${item.name}</span><span class="department-meta">${meta.join(' · ')}</span></span>

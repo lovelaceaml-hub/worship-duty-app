@@ -121,7 +121,7 @@ const isNew = profile => Number(profile.createdAt) > Date.now() - 14 * 864e5;
 function memberRow(department, profile) {
   const waiting = notReady(profile);
   const summary = waiting || ('Can be scheduled · ' + plural(profile.eligibleDuties.length, 'duty', 'duties'));
-  return html`<button type="button" class="member-row${profile.status === 'inactive' ? ' is-inactive' : ''}" data-act="department-member" data-uid="${profile.memberUid}">
+  return html`<button type="button" class="member-row${profile.status === 'inactive' ? ' is-inactive' : ''}" data-act="department-member" data-uid="${profile.memberUid}" data-vt="member-${profile.memberUid}">
     <span class="member-open">
       <span class="member-name">${nameOf(profile.memberName)}</span>
       <span class="member-tags">${leadersOf(department).includes(profile.memberName) ? html`<span class="tag">Leader</span>` : ''}
@@ -206,7 +206,7 @@ function memberProfile(department, uid) {
   // editor, or of someone inactive here (the server counts active members only).
   const reset = canResetPin(profile.memberName, department) && (isAdmin() || (!inactive && !isPrivileged(profile.memberName)));
   return html`<button type="button" class="link" data-act="department-member-back">Back to ${department}</button>
-    <h2 class="screen-title">${nameOf(profile.memberName)} <span class="status profile-status${inactive ? ' is-inactive' : ''}">${inactive ? 'Inactive' : 'Active'}</span></h2>
+    <h2 class="screen-title" data-vt="member-${uid}">${nameOf(profile.memberName)} <span class="status profile-status${inactive ? ' is-inactive' : ''}">${inactive ? 'Inactive' : 'Active'}</span></h2>
     ${lastChange(profile)}
     ${canEdit || reset ? html`<div class="button-row profile-actions">
       ${canEdit ? html`<button type="button" class="ghost small" data-act="department-status" data-status="${inactive ? 'active' : 'inactive'}"${saving ? ' disabled' : ''}>${inactive ? 'Make active' : 'Make inactive'}</button>` : ''}

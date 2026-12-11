@@ -14,6 +14,8 @@ import { newerRelease } from './release.js';
 import { watchSwipe, watchKeyboard } from './ui/tabs.js';
 import { syncSubnav } from './ui/subnav.js';
 import { openTab } from './navigation.js';
+import { watchGestures } from './ui/gestures.js';
+import { watchTransitions } from './ui/transitions.js';
 
 /* How long start-up waits for Firebase before showing the saved schedule
    as offline. If it connects later, the app carries on as usual. */
@@ -53,6 +55,8 @@ async function start() {
   window.addEventListener('pagehide', () => saveCache({ now: true }));
   watchKeyboard();
   watchSwipe(openTab);
+  watchGestures(); // before watchTransitions: a swipe's own click is dropped first
+  watchTransitions();
   const view = document.getElementById('view');
   new MutationObserver(() => requestAnimationFrame(syncSubnav)).observe(view, { childList: true, subtree: true });
   render();
