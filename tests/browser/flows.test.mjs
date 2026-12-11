@@ -35,10 +35,6 @@ const requestCard = (page, name) => page.locator('.request', { has: page.locator
 /* A message: a confirmation toast, or a banner (problems, reminders). */
 const banner = (page, text) => page.locator('#banners .banner, #toasts .toast', { hasText: text }).first().waitFor();
 /* Feedback opens from the account menu. */
-async function fromMenu(page, action) {
-  await page.locator('[data-slot="member"]').click();
-  await page.locator(`[data-slot="menu"] [data-act="${action}"]`).click();
-}
 const fakeDoc = (page, docPath) => page.evaluate(docPath => window.__fake.get(docPath), docPath);
 const fakeDocs = (page, prefix) => page.evaluate(prefix => window.__fake.paths(prefix).map(docPath => window.__fake.get(docPath)), prefix);
 /* Manage, Services: open a service's details in the month planner. */
@@ -289,13 +285,25 @@ test('a leader makes and cancels an invite link; a member opens one and joins', 
   await context.close();
 });
 
-test('a member sends feedback and an administrator reads it', async () => {
+test('a member sends feedback through Little Assistant after confirming, and an administrator reads it', async () => {
   const { context, page, errors } = await as('S. Naomi');
-  await fromMenu(page, 'feedback-open');
-  await page.locator('.feedback-dialog input[value="suggestion"]').check();
-  await page.locator('#feedback-text').fill('The schedule is easy to read.');
-  await page.locator('.feedback-dialog button[type="submit"]').click();
-  await banner(page, 'Thank you. Your feedback was sent.');
+  await page.evaluate(async () => {
+    const { fb } = await import('/app/firebase.js');
+    const callable = fb.callable;
+    fb.callable = name => name !== 'plannerAssistant' ? callable(name) : async payload => ({ data: payload.kind === 'question'
+      ? { kind: 'confirm', at: Date.now(), answer: 'I will send this suggestion to the app administrators: The schedule is easy to read.\n\nDo you want to confirm this action?',
+        action: { type: 'feedback', feedbackKind: 'suggestion', text: 'The schedule is easy to read.' } }
+      : { kind: payload.kind, turns: [] } });
+  });
+  await page.getByRole('button', { name: 'Ask Little', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Little Assistant' });
+  await dialog.getByRole('textbox', { name: 'Ask Little' }).fill('Suggestion: the schedule is easy to read');
+  await dialog.getByRole('button', { name: 'Send message' }).click();
+  await dialog.getByRole('button', { name: 'Yes', exact: true }).click();
+  await dialog.getByText(/Sent to the app administrators/).waitFor();
+  assert.equal(await dialog.getByRole('button', { name: 'Yes', exact: true }).count(), 0);
+  await page.keyboard.press('Escape');
+  await dialog.waitFor({ state: 'hidden' });
   const sent = (await fakeDocs(page, 'feedback/')).find(item => item.message === 'The schedule is easy to read.');
   assert.deepEqual([sent.name, sent.kind, sent.status], ['S. Naomi', 'suggestion', 'new']);
 
@@ -365,6 +373,7 @@ test('the song planner shows how often songs were sung, adds a song and confirms
   page.once('dialog', dialog => dialog.accept());
   await builder.locator('[data-act="song-confirm"]').click();
   await builder.locator('.confirm.is-done', { hasText: 'Songs confirmed by B. Adam' }).waitFor();
+  assert.equal(await builder.locator('.confirm.is-done .song-check').count(), 1, 'a green check shows the list is confirmed');
   const setlist = (await fakeDocs(page, 'setlists/'))[0];
   assert.deepEqual(setlist.songs, ['001', '015', '002', '003']);
   assert.equal(setlist.glorySong, '003');
@@ -520,16 +529,18 @@ test('a build works with its stamped files; the maintenance build shows only the
   }
 });
 
-test('a leader plans the month in a grid; a changed duty saves at once', async () => {
+test('a leader plans the month in a table; a changed duty saves at once', async () => {
   const { context, page, errors } = await as('S. Grace', { viewport: DESKTOP });
   await tab(page, 'manage');
   await section(page, 'manage-section', 'services');
   const grid = page.locator('#view .plan-grid');
   await grid.waitFor();
-  assert.deepEqual(await grid.locator('tbody tr:not(.plan-context) th[scope="row"]').allInnerTexts(), ['Usher Door', 'Usher Front', 'Usher Back']);
-  assert.deepEqual(await grid.locator('tbody tr.plan-context th[scope="row"]').allInnerTexts(), ['Thanks Prayer', 'Closing Prayer']);
+  // A row a duty at each service, with the prayers of each service read-only.
+  const unique = list => [...new Set(list)];
+  assert.deepEqual(unique(await grid.locator('tbody tr.plan-row th[scope="row"]').allInnerTexts()), ['Usher Door', 'Usher Front', 'Usher Back']);
+  assert.deepEqual(unique(await grid.locator('tbody tr.plan-context th[scope="row"]').allInnerTexts()).sort(), ['Closing Prayer', 'Thanks Prayer']);
   assert.equal(await grid.locator('.plan-head.is-past').count(), 0, 'only the services still to come');
-  assert.match(await grid.locator('.plan-head').first().innerText(), /^Tue 7/);
+  assert.match(await grid.locator('.plan-head').first().innerText(), /^Tue Jul 7 · Evening/);
 
   const id = '2026-07-11_morning';
   const cell = grid.locator(`select[data-service="${id}"][data-duty="Usher Back"]`);

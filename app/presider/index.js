@@ -12,7 +12,7 @@ import { loadSeed, loadPublished, songLine, statsFor } from './catalog.js';
 import { roleLines, songSections, missingSongs } from './cards.js';
 import { updateService } from '../services/schedule.js';
 import {
-  listen, ensureSetlist, addSong, removeSong, moveSong, setSlot, clearSlot, confirmSongs,
+  listen, ensureSetlist, addSong, addSongs, removeSong, moveSong, setSlot, clearSlot, confirmSongs,
   deleteSetlist, addPastDate, removePastEntry
 } from './data.js';
 import { frame, home, library, services, history } from './screens.js';
@@ -50,6 +50,20 @@ function openList(id) {
   return true;
 }
 
+/* Add Little Assistant's suggested songs once the song lists have loaded, so
+   the list is the one saved, not an empty stand-in. */
+function addSuggestion(id, songIds, tries = 0) {
+  if (!planner.loaded.setlists || !planner.setlists[id]) {
+    if (tries < 40) setTimeout(() => addSuggestion(id, songIds, tries + 1), 250);
+    else notice('The suggested songs could not be added. Add them from the Library.', true);
+    return;
+  }
+  const added = addSongs(id, songIds);
+  notice(added ? 'Added ' + added + (added === 1 ? ' song' : ' songs') + ' from Little. Review them, then Confirm songs.'
+    : 'Those songs are already on this list.');
+  draw();
+}
+
 function wireSwipe(element) {
   if (wired.has(element)) return;
   wired.add(element);
@@ -83,7 +97,10 @@ export function mount(element) {
     ui.songNav = false;
     view.runsheet = null;
     view.slot = null;
+    const suggestion = ui.songSuggestion;
+    ui.songSuggestion = null;
     if (!ui.songService || !openList(ui.songService)) view.section = 'home';
+    else if (suggestion && suggestion.length) addSuggestion(ui.songService, suggestion);
     ui.songService = null;
   }
   draw();
@@ -183,6 +200,9 @@ defineActions({
       const missing = missingSongs(listOf(el), findService(el.dataset.id));
       if (missing.length && !confirm(missing.join(' ') + ' Confirm these songs anyway?')) return;
       confirmSongs(el.dataset.id);
+      // The green check draws itself once, on this list only.
+      view.justConfirmed = el.dataset.id;
+      setTimeout(() => { if (view.justConfirmed === el.dataset.id) view.justConfirmed = null; }, 1200);
       draw();
     }
   },

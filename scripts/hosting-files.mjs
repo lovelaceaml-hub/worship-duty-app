@@ -2,7 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 
 const ROOT_FILES = ['index.html', 'permissions-data.js', 'permissions.js', 'firebase-config.js', 'song-lib.js', 'song-seed.js', 'sw.js', 'manifest.json', 'icon.svg'];
-const FOLDERS = { app: '.js', styles: '.css' };
+const FOLDERS = { app: '.js', styles: '.css', assets: '.webp' };
 
 export const hostingPaths = [...ROOT_FILES, ...Object.keys(FOLDERS)];
 

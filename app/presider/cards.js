@@ -21,6 +21,12 @@ function songStatus(setlist) {
   return ['picked', 'Songs picked'];
 }
 
+/* A green check, drawn with a short stroke animation right after the list
+   is confirmed and still afterwards. */
+export function confirmedCheck(id) {
+  return html`<svg class="${view.justConfirmed === id ? 'song-check is-fresh' : 'song-check'}" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="M6.8 12.4l3.4 3.4 7-7.2"/></svg>`;
+}
+
 /* What a service has, by its worship name and label. */
 export function kindOf(setlist, service) {
   const worship = (setlist && setlist.worshipType) || (service && service.worship) || '';
@@ -120,7 +126,7 @@ export function serviceCard(service, setlist, { home = false } = {}) {
       ${draftOnly && isDraftSetlist(id) ? html`<span class="tag">Draft</span>` : ''}
     </div>
     <p class="svc-meta"><span>${shortDate(date)}${badge ? ' · ' + badge : ''}${service ? ' · ' + serviceClock(service) : ''}</span>
-      <span>${songs.length ? plural(songs.length, 'song') + ' · ' + minutes(totalTime(setlist)) + ' · ' : ''}<span class="song-state is-${statusClass}">${statusLabel}</span></span></p>
+      <span>${songs.length ? plural(songs.length, 'song') + ' · ' + minutes(totalTime(setlist)) + ' · ' : ''}<span class="song-state is-${statusClass}">${statusClass === 'confirmed' ? confirmedCheck(id) : ''}${statusLabel}</span></span></p>
     ${service ? roles(setlist, service) : ''}
     <div class="button-row">${actions}</div>
     ${open ? songList(setlist) : ''}

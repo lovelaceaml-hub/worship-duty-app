@@ -136,8 +136,8 @@ export function checkReminders() {
     return true;
   });
   if (!due.length) { if (pruned) writeJSON('wds-reminded', reminded); return; }
-  due.forEach(item => { if (!pushActive()) showNotification('Duty reminder', describe(item.duty, item.service)); });
-  banner(due.length === 1 ? 'Reminder: ' + describe(due[0].duty, due[0].service) : 'Reminder: you have ' + due.length + ' duties in the next 24 hours.', { id: 'reminder' });
+  due.forEach(item => { if (!pushActive()) showNotification('A little reminder', describe(item.duty, item.service)); });
+  banner(due.length === 1 ? 'A little reminder: ' + describe(due[0].duty, due[0].service) : 'A little reminder: you have ' + due.length + ' duties in the next 24 hours.', { id: 'reminder' });
   writeJSON('wds-reminded', reminded);
 }
 

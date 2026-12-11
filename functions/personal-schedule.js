@@ -41,7 +41,7 @@ function timeLabel(value) {
 
 function personalScheduleIntent(question) {
   const text = clean(question);
-  if (/\b(?:who|available|availability|draft|assign|fill|swap|change)\b/i.test(text)) return false;
+  if (/\b(?:who|available|availability|draft|assign|fill|swap|change|songs?|sing|hymns?|help|how|pick|choose|suggest|plan|why)\b/i.test(text)) return false;
   return /\bwhen\s+(?:am\s+i|do\s+i)\s+(?:serve|serving)\b/i.test(text) ||
     /\bwhere\s+(?:am\s+i|do\s+i)\s+(?:serve|serving)\b/i.test(text) ||
     /\bwhat\s+(?:are|is)\s+my\s+(?:upcoming\s+)?(?:duties|assignments|schedule)\b/i.test(text) ||

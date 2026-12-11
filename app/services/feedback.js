@@ -1,5 +1,5 @@
-/* Feedback notes. Any signed-in member can send one with the round feedback
-   button; administrators read them in Manage, Feedback. Stored in the
+/* Feedback notes. Any signed-in member sends one through Little Assistant,
+   after confirming; administrators read them in Manage, Feedback. Stored in the
    feedback collection. */
 import { fb, write } from '../firebase.js';
 import { session, ui, nameOf, onMemberChange } from '../store.js';
