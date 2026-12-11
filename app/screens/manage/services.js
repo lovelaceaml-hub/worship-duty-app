@@ -7,7 +7,7 @@ import { draftOnly } from '../../preview.js';
    proposals, then saves or discards them. A service's heading opens its
    details. The pieces: plan-cell.js (one duty), plan-grid.js (the month),
    plan-fill.js (Fill and its bar) and service-details.js. */
-import { html } from '../../html.js';
+import { html, plural } from '../../html.js';
 import { defineActions } from '../../actions.js';
 import { data, ui, feature, nameOf, canonical } from '../../store.js';
 import { render as redraw, renderSoon, goTo, mayLeave } from '../../render.js';
@@ -26,7 +26,7 @@ import { replacementsNeeded } from '../../services/attention.js';
 import { waitingScope } from '../../services/planner.js';
 import { departmentsShown, planMonth, serviceById, managedDepartment, mayShow, setManagedDepartment } from './scope.js';
 import { planContext } from './plan-cell.js';
-import { grid, list, legend, rosterNotes } from './plan-grid.js';
+import { grid, list, rosterNotes, filters, monthStats, statCards, askedNotes } from './plan-grid.js';
 import { fillControls, fillHint, fillBar } from './plan-fill.js';
 import { details, worshipControl, choseOther } from './service-details.js';
 
@@ -133,11 +133,16 @@ export function render() {
   const visibleServices = open && open.date.startsWith(current) && !services.includes(open)
     ? [...services, open].sort(byStart) : services;
   const canFill = coming.length > 0 && departments.some(department => department.duties.some(canEditDuty));
+  const stats = monthStats(services, context);
+  const summary = [monthName(current).split(' ')[0], plural(services.length, 'service'), stats.empty ? plural(stats.empty, 'empty duty', 'empty duties') : 'every usual duty filled'];
+  const isWide = wide();
   return html`
     ${notes()}
+    ${askedNotes(services, context)}
     <div class="plan-toolbar">
       <div class="month-nav">
-        <h2 class="month-title">${monthName(current)}</h2>
+        <div class="month-heading"><h2 class="month-title">${monthName(current)}</h2>
+          <p class="plan-summary">${summary.join(' · ')}</p></div>
         <div class="month-buttons">
           <button type="button" class="icon-button" data-act="plan-month" data-step="-1" aria-label="Previous month">‹</button>
           <button type="button" class="icon-button" data-act="plan-month" data-step="1" aria-label="Next month">›</button>
@@ -147,10 +152,11 @@ export function render() {
     </div>
     ${canFill ? fillHint() : ''}
     ${rosterNotes()}
+    ${isWide && services.length ? statCards(stats) : ''}
+    ${services.length ? filters(context, services) : ''}
     ${addForm()}
-    ${services.length ? legend() : ''}
-    ${open && wide() ? html`<section class="card">${details(open, context)}</section>` : ''}
-    ${visibleServices.length ? (wide() ? grid(visibleServices, context) : list(visibleServices, context))
+    ${open && isWide ? html`<section class="card plan-open-card">${details(open, context)}</section>` : ''}
+    ${visibleServices.length ? (isWide ? grid(visibleServices, context) : list(visibleServices, context))
       : empty('No services in ' + monthName(current) + '.' + (!draftOnly && isAdmin() ? ' Add a year of services in Manage, Data, or add one above.' : ''))}
     ${fillBar()}`;
 }
@@ -239,6 +245,15 @@ defineActions({
     ui.scheduleReturn = null;
     ui.plan.open = ui.plan.open === el.dataset.service ? '' : el.dataset.service;
     ui.plan.scroll = !!ui.plan.open;
+    redraw();
+  },
+  // From the row that opened under a duty: its service's details.
+  'plan-open-row': el => {
+    ui.manageReturn = null;
+    ui.scheduleReturn = null;
+    ui.plan.open = el.dataset.service;
+    ui.plan.row = '';
+    ui.plan.scroll = true;
     redraw();
   },
   'plan-close': () => { ui.plan.open = ''; ui.manageReturn = null; ui.scheduleReturn = null; redraw(); },

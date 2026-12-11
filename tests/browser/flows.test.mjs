@@ -529,16 +529,18 @@ test('a build works with its stamped files; the maintenance build shows only the
   }
 });
 
-test('a leader plans the month in a grid; a changed duty saves at once', async () => {
+test('a leader plans the month in a table; a changed duty saves at once', async () => {
   const { context, page, errors } = await as('S. Grace', { viewport: DESKTOP });
   await tab(page, 'manage');
   await section(page, 'manage-section', 'services');
   const grid = page.locator('#view .plan-grid');
   await grid.waitFor();
-  assert.deepEqual(await grid.locator('tbody tr:not(.plan-context) th[scope="row"]').allInnerTexts(), ['Usher Door', 'Usher Front', 'Usher Back']);
-  assert.deepEqual(await grid.locator('tbody tr.plan-context th[scope="row"]').allInnerTexts(), ['Thanks Prayer', 'Closing Prayer']);
+  // A row a duty at each service, with the prayers of each service read-only.
+  const unique = list => [...new Set(list)];
+  assert.deepEqual(unique(await grid.locator('tbody tr.plan-row th[scope="row"]').allInnerTexts()), ['Usher Door', 'Usher Front', 'Usher Back']);
+  assert.deepEqual(unique(await grid.locator('tbody tr.plan-context th[scope="row"]').allInnerTexts()).sort(), ['Closing Prayer', 'Thanks Prayer']);
   assert.equal(await grid.locator('.plan-head.is-past').count(), 0, 'only the services still to come');
-  assert.match(await grid.locator('.plan-head').first().innerText(), /^Tue 7/);
+  assert.match(await grid.locator('.plan-head').first().innerText(), /^Tue Jul 7 · Evening/);
 
   const id = '2026-07-11_morning';
   const cell = grid.locator(`select[data-service="${id}"][data-duty="Usher Back"]`);
