@@ -326,7 +326,10 @@ export function render() {
   </div>`;
 }
 
-export function mounted() { mountedWhatsNew(); }
+export function mounted() {
+  mountedWhatsNew();
+  if (accountView() === 'help') help.fit();
+}
 
 function change(update) {
   const current = draft();

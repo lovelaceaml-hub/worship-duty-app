@@ -130,6 +130,16 @@ export function render() {
   </div>`;
 }
 
+/* The carousel is as tall as the card shown, not the tallest card: the
+   viewport takes the shown card's height (and eases to the next one's). */
+export function fit() {
+  const root = document.querySelector('#view .help-carousel');
+  if (!root) return;
+  const slide = root.querySelectorAll('.help-slide')[at];
+  if (slide) root.querySelector('.help-viewport').style.height = slide.offsetHeight + 'px';
+}
+window.addEventListener('resize', fit);
+
 /* Show card `index` in place, so the track slides. */
 function show(index) {
   at = Math.max(0, Math.min(SLIDES.length - 1, index));
@@ -147,6 +157,7 @@ function show(index) {
   root.querySelector('.help-back').disabled = at === 0;
   root.querySelector('.help-next').textContent = at === SLIDES.length - 1 ? 'Done' : 'Next';
   root.querySelector('.help-live').textContent = 'Card ' + (at + 1) + ' of ' + SLIDES.length + ': ' + SLIDES[at].title;
+  fit();
 }
 
 defineActions({

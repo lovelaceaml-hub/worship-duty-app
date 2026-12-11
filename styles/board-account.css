@@ -66,7 +66,9 @@ html[data-appearance="prism"] .avail-legend { display: flex; gap: 16px; padding:
 html[data-appearance="prism"] .avail-legend span { display: flex; align-items: center; gap: 6px; }
 html[data-appearance="prism"] .avail-legend i { width: 12px; height: 12px; border-radius: 4px; }
 html[data-appearance="prism"] .avail-legend i.is-off { background: var(--ink); }
-html[data-appearance="prism"] .avail-legend i.is-service { background: var(--pill); }
+/* The service-day fill is faint on white, so its swatch carries an outline
+   strong enough to read (about 3:1 against the card). */
+html[data-appearance="prism"] .avail-legend i.is-service { background: var(--pill); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--muted) 80%, transparent); }
 html[data-appearance="prism"] .avail-part { border-radius: 20px; }
 html[data-appearance="prism"] .avail-part .exception-form { border-top: 0; }
 
@@ -113,9 +115,9 @@ html[data-appearance="prism"] .view-as-cancel { border: 1px solid rgba(127, 127,
 /* ---- W1 How the app works ---- */
 html[data-appearance="prism"] .help { display: flex; flex-direction: column; gap: 16px; max-width: 640px; }
 html[data-appearance="prism"] .help-carousel { overflow: hidden; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); animation: board-rise .55s .08s cubic-bezier(.16, 1, .3, 1) both; }
-html[data-appearance="prism"] .help-viewport { overflow: hidden; }
-html[data-appearance="prism"] .help-track { display: flex; transform: translateX(calc(var(--at, 0) * -100%)); transition: transform .45s cubic-bezier(.16, 1, .3, 1); }
-html[data-appearance="prism"] .help-slide { flex: 0 0 100%; box-sizing: border-box; min-height: 372px; padding: 16px 18px 4px; transition: opacity .45s; }
+html[data-appearance="prism"] .help-viewport { overflow: hidden; transition: height .45s cubic-bezier(.16, 1, .3, 1); }
+html[data-appearance="prism"] .help-track { display: flex; align-items: flex-start; transform: translateX(calc(var(--at, 0) * -100%)); transition: transform .45s cubic-bezier(.16, 1, .3, 1); }
+html[data-appearance="prism"] .help-slide { flex: 0 0 100%; box-sizing: border-box; padding: 16px 18px 14px; transition: opacity .45s; }
 html[data-appearance="prism"] .help-slide[aria-hidden="true"] { opacity: .3; }
 html[data-appearance="prism"] .help-art { position: relative; display: grid; place-items: center; height: 150px; margin-bottom: 16px; overflow: hidden; border-radius: 16px; background: var(--pill); }
 html[data-appearance="prism"] .help-mini-card { display: flex; flex-direction: column; gap: 9px; width: 70%; padding: 14px; box-sizing: border-box; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); box-shadow: 0 8px 24px rgba(0, 0, 0, .06); }
@@ -169,5 +171,5 @@ html[data-appearance="prism"] .help-ask .row-detail { font-size: 13px; }
 
 @media (prefers-reduced-motion: reduce) {
   html[data-appearance="prism"] :is(.account-lede, .side-menu *, .avail-day, .availability input[role="switch"], .availability input[role="switch"]::after, .availability-bar,
-    .view-as-search, .view-as-list, .view-as-row, .view-as-avatar, .view-as-bar, .help-carousel, .help-track, .help-slide, .help-sheep, .help-dot, .help-chevron, .help-answer) { animation: none !important; transition: none !important; }
+    .view-as-search, .view-as-list, .view-as-row, .view-as-avatar, .view-as-bar, .help-carousel, .help-viewport, .help-track, .help-slide, .help-sheep, .help-dot, .help-chevron, .help-answer) { animation: none !important; transition: none !important; }
 }
