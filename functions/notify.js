@@ -218,7 +218,7 @@ function createNotifier({ db, messaging, logger, now = () => Date.now() }) {
       items.forEach(item => byService.set(item.svc, (byService.get(item.svc) || []).concat(item.duty)));
       const body = Array.from(byService.entries()).map(([svc, duties]) => bodyFor(duties, svc)).join('; ');
       try {
-        await send(targets, [name], 'Duty reminder', () => body, {
+        await send(targets, [name], 'A little reminder', () => body, {
           ttlSeconds: (Math.max(...items.map(item => item.start)) - at) / 1000, urgent: true
         });
       } catch (error) {

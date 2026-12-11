@@ -462,7 +462,7 @@ test('a reminder for a service without a stored time uses its usual time', async
   await unlock(page);
   // Whoever has Usher Door at tonight's service.
   await signIn(page, await page.evaluate(() => window.__fake.get('schedule/2026-07-07_evening').assignments['Usher Door']));
-  const reminder = page.locator('#banners .banner', { hasText: 'Reminder:' });
+  const reminder = page.locator('#banners .banner', { hasText: 'A little reminder:' });
   await reminder.waitFor();
   assert.match(await reminder.innerText(), /Tue, Jul 7, 7:30 PM/);
   assert.equal(await reminder.evaluate(el => el.classList.contains('is-alert')), false);

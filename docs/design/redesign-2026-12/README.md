@@ -17,12 +17,15 @@ Anthony asked for a simpler, modern look with almost no color, a sheep mascot fo
 
 ## Name: Little Assistant (Anthony, Dec 10, 2026)
 
-The assistant is **Little Assistant**, replacing "Duty Assistant". Tagline: *Your little companion in Zion.* The sheep mascot can be called **Little** affectionately; "Little Assistant" stays the official name. The phrasing should feel personal and natural:
-- Ask Little Assistant
-- Your Little Assistant has an update.
-- Let Little Assistant handle that.
-- Little Assistant is working on it.
-- Your daily briefing from Little Assistant. (Reserved for a future daily briefing.)
+**Little Assistant** is the official name, and **Little** is its personal name. It replaces "Duty Assistant". Tagline: *Always here to lend a little help.* The word "little" runs through the app to keep it friendly:
+
+| Moment | Wording |
+|---|---|
+| Conversational help | Ask Little (Anthony wrote "Ask Little Helper"; shortened to the personal name for consistency) |
+| Background work | Little is on it! |
+| Notifications | A little reminder |
+| Proactive suggestions | A little insight |
+| Daily briefing (future) | A little update |
 
 The same name and assistant are planned for lvz.app. The design boards in `artboards/` still say "Duty Assistant"; the name above wins.
 
