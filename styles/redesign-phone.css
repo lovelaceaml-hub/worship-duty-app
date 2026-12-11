@@ -9,7 +9,7 @@
   html[data-appearance="prism"] .header :is(.brand, .brand-mark, .account-chip) { width: 38px; height: 38px; min-width: 38px; min-height: 38px; }
   html[data-appearance="prism"] .header-title .brand-screen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   html[data-appearance="prism"] .preview-notice { margin: 0 0 10px; padding: 6px 12px; border-radius: 12px; font-size: 11.5px; }
-  html[data-appearance="prism"] :is(#view .screen-title, #view > h2.screen-title, .week-title, .planner-title, .manage-title, .month-title) { font-size: 26px; letter-spacing: -.03em; }
+  html[data-appearance="prism"] :is(#view .screen-title, #view > h2.screen-title, .planner-title, .manage-title, .month-title) { font-size: 26px; letter-spacing: -.03em; }
 
   /* ---- Bottom bar: about 30% shorter. 44px pill, 22px icons. ---- */
   html[data-appearance="prism"] { --above-tabs: calc(54px + max(8px, env(safe-area-inset-bottom))); }
@@ -35,25 +35,7 @@
   html[data-appearance="prism"] #view .schedule-past[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--surface); }
   html[data-appearance="prism"] #view .schedule-past::before { content: "↺"; font-size: 13px; }
 
-  /* Week cards: the date row opens the day; "N more duties" is a full row. */
-  html[data-appearance="prism"] .week-card { padding: 14px 14px 4px; border-radius: 18px; }
-  html[data-appearance="prism"] .week-card:not(:has(.week-more)) { padding-bottom: 14px; }
-  html[data-appearance="prism"] .week-list { gap: 10px; }
-  html[data-appearance="prism"] .week-card-head strong::after { content: ""; display: inline-block; width: 6px; height: 6px; margin: 0 0 2px 8px; border: solid var(--muted); border-width: 0 1.6px 1.6px 0; transform: rotate(-45deg); }
-  html[data-appearance="prism"] .week-rows { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
-  html[data-appearance="prism"] .week-rows > div { padding: 3px 0; }
-  /* My Duties rows a little tighter. */
-  html[data-appearance="prism"] #view .duty-rows .duty-line { min-height: 44px; padding-block: 6px; }
-  html[data-appearance="prism"] .week-more {
-    display: flex; align-items: center; justify-content: space-between; width: calc(100% + 28px);
-    min-height: 42px; margin: 8px -14px 0; padding: 0 14px; border-top: 1px solid var(--line);
-    color: var(--ink); font-size: 13.5px; font-weight: 550; text-decoration: none;
-  }
-  html[data-appearance="prism"] .week-more::after { content: "›"; color: var(--muted); font-size: 20px; line-height: 1; }
-
   /* Month view: one compact toolbar, then filter chips on a scrolling row. */
-  html[data-appearance="prism"] .schedule-toolbar { padding: 12px 12px 10px; }
-  html[data-appearance="prism"] .schedule-toolbar > .ghost, html[data-appearance="prism"] .schedule-toolbar > .segmented { margin-top: 8px; }
   html[data-appearance="prism"] .schedule-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; }
   html[data-appearance="prism"] .schedule-filters .search { flex: 1 1 100%; }
   html[data-appearance="prism"] .schedule-filters select { flex: 1 1 auto; width: auto; min-height: 34px; padding-block: 0; border-radius: 17px; font-size: 13px; }
@@ -87,12 +69,12 @@
 /* ---- Motion on touch screens ---- */
 
 /* Everything tappable presses in, then springs back. */
-html[data-appearance="prism"] :is(button, .week-card, .svc-card, .duty-card, .settings-row, a[href]):not(:disabled) {
+html[data-appearance="prism"] :is(button, .svc-card, .settings-row, a[href]):not(:disabled) {
   transition: transform .18s var(--ease-rise), background-color .2s, box-shadow .2s, opacity .2s;
   -webkit-tap-highlight-color: transparent;
 }
 html[data-appearance="prism"] :is(button, .settings-row, a[href]):not(:disabled, .tab):active { transform: scale(.96); }
-html[data-appearance="prism"] :is(.week-card, .svc-card, .duty-card):has(:active) { transform: scale(.985); }
+html[data-appearance="prism"] :is(.svc-card):has(:active) { transform: scale(.985); }
 html[data-appearance="prism"] .tab:active svg { transform: scale(.85); }
 
 /* The chosen tab's icon pops when it lights up. */
@@ -101,7 +83,7 @@ html[data-appearance="prism"] .tab.is-active svg { animation: tab-pop .42s var(-
 
 /* Cards further down rise and sharpen as they scroll into view. */
 @supports (animation-timeline: view()) {
-  html[data-appearance="prism"] #view :is(.week-card, .svc-card, .duty-card, .card, .settings-group, .month-list > *):nth-child(n + 3) {
+  html[data-appearance="prism"] #view :is(.svc-card, .card, .settings-group, .month-list > *):nth-child(n + 3) {
     animation: scroll-in linear both; animation-timeline: view(); animation-range: entry 0% entry 80%;
   }
 }
@@ -113,4 +95,4 @@ html[data-appearance="prism"] #view [aria-expanded="true"] + * { animation: open
 @keyframes open-down { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
 
 /* The segmented Week/Month switch and chips change colour smoothly. */
-html[data-appearance="prism"] :is(.segmented, .chip-row) button { transition: background-color .25s var(--ease-out), color .25s var(--ease-out), box-shadow .25s var(--ease-out), transform .18s var(--ease-rise); }
+html[data-appearance="prism"] :is(.segmented) button { transition: background-color .25s var(--ease-out), color .25s var(--ease-out), box-shadow .25s var(--ease-out), transform .18s var(--ease-rise); }

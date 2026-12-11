@@ -133,7 +133,6 @@ p { margin: 0; }
 .plain-list { margin: 8px 0; padding-left: 18px; color: var(--muted); font-size: 13px; }
 .plain-list li { margin: 3px 0; }
 .dot { display: inline-block; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
-.duty-line .dot { background: var(--dept, var(--accent)); }
 .tag { display: inline-flex; align-items: center; padding: 1px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 11.5px; font-weight: 700; white-space: nowrap; }
 .status { display: inline-flex; align-items: center; padding: 3px 8px; border-radius: 4px; font-size: 12px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; }
 .status-pending, .status-new { background: var(--warn-soft); color: var(--warn); }
@@ -142,8 +141,6 @@ p { margin: 0; }
 .status-withdrawn, .status-past { background: var(--canvas); color: var(--muted); }
 .card-note { margin: 10px 0; padding: 10px 12px; border-radius: var(--radius-small); background: var(--canvas); color: var(--muted); font-size: 13px; }
 .card-note .inline-form { margin-top: 8px; }
-.sheet-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; }
-.sheet-bar .hint { margin: 0; }
 
 /* ---- buttons ---- */
 
@@ -169,7 +166,6 @@ input:focus, select:focus, textarea:focus { border-color: var(--brand); box-shad
 .inline-form { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
 .inline-form > input, .inline-form > select { flex: 1 1 150px; min-width: 0; }
 .field { display: grid; gap: 5px; margin: 10px 0; color: var(--muted); font-size: 12.5px; font-weight: 700; }
-.field-label { display: block; margin: 10px 0 6px; color: var(--muted); font-size: 12.5px; font-weight: 700; }
 .field-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 14px; }
 .check { display: inline-flex; align-items: center; gap: 9px; min-height: 40px; font-size: 14px; }
 .check input { width: 18px; height: 18px; accent-color: var(--accent); }
@@ -237,8 +233,6 @@ button.service-head { cursor: pointer; }
 .plan-status { margin: 8px 0; }
 .plan-status p { margin: 0; }
 .plan-status .ghost { margin-top: 8px; }
-.plan-add { margin: 0 0 12px; font-size: 13.5px; }
-.plan-add summary { color: var(--accent); font-weight: 700; cursor: pointer; }
 .plan-worship { display: flex; flex: 1 1 220px; flex-wrap: wrap; gap: 8px; min-width: 0; }
 .plan-worship > * { flex: 1 1 150px; min-width: 0; }
 /* What the marks mean, once, above the month. */
@@ -326,63 +320,32 @@ button.service-head { cursor: pointer; }
 
 /* ---- the schedule layouts ---- */
 
-.month-nav { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .month-buttons { display: flex; gap: 6px; }
-.schedule-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 8px 0 12px; }
-.schedule-toolbar .month-nav { flex: 1 1 260px; }
 .schedule-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 10px 0 14px; }
 .schedule-filters select { flex: 0 1 220px; width: auto; }
 .schedule-filters .schedule-past { flex: none; margin-left: auto; }
-.schedule-toolbar > .schedule-filters, .schedule-toolbar > .chips { flex: 1 1 100%; margin: 0; }
 .schedule-count { margin: 4px 2px 0; color: var(--muted); font-size: 14px; }
 .schedule-empty .link { display: inline-block; margin-top: 8px; text-align: center; }
 .search { position: relative; flex: 1 1 240px; }
 .search kbd { position: absolute; top: 50%; right: 10px; transform: translateY(-50%); padding: 1px 6px; border: 1px solid var(--line); border-radius: 5px; color: var(--faint); font: 12px var(--font); }
-.time-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
-.time-buttons button { min-height: 42px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); font-weight: 700; }
-.time-buttons button span { color: var(--muted); font-weight: 500; }
-.time-buttons button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
-.my-duties-note { margin: 10px 0; padding: 10px 12px; border-radius: 10px; background: var(--accent-soft); color: var(--accent); font-size: 13.5px; }
 .edit-link { display: block; margin: -4px 0 14px auto; }
-.schedule-body { display: grid; gap: 16px; }
 .calendar { padding: 10px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
-.calendar-weekdays, .calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
-.calendar-weekdays span { padding: 6px 0; color: var(--muted); font-size: 11px; font-weight: 700; text-align: center; text-transform: uppercase; }
-.calendar-day { display: flex; flex-direction: column; align-items: stretch; gap: 3px; min-height: 58px; padding: 5px; border: 0; border-top: 1px solid var(--hairline); background: none; text-align: left; }
-.calendar-day.is-selected { background: var(--accent); color: var(--on-accent); border-radius: 8px; }
-.calendar-date { display: flex; align-items: center; justify-content: space-between; font-size: 13px; font-weight: 700; }
-.calendar-services { display: grid; gap: 2px; }
-.calendar-service { overflow: hidden; padding: 1px 4px; border-radius: 4px; background: var(--accent-soft); color: var(--accent); font-size: 11px; font-weight: 700; white-space: nowrap; }
 
 /* ---- My Duties ---- */
-.song-prompt .hint { margin-top: 0; }
 .update { display: flex; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--hairline); font-size: 13px; }
 .update:last-child { border-bottom: 0; }
 .update-date { flex: none; color: var(--faint); font-size: 11.5px; }
-.duty-card { position: relative; display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 0 14px; align-items: start; padding: 12px 16px 12px 12px; overflow: hidden; }
-.duty-card-toggle { position: absolute; inset: 0; z-index: 0; border: 0; border-radius: inherit; background: transparent; }
-.duty-card .duty-body button, .duty-card .request-form, .duty-card .duty-team { position: relative; z-index: 1; }
-.duty-date { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 56px; height: 62px; border-radius: 12px; background: var(--accent-soft); color: var(--accent); line-height: 1; }
 /* Month, day, weekday: duties across a month change stay apart. */
-.duty-date small { margin-top: 3px; color: var(--muted); font-size: 12px; font-weight: 650; letter-spacing: 0.04em; text-transform: uppercase; }
-.duty-date small.duty-month { margin: 0 0 3px; color: inherit; font-weight: 750; }
-.duty-count { margin: -6px 2px 14px; }
 .duty-state { margin: 0 0 4px 16px; color: var(--muted); font-size: 13px; }
 .duty-state .link { min-height: 32px; padding: 4px 2px; font-size: 13px; }
 .duty-availability { margin: 18px 2px; color: var(--muted); font-size: 14px; }
 .duty-availability .link { padding: 6px 2px; }
-.duty-body { min-width: 0; min-height: 62px; padding-left: 14px; border-left: 1px solid var(--hairline); display: flex; flex-direction: column; justify-content: center; }
-.duty-when { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; color: var(--heading); }
 .duty-service-link { position: relative; z-index: 1; align-content: center; width: 100%; min-height: 44px; padding: 0 26px 0 0; border: 0; background: transparent; font: inherit; text-align: left; cursor: pointer; }
 .duty-service-link::after { content: "›"; position: absolute; right: 4px; top: 50%; transform: translateY(-50%); color: var(--faint); font-size: 22px; font-weight: 500; }
-.duty-service-link:hover .duty-worship { color: var(--accent); }
 .duty-service-link:focus-visible { outline-offset: -2px; }
 .duty-time { font-size: 16px; font-weight: 750; white-space: nowrap; }
-.duty-line { display: flex; align-items: center; gap: 8px; margin-top: 3px; font-size: 15px; font-weight: 650; }
 .duty-title { flex: 1; min-width: 0; }
-.duty-extra { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; padding-left: 16px; }
-.duty-divider { margin: 8px 0; border: 0; border-top: 1px solid var(--hairline); }
-.duty-team, .request-form { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--hairline); }
+.duty-team { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--hairline); }
 /* The team sits in the narrow column beside the date: names get more room. */
 .duty-team .duty-row { flex-wrap: wrap; padding-left: 8px; font-size: 14px; }
 .duty-team .duty-name { flex-basis: 96px; }
@@ -523,8 +486,6 @@ dialog h2 { margin-bottom: 4px; font-size: 19px; }
   .department-row::before { grid-area: dot; }
   .department-name { grid-area: name; }
   .department-meta { grid-area: meta; }
-  .duty-date { width: 48px; height: 58px; border-radius: 11px; }
-  .duty-body { min-height: 58px; padding-left: 12px; }
   .exception { grid-template-columns: 1fr auto; }
   .exception .link { grid-column: 1 / -1; justify-self: start; }
   /* A screen's section menu sits right under the header, one scrolling row. */
@@ -540,9 +501,6 @@ dialog h2 { margin-bottom: 4px; font-size: 19px; }
   .primary.small, .ghost.small, .link, .chip, .help summary, .segmented button { min-height: 44px; }
   .icon-button { min-width: 44px; min-height: 44px; }
 
-}
-@media (min-width: 900px) {
-  .schedule-calendar .schedule-body { grid-template-columns: minmax(0, 1.6fr) minmax(280px, 1fr); align-items: start; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation: none !important; transition: none !important; }

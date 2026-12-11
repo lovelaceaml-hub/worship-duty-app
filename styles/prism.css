@@ -254,7 +254,6 @@ html[data-appearance="prism"] .banner-close { color: var(--muted); }
 /* ---- common pieces ---- */
 
 html[data-appearance="prism"] .card { margin-bottom: 16px; padding: 22px; border-color: var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
-html[data-appearance="prism"] .card.sheet-bar { padding: 10px 14px; }
 html[data-appearance="prism"] .card-title { font-size: 17px; line-height: 1.3; font-weight: 680; letter-spacing: -0.025em; }
 html[data-appearance="prism"] .card-subtitle { margin: 2px 0 10px; font-size: 16px; font-weight: 700; letter-spacing: -0.015em; }
 html[data-appearance="prism"] .card > .card-subtitle:not(:first-child) { margin-top: 22px; }
@@ -298,15 +297,13 @@ html[data-appearance="prism"] select:focus,
 html[data-appearance="prism"] textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent); }
 html[data-appearance="prism"] select.is-flagged { border-color: var(--warn); background: var(--warn-soft); box-shadow: none; }
 html[data-appearance="prism"] ::placeholder { color: var(--faint); opacity: 1; }
-html[data-appearance="prism"] .field,
-html[data-appearance="prism"] .field-label { color: var(--muted); font-size: 12.5px; font-weight: 700; }
+html[data-appearance="prism"] .field { color: var(--muted); font-size: 12.5px; font-weight: 700; }
 html[data-appearance="prism"] .check { color: var(--ink); }
 html[data-appearance="prism"] .check input { accent-color: var(--accent-fill); }
 html[data-appearance="prism"] .switch-row { border-top-color: var(--hairline); }
 html[data-appearance="prism"] input[role="switch"] { background: var(--switch-off); }
 html[data-appearance="prism"] .picker { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; margin: 0 0 20px; padding: 16px 22px; border-radius: 14px; background: var(--accent-soft); color: var(--ink); font-size: 14.5px; font-weight: 700; }
 html[data-appearance="prism"] .picker select { flex: 1 1 240px; max-width: 420px; border-color: color-mix(in srgb, var(--accent) 20%, var(--line)); }
-html[data-appearance="prism"] .picker-single { margin: 2px 2px 16px; color: var(--heading); font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
 html[data-appearance="prism"] .help summary { padding: 10px 0; color: var(--accent); line-height: 20px; }
 
 @media (min-width: 641px) and (pointer: fine) {
@@ -375,15 +372,10 @@ html[data-appearance="prism"] .service-editor .duty-group-name { margin-bottom: 
 
 /* The month title, its count, the arrows, Next service and the view switch
    share one row; the search and filters sit under it in the same card. */
-html[data-appearance="prism"] .schedule-toolbar { align-items: center; gap: 12px 14px; margin: 0; padding: 18px 22px 16px; border: 1px solid var(--line); border-radius: 17px 17px 0 0; background: var(--surface); }
-html[data-appearance="prism"] .schedule-toolbar .month-nav { display: contents; }
 html[data-appearance="prism"] .month-title { font-variant-numeric: tabular-nums; order: 1; font-size: 25px; font-weight: 700; letter-spacing: -0.035em; }
-html[data-appearance="prism"] .month-count { order: 2; margin-top: 4px; color: var(--muted); font-size: 12.5px; }
 html[data-appearance="prism"] .month-buttons { order: 3; margin-left: auto; gap: 6px; }
 html[data-appearance="prism"] .month-buttons .icon-button { width: 38px; min-width: 38px; min-height: 38px; padding: 0; border: 0; border-radius: 50%; background: var(--pill); color: var(--ink); font-size: 20px; }
 html[data-appearance="prism"] .month-buttons .icon-button:hover { background: var(--pill-hover); color: var(--accent); }
-html[data-appearance="prism"] .schedule-toolbar > .ghost { order: 4; }
-html[data-appearance="prism"] .schedule-toolbar > .segmented { order: 5; margin: 0; }
 html[data-appearance="prism"] .schedule-filters { gap: 10px 14px; margin: 0 0 22px; padding: 14px 22px 16px; border: 1px solid var(--line); border-top: 0; border-radius: 0 0 17px 17px; background: var(--surface); box-shadow: var(--shadow); }
 html[data-appearance="prism"] .schedule-filters .search { flex: 1 1 320px; max-width: 480px; }
 html[data-appearance="prism"] .schedule-filters select { flex: 0 1 230px; }
@@ -394,116 +386,21 @@ html[data-appearance="prism"] .search kbd { border-color: var(--line); backgroun
 
 /* ---- Schedule: the month calendar ---- */
 
-html[data-appearance="prism"] .schedule-body { gap: 18px; }
-html[data-appearance="prism"] .schedule-body > .month-list { grid-column: 1 / -1; }
 html[data-appearance="prism"] .month-list > .date-heading:first-child { margin-top: 4px; }
 html[data-appearance="prism"] .calendar { padding: 0; border-color: var(--line); border-radius: 17px; box-shadow: var(--shadow); }
-html[data-appearance="prism"] .calendar-weekdays { padding: 14px 0; border-bottom: 1px solid var(--line); }
-html[data-appearance="prism"] .calendar-weekdays span { padding: 0; color: var(--faint); font-size: 11.5px; font-weight: 650; text-transform: none; }
-html[data-appearance="prism"] .calendar-day { position: relative; isolation: isolate; overflow: hidden; gap: 5px; min-width: 0; min-height: 117px; padding: 11px 9px; border: 0; border-right: 1px solid var(--hairline); border-bottom: 1px solid var(--hairline); border-radius: 0; background: var(--surface); color: var(--ink); }
-html[data-appearance="prism"] .calendar-day:nth-child(7n) { border-right: 0; }
-html[data-appearance="prism"] .calendar-grid > .calendar-day:nth-last-child(-n+7) { border-bottom: 0; }
-html[data-appearance="prism"] .calendar-grid > .calendar-day:nth-last-child(7) { border-bottom-left-radius: 16px; }
-html[data-appearance="prism"] .calendar-grid > .calendar-day:last-child { border-bottom-right-radius: 16px; }
-html[data-appearance="prism"] .calendar-day:hover { background: var(--cal-hover); }
-html[data-appearance="prism"] .calendar-day:focus-visible { outline-offset: -3px; }
-html[data-appearance="prism"] .calendar-day.is-outside { opacity: 1; background: var(--cal-outside); color: var(--faint); }
-html[data-appearance="prism"] .calendar-day.is-outside .calendar-date { font-weight: 500; }
-html[data-appearance="prism"] .calendar-day.is-selected { background: var(--accent-fill); color: var(--on-accent); }
-html[data-appearance="prism"] .calendar-day.is-selected:focus-visible { outline-color: var(--on-accent); }
-/* A faint ring in the corner of the chosen day, as Prism drew it. */
-html[data-appearance="prism"] .calendar-day.is-selected::after { content: ""; position: absolute; right: -70px; bottom: -75px; z-index: -1; width: 130px; height: 130px; border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 50%; }
-html[data-appearance="prism"] .calendar-date { gap: 4px; font-size: 13.5px; font-weight: 600; line-height: 1.2; }
-html[data-appearance="prism"] .calendar-you { padding: 1px 5px; border-radius: 4px; background: var(--accent-soft); color: var(--accent); font-size: 11px; font-weight: 750; line-height: 1.5; }
-html[data-appearance="prism"] .calendar-day.is-selected .calendar-you { background: var(--on-accent); color: var(--accent-fill); }
-html[data-appearance="prism"] .calendar-services { gap: 4px; margin-top: 4px; }
-html[data-appearance="prism"] .calendar-service { display: flex; align-items: center; gap: 5px; padding: 3px 6px; border-radius: 5px; background: var(--morning-bg); color: var(--morning-ink); font-size: 11px; font-weight: 650; line-height: 1.4; }
-html[data-appearance="prism"] .calendar-service::before { content: ""; flex: none; width: 4px; height: 4px; border-radius: 50%; background: var(--morning-dot); }
-html[data-appearance="prism"] .calendar-service.is-afternoon { background: var(--afternoon-bg); color: var(--afternoon-ink); }
-html[data-appearance="prism"] .calendar-service.is-afternoon::before { background: var(--afternoon-dot); }
-html[data-appearance="prism"] .calendar-service.is-evening { background: var(--evening-bg); color: var(--evening-ink); }
-html[data-appearance="prism"] .calendar-service.is-evening::before { background: var(--evening-dot); }
-html[data-appearance="prism"] .calendar-service.is-mine { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent); }
-html[data-appearance="prism"] .calendar-service.is-mine::before { width: 6px; height: 6px; background: var(--accent-fill); }
-html[data-appearance="prism"] .calendar-day.is-selected .calendar-service { background: rgba(255, 255, 255, 0.1); color: var(--on-accent); box-shadow: none; }
-html[data-appearance="prism"] .calendar-day.is-selected .calendar-service::before { background: rgba(255, 255, 255, 0.8); }
-html[data-appearance="prism"] .calendar-day.is-selected .calendar-service.is-mine::before { background: var(--on-accent); }
 
 /* ---- Schedule: the chosen day ---- */
 
-html[data-appearance="prism"] .day-panel { border: 1px solid var(--line); border-radius: 17px; background: var(--surface); box-shadow: 0 7px 25px rgba(27, 44, 77, 0.05); }
 html[data-appearance="prism"] .day-panel-title { margin: 0; padding: 20px 21px 18px; border-radius: 16px 16px 0 0; background: var(--panel-top); color: var(--heading); font-size: 21px; font-weight: 700; letter-spacing: -0.03em; }
-html[data-appearance="prism"] .day-panel > .empty { margin: 16px; }
-html[data-appearance="prism"] .day-panel .time-buttons { gap: 7px; margin: 0; padding: 16px 17px 0; }
-html[data-appearance="prism"] .day-panel .time-buttons button { display: flex; flex: 1 1 0; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-width: 0; min-height: 76px; padding: 10px 6px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); font-size: 13px; font-weight: 700; line-height: 1.3; }
-html[data-appearance="prism"] .day-panel .time-buttons button span { color: var(--muted); font-size: 11.5px; font-weight: 550; }
-html[data-appearance="prism"] .day-panel .time-buttons button::before { content: ""; width: 19px; height: 19px; margin-bottom: 5px; background: currentColor; -webkit-mask: var(--icon-sun) center / contain no-repeat; mask: var(--icon-sun) center / contain no-repeat; }
-html[data-appearance="prism"] .day-panel .time-buttons button[data-service$="_early-morning"]::before { -webkit-mask-image: var(--icon-sunrise); mask-image: var(--icon-sunrise); }
-html[data-appearance="prism"] .day-panel .time-buttons button[data-service$="_evening"]::before { -webkit-mask-image: var(--icon-moon); mask-image: var(--icon-moon); }
-html[data-appearance="prism"] .day-panel .time-buttons button[data-service$="_commemoration"]::before { -webkit-mask-image: var(--icon-star); mask-image: var(--icon-star); }
-html[data-appearance="prism"] .day-panel .time-buttons button:hover { border-color: color-mix(in srgb, var(--accent) 35%, var(--line)); }
-html[data-appearance="prism"] .day-panel .time-buttons button[aria-pressed="true"] { border-color: var(--accent-fill); background: var(--accent-fill); color: var(--on-accent); box-shadow: 0 5px 12px rgba(0, 0, 0, 0.1); }
-html[data-appearance="prism"] .day-panel .time-buttons button[aria-pressed="true"] span { color: var(--on-accent); }
-html[data-appearance="prism"] .my-duties-note { position: relative; padding: 10px 12px 10px 34px; border-radius: 10px; background: var(--note-bg); color: var(--note-ink); font-size: 13px; }
-html[data-appearance="prism"] .my-duties-note::before { content: ""; position: absolute; top: 12px; left: 12px; width: 15px; height: 15px; background: currentColor; -webkit-mask: var(--icon-check) center / contain no-repeat; mask: var(--icon-check) center / contain no-repeat; }
-html[data-appearance="prism"] .day-panel .my-duties-note { margin: 14px 17px 0; }
-html[data-appearance="prism"] .day-panel .service-card { margin: 0; padding: 16px 21px 18px; border: 0; border-radius: 0 0 16px 16px; background: none; box-shadow: none; }
-html[data-appearance="prism"] .day-panel .service-card:not(:last-child) { border-bottom: 1px solid var(--line); border-radius: 0; }
-html[data-appearance="prism"] .day-panel .duty-group { margin-top: 14px; }
-html[data-appearance="prism"] .day-panel .duty-row { padding: 7px 0; border-bottom: 1px solid var(--hairline); font-size: 14px; }
-html[data-appearance="prism"] .day-panel .duty-row:last-child { border-bottom: 0; }
-html[data-appearance="prism"] .day-panel .duty-name { flex: 0 1 48%; min-width: 0; margin-right: auto; font-size: 12.5px; }
-html[data-appearance="prism"] .day-panel .duty-row > .person { text-align: right; }
-html[data-appearance="prism"] .day-panel .edit-link { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: calc(100% - 36px); min-height: 44px; margin: 16px 18px 18px; padding: 10px 14px 10px 16px; border-radius: 10px; background: var(--accent-fill); color: var(--on-accent); font-size: 13.5px; font-weight: 700; }
 html[data-appearance="prism"] .month-list .edit-link { min-height: 44px; margin: 8px 0 0 auto; }
-html[data-appearance="prism"] .day-panel .edit-link:hover { background: var(--accent-hover); text-decoration: none; }
-html[data-appearance="prism"] .day-panel .edit-link::after { content: ""; flex: none; width: 16px; height: 16px; background: currentColor; -webkit-mask: var(--icon-arrow) center / contain no-repeat; mask: var(--icon-arrow) center / contain no-repeat; }
-
-/* The calendar and the chosen day side by side. */
-@media (min-width: 761px) {
-  html[data-appearance="prism"] .schedule-calendar .schedule-body { grid-template-columns: minmax(0, 1fr) 290px; align-items: start; gap: 16px; }
-  html[data-appearance="prism"] .day-panel { position: sticky; top: var(--sticky-top); }
-}
-@media (min-width: 1001px) {
-  html[data-appearance="prism"] .schedule-calendar .schedule-body { grid-template-columns: minmax(0, 1fr) 310px; gap: 18px; }
-}
-@media (min-width: 1201px) {
-  html[data-appearance="prism"] .schedule-calendar .schedule-body { grid-template-columns: minmax(0, 1fr) 342px; gap: 22px; }
-}
-@media (min-width: 1600px) {
-  html[data-appearance="prism"] .schedule-calendar .schedule-body { grid-template-columns: minmax(0, 1fr) 370px; }
-  html[data-appearance="prism"] .calendar-day { min-height: 125px; }
-}
-@media (max-width: 1200px) {
-  html[data-appearance="prism"] .calendar-day { min-height: 105px; padding: 9px 6px; }
-  html[data-appearance="prism"] .calendar-service { padding: 3px 4px; gap: 4px; }
-}
-@media (max-width: 1000px) {
-  html[data-appearance="prism"] .calendar-day { min-height: 92px; padding: 8px 5px; }
-  html[data-appearance="prism"] .calendar-service { font-size: 11px; }
-  html[data-appearance="prism"] .calendar-service::before { display: none; }
-}
 
 /* ---- My Duties ---- */
 
-html[data-appearance="prism"] .song-prompt { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 18px; margin: 0 0 16px; padding: 16px 20px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); }
-html[data-appearance="prism"] .song-prompt .hint { flex: 1 1 260px; margin: 0; }
-html[data-appearance="prism"] .duty-card { gap: 0 16px; margin-bottom: 12px; padding: 14px 18px 14px 14px; border-radius: 15px; }
-html[data-appearance="prism"] .duty-card-toggle:focus-visible { outline-offset: -3px; }
-html[data-appearance="prism"] .duty-date { border: 1px solid var(--line); border-radius: 12px; background: var(--subtle); color: var(--accent); }
-html[data-appearance="prism"] .duty-date b { font-size: 24px; font-weight: 650; letter-spacing: -0.04em; }
-html[data-appearance="prism"] .duty-date small { color: var(--faint); font-size: 12px; font-weight: 700; }
-html[data-appearance="prism"] .duty-body { border-left-color: var(--line); }
-html[data-appearance="prism"] .duty-when { color: var(--ink); }
 html[data-appearance="prism"] .duty-service-link { border-radius: 8px; }
 html[data-appearance="prism"] .duty-service-link::after { color: var(--faint); }
 html[data-appearance="prism"] .duty-service-link:hover { background: var(--subtle); }
 html[data-appearance="prism"] .duty-time { font-size: 16px; font-weight: 700; letter-spacing: -0.01em; }
-html[data-appearance="prism"] .duty-worship { color: var(--muted); font-size: 13.5px; }
-html[data-appearance="prism"] .duty-line { min-height: 40px; margin-top: 0; font-size: 15px; font-weight: 650; }
-html[data-appearance="prism"] .duty-divider { border-top-color: var(--hairline); }
 html[data-appearance="prism"] .duty-team { padding: 2px 14px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--subtle); }
-html[data-appearance="prism"] .request-form { padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--subtle); }
 html[data-appearance="prism"] .update,
 html[data-appearance="prism"] .list-item { border-bottom-color: var(--hairline); }
 
@@ -624,56 +521,27 @@ html[data-appearance="prism"] #song-root .pager { padding: 6px; border: 1px soli
   html[data-appearance="prism"] .chip,
   html[data-appearance="prism"] .segmented button { min-height: 44px; }
 
-  html[data-appearance="prism"] .duty-line { min-height: 42px; }
   html[data-appearance="prism"] .availability-row select { min-height: 40px; }
   html[data-appearance="prism"] #song-root .set-row .icon-button { min-width: 44px; min-height: 44px; }
   html[data-appearance="prism"] #song-root .add { top: 6px; width: 44px; height: 44px; }
   html[data-appearance="prism"] #song-root .song-row { min-height: 56px; padding-right: 60px; }
 
   /* Schedule toolbar: title and arrows, then Next service and the view switch. */
-  html[data-appearance="prism"] .schedule-toolbar { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "title buttons" "count buttons" "next view"; gap: 0 10px; padding: 16px 14px 14px; border-radius: 14px 14px 0 0; }
   html[data-appearance="prism"] .month-title { grid-area: title; font-size: 22px; }
-  html[data-appearance="prism"] .month-count { grid-area: count; margin: 0; font-size: 12px; }
   html[data-appearance="prism"] .month-buttons { grid-area: buttons; margin: 0; }
   html[data-appearance="prism"] .month-buttons .icon-button { width: 44px; min-width: 44px; min-height: 44px; }
-  html[data-appearance="prism"] .schedule-toolbar > .ghost { grid-area: next; justify-self: start; margin-top: 12px; }
-  html[data-appearance="prism"] .schedule-toolbar > .segmented { grid-area: view; margin-top: 12px; }
   html[data-appearance="prism"] .schedule-filters { gap: 10px; margin-bottom: 16px; padding: 12px 14px 14px; border-radius: 0 0 14px 14px; }
   html[data-appearance="prism"] .schedule-filters .search { flex: 1 0 100%; max-width: none; }
   html[data-appearance="prism"] .schedule-filters select { flex: 1 1 150px; min-width: 0; }
   html[data-appearance="prism"] .search input { padding-right: 12px; }
 
   /* The calendar shows each day's services as dots; the chosen day lists them. */
-  html[data-appearance="prism"] .calendar-weekdays { padding: 11px 0; }
-  html[data-appearance="prism"] .calendar-weekdays span { font-size: 11px; }
-  html[data-appearance="prism"] .calendar-day { align-items: center; gap: 5px; min-height: 54px; padding: 9px 2px 7px; }
-  html[data-appearance="prism"] .calendar-grid > .calendar-day:nth-last-child(7) { border-bottom-left-radius: 13px; }
-  html[data-appearance="prism"] .calendar-grid > .calendar-day:last-child { border-bottom-right-radius: 13px; }
-  html[data-appearance="prism"] .calendar-date { flex-direction: column; justify-content: flex-start; gap: 3px; font-size: 13.5px; }
-  html[data-appearance="prism"] .calendar-you { padding: 0 4px; font-size: 11px; line-height: 14px; }
-  html[data-appearance="prism"] .calendar-services { display: flex; flex-direction: row; justify-content: center; gap: 3px; margin: 0; }
-  html[data-appearance="prism"] .calendar-service { width: 5px; height: 5px; padding: 0; border-radius: 50%; background: #b4c1d8; color: transparent; font-size: 0; box-shadow: none; }
-  html[data-appearance="prism"] .calendar-service.is-afternoon,
-  html[data-appearance="prism"] .calendar-service.is-evening { background: #b4c1d8; }
-  html[data-appearance="prism"] .calendar-service::before { display: none; }
-  html[data-appearance="prism"] .calendar-service.is-mine { width: 6px; height: 6px; background: var(--accent-fill); }
-  html[data-appearance="prism"] .calendar-day.is-selected .calendar-service { background: rgba(255, 255, 255, 0.6); }
-  html[data-appearance="prism"] .calendar-day.is-selected .calendar-service.is-mine { background: var(--on-accent); }
-  html[data-appearance="prism"] .calendar-day.is-selected::after { display: none; }
-  html[data-appearance="prism"] .day-panel { border-radius: 14px; }
   html[data-appearance="prism"] .day-panel-title { padding: 18px 18px 16px; border-radius: 13px 13px 0 0; font-size: 20px; }
-  html[data-appearance="prism"] .day-panel .time-buttons { padding: 14px 14px 0; }
-  html[data-appearance="prism"] .day-panel .my-duties-note { margin: 14px 14px 0; }
-  html[data-appearance="prism"] .day-panel .service-card { padding: 14px 18px 16px; border-radius: 0 0 13px 13px; }
-  html[data-appearance="prism"] .day-panel .edit-link { width: calc(100% - 28px); margin: 14px; }
-  html[data-appearance="prism"] .duty-date b { font-size: 21px; }
   html[data-appearance="prism"] .duty-team { padding: 2px 12px 10px; }
   html[data-appearance="prism"] .duty-team .duty-row { padding-left: 0; }
   html[data-appearance="prism"] .duty-name { flex: 0 1 112px; min-width: 0; }
   html[data-appearance="prism"] .duty-row > .person { white-space: nowrap; }
   html[data-appearance="prism"] .person.is-me { padding: 2px 6px; }
-  html[data-appearance="prism"] .song-prompt { padding: 14px 16px; }
-  html[data-appearance="prism"] .song-prompt .primary { width: 100%; }
   html[data-appearance="prism"] #song-root .song-detail { padding-left: 14px; }
 }
 @media (max-width: 380px) {
@@ -684,27 +552,12 @@ html[data-appearance="prism"] #song-root .pager { padding: 6px; border: 1px soli
 
 @media (prefers-color-scheme: dark) {
   /* Department colors are dark: on a dark card their names and dots are lightened. */
-  html[data-appearance="prism"] :is(.duty-group-name, .department-row)::before,
-  html[data-appearance="prism"] .duty-line .dot { background: color-mix(in srgb, var(--dept, #aebbd3) 60%, #ffffff); }
-  html[data-appearance="prism"] .calendar-day.is-selected::after { border-color: rgba(255, 255, 255, 0.12); }
+  html[data-appearance="prism"] :is(.duty-group-name, .department-row)::before { background: color-mix(in srgb, var(--dept, #aebbd3) 60%, #ffffff); }
   html[data-appearance="prism"] .tab.is-active { box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35); }
-  html[data-appearance="prism"] .day-panel { box-shadow: var(--shadow); }
-}
-@media (prefers-color-scheme: dark) and (min-width: 641px) {
-  /* Darker, not lighter, pills on the chosen day keep white text readable on the dark accent. */
-  html[data-appearance="prism"] .calendar-day.is-selected .calendar-service { background: rgba(8, 14, 40, 0.2); }
-}
-@media (prefers-color-scheme: dark) and (max-width: 640px) {
-  html[data-appearance="prism"] .calendar-service,
-  html[data-appearance="prism"] .calendar-service.is-afternoon,
-  html[data-appearance="prism"] .calendar-service.is-evening { background: #5d6d8d; }
-  html[data-appearance="prism"] .calendar-service.is-mine { background: var(--accent); }
 }
 
 @media print {
   html[data-appearance="prism"] .header { position: static; border-image: none; border-bottom: 1px solid var(--line); }
-  html[data-appearance="prism"] .day-panel { position: static; }
-  html[data-appearance="prism"] .calendar-day.is-selected { background: none; color: inherit; outline: 2px solid var(--accent); outline-offset: -2px; }
 }
 
 /* ---- Header and side menu (December redesign) ----
@@ -741,32 +594,6 @@ html[data-side-open] body { overflow: hidden; }
 @keyframes side-in { from { transform: translateX(-100%); } to { transform: none; } }
 @keyframes side-fade { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { html[data-appearance="prism"] .side-menu.account-menu, html[data-appearance="prism"] .side-scrim { animation: none; } }
-
-/* ---- Schedule: Week view (design board "Main") ---- */
-html[data-appearance="prism"] .week-view { display: flex; flex-direction: column; gap: 14px; }
-html[data-appearance="prism"] .week-title { margin: 4px 0 0; color: var(--ink); font-size: 30px; font-weight: 650; letter-spacing: -.03em; line-height: 1.15; }
-html[data-appearance="prism"] .schedule-range { display: flex; gap: 4px; width: fit-content; padding: 4px; border: 0; border-radius: 22px; background: var(--pill); }
-html[data-appearance="prism"] .schedule-range button { min-height: 36px; padding: 0 16px; border: 0; border-radius: 18px; background: transparent; color: var(--muted); font-size: 13px; font-weight: 600; box-shadow: none; }
-html[data-appearance="prism"] .schedule-range button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(0, 0, 0, .08); }
-html[data-appearance="prism"] .week-list { display: flex; flex-direction: column; gap: 14px; }
-html[data-appearance="prism"] .week-card { padding: 16px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); animation: rise .55s cubic-bezier(.16, 1, .3, 1) both; animation-delay: calc(var(--i, 0) * 60ms + 50ms); transition: transform .2s cubic-bezier(.165, .84, .44, 1), box-shadow .2s; }
-html[data-appearance="prism"] .week-card:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(0, 0, 0, .06); }
-html[data-appearance="prism"] .week-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; width: 100%; min-height: 0; padding: 0; border: 0; background: none; color: var(--ink); text-align: left; }
-html[data-appearance="prism"] .week-card-head strong { font-size: 16px; font-weight: 600; }
-html[data-appearance="prism"] .week-card-head span { flex: none; color: var(--muted); font-size: 13px; font-weight: 450; }
-html[data-appearance="prism"] .week-rows { display: flex; flex-direction: column; gap: 6px; margin: 10px 0 0; }
-html[data-appearance="prism"] .week-rows div { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
-html[data-appearance="prism"] .week-rows dt { color: var(--muted); }
-html[data-appearance="prism"] .week-rows dd { margin: 0; color: var(--ink); font-weight: 450; text-align: right; }
-html[data-appearance="prism"] .week-rows .is-mine dd { font-weight: 650; }
-html[data-appearance="prism"] .week-empty { margin: 10px 0 0; color: var(--muted); font-size: 14px; }
-html[data-appearance="prism"] .week-more { margin-top: 10px; padding: 0; color: var(--muted); font-size: 13px; }
-html[data-appearance="prism"] .week-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 6px; }
-html[data-appearance="prism"] .week-tools .search { flex: 1 1 220px; }
-@media (min-width: 900px) {
-  html[data-appearance="prism"] .is-week .week-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); align-items: start; }
-}
-@media (prefers-reduced-motion: reduce) { html[data-appearance="prism"] .week-card { animation: none; transition: none; } }
 
 /* ---- Bottom bar (design board "Main"): full width, frosted, a 56px grey
    pill behind the active tab, outline icons that turn solid when active. ---- */
