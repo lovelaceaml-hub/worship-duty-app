@@ -256,24 +256,99 @@ service cloud.firestore {
         && isMe(get(servicePath).data.get('assignments', {}).get(data.duty, ''));
     }
 
-    // The member who sent a pending request may withdraw it.
+    // A swap (type 'swap', app/services/swaps.js): a member asks a teammate
+    // in the same department, by their profile there, to take a duty the
+    // member holds, and may name one duty the teammate holds to take in
+    // return (returnDuty '' for none). The teammate answers in the app, then
+    // a leader through resolveDutyAttention, which checks both sides again
+    // (availability, double duties) before anything changes.
+    function asksForSwap(requestId) {
+      let data = request.resource.data;
+      let servicePath = /databases/$(database)/documents/schedule/$(data.svcId);
+      let partnerPath = /databases/$(database)/documents/departments/$(data.department)/members/$(data.partnerUid);
+      return data.keys().hasOnly(['id', 'type', 'name', 'memberId', 'requesterUid', 'svcId', 'date', 'service', 'worship',
+          'duty', 'department', 'note', 'status', 'createdAt', 'partnerName', 'partnerUid',
+          'returnSvcId', 'returnDate', 'returnService', 'returnDuty'])
+        && data.type == 'swap'
+        && data.id == requestId
+        && data.requesterUid == request.auth.uid
+        && data.status == 'pending'
+        && data.note is string
+        && data.note.size() <= 500
+        && data.worship is string
+        && data.worship.size() <= 100
+        && data.createdAt is number
+        && data.duty is string
+        && data.duty != ''
+        && departmentDuties(data.department).hasAny([data.duty])
+        && data.partnerUid is string
+        && data.partnerUid != ''
+        && data.partnerUid != request.auth.uid
+        && data.partnerName is string
+        && data.partnerName != ''
+        && data.returnSvcId is string
+        && data.returnDuty is string
+        && (data.returnDuty == ''
+          ? data.returnSvcId == '' && data.returnDate == '' && data.returnService == ''
+          : takesPartnersDuty(data))
+        && member()
+        && data.name == myName()
+        && data.partnerName != myName()
+        && data.memberId == request.auth.token.memberId
+        && exists(servicePath)
+        && get(servicePath).data.get('date', '') == data.date
+        && get(servicePath).data.get('service', '') == data['service']
+        && isMe(get(servicePath).data.get('assignments', {}).get(data.duty, ''))
+        && exists(partnerPath)
+        && get(partnerPath).data.get('memberName', '') == data.partnerName;
+    }
+
+    // The duty in return: another duty of the same department that the
+    // named teammate holds now, in the service the swap names.
+    function takesPartnersDuty(data) {
+      let path = /databases/$(database)/documents/schedule/$(data.returnSvcId);
+      return departmentDuties(data.department).hasAny([data.returnDuty])
+        && !(data.returnSvcId == data.svcId && data.returnDuty == data.duty)
+        && exists(path)
+        && get(path).data.get('date', '') == data.returnDate
+        && get(path).data.get('service', '') == data.returnService
+        && get(path).data.get('assignments', {}).get(data.returnDuty, '') == data.partnerName;
+    }
+
+    // The teammate a swap names accepts or declines it while it waits for
+    // them, and changes nothing else.
+    function answersSwap() {
+      return resource.data.get('type', '') == 'swap'
+        && resource.data.get('partnerUid', '') == request.auth.uid
+        && resource.data.status == 'pending'
+        && request.resource.data.status in ['accepted', 'partner-declined']
+        && changes().hasOnly(['status', 'updatedAt'])
+        && request.resource.data.get('updatedAt', 0) is number
+        && member();
+    }
+
+    // The member who sent a pending request may withdraw it; a swap also
+    // while it waits for the leader (accepted).
     function withdrawsOwnRequest() {
       return resource.data.requesterUid == request.auth.uid
-        && resource.data.status == 'pending'
+        && (resource.data.status == 'pending'
+          || (resource.data.get('type', '') == 'swap' && resource.data.status == 'accepted'))
         && request.resource.data.status == 'withdrawn'
         && changes().hasOnly(['status', 'updatedAt'])
         && request.resource.data.get('updatedAt', 0) is number
         && member();
     }
 
-    // Members read their own requests (the listener filters on requesterUid);
-    // leaders read their departments' (it filters department in [...]);
-    // administrators read all. Answers go through resolveDutyAttention.
+    // Members read their own requests (the listener filters on requesterUid)
+    // and the swaps that name them (it filters on partnerUid); leaders read
+    // their departments' (it filters department in [...]); administrators
+    // read all. Leaders answer through resolveDutyAttention.
     match /requests/{requestId} {
       allow read: if (resource.data.requesterUid == request.auth.uid && member())
+        || (resource.data.get('partnerUid', '') == request.auth.uid && member())
         || leads(resource.data.department);
-      allow create: if asksForOwnDuty(requestId);
-      allow update: if withdrawsOwnRequest();
+      allow create: if asksForOwnDuty(requestId) || asksForSwap(requestId);
+      allow update: if withdrawsOwnRequest() || answersSwap();
     }
 
     // ---- what a member reads or writes about themselves ----

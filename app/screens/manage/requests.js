@@ -20,6 +20,7 @@ import { roster, rosterLoaded, loadRoster, refreshRosters, departments as state 
 import { answerRequest } from '../../services/requests.js';
 import { canResolveRequest, managedDepartments } from '../../services/access.js';
 import { managedDepartment, setManagedDepartment } from './scope.js';
+import { swapRows } from '../../ui/swap-leader.js';
 
 const OPEN = '__open';
 const departmentOfRequest = request => request.department || (departmentOf(request.duty) || {}).name || '';
@@ -133,6 +134,7 @@ export function render() {
   const others = elsewhere();
   return html`
     ${others}
+    ${swapRows(managedDepartment())}
     ${open.length ? open.map(request => openCard(request, stats)) : empty(others.length ? 'No requests waiting in ' + managedDepartment() + '.' : 'No requests waiting.')}
     ${done.length ? html`<button type="button" class="link" data-act="expand" data-key="requests-done">${showDone ? 'Hide answered and past requests' : 'Show answered and past requests'}</button>
       ${showDone ? done.map(request => html`<div class="list-item">

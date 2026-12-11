@@ -20,7 +20,8 @@ export const data = {
   rosters: {},          // app/departments.map, department name -> member names
   leaderConfig: null,   // app/leaderConfig, who leads what (see permissions.js)
   nameMap: {},          // app/nameMap.map, old spelling -> current spelling
-  requests: [],         // requests/* this member may see
+  requests: [],         // requests/* this member may see (change requests)
+  swaps: [],            // requests/* with type 'swap' this member may see (services/swaps.js)
   setlists: {}          // setlists/* from today on, for the song status on My Duties
 };
 
@@ -95,7 +96,7 @@ export function forgetMemberState() {
   });
 }
 
-const unavailableInPreview = new Set(['changeRequests', 'calendarExport', 'reminders']);
+const unavailableInPreview = new Set(['changeRequests', 'swaps', 'calendarExport', 'reminders']);
 export const feature = id => (draftOnly && id === 'songPicker') || (!(draftOnly && unavailableInPreview.has(id)) && featureOn(data.settings, id));
 export const canonical = name => canonicalName(name, data.nameMap);
 export const nameOf = name => displayName(name, data.members);
@@ -186,5 +187,6 @@ export function canonicalizeNames() {
   data.services.forEach(canonicalizeService);
   canonicalizeRosters();
   data.requests.forEach(request => { request.name = canonical(request.name); });
+  data.swaps.forEach(swap => { swap.name = canonical(swap.name); swap.partnerName = canonical(swap.partnerName); });
   if (data.settings.schedulerName) data.settings.schedulerName = canonical(data.settings.schedulerName);
 }

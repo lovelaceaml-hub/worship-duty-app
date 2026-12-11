@@ -85,6 +85,68 @@ function text(value, max) {
   return max ? out.slice(0, max) : out;
 }
 
+/* Giving `duty` at one service to the member of `profile`: the checks and
+   the records, the same for a replacement and for each side of a swap.
+   Reads nothing. `assignments` are the service's duties as they will be,
+   names in their current spelling, for the double-duty rule. Returns the
+   assignment record and the schedule fields to merge. */
+function handOver({ actor, departmentId, serviceId, scheduleData, duty, memberUid, profile, assignments, okPairs, acknowledgeConflict, at, canonical }) {
+  const slotServiceDate = String(scheduleData.date || '').trim();
+  const slotServiceTime = authz.serviceTimeKey(scheduleData);
+  let normalized;
+  try {
+    normalized = authz.normalizeAssignment({
+      departmentId, memberUid, duty,
+      serviceId, serviceDate: slotServiceDate, serviceTime: slotServiceTime
+    });
+  } catch (error) {
+    throw errorWithCode('invalid-argument', error.message);
+  }
+  const result = authz.authorizeAssignment(actor, normalized, profile);
+  rejectDecision(result);
+
+  const targetName = String(profile.memberName || profile.member || '');
+  const conflictDuties = permissions.blockingDuties(assignments, canonical(targetName), duty, okPairs);
+  if (conflictDuties.length && !acknowledgeConflict) {
+    throw errorWithCode('failed-precondition', 'The member already serves in this service.', {
+      reason: 'already-serving', duties: conflictDuties
+    });
+  }
+  const revision = nextRevision({ revision: (scheduleData.assignmentRevisions || {})[duty] });
+  const record = assignmentRecord(result.assignment, profile, actor, at, {
+    override: false,
+    authorization: 'needs-attention-resolution',
+    revision
+  });
+  /* The schedule fields for one combined write: Firestore forbids a second
+     set/update on the same document reference within a transaction, so
+     assignments, assignmentRevisions, the needsReplacement clear, and any
+     conflictOk mark all land in a single merge:true set. */
+  const update = {
+    assignments: { [duty]: record.memberName },
+    assignmentRevisions: { [duty]: revision }
+  };
+  if ((scheduleData.needsReplacement || {})[duty]) update.needsReplacement = { [duty]: deleteField() };
+  if (conflictDuties.length) {
+    // The mark lists exactly the duties the person holds now, in the
+    // app's duty order, which is what isMarkedOk (app/lib/conflicts.js)
+    // compares; an older mark for other duties no longer counts.
+    update.conflictOk = { [targetName]: dutyOrder([...conflictDuties, duty]) };
+  }
+  return { record, update, revision };
+}
+
+/* Two handOver updates for one schedule document, as one. */
+function mergeUpdates(a, b) {
+  const out = {};
+  [a, b].forEach(update => Object.entries(update).forEach(([field, map]) => {
+    out[field] = Object.assign({}, out[field], map);
+  }));
+  return out;
+}
+
+const isSwap = requestData => !!requestData && requestData.type === 'swap';
+
 function createWorkflowHandlers(options = {}) {
   const db = options.db;
   const now = typeof options.now === 'function' ? options.now : () => Date.now();
@@ -203,6 +265,91 @@ function createWorkflowHandlers(options = {}) {
     };
   }
 
+  /* ============================== swaps ============================== */
+
+  /* A leader approves a swap the teammate accepted (a request with type
+     'swap'): the requester's duty goes to the teammate and, when the swap
+     names one, the teammate's duty (returnSvcId, returnDuty) goes to the
+     requester, in the transaction resolveDutyAttention opened and through
+     the same writes as a replacement (handOver), so the Sheet write-back and
+     the alerts follow from the schedule write as for any change. Both sides
+     are checked as the planner checks them: the profile lists the duty, is
+     active, schedulable and available, and the double-duty rule holds in
+     each service as it will be after the swap. The first service is read
+     and checked by the caller; the requester still holds its duty. */
+  async function approveSwap({ transaction, actor, departmentId, serviceId, scheduleReference, scheduleData, duty, requestData, canonical, acknowledgeConflict }) {
+    const partnerUid = text(requestData.partnerUid);
+    const requesterUid = text(requestData.requesterUid);
+    const returnDuty = requestData.returnDuty ? authz.exactDuty(requestData.returnDuty) : '';
+    const returnServiceId = returnDuty ? text(requestData.returnSvcId) : '';
+    if (!partnerUid || !requesterUid || partnerUid === requesterUid || (requestData.returnDuty && !returnDuty) ||
+        (returnDuty && (!returnServiceId || authz.departmentForDuty(returnDuty) !== departmentId)) ||
+        (returnServiceId === serviceId && returnDuty === duty)) {
+      throw errorWithCode('failed-precondition', 'The swap does not name a teammate and duty that can be exchanged.', { reason: 'request-mismatch' });
+    }
+    const sameService = returnServiceId === serviceId;
+    const returnReference = returnDuty && !sameService ? db.collection('schedule').doc(returnServiceId) : null;
+    const reads = [profileRef(db, departmentId, partnerUid)];
+    if (returnDuty) reads.push(profileRef(db, departmentId, requesterUid));
+    if (returnReference) reads.push(returnReference);
+    const [partnerSnapshot, requesterSnapshot, returnSnapshot] = await transaction.getAll(...reads);
+    if (!partnerSnapshot.exists || (returnDuty && !requesterSnapshot.exists)) {
+      throw errorWithCode('not-found', 'The department member profile was not found.', { reason: 'profile-missing' });
+    }
+    const partner = partnerSnapshot.data() || {};
+    const partnerName = canonical(partner.memberName || partner.member);
+    if (!partnerName || partnerName !== canonical(requestData.partnerName)) {
+      throw errorWithCode('failed-precondition', 'The teammate on the swap does not match their profile.', { reason: 'request-mismatch' });
+    }
+
+    let returnData = null;
+    if (returnDuty) {
+      if (returnReference && !returnSnapshot.exists) {
+        throw errorWithCode('not-found', 'The service of the duty in return was moved or deleted. Decline the swap to close it.', { reason: 'service-missing' });
+      }
+      returnData = sameService ? scheduleData : returnSnapshot.data() || {};
+      if (hasStarted(returnData, now())) {
+        throw errorWithCode('failed-precondition', 'The service of the duty in return has already started.', { reason: 'service-started' });
+      }
+      const holder = String((returnData.assignments || {})[returnDuty] || '');
+      if (canonical(holder) !== partnerName) {
+        throw errorWithCode('failed-precondition', 'The teammate is no longer on the duty in return. Decline the swap to close it.', {
+          reason: 'not-holder', memberName: holder
+        });
+      }
+    }
+
+    // Each service's duties as they will be after the swap.
+    const after = canonicalAssignments(scheduleData.assignments, canonical);
+    after[duty] = partnerName;
+    let afterReturn = null;
+    if (returnDuty) {
+      afterReturn = sameService ? after : canonicalAssignments(returnData.assignments, canonical);
+      afterReturn[returnDuty] = canonical(requesterSnapshot.data().memberName || requesterSnapshot.data().member);
+    }
+    const okPairs = permissions.okPairsOf((await db.collection('app').doc('settings').get()).data() || {});
+    const at = now();
+    const given = handOver({
+      actor, departmentId, serviceId, scheduleData, duty, memberUid: partnerUid, profile: partner,
+      assignments: after, okPairs, acknowledgeConflict, at, canonical
+    });
+    const returned = returnDuty ? handOver({
+      actor, departmentId, serviceId: returnServiceId, scheduleData: returnData, duty: returnDuty, memberUid: requesterUid,
+      profile: requesterSnapshot.data() || {}, assignments: afterReturn, okPairs, acknowledgeConflict, at, canonical
+    }) : null;
+
+    /* Writes: both assignment records, then one write per schedule document. */
+    transaction.set(db.collection('departmentAssignments').doc(given.record.id), given.record, { merge: false });
+    if (returned) transaction.set(db.collection('departmentAssignments').doc(returned.record.id), returned.record, { merge: false });
+    if (returned && sameService) {
+      transaction.set(scheduleReference, mergeUpdates(given.update, returned.update), { merge: true });
+    } else {
+      transaction.set(scheduleReference, given.update, { merge: true });
+      if (returned) transaction.set(returnReference, returned.update, { merge: true });
+    }
+    return { record: given.record, revision: given.revision, returned: returned ? returned.record : null };
+  }
+
   /* ================= 2. atomic request / assignment resolution ================= */
 
   /* A leader answers a change request or a flagged duty, in one step:
@@ -279,8 +426,18 @@ function createWorkflowHandlers(options = {}) {
       if (requestReference) {
         if (!requestSnapshot.exists) throw errorWithCode('not-found', 'The request was not found.', { reason: 'request-missing' });
         requestData = requestSnapshot.data() || {};
-        if (requestData.status !== 'pending') {
+        /* A swap waits for its teammate (pending), then for the leader
+           (accepted). A leader may decline it at either step, and approve
+           it only once the teammate has accepted. */
+        const open = !isSwap(requestData) ? ['pending'] : decision === 'declined' ? ['pending', 'accepted'] : ['accepted'];
+        if (!open.includes(requestData.status)) {
+          if (isSwap(requestData) && requestData.status === 'pending') {
+            throw errorWithCode('failed-precondition', 'The teammate has not accepted this swap yet.', { reason: 'swap-not-accepted' });
+          }
           throw errorWithCode('failed-precondition', 'The request was already answered or withdrawn.', { reason: 'request-closed', status: String(requestData.status || '') });
+        }
+        if (isSwap(requestData) && hasReplacement) {
+          throw errorWithCode('invalid-argument', 'A swap goes to the teammate it names.');
         }
         const requestDepartment = requestData.department || requestData.departmentId || '';
         if (requestData.svcId !== serviceId || authz.exactDuty(requestData.duty) !== duty ||
@@ -374,6 +531,19 @@ function createWorkflowHandlers(options = {}) {
         });
       }
 
+      if (isSwap(requestData)) {
+        const swapped = await approveSwap({ transaction, actor, departmentId, serviceId, scheduleReference, scheduleData,
+          duty, requestData, canonical, acknowledgeConflict });
+        record = swapped.record;
+        revisionValue = swapped.revision;
+        transaction.set(requestReference, Object.assign(resolution('approved'), {
+          assignmentId: swapped.record.id, replacementName: swapped.record.memberName,
+          returnAssignmentId: swapped.returned ? swapped.returned.id : null
+        }), { merge: true });
+        requestStatus = 'approved';
+        return;
+      }
+
       const slotAssignment = {
         departmentId, memberUid: '', memberName: '', duty,
         serviceId, serviceDate: slotServiceDate, serviceTime: slotServiceTime
@@ -387,51 +557,15 @@ function createWorkflowHandlers(options = {}) {
         if (!replacementSnapshot.exists) throw errorWithCode('not-found', 'The department member profile was not found.', { reason: 'profile-missing' });
         const profile = replacementSnapshot.data() || {};
 
-        let normalized;
-        try {
-          normalized = authz.normalizeAssignment({
-            departmentId, memberUid: replacementMemberUid, duty,
-            serviceId, serviceDate: slotServiceDate, serviceTime: slotServiceTime
-          });
-        } catch (error) {
-          throw errorWithCode('invalid-argument', error.message);
-        }
-        const result = authz.authorizeAssignment(actor, normalized, profile);
-        rejectDecision(result);
-
-        const targetName = String(profile.memberName || profile.member || '');
         const okPairs = permissions.okPairsOf((await db.collection('app').doc('settings').get()).data() || {});
-        const conflictDuties = permissions.blockingDuties(canonicalAssignments(assignments, canonical), canonical(targetName), duty, okPairs);
-        if (conflictDuties.length && !acknowledgeConflict) {
-          throw errorWithCode('failed-precondition', 'The member already serves in this service.', {
-            reason: 'already-serving', duties: conflictDuties
-          });
-        }
-
-        revisionValue = nextRevision({ revision: assignmentRevisions[duty] });
-        record = assignmentRecord(result.assignment, profile, actor, now(), {
-          override: false,
-          authorization: 'needs-attention-resolution',
-          revision: revisionValue
+        const handed = handOver({
+          actor, departmentId, serviceId, scheduleData, duty, memberUid: replacementMemberUid, profile,
+          assignments: canonicalAssignments(assignments, canonical), okPairs, acknowledgeConflict, at: now(), canonical
         });
+        revisionValue = handed.revision;
+        record = handed.record;
         transaction.set(slotReference, record, { merge: false });
-
-        /* One combined write to the schedule document: Firestore forbids a
-           second set/update on the same document reference within a
-           transaction, so assignments, assignmentRevisions, the
-           needsReplacement clear, and any conflictOk mark all land in a
-           single merge:true set. */
-        const scheduleUpdate = {
-          assignments: { [duty]: record.memberName },
-          assignmentRevisions: { [duty]: revisionValue }
-        };
-        if (flag) scheduleUpdate.needsReplacement = { [duty]: deleteField() };
-        if (conflictDuties.length) {
-          // The mark lists exactly the duties the person holds now, in the
-          // app's duty order, which is what isMarkedOk (app/lib/conflicts.js)
-          // compares; an older mark for other duties no longer counts.
-          scheduleUpdate.conflictOk = { [targetName]: dutyOrder([...conflictDuties, duty]) };
-        }
+        const scheduleUpdate = handed.update;
         transaction.set(scheduleReference, scheduleUpdate, { merge: true });
 
         if (requestReference) {
@@ -443,7 +577,7 @@ function createWorkflowHandlers(options = {}) {
         return;
       }
 
-      /* No replacement: open the duty. One combined write, see above. */
+      /* No replacement: open the duty. One combined write, as in handOver. */
       revisionValue = nextRevision({ revision: assignmentRevisions[duty] });
       if (slotSnapshot.exists) transaction.delete(slotReference);
       const scheduleUpdate = {

@@ -26,6 +26,7 @@ import { dutyName, departmentOf } from '../config/duties.js';
 import { viewingAs } from '../services/view-as.js';
 import { getSetlist, isDraftSetlist } from '../presider/data.js';
 import { songLine } from '../presider/catalog.js';
+import { swapInbox, swapButton } from '../ui/swap-inbox.js';
 
 const phone = matchMedia('(max-width: 640px)');
 phone.addEventListener('change', renderSoon);
@@ -361,7 +362,7 @@ function sameDay(item, duties) {
 function nextCard(item, duties) {
   const service = item.service;
   const request = pending(item);
-  const actions = [calendarButton(), cantMakeIt(item, 'duty-button')].filter(Boolean);
+  const actions = [calendarButton(), cantMakeIt(item, 'duty-button'), swapButton(item, 'duty-button')].filter(Boolean);
   return html`<section class="card duty-next" aria-labelledby="duty-next-title" style="--i: 0">
     <p class="duty-next-status"><span class="duty-dot${request ? ' is-waiting' : ''}" aria-hidden="true"></span>${isNow(service)
       ? nowTag(service) : 'Next up · ' + untilText(service)}</p>
@@ -426,7 +427,7 @@ function rowActions(item) {
     return html`<span class="duty-pill is-done">Request sent</span>
       <button type="button" class="duty-pill" data-act="request-withdraw" data-id="${request.id}">Withdraw</button>`;
   }
-  return cantMakeIt(item, 'duty-pill');
+  return html`${cantMakeIt(item, 'duty-pill')}${swapButton(item, 'duty-pill')}`;
 }
 
 /* An opened row's chips, all one style: Service details, Plan your songs
@@ -500,6 +501,7 @@ export function render({ entering = false } = {}) {
   const shown = past ? pastDuties : upcomingDuties;
   return html`
     <h2 class="screen-title">My Duties</h2>
+    ${swapInbox()}
     ${upcomingDuties[0] ? nextCard(upcomingDuties[0], upcomingDuties) : ''}
     ${tiles(upcomingDuties, pastDuties)}
     <div class="duty-lists${switched ? ' is-switching' : ''}">

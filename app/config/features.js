@@ -13,7 +13,8 @@ export const FEATURES = [
   { id: 'conflictWarnings', label: 'Double duty warnings', description: 'Show a mark on the schedule beside a person who has two duties in one service. Leaders always see them in Manage.', on: true },
   { id: 'sheetSync', label: 'Google Sheet import', description: 'Bring schedule changes in from the Google Sheet (checked every 10 minutes).', on: true },
   { id: 'sheetWrite', label: 'Write changes to the Sheet', description: 'Duty changes made in the app go into the Sheet\'s Entry grid, and the import reads that grid. Paste the Sheet\'s link in Manage, Data and check it first.', on: false },
-  { id: 'changeRequests', label: 'Change requests', description: 'Members can ask for a change to a duty from My Duties.', on: true }
+  { id: 'changeRequests', label: 'Change requests', description: 'Members can ask for a change to a duty from My Duties.', on: true },
+  { id: 'swaps', label: 'Swaps', description: 'Members can ask a teammate to take a duty, or trade one, from My Duties. The teammate accepts, then a leader approves in Manage, Requests.', on: false }
 ];
 
 export function featureOn(settings, id) {

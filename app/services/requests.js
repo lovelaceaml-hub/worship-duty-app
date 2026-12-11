@@ -34,12 +34,23 @@ function readScope(member) {
   return { admin, departments };
 }
 
-/* Requests from every listener, each once, plus any still being sent. */
+/* Requests from every listener, each once, plus any still being sent.
+   Swaps (type 'swap') go to data.swaps (services/swaps.js), the rest are
+   change requests. */
 function merge() {
   const byId = new Map();
   results.forEach(list => list.forEach(request => byId.set(request.id, request)));
   sending.forEach((request, id) => { if (!byId.has(id)) byId.set(id, request); });
-  data.requests = Array.from(byId.values());
+  const all = Array.from(byId.values());
+  data.requests = all.filter(request => request.type !== 'swap');
+  data.swaps = all.filter(request => request.type === 'swap');
+}
+
+/* A swap being written: shown at once, like a change request (swaps.js). */
+export function sendingSwap(swap, on) {
+  if (on) sending.set(swap.id, swap); else sending.delete(swap.id);
+  merge();
+  renderSoon();
 }
 
 /* Administrators see every request, leaders their departments' and their
@@ -58,6 +69,7 @@ export function watchRequests() {
   results = [];
   sending.clear();
   data.requests = [];
+  data.swaps = [];
   if (!fb.db || session.status !== 'verified' || !session.member) return;
   const requests = fb.collection(fb.db, 'requests');
   const scope = readScope(session.member);
@@ -68,12 +80,15 @@ export function watchRequests() {
     sources.push({ query: fb.query(requests, fb.where('department', 'in', scope.departments.slice(from, from + 10))), wide: true });
   }
   sources.push({ query: fb.query(requests, fb.where('requesterUid', '==', session.user ? session.user.uid : '')), wide: false });
+  // Swaps that name this member as the teammate.
+  sources.push({ query: fb.query(requests, fb.where('partnerUid', '==', session.user ? session.user.uid : '')), wide: false });
   sources.forEach((source, index) => {
     results[index] = [];
     stopWatching.push(fb.onSnapshot(source.query, snapshot => {
       results[index] = snapshot.docs.map(doc => {
         const request = Object.assign({ id: doc.id }, doc.data());
         request.name = canonical(request.name);
+        if (request.partnerName) request.partnerName = canonical(request.partnerName);
         return request;
       });
       merge();

@@ -52,6 +52,7 @@ const MESSAGES = Object.freeze({
   'request-missing': 'That request was not found.',
   'request-closed': 'That request was already answered or withdrawn.',
   'request-mismatch': 'That request is for a different service or duty.',
+  'swap-not-accepted': 'The teammate has not accepted this swap yet.',
   // Invitations.
   'invite-invalid': 'That invite link has expired or was cancelled.',
   'invite-used': 'That invite link was already used.',
