@@ -107,6 +107,17 @@ export async function tab(page, name) {
 
 /* Open the Schedule's View options (the header's sliders button) at its
    checklist of departments (Department view), unless it is open already. */
+/* My Duty opens on closed duty cards. Open the first one still to come (or
+   the first for `duty`) so its actions show; returns the card. */
+export async function openDuty(page, { duty = '' } = {}) {
+  const head = page.locator('#view .duty-item:not(.is-past) [data-act="duty-row"]' + (duty ? '[data-key$=":' + duty + '"]' : '')).first();
+  await head.waitFor();
+  if (await head.getAttribute('aria-expanded') !== 'true') await head.click();
+  const card = head.locator('xpath=ancestor::article[1]');
+  await card.locator('.duty-item-body').waitFor();
+  return card;
+}
+
 export async function scheduleFilters(page) {
   const scope = page.locator('#view [data-act="schedule-scope"][data-scope="department"]');
   if (await scope.count() && await scope.getAttribute('aria-pressed') !== 'true') await scope.click();

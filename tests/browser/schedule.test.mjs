@@ -86,11 +86,16 @@ test('My Duty shows the member\'s duty cards, the same as My Duties', async t =>
   assert.equal(await open.locator('.duty-row.is-mine .person').first().innerText(), 'You');
   assert.equal(await open.locator('[data-act="duty-change-service"]').innerText(), 'Service details');
   assert.equal(await page.locator('#view .duty-item-head[aria-expanded="true"]').evaluate(el => el === document.activeElement), true, 'focus stays on the card');
-  // Past duties sit in the Past list.
-  await page.locator('#view [data-act="duty-list"][data-list="past"]').click();
-  assert.ok(await page.locator('#view .duty-item .duty-chip', { hasText: 'Served' }).count() > 0);
+  // Past duties sit at the bottom under Earlier, grey rows that open on tap.
+  assert.equal(await page.locator('#view [data-act="duty-list"]').count(), 0, 'no Upcoming / Past switch');
+  const earlier = page.locator('#view .duty-earlier');
+  assert.equal(await earlier.locator('.duty-group-head').innerText(), 'Earlier');
+  const past = earlier.locator('.duty-item.is-past').first();
+  assert.equal(await past.locator('.duty-day').count(), 0, 'no date tile, just the date');
+  assert.match(await past.locator('.duty-past-date').innerText(), /^[A-Z][a-z]{2}, [A-Z][a-z]{2} \d+$/);
+  await past.locator('.duty-item-head').click();
+  await past.locator('.duty-item-body [data-act="duty-change-service"]').waitFor();
   // The month changer pages My Duty too.
-  await page.locator('#view [data-act="duty-list"][data-list="upcoming"]').click();
   await page.locator('#view .sch-period .mc-step[data-step="1"]').click();
   const august = await page.locator('#view .duty-item [data-act="duty-row"]').evaluateAll(items => items.map(item => item.dataset.key));
   assert.ok(august.length && august.every(key => key.startsWith('2026-08')), 'August: ' + august);
@@ -107,7 +112,13 @@ test('Department shows the month calendar and the chosen day\'s card', async t =
   assert.equal(await page.locator('#view .sch-cell.is-outside').first().innerText(), '28', 'June\'s last days, grey');
   assert.equal(await page.locator('#view .sch-cell[aria-pressed="true"]').getAttribute('data-date'), TODAY, 'the next service\'s day');
   const saturday = page.locator('#view .sch-cell[data-date="2026-07-11"]');
-  assert.equal(await saturday.locator('.sch-you').innerText(), 'You');
+  // Compact: a short ink bar instead of a "You" badge, cells about 42px tall and at least 40px wide, no sideways scroll.
+  assert.equal(await saturday.locator('.sch-you').innerText(), '');
+  await page.setViewportSize({ width: 375, height: 812 });
+  const box = await saturday.boundingBox();
+  assert.ok(box.height >= 40 && box.height <= 44, 'cell height ' + box.height);
+  assert.ok(box.width >= 40, 'cell width ' + box.width);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, 'no sideways scroll');
   assert.equal(await saturday.locator('.sch-dots i').count(), 3, 'a dot per service');
   assert.match(await saturday.locator('.sr-only').textContent(), /^Saturday, July 11, .*you serve$/);
   // The day card: the date, then the next service and his departments' duties.

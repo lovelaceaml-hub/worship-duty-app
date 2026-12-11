@@ -372,9 +372,6 @@ html[data-appearance="prism"] .calendar { padding: 0; border-color: var(--line);
 
 /* ---- My Duties ---- */
 
-html[data-appearance="prism"] .duty-service-link { border-radius: 8px; }
-html[data-appearance="prism"] .duty-service-link::after { color: var(--faint); }
-html[data-appearance="prism"] .duty-service-link:hover { background: var(--subtle); }
 html[data-appearance="prism"] .duty-time { font-size: 1rem; font-weight: 700; letter-spacing: -0.01em; }
 html[data-appearance="prism"] .duty-team { padding: 2px 14px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--subtle); }
 html[data-appearance="prism"] .update,

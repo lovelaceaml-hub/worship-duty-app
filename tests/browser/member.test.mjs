@@ -3,7 +3,7 @@
    Firebase). Run: node --test tests/browser/member.test.mjs */
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { startServer, launch, openPage, unlock, signIn, tab, scheduleFilters, scheduleDepartment, DESKTOP, PHONE } from './harness.mjs';
+import { startServer, launch, openPage, unlock, signIn, tab, openDuty, scheduleFilters, scheduleDepartment, DESKTOP, PHONE } from './harness.mjs';
 
 let server, browser;
 before(async () => { server = await startServer(); browser = await launch(); });
@@ -128,6 +128,7 @@ test('a draft left on the device is never shown to the next member who signs in'
   // Naomi starts a change request in the sheet, then closes it unsent: the
   // sheet takes the draft with it.
   await tab(page, 'my');
+  await openDuty(page);
   const button = page.locator('[data-act="request-open"]').first();
   const key = await button.getAttribute('data-key');
   await button.click();
@@ -263,43 +264,43 @@ test('the chosen name on the sign-in screen stays through a live update', async 
   await context.close();
 });
 
-test('My Duty leads with the next duty, groups the month, and ends with the availability link', async () => {
+test('My Duty opens straight on the duty cards, keeps every action inside them, and ends with the availability link', async () => {
   const { context, page, errors } = await as('B. Adam');
   await tab(page, 'my');
   const view = page.locator('#view .schedule-calendar.is-mine');
-  // The switch and the month, the next duty, the list; the extras after it.
-  // Little's inline hints (ui/little-hint.js) may sit above the list.
-  const order = await view.evaluate(root => [...root.children].filter(el => !el.classList.contains('little-hints')).map(el => el.className.split(' ').filter(name => name !== 'card').join('.')));
-  assert.deepEqual(order.slice(0, 4), ['sch-bar', 'sch-period', 'duty-next', 'duty-lists']);
-  assert.equal(order[order.length - 1], 'duty-availability', 'notifications and calendar live in Settings, not here');
-
-  // The next duty: when, what, the day's other duties, the team and the songs.
-  const next = view.locator('.duty-next');
-  assert.equal(await next.locator('.duty-next-status').innerText(), 'Next up · in 4 days');
-  assert.equal(await next.locator('h3').innerText(), 'Presider');
-  assert.equal(await next.locator('.duty-service-link').innerText(), 'Sat, Jul 11 · Morning · 9:00 AM');
-  // The day's other duties share one muted line.
-  assert.equal(await next.locator('.duty-also').count(), 1);
-  assert.equal(await next.locator('.duty-also').innerText(), 'Also Media Booth #1 here · Closing Prayer at 3:00 PM');
-  assert.match(await next.locator('.duty-with .sr-only').innerText(), /^Serving with /);
-  assert.equal(await next.locator('.duty-chip').innerText(), '2 songs, not confirmed');
-  assert.equal(await next.locator('[data-act="open-songs"]').innerText(), 'Plan your songs');
-  assert.equal(await next.locator('[data-act="calendar-subscribe"]').innerText(), 'Add to calendar');
-  assert.equal(await next.locator('[data-act="request-open"]').getAttribute('aria-label'), 'Can\'t make it: Presider, Sat, Jul 11, 9:00 AM');
+  // The switch and the month, then straight to the list; the extras after it.
+  const order = await view.evaluate(root => [...root.children].map(el => el.className.split(' ').filter(name => name !== 'card').join('.')));
+  assert.deepEqual(order.slice(0, 3), ['sch-bar', 'sch-period', 'duty-lists']);
+  assert.equal(order[order.length - 1], 'duty-availability', 'notifications live in Settings, not here');
+  // No next-duty hero, Today card, Little hint or Upcoming / Past switch above the cards.
+  assert.equal(await view.locator('.duty-next, [data-today-card], .little-hints, [data-act="duty-list"]').count(), 0);
 
   // The month's duties by week, paged by the month changer.
   assert.equal(await view.locator('.sch-period .mc-label').innerText(), 'July');
-  assert.match(await view.locator('[data-act="duty-list"][data-list="upcoming"]').innerText(), /^Upcoming \d+$/);
-  const heads = await view.locator('.duty-group-head').allInnerTexts();
+  const heads = await view.locator('.duty-lists > .duty-group:not(.duty-earlier) > .duty-group-head').allInnerTexts();
   assert.deepEqual(heads.slice(0, 2), ['This week', 'Later in July']);
-  assert.equal(await view.locator('.duty-month, .duty-tile').count(), 0, 'no month tiles');
   assert.equal(await view.locator('.duty-item .duty-day').first().innerText(), 'Sat\n11');
+  const presider = view.locator('.duty-item', { has: page.locator('[data-act="duty-row"][data-key="2026-07-11_morning:Presider"]') });
+  assert.equal(await presider.locator('.duty-item-head .duty-chip').innerText(), '2 songs, not confirmed');
 
-  // A row opens in place to show the department's team.
-  const row = view.locator('.duty-item').first();
-  await row.locator('.duty-item-head').click();
-  await row.locator('.duty-team .duty-group-name', { hasText: 'Worship' }).waitFor();
-  assert.equal(await row.locator('.duty-item-head').getAttribute('aria-expanded'), 'true');
+  // A card opens in place: the team, Service details, the song plan, Add to calendar, Can't make it and Swap.
+  await presider.locator('.duty-item-head').click();
+  await presider.locator('.duty-team .duty-group-name', { hasText: 'Worship' }).waitFor();
+  assert.equal(await presider.locator('.duty-item-head').getAttribute('aria-expanded'), 'true');
+  assert.equal(await presider.locator('[data-act="open-songs"]').innerText(), 'Plan your songs');
+  assert.equal(await presider.locator('[data-act="calendar-subscribe"]').innerText(), 'Add to calendar');
+  assert.equal(await presider.locator('[data-act="request-open"]').getAttribute('aria-label'), 'Can\'t make it: Presider, Sat, Jul 11, 9:00 AM');
+  assert.equal(await presider.locator('[data-act="duty-change-service"]').innerText(), 'Service details');
+
+  // The duties already served follow under Earlier, as grey rows that open on tap.
+  const earlier = view.locator('.duty-earlier');
+  if (await earlier.count()) {
+    assert.equal(await earlier.locator('.duty-group-head').innerText(), 'Earlier');
+    const past = earlier.locator('.duty-item.is-past').first();
+    await past.locator('.duty-item-head').click();
+    await past.locator('.duty-item-body [data-act="duty-change-service"]').waitFor();
+    assert.equal(await past.locator('[data-act="request-open"]').count(), 0);
+  }
   await view.locator('[data-act="account"][data-view="availability"]', { hasText: 'Set your availability' }).click();
   await page.locator('#view .availability').waitFor();
   assert.deepEqual(errors, []);
@@ -313,8 +314,10 @@ test('a member opens the exact personal service from My Duties on phone and desk
     await page.setViewportSize(viewport);
     await tab(page, 'my');
 
-    // The next duty's link, or the Today card's Open service on a day she serves.
-    const serviceLink = page.locator('#view :is(.duty-next .duty-service-link, [data-today-card] [data-act="duty-change-service"])').first();
+    // The first duty card's Service details.
+    const firstRow = page.locator('#view .duty-item:not(.is-past)').first();
+    if ((await firstRow.locator('.duty-item-head').getAttribute('aria-expanded')) !== 'true') await firstRow.locator('.duty-item-head').click();
+    const serviceLink = firstRow.locator('[data-act="duty-change-service"]');
     const service = await serviceLink.getAttribute('data-service');
     const label = await serviceLink.getAttribute('aria-label');
     const longDay = await page.evaluate(async id => (await import('/app/lib/dates.js')).longDate(id.slice(0, 10)), service);
@@ -334,7 +337,7 @@ test('a member opens the exact personal service from My Duties on phone and desk
     await tab(page, 'schedule');
     await scheduleDepartment(page, 'Parking Lot');
     await tab(page, 'my');
-    await page.locator('#view :is(.duty-next .duty-service-link, [data-today-card] [data-act="duty-change-service"])').first().focus();
+    await page.locator('#view .duty-item:not(.is-past)').first().locator('[data-act="duty-change-service"]').focus();
     await page.keyboard.press('Enter');
     const card = page.locator(`#view .sch-card[data-service="${service}"]`);
     await card.waitFor();
@@ -354,11 +357,12 @@ test('a service under way shows as Now on the Schedule and My Duties, with no As
   const card = page.locator('#view .sch-card[data-service="2026-07-07_evening"]');
   await card.locator('.service-now', { hasText: 'Now' }).waitFor();
   await tab(page, 'my');
-  // The Today card leads during the service.
-  const today = page.locator('#view [data-today-card]');
-  await today.locator('[data-today-countdown]', { hasText: 'Now' }).waitFor();
-  assert.equal(await today.locator('.today-duties .is-next .today-duty').innerText(), 'Usher Door');
-  assert.equal(await today.locator('[data-act="request-open"]').count(), 0);
+  // Its duty card says Now and, opened, offers no Can't make it.
+  const row = page.locator('#view .duty-item', { has: page.locator('[data-act="duty-row"][data-key="2026-07-07_evening:Usher Door"]') });
+  await row.locator('.duty-item-head .service-now', { hasText: 'Now' }).waitFor();
+  await row.locator('.duty-item-head').click();
+  await row.locator('.duty-item-body').waitFor();
+  assert.equal(await row.locator('[data-act="request-open"]').count(), 0);
   assert.deepEqual(errors, []);
   await context.close();
 });
@@ -368,15 +372,18 @@ test('asking for a change, withdrawing it, and a duty flagged after a day off ea
     date: '2026-05-30', service: 'Morning', worship: 'Sabbath Day', duty: 'Usher Door', department: 'Usher Sisters', note: '', status: 'declined', createdAt: 1 };
   const { context, page, errors } = await as('S. Leah', { fixture: { patch: { 'requests/old-request': old } } });
   await tab(page, 'my');
-  // The waiting duty says so on its row; the list of requests follows the duties.
+  // The waiting duty says so on its row and in a compact row above the cards;
+  // answered requests follow the duties (one from long ago is not listed).
   const waiting = page.locator('#view [data-act="duty-row"]', { has: page.locator('.duty-chip.is-waiting') });
   await waiting.waitFor();
   const asked = await waiting.getAttribute('data-key');
+  const top = page.locator('#view .duty-waiting .duty-asked-row');
+  assert.equal(await top.count(), 1);
+  assert.match(await top.innerText(), /Waiting/);
+  const order = await page.locator('#view .schedule-calendar.is-mine').evaluate(root => [...root.children].map(el => el.className));
+  assert.ok(order.indexOf('duty-waiting') < order.indexOf('duty-lists'), order.join(' | '));
   const list = page.locator('#view .duty-requests');
-  assert.equal(await list.locator('.list-item').count(), 1, 'a request from long ago is not listed');
-  assert.equal(await list.locator('.status').innerText(), 'ASKED');
-  const order = await page.locator('#view .schedule-calendar.is-mine').evaluate(root => [...root.children].map(el => el.classList.contains('duty-requests') ? 'requests' : el.classList.contains('duty-lists') ? 'list' : ''));
-  assert.equal(order.indexOf('requests'), order.indexOf('list') + 1);
+  assert.equal(await list.count(), 0, 'a waiting request is listed at the top only');
 
   // Opened, the row says the member stays on, shows Request sent, and can withdraw.
   await waiting.click();
@@ -391,6 +398,7 @@ test('asking for a change, withdrawing it, and a duty flagged after a day off ea
   assert.equal(typeof stored.updatedAt, 'number');
   await list.locator('.status', { hasText: 'Withdrawn' }).waitFor();
   await row.locator('.duty-chip.is-waiting').waitFor({ state: 'detached' });
+  assert.equal(await page.locator('#view .duty-waiting').count(), 0, 'nothing waits, so nothing sits above the cards');
   await row.locator('[data-act="request-open"]', { hasText: 'Can\'t make it' }).waitFor();
 
   // A failed send keeps the note in the form.
@@ -435,6 +443,7 @@ test('asking for a change, withdrawing it, and a duty flagged after a day off ea
 test('the Can\'t make it sheet takes the keyboard focus, prefills the note from a reason, and gives focus back on Cancel', async () => {
   const { context, page, errors } = await as('S. Naomi');
   await tab(page, 'my');
+  await openDuty(page);
   const button = page.locator('[data-act="request-open"]').first();
   const key = await button.getAttribute('data-key');
   await button.focus();
@@ -472,7 +481,7 @@ test('a leader\'s own request in a department they do not lead stays on their sc
   await page.waitForTimeout(300);
   await page.locator(`#view [data-act="duty-row"][data-key="${key}"] .duty-chip`, { hasText: 'Waiting' }).waitFor();
   await page.locator('#view .duty-item .duty-pill.is-done', { hasText: 'Request sent' }).waitFor();
-  await page.locator('#view .duty-requests .list-item', { hasText: 'Usher #1' }).waitFor();
+  await page.locator('#view .duty-waiting .duty-asked-row', { hasText: 'Usher #1' }).waitFor();
   assert.equal(await page.locator(`[data-act="request-open"][data-key="${key}"]`).count(), 0);
   assert.deepEqual(errors, []);
   await context.close();

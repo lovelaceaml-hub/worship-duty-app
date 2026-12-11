@@ -2,8 +2,9 @@
    month changer (a week in Week), then
    - My Duty: everything My Duties had, its list within the week or month
      (my-duties.js dutyView; it replaced the My Duties tab);
-   - Department: a calendar of the week or month (a "You" badge on days the
-     member serves, a dot per service) and the chosen day's card under it
+   - Department: a compact calendar of the week or month (a short ink bar
+     on days the member serves, a tiny dot per service) and the chosen
+     day's card under it
      (cards.js).
    View options (the header button, Schedule only) is a small popover with
    Week or Month and the departments. A service opens on its own page
@@ -93,9 +94,10 @@ function period(sel) {
   </section>`;
 }
 
-/* The calendar: whole weeks from Sunday, a cell per day. Days outside the
-   month are grey and quiet. A day the member serves has "You"; each
-   service is a dot, ink when the member serves it. */
+/* The calendar: whole weeks from Sunday, a compact cell per day. Days
+   outside the month are grey and quiet. A day the member serves has a short
+   ink bar under its number (read out as "you serve"); each service is a
+   tiny dot, ink when the member serves it. */
 function calendar(sel) {
   const start = weekOf(sel.from);
   const end = addDays(weekOf(sel.to), 6);
@@ -117,7 +119,7 @@ function calendar(sel) {
         data-act="schedule-day" data-date="${iso}" aria-pressed="${chosen}"${iso === today ? ' aria-current="date"' : ''}>
         <span class="sr-only">${said}</span>
         <b aria-hidden="true">${Number(iso.slice(8))}</b>
-        ${mine.length ? html`<span class="sch-you" aria-hidden="true">You</span>` : ''}
+        ${mine.length ? html`<span class="sch-you" aria-hidden="true"></span>` : ''}
         ${onDay.length ? html`<span class="sch-dots" aria-hidden="true">${onDay.slice(0, 4).map(service => html`<i${mine.includes(service) ? ' class="is-mine"' : ''}></i>`)}</span>` : ''}
       </button>`;
     })}</div>

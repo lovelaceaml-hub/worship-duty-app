@@ -78,17 +78,13 @@ test('Manage, asked off: someone off that day, or flagged, is replaced with the 
   assert.equal(hint.act.flagged, true);
 });
 
-test('My Duties: serving twice on a day, and next month\'s availability in a month\'s last 10 days', () => {
+test('My Duty: next month\'s availability in a month\'s last 10 days, and no hint for serving twice', () => {
   const services = [
     morning('2026-07-18', { 'Usher Door': 'S. Leah' }),
-    Object.assign(morning('2026-07-18', { 'Usher Back': 'S. Leah' }), { service: 'Evening', time: '20:00' }),
-    morning('2026-07-25', { 'Usher Door': 'S. Leah' })
+    Object.assign(morning('2026-07-18', { 'Usher Back': 'S. Leah' }), { service: 'Evening', time: '20:00' })
   ];
-  const [twice] = hintsFor('duties', { me: 'S. Leah', services, today: '2026-07-07', own: null });
-  assert.equal(twice.text, 'You serve twice on Sat, Jul 18.');
-  assert.equal(twice.tone, 'bell');
-  assert.deepEqual(twice.act, { kind: 'day', date: '2026-07-18' });
-  assert.deepEqual(hintsFor('duties', { me: 'S. Naomi', services, today: '2026-07-07', own: null }), []);
+  // Serving twice on a day shows on the duty cards themselves, not as a hint.
+  assert.deepEqual(hintsFor('duties', { me: 'S. Leah', services, today: '2026-07-07', own: null }), []);
 
   const own = [profile('S. Leah')];
   const late = hintsFor('duties', { me: 'S. Naomi', services, today: '2026-07-25', own });

@@ -10,7 +10,7 @@ import os from 'node:os';
 import path from 'node:path';
 import net from 'node:net';
 import { spawn, spawnSync } from 'node:child_process';
-import { repo, startServer, launch, openPage, unlock, signIn, tab, section, scheduleFilters, scheduleDepartment, PHONE, DESKTOP, TODAY, NOW, PASSCODE } from './harness.mjs';
+import { repo, startServer, launch, openPage, unlock, signIn, tab, openDuty, section, scheduleFilters, scheduleDepartment, PHONE, DESKTOP, TODAY, NOW, PASSCODE } from './harness.mjs';
 
 let server, browser;
 before(async () => { server = await startServer(); browser = await launch(); });
@@ -265,7 +265,7 @@ test('offline, a member action says so in plain words, and the app says it is of
   await page.reload();
   await page.locator('#banners .banner', { hasText: 'You are offline. This is the schedule saved on this device.' }).waitFor();
   await tab(page, 'my');
-  const serviceLink = page.locator('#view :is(.duty-next .duty-service-link, [data-today-card] [data-act="duty-change-service"])').first();
+  const serviceLink = (await openDuty(page)).locator('[data-act="duty-change-service"]');
   const service = await serviceLink.getAttribute('data-service');
   await serviceLink.click();
   await page.locator(`#view .sch-card[data-service="${service}"]`).waitFor();
@@ -273,6 +273,7 @@ test('offline, a member action says so in plain words, and the app says it is of
   assert.equal(await page.locator('#banners .banner.is-alert').count(), 0, 'personal read-only navigation works from the cached session');
 
   await tab(page, 'my');
+  await openDuty(page);
   await page.locator('#view [data-act="request-open"]').first().click();
   const refusal = page.locator('#banners .banner.is-alert', { hasText: 'You are offline. Connect to do that.' });
   await refusal.waitFor();

@@ -68,15 +68,12 @@ test('Manage: the empty-duty hint gives the duty to Fill\'s pick, and a dismisse
   await context.close();
 });
 
-test('My Duties shows its hints and Presider none (phone screenshots)', async () => {
-  // B. Adam presides and runs Media Booth #1 on the next Saturday morning, and serves that afternoon too.
+test('My Duty has no hint above its cards, Presider none, and the availability hint under the list (phone screenshots)', async () => {
+  // B. Adam serves three times on the next Saturday: that shows on the cards, not as a hint.
   const duties = await as('B. Adam', { now: '2026-07-09T10:00:00-07:00', fixture: { patch: { 'setlists/2026-07-11_morning': { songs: [] } } } });
   await tab(duties.page, 'my');
-  await duties.page.locator('#view .little-hint[data-hint^="twice|B. Adam|2026-07-11"]').waitFor();
-  assert.equal(await duties.page.locator('#view .little-hint-text').first().innerText(), 'You serve 3 times on Sat, Jul 11.');
-  await shoot(duties.page, 'my-duties-twice');
-  await duties.page.locator('#view [data-act="little-hint-go"]').first().click();
-  assert.equal(await duties.page.locator('#view .duty-item.is-open').count(), 3, 'See the day opens that day\'s duties');
+  await duties.page.locator('#view .duty-item').first().waitFor();
+  assert.equal(await duties.page.locator('#view .little-hint[data-hint^="twice|"]').count(), 0);
 
   // Presider has no hint: its guided home already says no songs are picked.
   await tab(duties.page, 'songs');
@@ -91,6 +88,9 @@ test('My Duties shows its hints and Presider none (phone screenshots)', async ()
   await tab(late.page, 'my');
   const mark = late.page.locator('#view .little-hint[data-hint="availability|S. Naomi|2026-08"]');
   await mark.waitFor();
+  const order = await late.page.locator('#view .schedule-calendar.is-mine').evaluate(root => [...root.children].map(el => el.className));
+  assert.ok(order.indexOf('little-hints') > order.indexOf('duty-lists'), 'under the list: ' + order.join(' | '));
+  await mark.scrollIntoViewIfNeeded();
   await shoot(late.page, 'my-duties-availability');
   await mark.locator('[data-act="account"]').click();
   await late.page.locator('#view .availability').waitFor();

@@ -6,18 +6,17 @@
 
    Screens call it with one line:
      littleHint('manage-service', { service, context })  a month plan service
-     littleHint('duties')                                 My Duties */
+     littleHint('duties')                                 My Duty, under the list */
 import { html } from '../html.js';
 import { defineActions } from '../actions.js';
 import { data, ui, session, nameOf, canonical, readJSON, writeJSON, readText } from '../store.js';
 import { render as redraw } from '../render.js';
 import { notice } from './banners.js';
-import { isCurrent } from './components.js';
 import { draftOnly } from '../preview.js';
 import { hintsFor } from '../services/hints.js';
 import { SHEEP } from '../services/alerts.js';
 import { departmentOf } from '../config/duties.js';
-import { isUpcoming, dutiesOf, serviceId } from '../lib/services.js';
+import { isUpcoming } from '../lib/services.js';
 import { todayISO } from '../lib/dates.js';
 import { whyNot } from '../lib/availability.js';
 import { workload } from '../lib/workload.js';
@@ -71,7 +70,7 @@ function dutiesContext() {
   if (!ui.me) return null;
   const own = !viewingAs() && !draftOnly && session.status === 'verified' ? departments.own : null;
   if (!viewingAs() && !draftOnly && session.status === 'verified' && !departments.own && !departments.ownError) loadOwnProfiles();
-  return { me: ui.me, services: data.services.filter(service => isCurrent(service)), today: todayISO(), own };
+  return { me: ui.me, today: todayISO(), own };
 }
 
 const CONTEXTS = { 'manage-service': manageContext, duties: dutiesContext };
@@ -134,16 +133,6 @@ async function assign(act) {
   await saveDuty(service, act.duty, profile);
 }
 
-function openDay(date) {
-  // My Duties rows open in place, keyed "service:duty" (screens/my-duties.js).
-  const keys = dutiesOf(ui.me, data.services.filter(service => service.date === date)).map(item => serviceId(item.service) + ':' + item.duty);
-  keys.forEach(key => { ui.expanded['duty:' + key] = true; });
-  redraw();
-  const head = keys.length && document.querySelector('#view [data-act="duty-row"][data-key="' + CSS.escape(keys[0]) + '"]');
-  const row = head && head.closest('.duty-item');
-  if (row) row.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-}
-
 defineActions({
   'little-hint-go': {
     allowed: el => {
@@ -156,7 +145,6 @@ defineActions({
       acted.add(hint.id);
       leave(hint.id);
       if (hint.act.kind === 'assign') return assign(hint.act);
-      if (hint.act.kind === 'day') return openDay(hint.act.date);
       return undefined;
     }
   },

@@ -4,7 +4,7 @@
    member cancels). Run: node --test tests/browser/swaps.test.mjs */
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { startServer, launch, openPage, unlock, signIn, tab, section } from './harness.mjs';
+import { startServer, launch, openPage, unlock, signIn, tab, openDuty, section } from './harness.mjs';
 
 let server, browser;
 before(async () => { server = await startServer(); browser = await launch(); });
@@ -28,8 +28,8 @@ const fakeDoc = (page, docPath) => page.evaluate(docPath => window.__fake.get(do
 const swaps = page => page.evaluate(() => window.__fake.paths('requests/').map(docPath => window.__fake.get(docPath)).filter(item => item.type === 'swap'));
 const calls = (page, name) => page.evaluate(name => window.__fakeCalls.filter(call => call.name === name).map(call => call.payload), name);
 
-/* The first Swap button in view on My Duties. On a day she serves, the
-   Today card leads and has no Swap, so a row is opened until one shows. */
+/* The first Swap button in view on My Duties: the duty cards open on tap,
+   so a card is opened until one shows. */
 async function swapOpener(page) {
   await page.locator('#view .duty-item').first().waitFor();
   if (!(await page.locator('#view [data-act="swap-open"]:visible').count())) {
@@ -166,6 +166,7 @@ test('the member cancels a swap before it is approved; the sheet closes with Esc
 test('with Swaps off in Manage, Features, no Swap button shows', async () => {
   const { context, page, errors } = await as('S. Leah', { fixture: { patch: { 'app/settings': { features: { swaps: false } } } } });
   await tab(page, 'my');
+  await openDuty(page);
   await page.locator('[data-act="request-open"]').first().waitFor();
   assert.equal(await page.locator('[data-act="swap-open"]').count(), 0);
   assert.deepEqual(errors, []);

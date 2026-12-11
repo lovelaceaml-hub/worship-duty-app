@@ -15,6 +15,7 @@ html[data-appearance="prism"] .skip-link:focus-visible { transform: none; opacit
    popover under the header's sliders button. */
 html[data-appearance="prism"] { --mine-tint: color-mix(in srgb, var(--ink) 7%, transparent); }
 html[data-appearance="prism"] .schedule-calendar { display: flex; flex-direction: column; gap: 14px; }
+html[data-appearance="prism"] .schedule-calendar.is-department { gap: 10px; }
 /* My Duty: the My Duties blocks keep their own spacing. */
 html[data-appearance="prism"] .schedule-calendar.is-mine { display: block; }
 html[data-appearance="prism"] .schedule-calendar.is-mine > .sch-bar { margin-bottom: 10px; }
@@ -76,32 +77,34 @@ html[data-appearance="prism"] .sch-pop-item small { color: var(--muted); font-si
 html[data-appearance="prism"] .sch-period { padding: 2px 2px 0; }
 
 /* ---- S2: the calendar ----
-   Sun to Sat across the top, a bordered cell per day: grey outside the
-   month, ink when chosen, "You" on a day the member serves and a dot per
-   service (ink when theirs). */
-html[data-appearance="prism"] .sch-month { overflow: hidden; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); }
+   Compact: Sun to Sat in small letters, then a 42px cell per day with
+   hairline borders. Grey outside the month, ink when chosen, today
+   ringed, a short ink bar under the number on a day the member serves and
+   a tiny dot per service (ink when theirs). */
+html[data-appearance="prism"] .sch-month { overflow: hidden; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
 html[data-appearance="prism"] .sch-weekdays, html[data-appearance="prism"] .sch-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
-html[data-appearance="prism"] .sch-weekdays { border-bottom: 1px solid var(--line); }
-html[data-appearance="prism"] .sch-weekdays span { padding: 9px 0; color: var(--muted); font-size: 0.75rem; font-weight: 600; text-align: center; }
+html[data-appearance="prism"] .sch-weekdays { border-bottom: 1px solid var(--hairline); }
+html[data-appearance="prism"] .sch-weekdays span { padding: 5px 0 4px; color: var(--muted); font-size: 0.6875rem; font-weight: 600; letter-spacing: .02em; text-align: center; }
 html[data-appearance="prism"] .sch-cell {
-  display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 3px; min-width: 0; height: 64px; min-height: 0; padding: 8px 0 0;
-  border: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); border-radius: 0; background: var(--surface); color: var(--ink); font-variant-numeric: tabular-nums;
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 2px; min-width: 0; height: 42px; min-height: 0; padding: 3px 0 0;
+  border: 0; border-right: 1px solid var(--hairline); border-bottom: 1px solid var(--hairline); border-radius: 0; background: var(--surface); color: var(--ink); font-variant-numeric: tabular-nums;
 }
 html[data-appearance="prism"] .sch-grid > :nth-child(7n) { border-right: 0; }
 html[data-appearance="prism"] .sch-grid > :nth-last-child(-n+7) { border-bottom: 0; }
-html[data-appearance="prism"] .sch-cell b { font-size: 0.9375rem; font-weight: 650; line-height: 1.2; }
+html[data-appearance="prism"] .sch-cell b { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; font-size: 0.9375rem; font-weight: 650; line-height: 1; }
 html[data-appearance="prism"] .sch-cell.is-outside { background: color-mix(in srgb, var(--pill) 60%, var(--surface)); color: var(--faint); }
 html[data-appearance="prism"] .sch-cell.is-outside b { font-weight: 500; }
 html[data-appearance="prism"] button.sch-cell:hover:not(.is-selected) { background: var(--pill); }
 html[data-appearance="prism"] .sch-cell.is-held:not(.is-selected) b { color: var(--muted); }
-html[data-appearance="prism"] .sch-cell.is-today:not(.is-selected) b { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+html[data-appearance="prism"] .sch-cell.is-today:not(.is-selected) b { box-shadow: inset 0 0 0 1.5px var(--ink); }
 html[data-appearance="prism"] .sch-cell:focus-visible { outline-offset: -3px; }
-html[data-appearance="prism"] .sch-you { padding: 0 5px; border-radius: 5px; background: var(--pill); color: var(--ink); font-size: 0.6875rem; font-weight: 700; line-height: 1.45; }
-html[data-appearance="prism"] .sch-dots { display: flex; gap: 3px; }
-html[data-appearance="prism"] .sch-dots i { width: 5px; height: 5px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 28%, transparent); }
+html[data-appearance="prism"] .sch-you { position: absolute; top: 28px; left: 50%; width: 12px; height: 2px; margin-left: -6px; border-radius: 1px; background: var(--ink); }
+html[data-appearance="prism"] .sch-cell.is-held:not(.is-selected) .sch-you { background: var(--muted); }
+html[data-appearance="prism"] .sch-dots { position: absolute; top: 33px; left: 0; right: 0; display: flex; justify-content: center; gap: 2px; }
+html[data-appearance="prism"] .sch-dots i { width: 4px; height: 4px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 28%, transparent); }
 html[data-appearance="prism"] .sch-dots i.is-mine { background: var(--ink); }
 html[data-appearance="prism"] .sch-cell.is-selected { background: var(--ink); color: var(--canvas); }
-html[data-appearance="prism"] .sch-cell.is-selected .sch-you { background: var(--canvas); color: var(--ink); }
+html[data-appearance="prism"] .sch-cell.is-selected .sch-you { background: var(--canvas); }
 html[data-appearance="prism"] .sch-cell.is-selected .sch-dots i { background: color-mix(in srgb, var(--canvas) 55%, transparent); }
 html[data-appearance="prism"] .sch-cell.is-selected .sch-dots i.is-mine { background: var(--canvas); }
 
@@ -227,7 +230,7 @@ html[data-appearance="prism"] .sch-detail .edit-link { align-self: flex-start; m
 @media (min-width: 900px) {
   html[data-appearance="prism"] .schedule-calendar.is-department { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(320px, 1fr); align-items: start; column-gap: 18px; }
   html[data-appearance="prism"] .schedule-calendar.is-department > :is(.sch-bar, .sch-period, .sch-empty) { grid-column: 1 / -1; }
-  html[data-appearance="prism"] .sch-cell { height: 84px; }
+  html[data-appearance="prism"] .sch-cell { height: 52px; }
 }
 
 /* ---- phones ---- */

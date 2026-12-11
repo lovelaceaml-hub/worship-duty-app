@@ -320,13 +320,8 @@ input[role="switch"]:disabled { opacity: 0.5; cursor: default; }
 .update:last-child { border-bottom: 0; }
 .update-date { flex: none; color: var(--faint); font-size: 0.7188rem; }
 /* Month, day, weekday: duties across a month change stay apart. */
-.duty-state { margin: 0 0 4px 16px; color: var(--muted); font-size: 0.8125rem; }
-.duty-state .link { min-height: 32px; padding: 4px 2px; font-size: 0.8125rem; }
 .duty-availability { margin: 18px 2px; color: var(--muted); font-size: 0.875rem; }
 .duty-availability .link { padding: 6px 2px; }
-.duty-service-link { position: relative; z-index: 1; align-content: center; width: 100%; min-height: 44px; padding: 0 26px 0 0; border: 0; background: transparent; font: inherit; text-align: left; cursor: pointer; }
-.duty-service-link::after { content: "›"; position: absolute; right: 4px; top: 50%; transform: translateY(-50%); color: var(--faint); font-size: 1.375rem; font-weight: 500; }
-.duty-service-link:focus-visible { outline-offset: -2px; }
 .duty-time { font-size: 1rem; font-weight: 750; white-space: nowrap; }
 .duty-title { flex: 1; min-width: 0; }
 .duty-team { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--hairline); }

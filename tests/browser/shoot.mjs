@@ -71,10 +71,12 @@ for (const [label, viewport] of [['phone', PHONE], ['desktop', DESKTOP]]) {
   await shoot(page, label + '-my-duties-sheet');
   await page.locator('dialog.sheet [data-act="request-cancel"]').click();
   await page.waitForTimeout(500);
-  if (await page.locator('#view [data-act="duty-list"][data-list="past"]').count()) {
-    await page.locator('#view [data-act="duty-list"][data-list="past"]').click();
-    await shoot(page, label + '-my-duties-past');
-    await page.locator('#view [data-act="duty-list"][data-list="upcoming"]').click();
+  if (await page.locator('#view .duty-earlier').count()) {
+    await page.locator('#view .duty-earlier .duty-item-head').first().click();
+    await page.locator('#view .duty-earlier').scrollIntoViewIfNeeded();
+    await page.waitForTimeout(300);
+    await shoot(page, label + '-my-duties-past', { fullPage: false });
+    await page.evaluate(() => window.scrollTo(0, 0));
   }
   await page.locator('[data-act="open-side-menu"]').click();
   await page.locator('[data-slot="menu"] [data-view="availability"]').click();

@@ -6,7 +6,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { repo, startServer, launch, openPage, unlock, signIn, tab, section, scheduleDepartment, DESKTOP, manageDepartment, openAssistant } from './harness.mjs';
+import { repo, startServer, launch, openPage, unlock, signIn, tab, openDuty, section, scheduleDepartment, DESKTOP, manageDepartment, openAssistant } from './harness.mjs';
 
 let server, draftServer, browser;
 before(async () => { server = await startServer(); draftServer = await startServer('.', { draftOnly: true }); browser = await launch(); });
@@ -113,15 +113,14 @@ test('the Schedule opens on the next service, keeps it as Now for 20 minutes, th
 test('a member asks for a change; their leader declines it and the member stays on', async () => {
   const { context, page, errors } = await as('S. Naomi');
   await tab(page, 'my');
+  await openDuty(page);
   await page.locator('[data-act="request-open"]').first().click();
   await page.locator('#request-note').fill('Out of town.');
   await page.locator('form[data-act="request-send"] button[type="submit"]').click();
   await banner(page, 'Your request was sent to your leader.');
-  await page.locator('.duty-state', { hasText: 'Asked. You stay on this duty until your leader answers.' }).first().waitFor();
-  // On a day she serves, the Today card leads and says it; else the next-duty card shows the chip.
-  if (!(await page.locator('#view [data-today-card]').count())) {
-    await page.locator('#view .duty-next .duty-chip.is-waiting', { hasText: 'Waiting for approval' }).waitFor();
-  }
+  // The card says she stays on; a compact row above the cards says it waits.
+  await page.locator('#view .duty-item .duty-note', { hasText: 'You stay on this duty until your leader answers.' }).first().waitFor();
+  await page.locator('#view .duty-waiting .duty-asked-row .duty-chip.is-waiting', { hasText: 'Waiting' }).waitFor();
   const request = (await fakeDocs(page, 'requests/')).find(item => item.name === 'S. Naomi');
   assert.deepEqual([request.department, request.note, request.status], ['Usher Sisters', 'Out of town.', 'pending']);
 
@@ -323,7 +322,8 @@ test('a member sends feedback through Little Assistant after confirming, and an 
 test('fake song catalog keeps the deterministic local seed without requesting a live Sheet', async () => {
   const { context, page, errors } = await as('B. Adam');
   await tab(page, 'my');
-  await page.locator('[data-act="open-songs"]', { hasText: 'Plan your songs' }).click();
+  await openDuty(page, { duty: 'Presider' });
+  await page.locator('[data-act="open-songs"]', { hasText: 'Plan your songs' }).first().click();
   await page.locator('#song-root .guide').waitFor();
   const result = await page.evaluate(async () => {
     const { loadSeed, loadPublished } = await import('/app/presider/catalog.js');
@@ -397,7 +397,8 @@ test('the song planner shows how often songs were sung, adds a song and confirms
   await card.locator('.order').waitFor({ state: 'detached' });
 
   await tab(page, 'my');
-  await page.locator('[data-act="open-songs"]', { hasText: 'See your songs' }).waitFor();
+  await openDuty(page, { duty: 'Presider' });
+  await page.locator('[data-act="open-songs"]', { hasText: 'See your songs' }).first().waitFor();
   assert.deepEqual(errors, []);
   await context.close();
 });
@@ -405,7 +406,8 @@ test('the song planner shows how often songs were sung, adds a song and confirms
 test('Presider Home guides Pick, Confirm and Share for the next service, then copies the Signal message', async () => {
   const { context, page, errors } = await as('B. Adam');
   await tab(page, 'my');
-  await page.locator('[data-act="open-songs"]', { hasText: 'Plan your songs' }).click();
+  await openDuty(page, { duty: 'Presider' });
+  await page.locator('[data-act="open-songs"]', { hasText: 'Plan your songs' }).first().click();
   const planner = page.locator('#song-root');
   const guide = planner.locator('.guide');
   await guide.waitFor();

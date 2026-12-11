@@ -2,7 +2,7 @@
    with one action, instead of waiting for the chat. Every hint comes from
    the app's own rules on real data: Fill (lib/fill.js) for an empty duty,
    the replacement suggestions (lib/workload.js) for a double duty or someone
-   who asked off, and the member's own duties, availability and songs.
+   who asked off, and the member's own availability.
    Nothing here reads the store or draws; ui/little-hint.js gathers the
    context and draws the row. Each hint:
      { id, tone, text, label, act: { kind, ...data } }
@@ -17,17 +17,17 @@
      One service in the month plan. `assignments` are its duties as the
      planner shows them; `duties` the ones this leader can change there;
      `usual` the ones it usually has filled.
-   hintsFor('duties', { me, services, today, own })
-     My Duties. `services` are the ones still current; `own` the member's
-     own department profiles (null while they load).
+   hintsFor('duties', { me, today, own })
+     My Duty, under the list: next month's availability. `own` is the
+     member's own department profiles (null while they load).
    (The Presider tab has no hint: its guided home already says when no
    songs are picked yet.) */
 import { fill } from '../lib/fill.js';
 import { suggestReplacements } from '../lib/workload.js';
 import { whyNot } from '../lib/availability.js';
 import { openDoubleDuties } from '../lib/conflicts.js';
-import { serviceId, dutiesOf } from '../lib/services.js';
-import { addDays, addMonths, monthName, shortDate } from '../lib/dates.js';
+import { serviceId } from '../lib/services.js';
+import { addDays, addMonths, monthName } from '../lib/dates.js';
 import { dutyName } from '../config/duties.js';
 
 const DAY_MS = 864e5;
@@ -122,17 +122,6 @@ function manageService(ctx) {
 
 /* ---- My Duties ---- */
 
-/* The first day the member serves more than once. */
-function twice(ctx) {
-  const byDate = {};
-  dutiesOf(ctx.me, ctx.services || []).forEach(item => { byDate[item.service.date] = (byDate[item.service.date] || 0) + 1; });
-  const date = Object.keys(byDate).sort().find(day => day >= ctx.today && byDate[day] > 1);
-  if (!date) return [];
-  const times = byDate[date] === 2 ? 'twice' : byDate[date] + ' times';
-  return [{ id: ['twice', ctx.me, date, byDate[date]].join('|'), tone: 'bell', text: 'You serve ' + times + ' on ' + shortDate(date) + '.',
-    label: 'See the day', act: { kind: 'day', date } }];
-}
-
 /* In a month's last days: no day of next month marked yet in any of the
    member's departments. */
 function availability(ctx) {
@@ -151,7 +140,7 @@ function availability(ctx) {
 
 function duties(ctx) {
   if (!ctx || !ctx.me || !ctx.today) return [];
-  return twice(ctx).concat(availability(ctx));
+  return availability(ctx);
 }
 
 const VIEWS = { 'manage-service': manageService, duties };

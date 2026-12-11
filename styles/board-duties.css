@@ -1,7 +1,7 @@
 /* Board build: duties (phone). Every rule is qualified with html[data-appearance="prism"].
-   My Duties (app/screens/my-duties.js): the next-duty card, this month's
-   tiles, the Upcoming/Past switch and duty rows, and the "Can't make it"
-   bottom sheet (app/ui/sheet.js). Values follow docs board-gaps M1 to M5. */
+   My Duties (app/screens/my-duties.js): what is waiting, the duty cards,
+   the grey "Earlier" rows and the "Can't make it" bottom sheet
+   (app/ui/sheet.js). Values follow docs board-gaps M3 to M5. */
 
 html[data-appearance="prism"] {
   --duty-go: #3faa4a;
@@ -33,83 +33,38 @@ html[data-appearance="prism"] .duty-chip {
   border-radius: 999px; background: var(--pill); color: var(--ink); font-size: 0.75rem; font-weight: 600; line-height: 1.3; white-space: nowrap;
 }
 html[data-appearance="prism"] .duty-chip.is-waiting { background: var(--duty-wait-bg); color: var(--duty-wait-ink); }
-html[data-appearance="prism"] #view .duty-link {
-  min-height: 32px; padding: 4px 0; border: 0; background: transparent; color: var(--ink);
-  font: inherit; font-size: 0.8125rem; font-weight: 600; text-decoration: underline; text-decoration-color: var(--duty-hair); text-underline-offset: 3px; cursor: pointer;
-}
-html[data-appearance="prism"] #view .duty-link:hover { text-decoration-color: currentColor; }
 html[data-appearance="prism"] .duty-song {
   display: flex; align-items: center; gap: 6px; min-width: 0; margin: 0; color: var(--muted); font-size: 0.8125rem;
 }
 html[data-appearance="prism"] .duty-song svg { flex: none; }
 html[data-appearance="prism"] .duty-song span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* ---- M1 the next duty ---- */
+/* ---- waiting: cover asks, swaps and requests, compact ---- */
 
-html[data-appearance="prism"] #view .duty-next { display: flex; flex-direction: column; align-items: stretch; gap: 6px; margin: 0 0 12px; padding: 14px 16px; }
-html[data-appearance="prism"] .duty-next > * { margin: 0; }
-html[data-appearance="prism"] .duty-next-status { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 0.8125rem; font-weight: 500; }
-html[data-appearance="prism"] .duty-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--duty-go); }
-html[data-appearance="prism"] .duty-dot.is-waiting { background: var(--duty-wait); animation: duty-pulse 2s ease-in-out infinite; }
-@keyframes duty-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(240, 180, 41, .45); } 50% { box-shadow: 0 0 0 6px rgba(240, 180, 41, 0); } }
-html[data-appearance="prism"] .duty-next-status .service-now { color: var(--ink); font-weight: 600; }
-html[data-appearance="prism"] .duty-next .duty-next-title { margin-top: 0; color: var(--ink); font-size: 1.625rem; font-weight: 650; letter-spacing: -.03em; line-height: 1.15; }
-html[data-appearance="prism"] #view .duty-next .duty-service-link {
-  display: block; width: fit-content; max-width: 100%; min-height: 0; margin-top: -6px; padding: 2px 0; border: 0; border-radius: 6px;
-  background: transparent; color: var(--muted); font-size: 0.9375rem; font-weight: 400; text-align: left;
-}
-html[data-appearance="prism"] #view .duty-next .duty-service-link::after { content: none; }
-html[data-appearance="prism"] #view .duty-next .duty-service-link:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
-html[data-appearance="prism"] .duty-next .duty-song { margin-top: -4px; }
-html[data-appearance="prism"] .duty-songs-state { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
-html[data-appearance="prism"] .duty-with { display: flex; align-items: center; gap: 10px; color: var(--ink); font-size: 0.875rem; }
-html[data-appearance="prism"] .duty-faces { display: flex; padding-left: 6px; }
-html[data-appearance="prism"] .duty-face {
-  display: grid; place-items: center; width: 26px; height: 26px; margin-left: -6px; border-radius: 50%;
-  background: var(--duty-tint-1); box-shadow: 0 0 0 2px var(--surface); color: var(--ink); font-size: 0.75rem; font-weight: 600;
-}
-html[data-appearance="prism"] .duty-face[data-tint="2"] { background: var(--duty-tint-2); }
-html[data-appearance="prism"] .duty-face[data-tint="3"] { background: var(--duty-tint-3); }
-html[data-appearance="prism"] .duty-face[data-tint="4"] { background: var(--duty-tint-4); }
-html[data-appearance="prism"] .duty-also { color: var(--muted); font-size: 0.8125rem; line-height: 1.4; }
-html[data-appearance="prism"] .duty-also > span { white-space: nowrap; }
-html[data-appearance="prism"] .duty-also strong { color: var(--ink); font-weight: 600; }
-html[data-appearance="prism"] .duty-next .duty-state { color: var(--muted); font-size: 0.8125rem; line-height: 1.45; }
-html[data-appearance="prism"] .duty-next .duty-state .link { min-height: 32px; padding: 4px 2px; font-size: 0.8125rem; }
-html[data-appearance="prism"] .duty-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
-html[data-appearance="prism"] #view .duty-actions .duty-button { flex: 1 1 auto; white-space: nowrap; }
-html[data-appearance="prism"] #view .duty-button {
-  flex: 1; min-width: 0; min-height: 44px; padding: 0 14px; border: 0; border-radius: 22px;
-  background: var(--pill); color: var(--ink); font: inherit; font-size: 0.9375rem; font-weight: 600; cursor: pointer;
-  transition: background-color .2s var(--ease-out), transform .18s var(--ease-rise);
-}
-html[data-appearance="prism"] #view .duty-button:hover { background: var(--pill-hover); }
-html[data-appearance="prism"] #view .duty-button.is-ink { background: var(--ink); color: var(--canvas); }
-html[data-appearance="prism"] #view .duty-button:active { transform: scale(.98); }
+html[data-appearance="prism"] .duty-waiting { display: flex; flex-direction: column; gap: 8px; margin: 0 0 14px; }
+html[data-appearance="prism"] .duty-waiting > * { margin: 0 !important; }
+html[data-appearance="prism"] .duty-asked { display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
+html[data-appearance="prism"] .duty-asked-row { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 4px 6px 4px 12px; font-size: 0.8125rem; }
+html[data-appearance="prism"] .duty-asked-row + .duty-asked-row { border-top: 1px solid var(--hairline); }
+html[data-appearance="prism"] .duty-asked-text { flex: 1; min-width: 0; overflow: hidden; color: var(--muted); text-overflow: ellipsis; white-space: nowrap; }
+html[data-appearance="prism"] .duty-asked-text strong { color: var(--ink); font-weight: 600; }
+html[data-appearance="prism"] #view .duty-asked-row .link { flex: none; min-height: 40px; padding: 0 8px; font-size: 0.8125rem; }
+/* Cover asks and swaps keep their own markup, tightened to rows here. */
+html[data-appearance="prism"] .duty-waiting .cover-cards { gap: 8px; }
+html[data-appearance="prism"] .duty-waiting .cover-card { gap: 2px; padding: 10px 12px 12px; border-radius: 16px; }
+html[data-appearance="prism"] .duty-waiting .cover-pill { min-height: 22px; padding: 2px 9px; font-size: 0.75rem; }
+html[data-appearance="prism"] .duty-waiting .cover-title { margin: 2px 0 0; font-size: 1rem; }
+html[data-appearance="prism"] .duty-waiting .cover-note { margin: 0 0 6px; font-size: 0.8125rem; }
+html[data-appearance="prism"] .duty-waiting :is(.cover-accept, .cover-decline) { min-height: 40px; font-size: 0.875rem; }
+html[data-appearance="prism"] #view .duty-waiting :is(.swap-card, .swap-sent) { padding: 10px 12px 12px; border-radius: 16px; }
+html[data-appearance="prism"] #view .duty-waiting .swap-card .button-row { margin-top: 8px; }
+html[data-appearance="prism"] #view .duty-waiting :is(.swap-card, .swap-sent) .card-subtitle { font-size: 0.9375rem; }
+html[data-appearance="prism"] #view .duty-waiting .swap-list { margin-top: 4px; }
 
-/* ---- M3 Upcoming / Past and the duty rows ---- */
+/* ---- M3 the duty cards and the Earlier rows ---- */
 
 html[data-appearance="prism"] .duty-lists { margin: 0 0 18px; }
-html[data-appearance="prism"] .duty-list-title { margin: 0 4px 4px; color: var(--muted); font-size: 0.8125rem; font-weight: 500; }
-html[data-appearance="prism"] #view .duty-switch {
-  position: relative; display: inline-grid; grid-template-columns: 96px 96px; gap: 4px; margin: 0 0 4px; padding: 4px; border-radius: 22px; background: var(--pill);
-}
-html[data-appearance="prism"] #view .duty-switch::before {
-  content: ""; position: absolute; top: 4px; left: 4px; width: 96px; height: 36px; border-radius: 18px;
-  background: var(--seg-on); box-shadow: 0 1px 3px rgba(0, 0, 0, .08); transition: transform .3s var(--ease-out);
-}
-html[data-appearance="prism"] #view .duty-switch.is-past::before { transform: translateX(100px); }
-html[data-appearance="prism"] #view .duty-switch.is-sliding::before { animation: duty-thumb-back .3s var(--ease-out) both; }
-html[data-appearance="prism"] #view .duty-switch.is-past.is-sliding::before { animation-name: duty-thumb-on; }
-@keyframes duty-thumb-on { from { transform: translateX(0); } to { transform: translateX(100px); } }
-@keyframes duty-thumb-back { from { transform: translateX(100px); } to { transform: translateX(0); } }
-html[data-appearance="prism"] #view .duty-switch button {
-  position: relative; z-index: 1; width: 96px; min-height: 36px; padding: 0; border-radius: 18px;
-  background: transparent; box-shadow: none; color: var(--muted); font-size: 0.8125rem; font-weight: 600;
-}
-html[data-appearance="prism"] #view .duty-switch button[aria-pressed="true"] { background: transparent; box-shadow: none; color: var(--ink); }
-html[data-appearance="prism"] .duty-switch button span, html[data-appearance="prism"] .duty-list-title span { color: var(--muted); font-weight: 500; }
-
+html[data-appearance="prism"] .duty-lists > .duty-group:first-child .duty-group-head { margin-top: 2px; }
 html[data-appearance="prism"] .duty-group { margin: 0; }
 html[data-appearance="prism"] .duty-group-head { margin: 18px 4px 8px; color: var(--muted); font-size: 0.8125rem; font-weight: 500; letter-spacing: 0; }
 
@@ -135,6 +90,19 @@ html[data-appearance="prism"] .duty-item.is-turning .duty-chevron { animation: d
 html[data-appearance="prism"] .duty-item.is-turning:not(.is-open) .duty-chevron { animation-name: duty-turn-shut; }
 @keyframes duty-turn-open { from { transform: rotate(0); } to { transform: rotate(180deg); } }
 @keyframes duty-turn-shut { from { transform: rotate(180deg); } to { transform: rotate(0); } }
+
+/* Earlier: grey rows of date, duty and ›, opening in place. */
+html[data-appearance="prism"] .duty-earlier .duty-group-head { margin-top: 22px; color: var(--faint); font-size: 0.75rem; }
+html[data-appearance="prism"] #view .duty-item.is-past { margin: 0; border: 0; border-top: 1px solid var(--hairline); border-radius: 0; background: transparent; box-shadow: none; }
+html[data-appearance="prism"] #view .duty-item.is-past:first-of-type { border-top: 0; }
+html[data-appearance="prism"] #view .duty-item.is-past .duty-item-head { grid-template-columns: 84px minmax(0, 1fr) 16px; gap: 8px; min-height: 44px; padding: 8px 4px; }
+html[data-appearance="prism"] .duty-past-date { color: var(--muted); font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
+html[data-appearance="prism"] .duty-item.is-past .duty-title { color: var(--muted); font-size: 0.875rem; font-weight: 500; }
+html[data-appearance="prism"] .duty-item.is-past .duty-chevron { width: 16px; height: 16px; color: var(--faint); }
+html[data-appearance="prism"] .duty-item.is-past.is-open .duty-chevron { transform: rotate(90deg); }
+html[data-appearance="prism"] .duty-item.is-past.is-turning .duty-chevron { animation: none; }
+html[data-appearance="prism"] #view .duty-item.is-past .duty-item-body { padding: 0 4px 12px 96px; }
+html[data-appearance="prism"] #view .duty-item.is-past .duty-item-body .duty-time { color: var(--muted); font-size: 0.8125rem; }
 
 html[data-appearance="prism"] .duty-item-body { display: flex; flex-direction: column; gap: 10px; padding: 0 14px 14px 72px; }
 html[data-appearance="prism"] .duty-item.is-turning .duty-item-body { animation: duty-rise .35s var(--ease-rise) both; }
@@ -168,21 +136,15 @@ html[data-appearance="prism"] .duty-empty { margin: 8px 0 0; padding: 22px 16px;
 
 /* ---- M5 what follows the list ---- */
 
-/* Add to calendar, when no next-duty card holds it. */
-html[data-appearance="prism"] #view .duty-calendar { margin: 0 0 18px; }
-
 html[data-appearance="prism"] #view .duty-lists + .duty-requests { margin-top: 6px; }
 
 /* ---- motion: blocks and rows rise in, a beat apart ---- */
 
 @keyframes duty-rise { from { opacity: 0; transform: translateY(8px); filter: blur(3px); } to { opacity: 1; transform: none; filter: none; } }
-html[data-appearance="prism"] #view[data-enter] :is(.duty-next, .duty-lists) > * { animation: none; }
-html[data-appearance="prism"] #view[data-enter] .duty-next,
-html[data-appearance="prism"] #view[data-enter] .duty-item,
-html[data-appearance="prism"] .duty-lists.is-switching .duty-item {
+html[data-appearance="prism"] #view[data-enter] .duty-lists > * { animation: none; }
+html[data-appearance="prism"] #view[data-enter] .duty-item {
   animation: duty-rise .5s var(--ease-rise) both; animation-delay: calc(.05s + var(--i, 0) * .06s);
 }
-html[data-appearance="prism"] .duty-lists.is-switching .duty-item { animation-delay: calc(var(--i, 2) * .04s - .06s); }
 
 /* ---- M4 the "Can't make it" sheet ---- */
 
