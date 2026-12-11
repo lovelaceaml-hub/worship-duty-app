@@ -229,3 +229,14 @@ dialog.assistant-sheet[open]::backdrop { background: rgba(17, 17, 19, 0.08); }
 /* The rounded message box carries the focus ring, not the bare text field. */
 .assistant-entry #assistant-question:focus-visible { outline: none; }
 .assistant-composer:focus-within { border-color: var(--as-muted); box-shadow: 0 0 0 3px color-mix(in srgb, var(--as-muted) 22%, transparent); }
+/* The message box as a two-row card (Claude app): text on top, + and send
+   below. Send stays visible, grey until there is something to send. */
+.assistant-composer { display: grid; grid-template-columns: auto 1fr auto; grid-template-areas: "text text text" "add . send"; align-items: center; gap: 0 4px; padding: 6px 8px; border-radius: 24px; transition: border-color .2s, box-shadow .2s; }
+.assistant-composer .assistant-entry { display: contents; }
+.assistant-entry #assistant-question { grid-area: text; min-height: 40px; padding: 8px 8px 4px; }
+.assistant-add { grid-area: add; width: 36px; height: 36px; flex-basis: 36px; border: 1px solid var(--as-line); font-size: 24px; }
+.assistant-add[hidden] { display: grid; visibility: hidden; }
+.assistant-send { grid-area: send; width: 36px; height: 36px; flex-basis: 36px; }
+.assistant-send svg { width: 18px; }
+.assistant-send:disabled { visibility: visible; width: 36px; flex-basis: 36px; background: var(--as-pill); color: var(--as-muted); }
+.assistant-composer:focus-within .assistant-entry #assistant-question { min-height: 52px; }
