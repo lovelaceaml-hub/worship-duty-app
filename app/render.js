@@ -19,6 +19,7 @@ import { currentAlert } from './services/alerts.js';
 import { syncBadge } from './services/badge.js';
 import { enterView } from './ui/motion.js';
 import { syncScrollEnd } from './ui/scroll-end.js';
+import { syncWelcome } from './ui/welcome.js';
 import { countOnce } from './services/usage.js';
 import { dutiesOf, isUpcoming, isInProgress, nextChange } from './lib/services.js';
 import { pacificNow } from './lib/dates.js';
@@ -167,6 +168,7 @@ export function render({ live = false } = {}) {
   syncBadge(session.status === 'signedOut' ? null : alert); // the app icon's number
   syncPlanAssistant(inApp);
   syncScrollEnd(inApp && name === 'schedule' && !schedule.detailService());
+  syncWelcome(inApp && verified);
   armClock();
 }
 

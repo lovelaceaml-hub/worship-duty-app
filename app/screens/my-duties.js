@@ -29,6 +29,7 @@ import { songLine } from '../presider/catalog.js';
 import { swapInbox, swapButton } from '../ui/swap-inbox.js';
 import { coverCards } from '../ui/cover-card.js';
 import { littleHint } from '../ui/little-hint.js'; // Little's inline hints above the duty list
+import { todayCard } from '../ui/today.js';
 
 const phone = matchMedia('(max-width: 640px)');
 phone.addEventListener('change', renderSoon);
@@ -501,11 +502,13 @@ export function render({ entering = false } = {}) {
   if (!feature('pastServices')) list = 'upcoming';
   const past = list === 'past';
   const shown = past ? pastDuties : upcomingDuties;
+  // On a day the member serves, the Today card takes the next-duty card's place.
+  const today = todayCard();
   return html`
     <h2 class="screen-title">My Duties</h2>
     ${coverCards()}
     ${swapInbox()}
-    ${upcomingDuties[0] ? nextCard(upcomingDuties[0], upcomingDuties) : ''}
+    ${today || (upcomingDuties[0] ? nextCard(upcomingDuties[0], upcomingDuties) : '')}
     ${tiles(upcomingDuties, pastDuties)}
     ${littleHint('duties')}
     <div class="duty-lists${switched ? ' is-switching' : ''}">

@@ -5,7 +5,7 @@ import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { startServer, launch, openPage, unlock, signIn, tab, manageDepartment } from './harness.mjs';
+import { startServer, launch, openPage, unlock, signIn, tab, manageDepartment, scheduleFilters } from './harness.mjs';
 
 const SHOTS = process.env.WDS_SHEEP_SHOTS || '';
 let server, browser;
@@ -63,6 +63,7 @@ for (const dark of [false, true]) {
   test('a search with no results shows a confused sheep (' + mode + ')', async () => {
     const { context, page, errors } = await as('S. Leah', { dark });
     const view = page.locator('#view');
+    await scheduleFilters(page);
     await view.locator('#schedule-search').fill('Nothing like this');
     const block = view.locator('.sheep-empty', { hasText: 'No services match your search.' });
     await checkSheep(block, 'confused', 64);

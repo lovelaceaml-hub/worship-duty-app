@@ -18,7 +18,7 @@ import { draftOnly } from '../preview.js';
 import { hintsFor } from '../services/hints.js';
 import { SHEEP } from '../services/alerts.js';
 import { departmentOf } from '../config/duties.js';
-import { isUpcoming } from '../lib/services.js';
+import { isUpcoming, dutiesOf, serviceId } from '../lib/services.js';
 import { todayISO, pacificNow } from '../lib/dates.js';
 import { whyNot } from '../lib/availability.js';
 import { workload } from '../lib/workload.js';
@@ -144,11 +144,13 @@ async function assign(act) {
 }
 
 function openDay(date) {
-  ui.expanded['day:' + date] = true;
+  // My Duties rows open in place, keyed "service:duty" (screens/my-duties.js).
+  const keys = dutiesOf(ui.me, data.services.filter(service => service.date === date)).map(item => serviceId(item.service) + ':' + item.duty);
+  keys.forEach(key => { ui.expanded['duty:' + key] = true; });
   redraw();
-  const toggle = Array.from(document.querySelectorAll('#view [data-act="expand"]')).find(el => el.dataset.key === 'day:' + date);
-  const card = toggle && toggle.closest('.duty-card');
-  if (card) card.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  const head = keys.length && document.querySelector('#view [data-act="duty-row"][data-key="' + CSS.escape(keys[0]) + '"]');
+  const row = head && head.closest('.duty-item');
+  if (row) row.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 }
 
 defineActions({

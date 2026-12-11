@@ -76,7 +76,7 @@ test('My Duties and Presider show their hints (phone screenshots)', async () => 
   assert.equal(await duties.page.locator('#view .little-hint-text').first().innerText(), 'You serve 3 times on Sat, Jul 11.');
   await shoot(duties.page, 'my-duties-twice');
   await duties.page.locator('#view [data-act="little-hint-go"]').first().click();
-  assert.equal(await duties.page.locator('#view .duty-card.is-open').count(), 1, 'See the day opens that day');
+  assert.equal(await duties.page.locator('#view .duty-item.is-open').count(), 3, 'See the day opens that day\'s duties');
 
   await tab(duties.page, 'songs');
   const songs = duties.page.locator('#view .little-hint[data-hint="songs|2026-07-11_morning"]');
