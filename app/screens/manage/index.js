@@ -54,19 +54,21 @@ export function render({ attention } = {}) {
   const current = currentSection(list);
   const department = managedDepartment();
   const allowed = managedDepartments();
-  // The picker only where it changes what shows; Departments has its own title.
-  const picker = !current[4] ? ''
-    : allowed.length > 1 ? html`<label class="picker"><span>Department</span>
+  // The page's title is the department picked: a list styled as the title
+  // where there is more than one, only where it changes what shows.
+  const title = !current[4] ? html`<h1 class="manage-title">Manage</h1>`
+    : allowed.length > 1 ? html`<label class="picker manage-picker"><span class="sr-only">Department</span>
       <select data-change="manage-department">${allowed.map(name => html`<option value="${name}"${name === department ? ' selected' : ''}>${name === 'All' ? 'All departments' : name}</option>`)}</select>
-    </label>` : current[0] === 'departments' ? '' : html`<p class="picker-single">${department}</p>`;
+      <svg class="manage-picker-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+    </label>` : current[0] === 'departments' ? html`<h1 class="manage-title">Manage</h1>` : html`<h1 class="manage-title picker-single">${department}</h1>`;
   return html`
+    <header class="manage-head">${title}</header>
     ${draftOnly || current[0] === 'data' ? '' : dataSection.sheetBar()}
-    ${picker}
-    <nav class="sections scroll-x" aria-label="Manage sections" data-subnav>
+    <nav class="sections manage-tabs scroll-x" aria-label="Manage sections" data-subnav>
       ${list.map(([id, label, , count]) => html`<button type="button" class="${id === current[0] ? 'is-active' : ''}" data-act="manage-section" data-section="${id}"
         ${id === current[0] ? html`aria-current="page"` : ''}>${label}${count ? html` <span class="count">${count}</span>` : ''}</button>`)}
     </nav>
-    <div class="manage-section">${current[2].render()}</div>`;
+    <div class="manage-section" data-section="${current[0]}">${current[2].render()}</div>`;
 }
 
 export function mounted(view) {
