@@ -28,7 +28,7 @@ test('an ordinary member does not see the Presider section', async () => {
   const { context, page, errors } = await as('S. Leah');
   assert.equal(await page.locator('nav.tabs [data-tab="songs"]').isVisible(), false);
   await tab(page, 'my');
-  assert.equal(await page.locator('.song-prompt').count(), 0);
+  assert.equal(await page.locator('#view [data-act="open-songs"]').count(), 0);
   assert.deepEqual(errors, []);
   await context.close();
 });
@@ -41,10 +41,11 @@ test('a Presider drafts songs locally, opens the runsheet and keeps the draft on
 
   assert.equal(await page.locator('nav.tabs [data-tab="songs"]').isVisible(), true);
   await tab(page, 'my');
-  const prompt = page.locator('.song-prompt [data-act="open-songs"]');
-  await prompt.waitFor();
-  assert.equal(await prompt.getAttribute('data-service'), id);
-  await page.locator('.song-prompt [data-act="open-songs"][data-service="' + id + '"]').click();
+  // The Presider row says where the songs stand and opens to plan them.
+  const row = page.locator('#view [data-act="duty-row"][data-key="' + id + ':Presider"]');
+  await row.locator('.duty-chip').waitFor();
+  await row.click();
+  await page.locator('#view .duty-item [data-act="open-songs"][data-service="' + id + '"]').click();
 
   const planner = page.locator('#song-root');
   await planner.locator('.builder').waitFor();

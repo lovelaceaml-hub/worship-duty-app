@@ -128,12 +128,16 @@ test('availability says which services each row covers, and unsaved changes are 
 
 test('a draft left on the device is never shown to the next member who signs in', async () => {
   const { context, page, errors } = await as('S. Naomi');
-  // Naomi starts a change request and leaves it unsent.
+  // Naomi starts a change request in the sheet, then closes it unsent: the
+  // sheet takes the draft with it.
   await tab(page, 'my');
   const button = page.locator('[data-act="request-open"]').first();
   const key = await button.getAttribute('data-key');
   await button.click();
   await page.locator('#request-note').fill('Out of town.');
+  await page.keyboard.press('Escape');
+  await page.locator('dialog.sheet[open]').waitFor({ state: 'detached' });
+  assert.equal(await page.evaluate(async () => (await import('/app/store.js')).ui.requestDraft), null);
   // She changes her availability and swipes away without saving, then signs out.
   await openAccount(page, 'availability');
   await weekly(page, 'evening').selectOption('unavailable');
@@ -152,8 +156,8 @@ test('a draft left on the device is never shown to the next member who signs in'
   await editService(page, id, { assignments: { [duty]: 'S. Leah' } });
   await signIn(page, 'S. Leah');
   await tab(page, 'my');
-  await page.locator(`[data-act="request-open"][data-key="${key}"]`).waitFor();
-  assert.equal(await page.locator('#request-note').count(), 0, 'Naomi\'s request form is not shown');
+  await page.locator(`#view [data-act="duty-row"][data-key="${key}"]`).waitFor();
+  assert.equal(await page.locator('dialog.sheet[open]').count(), 0, 'Naomi\'s request sheet is not shown');
   await openAccount(page, 'availability');
   assert.equal(await weekly(page, 'evening').inputValue(), 'available');
   await page.locator('.availability', { hasText: 'No days added.' }).waitFor();
@@ -262,22 +266,42 @@ test('the chosen name on the sign-in screen stays through a live update', async 
   await context.close();
 });
 
-test('My Duties leads with the next duty, shows the month on each date, and ends with the availability link', async () => {
+test('My Duties leads with the next duty, counts the month, groups the rest, and ends with the availability link', async () => {
   const { context, page, errors } = await as('B. Adam');
   await tab(page, 'my');
   const view = page.locator('#view');
   assert.equal(await view.locator('h2.screen-title').innerText(), 'My Duties');
-  await view.locator('.duty-count', { hasText: /You have \d+ upcoming duties\./ }).waitFor();
-  // Title, count, the next duty, then the songs, then the other days.
+  // Title, the next duty, this month's tiles, the list; the extras after it.
   const order = await view.evaluate(root => [...root.children].map(el => el.className.split(' ').filter(name => name !== 'card').join('.')));
-  assert.deepEqual(order.slice(0, 5), ['screen-title', 'hint.duty-count', 'duty-card.is-next', 'song-prompt', 'duty-card']);
+  assert.deepEqual(order.slice(0, 4), ['screen-title', 'duty-next', 'duty-tiles', 'duty-lists']);
   assert.equal(order[order.length - 1], 'duty-availability', 'notifications and calendar live in Settings, not here');
-  assert.deepEqual(await view.locator('.duty-card.is-next .duty-date').innerText(), 'JUL\n11\nSAT');
-  const tiles = await view.locator('.duty-date').allInnerTexts();
-  assert.ok(tiles.some(text => text.startsWith('AUG\n')), 'dates after the month change say August');
-  assert.equal(await view.locator('.duty-card.is-next h3').innerText(), 'Saturday, July 11');
-  assert.equal(await view.locator('.song-prompt button').innerText(), 'Plan your songs');
-  assert.equal(await view.locator('[data-act="request-open"]').first().getAttribute('aria-label'), 'Ask for a change to Presider, Sat, Jul 11, 9:00 AM');
+
+  // The next duty: when, what, the day's other duties, the team and the songs.
+  const next = view.locator('.duty-next');
+  assert.equal(await next.locator('.duty-next-status').innerText(), 'Next up · in 4 days');
+  assert.equal(await next.locator('h3').innerText(), 'Presider');
+  assert.equal(await next.locator('.duty-service-link').innerText(), 'Sat, Jul 11 · Morning · 9:00 AM');
+  await next.locator('.duty-also', { hasText: 'Also at this service: Media Booth #1' }).waitFor();
+  await next.locator('.duty-also', { hasText: 'Later that day: Closing Prayer · Afternoon' }).waitFor();
+  assert.match(await next.locator('.duty-with .sr-only').innerText(), /^Serving with /);
+  assert.equal(await next.locator('.duty-chip').innerText(), '2 songs, not confirmed');
+  assert.equal(await next.locator('[data-act="open-songs"]').innerText(), 'Plan your songs');
+  assert.equal(await next.locator('[data-act="calendar-subscribe"]').innerText(), 'Add to calendar');
+  assert.equal(await next.locator('[data-act="request-open"]').getAttribute('aria-label'), 'Can\'t make it: Presider, Sat, Jul 11, 9:00 AM');
+
+  // One tile per kind of duty this month, then the duties by week and month.
+  assert.ok(await view.locator('.duty-tile').count() >= 1);
+  assert.match(await view.locator('[data-act="duty-list"][data-list="upcoming"]').innerText(), /^Upcoming \d+$/);
+  const heads = await view.locator('.duty-group-head').allInnerTexts();
+  assert.deepEqual(heads.slice(0, 2), ['This week', 'Later in July']);
+  assert.ok(heads.includes('August'), 'later months are named');
+  assert.equal(await view.locator('.duty-item .duty-day').first().innerText(), 'Sat\n11');
+
+  // A row opens in place to show the department's team.
+  const row = view.locator('.duty-item').first();
+  await row.locator('.duty-item-head').click();
+  await row.locator('.duty-team .duty-group-name', { hasText: 'Worship' }).waitFor();
+  assert.equal(await row.locator('.duty-item-head').getAttribute('aria-expanded'), 'true');
   await view.locator('[data-act="account"][data-view="availability"]', { hasText: 'Set your availability' }).click();
   await page.locator('#view .availability').waitFor();
   assert.deepEqual(errors, []);
@@ -338,7 +362,7 @@ test('a service under way shows as Now on the Schedule and My Duties, with no As
   const card = page.locator('#view .day-panel .service-card[data-service="2026-07-07_evening"]');
   await card.locator('.service-now', { hasText: 'Now' }).waitFor();
   await tab(page, 'my');
-  const today = page.locator('#view .duty-card.is-next');
+  const today = page.locator('#view .duty-next');
   await today.locator('.service-now', { hasText: 'Now' }).waitFor();
   assert.equal(await today.locator('.duty-title').first().innerText(), 'Usher Door');
   assert.equal(await today.locator('[data-act="request-open"]').count(), 0);
@@ -351,23 +375,30 @@ test('asking for a change, withdrawing it, and a duty flagged after a day off ea
     date: '2026-05-30', service: 'Morning', worship: 'Sabbath Day', duty: 'Usher Door', department: 'Usher Sisters', note: '', status: 'declined', createdAt: 1 };
   const { context, page, errors } = await as('S. Leah', { fixture: { patch: { 'requests/old-request': old } } });
   await tab(page, 'my');
-  const asked = page.locator('#view .duty-state', { hasText: 'Asked. You stay on this duty until your leader answers.' });
-  await asked.waitFor();
+  // The waiting duty says so on its row; the list of requests follows the duties.
+  const waiting = page.locator('#view [data-act="duty-row"]', { has: page.locator('.duty-chip.is-waiting') });
+  await waiting.waitFor();
+  const asked = await waiting.getAttribute('data-key');
   const list = page.locator('#view .duty-requests');
   assert.equal(await list.locator('.list-item').count(), 1, 'a request from long ago is not listed');
   assert.equal(await list.locator('.status').innerText(), 'ASKED');
-  // The list sits right under the next duty while a request waits.
-  const order = await page.locator('#view').evaluate(root => [...root.children].map(el => el.classList.contains('duty-requests') ? 'requests' : el.classList.contains('is-next') ? 'next' : ''));
-  assert.equal(order.indexOf('requests'), order.indexOf('next') + 1);
+  const order = await page.locator('#view').evaluate(root => [...root.children].map(el => el.classList.contains('duty-requests') ? 'requests' : el.classList.contains('duty-lists') ? 'list' : ''));
+  assert.equal(order.indexOf('requests'), order.indexOf('list') + 1);
 
-  const id = await asked.locator('[data-act="request-withdraw"]').getAttribute('data-id');
-  await asked.locator('[data-act="request-withdraw"]').click();
+  // Opened, the row says the member stays on, shows Request sent, and can withdraw.
+  await waiting.click();
+  const row = page.locator('#view .duty-item', { has: page.locator(`[data-key="${asked}"]`) });
+  await row.locator('.duty-note', { hasText: 'You stay on this duty until your leader answers.' }).waitFor();
+  await row.locator('.duty-pill.is-done', { hasText: 'Request sent' }).waitFor();
+  const id = await row.locator('[data-act="request-withdraw"]').getAttribute('data-id');
+  await row.locator('[data-act="request-withdraw"]').click();
   await banner(page, 'Request withdrawn. You stay on');
   const stored = await fakeDoc(page, 'requests/' + id);
   assert.equal(stored.status, 'withdrawn');
   assert.equal(typeof stored.updatedAt, 'number');
   await list.locator('.status', { hasText: 'Withdrawn' }).waitFor();
-  await asked.waitFor({ state: 'detached' });
+  await row.locator('.duty-chip.is-waiting').waitFor({ state: 'detached' });
+  await row.locator('[data-act="request-open"]', { hasText: 'Can\'t make it' }).waitFor();
 
   // A failed send keeps the note in the form.
   const button = page.locator('[data-act="request-open"]').first();
@@ -401,21 +432,32 @@ test('asking for a change, withdrawing it, and a duty flagged after a day off ea
   await banner(page, 'Your leader was told you cannot make');
   await tab(page, 'my');
   const key = duty.id + ':' + duty.duty;
-  await page.locator('#view .duty-state', { hasText: 'Your leader was told you cannot make it.' }).waitFor();
+  await page.locator(`#view [data-act="duty-row"][data-key="${key}"] .duty-chip`, { hasText: 'Leader told' }).waitFor();
   assert.equal(await page.locator(`[data-act="request-open"][data-key="${key}"]`).count(), 0);
   assert.deepEqual(errors, []);
   await context.close();
 });
 
-test('the change request form takes the keyboard focus and gives it back on Cancel', async () => {
+test('the Can\'t make it sheet takes the keyboard focus, prefills the note from a reason, and gives focus back on Cancel', async () => {
   const { context, page, errors } = await as('S. Naomi');
   await tab(page, 'my');
   const button = page.locator('[data-act="request-open"]').first();
   const key = await button.getAttribute('data-key');
   await button.focus();
   await page.keyboard.press('Enter');
-  await page.locator('#request-note').waitFor();
-  assert.equal(await page.evaluate(() => document.activeElement.id), 'request-note');
+  const sheet = page.locator('dialog.sheet[open]');
+  await sheet.locator('#request-note').waitFor();
+  assert.match(await sheet.locator('h2').innerText(), /^Can't make .+\?$/);
+  assert.equal(await page.evaluate(() => document.activeElement.dataset.reason), 'Traveling', 'the first reason has focus');
+  // A reason writes its line into the note; another replaces it and keeps what was typed after it.
+  await sheet.locator('[data-reason="Traveling"]').click();
+  assert.equal(await sheet.locator('#request-note').inputValue(), 'I will be traveling.');
+  assert.equal(await sheet.locator('[data-reason="Traveling"]').getAttribute('aria-pressed'), 'true');
+  await sheet.locator('#request-note').fill('I will be traveling. Back on Monday.');
+  await sheet.locator('[data-reason="Work"]').click();
+  assert.equal(await sheet.locator('#request-note').inputValue(), 'I have work at that time. Back on Monday.');
+  await sheet.locator('[data-reason="Work"]').click();
+  assert.equal(await sheet.locator('#request-note').inputValue(), 'Back on Monday.');
   await page.locator('form[data-act="request-send"] [data-act="request-cancel"]').click();
   await page.locator('#request-note').waitFor({ state: 'detached' });
   assert.equal(await page.evaluate(() => document.activeElement.dataset.key), key);
@@ -428,12 +470,14 @@ test('a leader\'s own request in a department they do not lead stays on their sc
   await editService(page, '2026-07-14_evening', { assignments: { 'Usher #1': 'E. Joseph' } });
   await tab(page, 'my');
   const key = '2026-07-14_evening:Usher #1';
-  await page.locator(`[data-act="request-open"][data-key="${key}"]`).click();
+  await page.locator(`[data-act="duty-row"][data-key="${key}"]`).click();
+  await page.locator(`.duty-item [data-act="request-open"][data-key="${key}"]`).click();
   await page.locator('#request-note').fill('Away that week.');
   await page.locator('form[data-act="request-send"] button[type="submit"]').click();
   await banner(page, 'Your request was sent to your leader.');
   await page.waitForTimeout(300);
-  await page.locator('#view .duty-state', { hasText: 'Asked.' }).waitFor();
+  await page.locator(`#view [data-act="duty-row"][data-key="${key}"] .duty-chip`, { hasText: 'Waiting' }).waitFor();
+  await page.locator('#view .duty-item .duty-pill.is-done', { hasText: 'Request sent' }).waitFor();
   await page.locator('#view .duty-requests .list-item', { hasText: 'Usher #1' }).waitFor();
   assert.equal(await page.locator(`[data-act="request-open"][data-key="${key}"]`).count(), 0);
   assert.deepEqual(errors, []);
@@ -540,9 +584,11 @@ test('double duties are marked in words, and a prayer with an usher duty is not 
 
   // My Duties lists both of the allowed pair, unmarked.
   await tab(page, 'my');
-  const day = page.locator('#view .duty-card', { has: page.locator('[data-act="expand"][data-key="day:2026-07-14"]') });
+  const day = page.locator('#view .duty-item', { has: page.locator(`[data-act="duty-row"][data-key^="${id}:"]`) });
   assert.deepEqual(await day.locator('.duty-title').allInnerTexts(), ['Closing Prayer', 'Usher Door']);
-  await day.locator('[data-act="expand"]').click();
+  for (const duty of ['Closing Prayer', 'Usher Door']) await page.locator(`#view [data-act="duty-row"][data-key="${id}:${duty}"]`).click();
+  // Each duty opens its own department's team, with the member in it once.
+  assert.deepEqual(await day.locator('.duty-team .duty-group-name').allInnerTexts(), ['Worship', 'Usher Sisters']);
   const mine = day.locator('.duty-team .duty-row', { has: page.locator('.person.is-me') });
   assert.equal(await mine.count(), 2);
   assert.equal(await mine.locator('.flag').count(), 0);
@@ -568,7 +614,7 @@ test('a member only in Children\'s Teachers sees only that department; one also 
   await page.waitForTimeout(500);
   assert.equal(await page.locator('#view .service-card').count(), 0, 'a search finds no other department');
   await tab(page, 'my');
-  await page.locator('.duty-card-toggle').first().click();
+  await page.locator('.duty-item-head').first().click();
   await page.waitForTimeout(300);
   assert.deepEqual([...new Set(lower(await page.locator('.duty-team .duty-group-name').allInnerTexts()))], ["children's teachers"]);
   assert.deepEqual(only.errors, []);

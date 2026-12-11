@@ -35,8 +35,19 @@ for (const [label, viewport] of [['phone', PHONE], ['desktop', DESKTOP]]) {
   if (await allButton.count()) { await allButton.click(); await shoot(page, label + '-schedule-all'); await page.locator('[data-act="schedule-mode"][data-mode="day"]').click(); }
   await tab(page, 'my');
   await shoot(page, label + '-my-duties');
-  await page.locator('.duty-card-toggle').first().click();
+  await page.locator('.duty-item-head').first().click();
   await shoot(page, label + '-my-duties-open');
+  await page.locator('#view [data-act="request-open"]').first().click();
+  await page.locator('dialog.sheet [data-act="request-reason"]').first().click();
+  await page.waitForTimeout(400);
+  await shoot(page, label + '-my-duties-sheet');
+  await page.locator('dialog.sheet [data-act="request-cancel"]').click();
+  await page.waitForTimeout(500);
+  if (await page.locator('#view [data-act="duty-list"][data-list="past"]').count()) {
+    await page.locator('#view [data-act="duty-list"][data-list="past"]').click();
+    await shoot(page, label + '-my-duties-past');
+    await page.locator('#view [data-act="duty-list"][data-list="upcoming"]').click();
+  }
   await page.locator('[data-slot="member"]').click();
   await page.locator('[data-slot="menu"] [data-view="availability"]').click();
   await page.waitForTimeout(400);

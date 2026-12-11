@@ -1,1 +1,261 @@
-/* Board build: duties (phone). Every rule is qualified with html[data-appearance="prism"]. */
+/* Board build: duties (phone). Every rule is qualified with html[data-appearance="prism"].
+   My Duties (app/screens/my-duties.js): the next-duty card, this month's
+   tiles, the Upcoming/Past switch and duty rows, and the "Can't make it"
+   bottom sheet (app/ui/sheet.js). Values follow docs board-gaps M1 to M5. */
+
+html[data-appearance="prism"] {
+  --duty-go: #3faa4a;
+  --duty-wait: #f0b429;
+  --duty-wait-bg: #fdf3dc;
+  --duty-wait-ink: #8a5a00;
+  --duty-tint-1: #efeff1;
+  --duty-tint-2: #f4efe4;
+  --duty-tint-3: #e8eff4;
+  --duty-tint-4: #f1eaf3;
+  --duty-hair: #dcdce0;
+}
+@media (prefers-color-scheme: dark) {
+  html[data-appearance="prism"] {
+    --duty-wait-bg: rgba(240, 180, 41, .16);
+    --duty-wait-ink: #f3c96b;
+    --duty-tint-1: #26262b;
+    --duty-tint-2: #2d2923;
+    --duty-tint-3: #232a30;
+    --duty-tint-4: #2c2530;
+    --duty-hair: #34343a;
+  }
+}
+
+/* ---- shared bits ---- */
+
+html[data-appearance="prism"] .duty-chip {
+  display: inline-flex; align-items: center; flex: none; width: fit-content; min-height: 22px; padding: 2px 9px;
+  border-radius: 999px; background: var(--pill); color: var(--ink); font-size: 12px; font-weight: 600; line-height: 1.3; white-space: nowrap;
+}
+html[data-appearance="prism"] .duty-chip.is-waiting { background: var(--duty-wait-bg); color: var(--duty-wait-ink); }
+html[data-appearance="prism"] #view .duty-link {
+  min-height: 32px; padding: 4px 0; border: 0; background: transparent; color: var(--ink);
+  font: inherit; font-size: 13px; font-weight: 600; text-decoration: underline; text-decoration-color: var(--duty-hair); text-underline-offset: 3px; cursor: pointer;
+}
+html[data-appearance="prism"] #view .duty-link:hover { text-decoration-color: currentColor; }
+html[data-appearance="prism"] .duty-song {
+  display: flex; align-items: center; gap: 6px; min-width: 0; margin: 0; color: var(--muted); font-size: 13px;
+}
+html[data-appearance="prism"] .duty-song svg { flex: none; }
+html[data-appearance="prism"] .duty-song span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---- M1 the next duty ---- */
+
+html[data-appearance="prism"] #view .duty-next { display: flex; flex-direction: column; align-items: stretch; gap: 12px; margin: 0 0 12px; padding: 18px; }
+html[data-appearance="prism"] .duty-next > * { margin: 0; }
+html[data-appearance="prism"] .duty-next-status { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; font-weight: 500; }
+html[data-appearance="prism"] .duty-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--duty-go); }
+html[data-appearance="prism"] .duty-dot.is-waiting { background: var(--duty-wait); animation: duty-pulse 2s ease-in-out infinite; }
+@keyframes duty-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(240, 180, 41, .45); } 50% { box-shadow: 0 0 0 6px rgba(240, 180, 41, 0); } }
+html[data-appearance="prism"] .duty-next-status .service-now { color: var(--ink); font-weight: 600; }
+html[data-appearance="prism"] .duty-next .duty-next-title { margin-top: -2px; color: var(--ink); font-size: 26px; font-weight: 650; letter-spacing: -.03em; line-height: 1.15; }
+html[data-appearance="prism"] #view .duty-next .duty-service-link {
+  display: block; width: fit-content; max-width: 100%; min-height: 0; margin-top: -8px; padding: 2px 0; border: 0; border-radius: 6px;
+  background: transparent; color: var(--muted); font-size: 15px; font-weight: 400; text-align: left;
+}
+html[data-appearance="prism"] #view .duty-next .duty-service-link::after { content: none; }
+html[data-appearance="prism"] #view .duty-next .duty-service-link:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+html[data-appearance="prism"] .duty-next .duty-song { margin-top: -6px; }
+html[data-appearance="prism"] .duty-songs-state { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+html[data-appearance="prism"] .duty-with { display: flex; align-items: center; gap: 10px; color: var(--ink); font-size: 14px; }
+html[data-appearance="prism"] .duty-faces { display: flex; padding-left: 8px; }
+html[data-appearance="prism"] .duty-face {
+  display: grid; place-items: center; width: 30px; height: 30px; margin-left: -8px; border-radius: 50%;
+  background: var(--duty-tint-1); box-shadow: 0 0 0 2px var(--surface); color: var(--ink); font-size: 12px; font-weight: 600;
+}
+html[data-appearance="prism"] .duty-face[data-tint="2"] { background: var(--duty-tint-2); }
+html[data-appearance="prism"] .duty-face[data-tint="3"] { background: var(--duty-tint-3); }
+html[data-appearance="prism"] .duty-face[data-tint="4"] { background: var(--duty-tint-4); }
+html[data-appearance="prism"] .duty-also { padding: 10px 12px; border-radius: 14px; background: var(--pill); color: var(--muted); font-size: 13.5px; line-height: 1.4; }
+html[data-appearance="prism"] .duty-also strong { color: var(--ink); font-weight: 600; }
+html[data-appearance="prism"] .duty-next .duty-state { color: var(--muted); font-size: 13px; line-height: 1.45; }
+html[data-appearance="prism"] .duty-next .duty-state .link { min-height: 32px; padding: 4px 2px; font-size: 13px; }
+html[data-appearance="prism"] .duty-actions { display: flex; gap: 8px; margin-top: 2px; }
+html[data-appearance="prism"] #view .duty-button {
+  flex: 1; min-width: 0; min-height: 44px; padding: 0 14px; border: 0; border-radius: 22px;
+  background: var(--pill); color: var(--ink); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer;
+  transition: background-color .2s var(--ease-out), transform .18s var(--ease-rise);
+}
+html[data-appearance="prism"] #view .duty-button:hover { background: var(--pill-hover); }
+html[data-appearance="prism"] #view .duty-button.is-ink { background: var(--ink); color: var(--canvas); }
+html[data-appearance="prism"] #view .duty-button:active { transform: scale(.98); }
+
+/* ---- M2 this month's tiles ---- */
+
+html[data-appearance="prism"] .duty-tiles { display: grid; grid-template-columns: repeat(var(--tiles, 2), minmax(0, 1fr)); gap: 8px; margin: 0 0 18px; }
+html[data-appearance="prism"] .duty-tile {
+  display: grid; gap: 2px; min-width: 0; margin: 0; padding: 12px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface);
+}
+html[data-appearance="prism"] .duty-tile b { color: var(--ink); font-size: 22px; font-weight: 650; letter-spacing: -.02em; line-height: 1.1; }
+html[data-appearance="prism"] .duty-tile span { display: -webkit-box; overflow: hidden; color: var(--muted); font-size: 12.5px; line-height: 1.3; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+
+/* ---- M3 Upcoming / Past and the duty rows ---- */
+
+html[data-appearance="prism"] .duty-lists { margin: 0 0 18px; }
+html[data-appearance="prism"] .duty-list-title { margin: 0 4px 4px; color: var(--muted); font-size: 13px; font-weight: 500; }
+html[data-appearance="prism"] #view .duty-switch {
+  position: relative; display: inline-grid; grid-template-columns: 96px 96px; gap: 4px; margin: 0 0 4px; padding: 4px; border-radius: 22px; background: var(--pill);
+}
+html[data-appearance="prism"] #view .duty-switch::before {
+  content: ""; position: absolute; top: 4px; left: 4px; width: 96px; height: 36px; border-radius: 18px;
+  background: var(--seg-on); box-shadow: 0 1px 3px rgba(0, 0, 0, .08); transition: transform .3s var(--ease-out);
+}
+html[data-appearance="prism"] #view .duty-switch.is-past::before { transform: translateX(100px); }
+html[data-appearance="prism"] #view .duty-switch.is-sliding::before { animation: duty-thumb-back .3s var(--ease-out) both; }
+html[data-appearance="prism"] #view .duty-switch.is-past.is-sliding::before { animation-name: duty-thumb-on; }
+@keyframes duty-thumb-on { from { transform: translateX(0); } to { transform: translateX(100px); } }
+@keyframes duty-thumb-back { from { transform: translateX(100px); } to { transform: translateX(0); } }
+html[data-appearance="prism"] #view .duty-switch button {
+  position: relative; z-index: 1; width: 96px; min-height: 36px; padding: 0; border-radius: 18px;
+  background: transparent; box-shadow: none; color: var(--muted); font-size: 13px; font-weight: 600;
+}
+html[data-appearance="prism"] #view .duty-switch button[aria-pressed="true"] { background: transparent; box-shadow: none; color: var(--ink); }
+html[data-appearance="prism"] .duty-switch button span, html[data-appearance="prism"] .duty-list-title span { color: var(--muted); font-weight: 500; }
+
+html[data-appearance="prism"] .duty-group { margin: 0; }
+html[data-appearance="prism"] .duty-group-head { margin: 18px 4px 8px; color: var(--muted); font-size: 13px; font-weight: 500; letter-spacing: 0; }
+
+html[data-appearance="prism"] #view .duty-item { margin: 0 0 8px; padding: 0; overflow: hidden; border-radius: 20px; }
+html[data-appearance="prism"] #view .duty-item-head {
+  display: grid; grid-template-columns: 46px minmax(0, 1fr) auto 16px; align-items: center; gap: 12px; width: 100%;
+  min-height: 74px; padding: 12px 14px; border: 0; border-radius: 0; background: transparent; color: var(--ink); font: inherit; text-align: left; cursor: pointer;
+}
+html[data-appearance="prism"] #view .duty-item-head:focus-visible { outline-offset: -3px; }
+html[data-appearance="prism"] .duty-day {
+  display: grid; place-content: center; justify-items: center; width: 46px; height: 50px; border-radius: 14px; background: var(--pill); color: var(--ink);
+}
+html[data-appearance="prism"] .duty-day small { font-size: 11px; font-weight: 600; letter-spacing: .02em; opacity: .7; }
+html[data-appearance="prism"] .duty-day b { font-size: 19px; font-weight: 650; letter-spacing: -.02em; line-height: 1.1; }
+html[data-appearance="prism"] .duty-item.is-soon .duty-day { background: var(--ink); color: var(--canvas); }
+html[data-appearance="prism"] .duty-item-text { display: grid; gap: 2px; min-width: 0; }
+html[data-appearance="prism"] .duty-item .duty-title { overflow: hidden; color: var(--ink); font-size: 16px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+html[data-appearance="prism"] #view .duty-item .duty-time { order: 0; justify-self: start; margin: 0; overflow: hidden; color: var(--muted); font-size: 13px; font-weight: 400; text-align: left; text-overflow: ellipsis; white-space: nowrap; }
+html[data-appearance="prism"] .duty-item-head .service-now { flex: none; }
+html[data-appearance="prism"] .duty-chevron { color: var(--muted); transition: transform .3s var(--ease-out); }
+html[data-appearance="prism"] .duty-item.is-open .duty-chevron { transform: rotate(180deg); }
+html[data-appearance="prism"] .duty-item.is-turning .duty-chevron { animation: duty-turn-open .3s var(--ease-out) both; }
+html[data-appearance="prism"] .duty-item.is-turning:not(.is-open) .duty-chevron { animation-name: duty-turn-shut; }
+@keyframes duty-turn-open { from { transform: rotate(0); } to { transform: rotate(180deg); } }
+@keyframes duty-turn-shut { from { transform: rotate(180deg); } to { transform: rotate(0); } }
+
+html[data-appearance="prism"] .duty-item-body { display: flex; flex-direction: column; gap: 10px; padding: 0 14px 14px 72px; }
+html[data-appearance="prism"] .duty-item.is-turning .duty-item-body { animation: duty-rise .35s var(--ease-rise) both; }
+html[data-appearance="prism"] .duty-item-body > * { margin: 0; }
+html[data-appearance="prism"] #view .duty-item .duty-team { display: block; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; }
+html[data-appearance="prism"] #view .duty-team .duty-group { margin: 0; }
+html[data-appearance="prism"] #view .duty-team .person.is-me { padding: 0; border-radius: 0; background: transparent; color: var(--ink); }
+html[data-appearance="prism"] #view .duty-team .duty-group-name {
+  display: block; margin: 0 0 4px; padding: 0; border: 0; color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: 0; text-transform: none;
+}
+html[data-appearance="prism"] #view .duty-team .duty-group-name::before { content: none; }
+html[data-appearance="prism"] #view .duty-team .duty-group-name::after { content: " team"; }
+html[data-appearance="prism"] #view .duty-team .duty-row {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 10px; min-height: 30px; padding: 5px 0; border-top: 1px solid var(--hairline); font-size: 14px;
+}
+html[data-appearance="prism"] #view .duty-team .duty-row:first-of-type { border-top: 0; }
+html[data-appearance="prism"] #view .duty-team .duty-name { flex: 1 1 auto; color: var(--muted); font-size: 14px; }
+html[data-appearance="prism"] #view .duty-team .person { color: var(--ink); text-align: right; }
+html[data-appearance="prism"] #view .duty-team .person.is-me { font-weight: 650; }
+html[data-appearance="prism"] .duty-note { color: var(--muted); font-size: 13px; line-height: 1.45; }
+html[data-appearance="prism"] .duty-item-links { display: flex; flex-wrap: wrap; gap: 0 16px; }
+html[data-appearance="prism"] .duty-item-links:empty { display: none; }
+html[data-appearance="prism"] .duty-row-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+html[data-appearance="prism"] #view .duty-pill {
+  display: inline-flex; align-items: center; min-height: 38px; padding: 0 16px; border: 1px solid var(--line); border-radius: 19px;
+  background: var(--surface); color: var(--ink); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+}
+html[data-appearance="prism"] #view button.duty-pill:hover { border-color: var(--duty-hair); background: var(--subtle); }
+html[data-appearance="prism"] #view .duty-pill.is-done { border-color: transparent; background: var(--pill); color: var(--muted); cursor: default; }
+html[data-appearance="prism"] .duty-empty { margin: 8px 0 0; padding: 22px 16px; border: 1px dashed var(--duty-hair); border-radius: 20px; color: var(--muted); font-size: 14px; text-align: center; }
+
+/* ---- M5 what follows the list ---- */
+
+html[data-appearance="prism"] #view .duty-lists + .duty-requests { margin-top: 6px; }
+
+/* ---- motion: blocks and rows rise in, a beat apart ---- */
+
+@keyframes duty-rise { from { opacity: 0; transform: translateY(8px); filter: blur(3px); } to { opacity: 1; transform: none; filter: none; } }
+html[data-appearance="prism"] #view[data-enter] > :is(.duty-next, .duty-tiles, .duty-lists) > * { animation: none; }
+html[data-appearance="prism"] #view[data-enter] > :is(.duty-next, .duty-tiles),
+html[data-appearance="prism"] #view[data-enter] .duty-item,
+html[data-appearance="prism"] .duty-lists.is-switching .duty-item {
+  animation: duty-rise .5s var(--ease-rise) both; animation-delay: calc(.05s + var(--i, 0) * .06s);
+}
+html[data-appearance="prism"] .duty-lists.is-switching .duty-item { animation-delay: calc(var(--i, 2) * .04s - .06s); }
+
+/* ---- M4 the "Can't make it" sheet ---- */
+
+html[data-appearance="prism"] dialog.sheet {
+  width: min(440px, calc(100% - 32px)); max-width: none; max-height: calc(100dvh - 40px); margin: auto; padding: 0;
+  border: 0; border-radius: 28px; background: transparent; box-shadow: none; overflow: visible;
+}
+html[data-appearance="prism"] dialog.sheet[open] { animation: none; }
+html[data-appearance="prism"] dialog.sheet::backdrop { background: rgba(0, 0, 0, .28); animation: fade-in .3s ease both; }
+html[data-appearance="prism"] dialog.sheet.is-closing::backdrop { animation: duty-fade-out .3s ease both; }
+html[data-appearance="prism"] .sheet-panel {
+  max-height: inherit; overflow: auto; padding: 10px 20px 24px; border: 1px solid var(--line); border-radius: 28px;
+  background: var(--surface); color: var(--ink); box-shadow: 0 24px 60px rgba(0, 0, 0, .18);
+  animation: duty-sheet-pop .42s var(--ease-rise) both;
+}
+html[data-appearance="prism"] dialog.sheet.is-closing .sheet-panel { animation: duty-sheet-drop .28s var(--ease-out) both; }
+@keyframes duty-sheet-pop { from { opacity: 0; transform: translateY(24px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes duty-sheet-drop { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(24px); } }
+@keyframes duty-fade-out { from { opacity: 1; } to { opacity: 0; } }
+
+html[data-appearance="prism"] .request-sheet { display: flex; flex-direction: column; margin: 0; }
+html[data-appearance="prism"] .request-sheet > * { margin: 0; }
+html[data-appearance="prism"] .sheet-grabber { display: none; align-self: center; width: 40px; height: 5px; margin-bottom: 16px; border-radius: 3px; background: var(--duty-hair); }
+html[data-appearance="prism"] .request-sheet .sheet-title { color: var(--ink); font-size: 22px; font-weight: 650; letter-spacing: -.02em; line-height: 1.2; }
+html[data-appearance="prism"] .sheet-sub { margin-top: 4px; color: var(--muted); font-size: 14px; }
+html[data-appearance="prism"] .sheet-label { margin-top: 20px; color: var(--muted); font-size: 13px; font-weight: 500; }
+html[data-appearance="prism"] .reason-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+html[data-appearance="prism"] .reason-chip {
+  min-height: 38px; padding: 0 15px; border: 1px solid var(--line); border-radius: 19px; background: var(--surface);
+  color: var(--ink); font: inherit; font-size: 14px; font-weight: 500; cursor: pointer;
+  transition: background-color .2s var(--ease-out), color .2s var(--ease-out), border-color .2s var(--ease-out), transform .18s var(--ease-rise);
+}
+html[data-appearance="prism"] .reason-chip:active { transform: scale(.96); }
+html[data-appearance="prism"] .reason-chip[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--canvas); }
+html[data-appearance="prism"] .request-sheet .sheet-note {
+  width: 100%; min-height: 74px; margin-top: 14px; padding: 12px 14px; border: 0; border-radius: 16px;
+  background: var(--pill); color: var(--ink); font: inherit; font-size: 15px; line-height: 1.45; resize: vertical;
+}
+html[data-appearance="prism"] .request-sheet .sheet-note::placeholder { color: var(--muted); }
+html[data-appearance="prism"] .sheet-hint { margin-top: 8px; color: var(--muted); font-size: 12.5px; line-height: 1.45; }
+html[data-appearance="prism"] .request-sheet .sheet-send {
+  min-height: 50px; margin-top: 16px; border: 0; border-radius: 25px; background: var(--ink); color: var(--canvas);
+  font: inherit; font-size: 16px; font-weight: 600; cursor: pointer;
+}
+html[data-appearance="prism"] .request-sheet .sheet-send:disabled { opacity: .6; cursor: default; }
+html[data-appearance="prism"] .request-sheet .sheet-cancel {
+  min-height: 44px; margin-top: 4px; border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 15px; font-weight: 500; cursor: pointer;
+}
+
+/* ---- phone ---- */
+
+@media (max-width: 640px) {
+  html[data-appearance="prism"] dialog.sheet {
+    position: fixed; inset: auto 0 0 0; width: 100%; max-height: calc(100dvh - 24px); margin: 0; border-radius: 28px 28px 0 0;
+  }
+  html[data-appearance="prism"] .sheet-panel {
+    padding: 10px 20px calc(34px + env(safe-area-inset-bottom)); border-width: 1px 0 0; border-radius: 28px 28px 0 0;
+    box-shadow: 0 -10px 40px rgba(0, 0, 0, .12); animation: duty-sheet-up .42s var(--ease-rise) both;
+  }
+  html[data-appearance="prism"] dialog.sheet.is-closing .sheet-panel { animation: duty-sheet-down .3s var(--ease-out) both; }
+  html[data-appearance="prism"] .sheet-grabber { display: block; }
+  @keyframes duty-sheet-up { from { transform: translateY(100%); } to { transform: none; } }
+  @keyframes duty-sheet-down { from { transform: none; } to { transform: translateY(100%); } }
+
+  /* The note that a request was sent shows at the top, clear of the sheet. */
+  html[data-appearance="prism"][data-screen="my"] .toasts { top: calc(74px + env(safe-area-inset-top)); bottom: auto; }
+  html[data-appearance="prism"][data-screen="my"] .toast { border-radius: 16px; }
+}
+
+/* A long chip on a row (a Presider's song state) wraps rather than run into the time. */
+html[data-appearance="prism"] #view .duty-item-head .duty-chip { max-width: 118px; white-space: normal; text-align: center; }
+html[data-appearance="prism"] #view .duty-item .duty-item-text > * { display: block; min-width: 0; }
