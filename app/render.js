@@ -20,6 +20,7 @@ import { syncBadge } from './services/badge.js';
 import { enterView } from './ui/motion.js';
 import { syncScrollEnd } from './ui/scroll-end.js';
 import { syncWelcome } from './ui/welcome.js';
+import { syncSaving } from './services/saving.js';
 import { openingTab, landed } from './services/landing.js';
 import { countOnce } from './services/usage.js';
 import { dutiesOf, isUpcoming, isInProgress, nextChange } from './lib/services.js';
@@ -172,6 +173,7 @@ export function render({ live = false } = {}) {
   syncPlanAssistant(inApp);
   syncScrollEnd(inApp && name === 'schedule' && !schedule.detailService());
   syncWelcome(inApp && verified);
+  syncSaving();
   armClock();
 }
 

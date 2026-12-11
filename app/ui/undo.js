@@ -5,7 +5,8 @@
        doFn runs now. It may return a promise; false (or a throw) means it
        was not saved, and its own path has put the screen back. Undo waits
        for doFn, then runs undoFn through the same write path. A change that
-       did not save shows an error toast with Retry.
+       did not save shows an error toast with Retry, and only that: `failed`
+       may be a function that gives the toast's words once the save failed.
 
      undoLater(label, { apply, revert, commit, failed })
        For a change that tells someone (a declined request, a note marked
@@ -43,7 +44,7 @@ export function withUndo(label, doFn, undoFn, { failed = 'That was not saved.', 
   done.then(ok => {
     if (ok) return;
     toast.close('cleared');
-    retryToast(failed, () => withUndo(label, doFn, undoFn, { failed, undone }));
+    retryToast(typeof failed === 'function' ? failed() : failed, () => withUndo(label, doFn, undoFn, { failed, undone }));
   });
   return done;
 }

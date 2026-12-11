@@ -40,6 +40,7 @@ html .toast.is-error, html[data-appearance] .toast.is-error { background: var(--
   box-shadow: 0 6px 18px rgba(0, 0, 0, .08);
   animation: save-in .35s var(--ease-rise, cubic-bezier(.16, 1, .3, 1)) both;
 }
+.save-marker.is-docked { margin: 0 6px 0 0; animation: save-in .35s var(--ease-rise, cubic-bezier(.16, 1, .3, 1)) both; }
 .save-marker[data-state="saved"] { color: var(--ok, #1f7a3a); }
 .save-marker[data-state="failed"] { color: var(--danger); }
 @keyframes save-in { from { opacity: 0; transform: translateY(6px); } }

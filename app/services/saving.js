@@ -67,8 +67,9 @@ const WORDS = {
 };
 
 /* Beside the header's sync status when the header shows; where it does not
-   (a phone's Manage pages have their own top bar), as a small pill above the
-   toasts, over the bottom bar. */
+   (a phone's Manage pages have their own top bar), docked in that bar's
+   right end, so it never floats over a card. Only with neither does it sit
+   in the toast stack. */
 function marker() {
   if (typeof document === 'undefined' || !document.body) return null;
   let el = document.querySelector('.save-marker');
@@ -83,10 +84,13 @@ function marker() {
   const sync = document.querySelector('.header [data-slot="sync"]');
   const title = sync && sync.parentElement;
   const inHeader = !!title && title.getBoundingClientRect().width > 0;
+  const bar = !inHeader && document.querySelector('#view .manage-bar-action');
   const toasts = document.getElementById('toasts');
-  if (inHeader && el.previousElementSibling !== sync) sync.after(el);
-  else if (!inHeader && toasts && el.parentElement !== toasts) toasts.prepend(el);
-  el.classList.toggle('is-floating', !inHeader);
+  if (inHeader) { if (el.previousElementSibling !== sync) sync.after(el); }
+  else if (bar) { if (el.parentElement !== bar) bar.prepend(el); }
+  else if (toasts && el.parentElement !== toasts) toasts.prepend(el);
+  el.classList.toggle('is-docked', !inHeader && !!bar);
+  el.classList.toggle('is-floating', !inHeader && !bar);
   return el;
 }
 
@@ -114,6 +118,13 @@ function paint() {
       }, 400);
     }, now === 'saved' ? SHOWN_SAVED : SHOWN_FAILED);
   }
+}
+
+/* After each screen paint (render.js): a redraw can replace the bar the
+   marker sat in, so it is put back while it shows. */
+export function syncSaving() {
+  if (state !== 'idle' && !document.querySelector('.save-marker:not([hidden])')) paint();
+  else if (state !== 'idle') marker();
 }
 
 if (typeof window !== 'undefined') {

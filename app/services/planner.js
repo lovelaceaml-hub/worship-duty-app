@@ -178,8 +178,14 @@ async function whileSaving(service, duty, name, run) {
 const when = service => shortDate(service.date) + ' ' + service.service;
 
 /* One duty, saved at once: `profile` takes it, or no one when null.
-   Resolves to whether it was saved. */
-export function saveDuty(service, duty, profile) {
+   Resolves to whether it was saved. Why it was not is announced, unless
+   `quiet`: then the caller says it (ui/undo-duty.js, in its Retry toast)
+   and reads the words from dutyProblem(). */
+let lastProblem = '';
+export const dutyProblem = () => lastProblem;
+
+export function saveDuty(service, duty, profile, { quiet = false } = {}) {
+  lastProblem = '';
   return whileSaving(service, duty, profile ? profile.memberName : '', async (key, isCurrent) => {
     const change = { serviceId: serviceId(service), duty, memberUid: profile ? profile.memberUid : '', expectedMemberName: (service.assignments || {})[duty] || '' };
     const result = await saveChanges([change], isCurrent);
@@ -188,8 +194,9 @@ export function saveDuty(service, duty, profile) {
     if (result.saved.length) service.assignments = Object.assign({}, service.assignments, { [duty]: profile ? profile.memberName : '' });
     if (!skip) return true;
     if (skip.reason !== 'error') ui.plan.skipped[key] = { reason: skip.reason, memberName: profile ? profile.memberName : '' };
-    notice(dutyName(duty) + ' (' + when(service) + ') was not saved: ' +
-      (skip.reason === 'error' ? result.failed[0].message : reasonText(skip.reason) || 'it did not pass the checks.'), true);
+    lastProblem = dutyName(duty) + ' (' + when(service) + ') was not saved: ' +
+      (skip.reason === 'error' ? result.failed[0].message : reasonText(skip.reason) || 'it did not pass the checks.');
+    if (!quiet) notice(lastProblem, true);
     return false;
   });
 }

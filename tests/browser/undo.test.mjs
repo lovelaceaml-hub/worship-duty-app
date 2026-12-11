@@ -133,9 +133,13 @@ test('a save that fails rolls back and offers Retry, which saves it', async () =
   const uid = await someoneElse(page);
   await page.evaluate(() => { window.__fakeFail = { saveDepartmentAssignments: 'unavailable' }; });
   await select(page).selectOption(uid);
-  const failed = page.locator('#toasts .toast.is-error', { hasText: 'Usher Back was not saved.' });
+  const failed = page.locator('#toasts .toast.is-error', { hasText: /Usher Back \(.*\) was not saved: / });
   await failed.waitFor();
   await marker(page).filter({ hasText: 'Not saved' }).waitFor();
+  // Said once: the Retry toast, with no banner repeating it.
+  assert.equal(await page.locator('#banners .banner, #toasts .toast', { hasText: 'was not saved' }).count(), 1, 'one announcement');
+  // On a phone's Manage page the marker sits in the page's top bar, not over a card.
+  assert.equal(await marker(page).evaluate(el => !!el.closest('.manage-bar, .header')), true, 'the marker is docked');
   assert.equal(await holderIn(page), first);
   await page.waitForFunction(([id, duty, uid]) => document.querySelector(`#view select[data-change="plan-assign"][data-service="${id}"][data-duty="${duty}"]`)?.value !== uid, [ID, DUTY, uid]);
   await shot(page, 'phone-failed-retry');
