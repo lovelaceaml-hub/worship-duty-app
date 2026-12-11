@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { startServer, launch, openPage, unlock, signIn } from './harness.mjs';
+import { startServer, launch, openPage, unlock, signIn, openAssistant } from './harness.mjs';
 
 const SHOTS = process.env.ASSISTANT_SHOTS || '';
 
@@ -34,7 +34,7 @@ test('on a phone the assistant fills the space above the tabs, keeps its header 
     };
   }, serviceId);
 
-  await page.getByRole('button', { name: 'Ask Little', exact: true }).click();
+  await openAssistant(page);
   const dialog = page.getByRole('dialog', { name: 'Little Assistant' });
   await dialog.getByText('Earlier answer').waitFor();
   const viewport = page.viewportSize();
@@ -92,7 +92,7 @@ test('a member who leads nothing can ask in their own view, without imports or p
       return { data: { kind: 'answer', at: Date.now(), answer: '1. Open My Duties.\n2. Tap the swap button on the duty.' } };
     };
   });
-  await page.getByRole('button', { name: 'Ask Little', exact: true }).click();
+  await openAssistant(page);
   const dialog = page.getByRole('dialog', { name: 'Little Assistant' });
   await dialog.locator('.assistant-header').getByText('Your schedule').waitFor();
   assert.equal(await dialog.getByRole('button', { name: 'Add attachment' }).isVisible(), false);

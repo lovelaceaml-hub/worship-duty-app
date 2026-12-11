@@ -6,7 +6,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { repo, startServer, launch, openPage, unlock, signIn, tab, section, DESKTOP, manageDepartment } from './harness.mjs';
+import { repo, startServer, launch, openPage, unlock, signIn, tab, section, DESKTOP, manageDepartment, openAssistant } from './harness.mjs';
 
 let server, draftServer, browser;
 before(async () => { server = await startServer(); draftServer = await startServer('.', { draftOnly: true }); browser = await launch(); });
@@ -294,7 +294,7 @@ test('a member sends feedback through Little Assistant after confirming, and an 
         action: { type: 'feedback', feedbackKind: 'suggestion', text: 'The schedule is easy to read.' } }
       : { kind: payload.kind, turns: [] } });
   });
-  await page.getByRole('button', { name: 'Ask Little', exact: true }).click();
+  await openAssistant(page);
   const dialog = page.getByRole('dialog', { name: 'Little Assistant' });
   await dialog.getByRole('textbox', { name: 'Ask Little' }).fill('Suggestion: the schedule is easy to read');
   await dialog.getByRole('button', { name: 'Send message' }).click();

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
-import { startServer, launch, openPage, unlock, signIn } from './harness.mjs';
+import { startServer, launch, openPage, unlock, signIn, openAssistant } from './harness.mjs';
 
 test('draft preview identifies the signed-in leader, formats answers and stages an import without a schedule write', async t => {
   const server = await startServer('.', { draftOnly: true });
@@ -27,7 +27,7 @@ test('draft preview identifies the signed-in leader, formats answers and stages 
       return { data: { kind: 'import', rows: [{ serviceId: '2026-07-18_morning', duty: 'Usher Door', memberName: 'S. Leah', sourceDate: '2026-07-18', sourceService: 'Morning Service', sourceDuty: 'Usher Door', sourceName: 'S. Leah' }], skipped: 1, reasons: [['member-unmatched', 1]], skippedDetails: [{ sourceDate: '2026-07-18', sourceService: 'Morning Service', sourceDuty: 'Usher Door', sourceName: 'S. Mistry', status: 'needs-review', reason: 'member-unmatched' }] } };
     };
   });
-  await page.getByRole('button', { name: 'Ask Little', exact: true }).click();
+  await openAssistant(page);
   const dialog = page.getByRole('dialog', { name: 'Little Assistant' });
   await dialog.getByRole('heading', { name: 'Hi, S. Grace. I’m Little. What can I help with?' }).waitFor();
   assert.equal(await dialog.locator('footer').innerText(), 'Draft preview · Changes last until reload');
@@ -65,7 +65,7 @@ test('draft preview identifies the signed-in leader, formats answers and stages 
   assert.deepEqual({ sheetId: sheetCall.sheetId, gid: sheetCall.gid }, { sheetId: '1aBcdefghijklmnopqrstuvWxYZ_123', gid: '987' });
   await page.setViewportSize({ width: 1200, height: 800 });
   await dialog.getByRole('button', { name: 'Close assistant' }).click();
-  await page.getByRole('button', { name: 'Ask Little' }).click();
+  await openAssistant(page);
   await dialog.locator('li strong', { hasText: 'Saturday morning' }).waitFor();
   await add.click();
   assert.equal(await add.getAttribute('aria-expanded'), 'true');
@@ -88,7 +88,7 @@ test('draft preview identifies the signed-in leader, formats answers and stages 
   await dialog.getByRole('button', { name: 'Review in month plan' }).click();
   await page.locator('.plan-actions').getByText('Draft only.', { exact: false }).waitFor();
   assert.equal(await page.locator('[data-act="plan-save"]').count(), 0);
-  await page.getByRole('button', { name: 'Ask Little' }).click();
+  await openAssistant(page);
   await dialog.getByRole('button', { name: 'Review current draft' }).click();
   assert.equal(await dialog.isVisible(), false);
   await page.locator('.plan-actions').getByText('Draft only.', { exact: false }).waitFor();

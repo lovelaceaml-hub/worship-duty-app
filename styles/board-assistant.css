@@ -1,1 +1,50 @@
 /* Board build: assistant (phone). Every rule is qualified with html[data-appearance="prism"]. */
+
+/* L1: Little's card. A tap on a coloured sheep shows everything waiting,
+   above the bar on a phone and above the sheep on a computer. The list's
+   colours come from the sheep's --ring (assistant.css); inside the chat the
+   same list takes the sheet's --as-* colours. */
+html[data-appearance="prism"] .little-card {
+  position: fixed; right: max(24px, env(safe-area-inset-right)); bottom: calc(24px + env(safe-area-inset-bottom) + 74px); z-index: 62;
+  display: grid; gap: 4px; width: min(360px, calc(100vw - 24px)); box-sizing: border-box; padding: 14px;
+  border: 1px solid var(--line); border-radius: 20px; background: var(--surface); color: var(--ink);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, .10); transform-origin: bottom right;
+  animation: little-in .32s cubic-bezier(.16,1,.3,1) both;
+}
+html[data-appearance="prism"] .little-card[hidden] { display: none; }
+html[data-appearance="prism"][data-keyboard="open"] .little-card { display: none; }
+@media (max-width: 640px) {
+  html[data-appearance="prism"] .little-card { left: 12px; right: 12px; bottom: calc(var(--above-tabs) + 12px); width: auto; }
+}
+@keyframes little-in { from { opacity: 0; transform: translateY(10px) scale(.96); } to { opacity: 1; transform: none; } }
+
+html[data-appearance="prism"] .little-head { display: grid; grid-template-columns: 32px minmax(0, 1fr) 36px; align-items: center; gap: 10px; padding-bottom: 6px; }
+html[data-appearance="prism"] .little-head img { width: 32px; height: 32px; animation: as-wobble 3.6s ease-in-out infinite; }
+html[data-appearance="prism"] .little-head p { display: grid; margin: 0; line-height: 1.25; }
+html[data-appearance="prism"] .little-head strong { font-size: 15px; font-weight: 600; }
+html[data-appearance="prism"] .little-head span { color: var(--muted); font-size: 13px; }
+html[data-appearance="prism"] .little-close { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: var(--hairline); color: var(--ink); }
+html[data-appearance="prism"] .little-close svg { width: 14px; height: 14px; }
+
+/* One row per item: the colour dot, the kind over the words, the action. */
+html[data-appearance="prism"] .little-items { display: grid; margin: 0; padding: 0; list-style: none; }
+html[data-appearance="prism"] .little-items li { display: grid; grid-template-columns: 8px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 10px 0; }
+html[data-appearance="prism"] .little-items li + li { border-top: 1px solid var(--as-line, var(--line)); }
+html[data-appearance="prism"] .little-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ring); }
+html[data-appearance="prism"] .little-text { font-size: 15px; line-height: 1.45; }
+html[data-appearance="prism"] .little-text small { display: block; color: var(--as-muted, var(--muted)); font-size: 12px; font-weight: 500; line-height: 1.3; }
+html[data-appearance="prism"] .little-go { min-height: 40px; padding: 0 14px; border: 1px solid var(--as-line, var(--line)); border-radius: 20px; background: transparent; color: var(--as-ink, var(--ink)); font-size: 14px; font-weight: 600; white-space: nowrap; transition: transform .15s; }
+html[data-appearance="prism"] .little-go.is-first { border-color: transparent; background: var(--as-primary, var(--ink)); color: var(--as-on-primary, var(--on-accent)); }
+html[data-appearance="prism"] :is(.little-go, .little-ask, .little-close):active { transform: scale(.96); }
+html[data-appearance="prism"] .little-ask { min-height: 40px; margin-top: 4px; border: 1px solid var(--line); border-radius: 20px; background: transparent; color: var(--ink); font-size: 14px; font-weight: 600; }
+html[data-appearance="prism"] .little-card :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* L2: "Little noticed" at the top of the chat's welcome. */
+html[data-appearance="prism"] .assistant-noticed { margin-bottom: 6px; padding: 12px 16px 4px; border: 1px solid var(--as-line); border-radius: 20px; animation: as-rise .45s cubic-bezier(.16,1,.3,1) both; }
+html[data-appearance="prism"] .assistant-noticed h3 { margin: 0; color: var(--as-muted); font-size: 13px; font-weight: 500; }
+html[data-appearance="prism"] .assistant-noticed .little-text { font-size: 16px; }
+html[data-appearance="prism"] .assistant-noticed .little-go { min-height: 44px; border-radius: 22px; }
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-appearance="prism"] .little-card, html[data-appearance="prism"] .little-head img { animation: none; }
+}
