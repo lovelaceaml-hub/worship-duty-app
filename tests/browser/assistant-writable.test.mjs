@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { startServer, launch, openPage, unlock, signIn, tab, section } from './harness.mjs';
+import { startServer, launch, openPage, unlock, signIn, tab, section, openAssistant } from './harness.mjs';
 
 test('leader can open Little Assistant; imported assignments stay proposals until explicit Save', async t => {
   const server = await startServer('.');
@@ -16,7 +16,7 @@ test('leader can open Little Assistant; imported assignments stay proposals unti
 
   const assistantButton = page.getByRole('button', { name: 'Ask Little', exact: true });
   await assistantButton.waitFor({ state: 'visible' });
-  await assistantButton.click();
+  await openAssistant(page);
   const dialog = page.getByRole('dialog', { name: 'Little Assistant' });
   await dialog.getByRole('heading', { name: 'Hi, S. Grace. I’m Little. What can I help with?' }).waitFor();
   assert.equal(await dialog.locator('footer').innerText(), 'Suggestions stay in review until you add them to the schedule.');
@@ -90,7 +90,7 @@ test('rejected spreadsheet files stay local and replace an old worksheet choice'
       return { data: { kind: 'import', rows: [], skipped: 0, reasons: [], skippedDetails: [] } };
     };
   });
-  await page.getByRole('button', { name: 'Ask Little', exact: true }).click();
+  await openAssistant(page);
   const dialog = page.getByRole('dialog', { name: 'Little Assistant' });
   const file = dialog.locator('#assistant-file');
   await file.setInputFiles('tests/fixtures/assistant-multitab.xlsx');

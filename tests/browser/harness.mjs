@@ -101,6 +101,15 @@ export async function scheduleFilters(page) {
   await page.locator('#schedule-filters').waitFor();
 }
 
+/* Open the Little Assistant chat. A coloured sheep shows Little's card of
+   waiting items first; its "Ask Little" opens the chat. */
+export async function openAssistant(page) {
+  await page.locator('.assistant-launch').click();
+  const card = page.locator('#little-card');
+  if (await card.isVisible()) await card.getByRole('button', { name: 'Ask Little', exact: true }).click();
+  await page.locator('#schedule-assistant-dialog[open]').waitFor();
+}
+
 /* Open a department from Manage home on one of its pages: 'services' (its
    duties), 'departments' (Members), 'requests' or 'planning'. */
 export async function manageDepartment(page, name, target = 'services') {

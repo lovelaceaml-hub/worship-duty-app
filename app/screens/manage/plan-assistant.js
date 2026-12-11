@@ -5,7 +5,7 @@ import { canonical, data, feature, session, ui } from '../../store.js';
 import { goTo, mayLeave, render as redraw } from '../../render.js';
 import { DEPARTMENTS, departmentOf, dutyName } from '../../config/duties.js';
 import { monthName, shortDate, todayISO } from '../../lib/dates.js';
-import { byStart, isUpcoming } from '../../lib/services.js';
+import { byStart, isUpcoming, serviceId } from '../../lib/services.js';
 import { fillDuties } from '../../lib/fill.js';
 import { whyNot } from '../../lib/availability.js';
 import { isManualOnly } from '../../lib/manual-only.js';
@@ -24,10 +24,10 @@ import { draftOnly } from '../../preview.js';
 import { sendRequest } from '../../services/requests.js';
 import { sendFeedback } from '../../services/feedback.js';
 import { openRequestFor } from '../../lib/requests.js';
-import { serviceId } from '../../lib/services.js';
+import { SHEEP as SHEEPS, allAlerts } from '../../services/alerts.js';
+import { alertItems } from '../../ui/feedback-button.js';
 
-/* The white sheep (the build stamps ?v= so it is stored for offline use). */
-const SHEEP = 'assets/sheep/white.webp?v=DEV';
+const SHEEP = SHEEPS.none;
 const TAGLINE = 'Always here to lend a little help.';
 
 const dialog = () => document.getElementById('schedule-assistant-dialog');
@@ -39,8 +39,8 @@ let state = null;
 let previous = null;
 
 const arrow = html`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M5 12h13m-5-5 5 5-5 5" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-/* The ↪ on suggestion cards, and the header's menu, close and send icons. */
-const turn = html`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M5 6v4a4 4 0 0 0 4 4h10m-4-4 4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+/* The chevron on suggestion rows, and the header's menu, close and send icons. */
+const chevron = html`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="m9 6 6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const menuIcon = html`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M4 8h16M4 16h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`;
 const closeIcon = html`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>`;
 const upIcon = html`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M12 19V5m-6 6 6-6 6 6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
@@ -61,18 +61,13 @@ function descriptor() {
   const waiting = waitingScope();
   const current = currentScope();
   const allowed = managedDepartments();
-  if (!leading()) return { ...currentScope(), department: 'Mine', month: ui.tab === 'schedule' && ui.schedule.month ? ui.schedule.month : currentScope().month || todayISO().slice(0, 7), uid: session.user?.uid };
-  const filteredDepartment = ui.departmentFilter;
-  const department = filteredDepartment !== 'All' && allowed.includes(filteredDepartment)
-    ? filteredDepartment
-    : filteredDepartment === 'All' && allowed.includes('All') ? 'All'
-      : allowed.includes(current.department) ? current.department : (allowed[0] || '');
-  const scope = waiting || {
-    ...current,
-    department,
-    month: ui.tab === 'schedule' && ui.schedule.month ? ui.schedule.month : current.month
-  };
-  return { ...scope, uid: session.user?.uid };
+  const month = ui.tab === 'schedule' && ui.schedule.month ? ui.schedule.month : current.month;
+  const uid = session.user?.uid;
+  if (!leading()) return { ...current, department: 'Mine', month: month || todayISO().slice(0, 7), uid };
+  const filtered = ui.departmentFilter;
+  const department = allowed.includes(filtered) ? filtered
+    : allowed.includes(current.department) ? current.department : (allowed[0] || '');
+  return { ...(waiting || { ...current, department, month }), uid };
 }
 function active(snapshot) {
   if (!snapshot || state !== snapshot || !dialog()?.open || !planAssistantAvailable()) return false;
@@ -143,6 +138,8 @@ export function openPlanAssistant() {
     // action itself then runs as usual.
     if (state?.topics && event.target.closest('.assistant-topics [data-act]:not([data-act="assistant-topics"])')) setTopics(false);
     if (!event.target.closest('.assistant-attachments, .assistant-add')) setAttachments(false);
+    // A noticed item closes the chat; its action (ui/feedback-button.js) then goes there.
+    if (event.target.closest('[data-act="little-follow"]')) close(false);
   };
   sheet.onfocusout = event => {
     if (event.relatedTarget && !event.relatedTarget.closest('.assistant-attachments, .assistant-add')) setAttachments(false);
@@ -233,35 +230,37 @@ function answerMarkup(answer) {
     : html`<p>${inlineAnswer(block)}</p>`);
 }
 
-const commonStarters = () => html`
-        ${feature('changeRequests') ? html`<button type="button" data-act="assistant-starter" data-question="I need a change to one of my duties.">Request a change ${turn}</button>` : ''}
-        ${draftOnly ? '' : html`<button type="button" data-act="assistant-starter" data-question="I want to report a problem or make a suggestion about the app.">Report a problem or suggestion ${turn}</button>`}`;
 const presidesSoon = () => data.services.some(service => isUpcoming(service) && service.assignments?.Presider === session.member?.memberName);
 
 function shortcuts() {
-  if (state.scope.department === 'Mine') {
-    return html`<div class="assistant-starters" role="group" aria-label="Suggested questions">
-        <button type="button" data-act="assistant-mine">When am I serving? ${turn}</button>
-        ${presidesSoon() ? html`<button type="button" data-act="assistant-starter" data-question="Help me pick songs for my next Presider duty.">Help me pick songs ${turn}</button>` : ''}
-        ${commonStarters()}
-        <button type="button" data-act="assistant-starter" data-question="What can you help me with?">What can you do? ${turn}</button>
-      </div>`;
-  }
+  const mine = state.scope.department === 'Mine';
   return html`<div class="assistant-starters" role="group" aria-label="Suggested questions">
-        <button type="button" data-act="assistant-mine">When am I serving? ${turn}</button>
-        <button type="button" data-act="assistant-gaps">Show gaps ${turn}</button>
-        ${proposalCount() ? html`<button type="button" data-act="assistant-existing">Review current draft ${turn}</button>`
-          : html`<button type="button" data-act="assistant-draft">Draft empty duties ${turn}</button>`}
-        ${commonStarters()}
+        <button type="button" data-act="assistant-mine">When am I serving? ${chevron}</button>
+        ${mine ? (presidesSoon() ? html`<button type="button" data-act="assistant-starter" data-question="Help me pick songs for my next Presider duty.">Help me pick songs ${chevron}</button>` : '')
+          : html`<button type="button" data-act="assistant-gaps">Show gaps ${chevron}</button>
+        ${proposalCount() ? html`<button type="button" data-act="assistant-existing">Review current draft ${chevron}</button>`
+          : html`<button type="button" data-act="assistant-draft">Draft empty duties ${chevron}</button>`}`}
+        ${feature('changeRequests') ? html`<button type="button" data-act="assistant-starter" data-question="I need a change to one of my duties.">Request a change ${chevron}</button>` : ''}
+        ${draftOnly ? '' : html`<button type="button" data-act="assistant-starter" data-question="I want to report a problem or make a suggestion about the app.">Report a problem or suggestion ${chevron}</button>`}
+        ${mine ? html`<button type="button" data-act="assistant-starter" data-question="What can you help me with?">What can you do? ${chevron}</button>` : ''}
       </div>`;
+}
+
+/* L2: what Little noticed, the same list as the sheep's card. */
+function noticed() {
+  const alerts = allAlerts();
+  if (!alerts.length) return '';
+  return html`<section class="assistant-noticed" aria-labelledby="assistant-noticed-title">
+        <h3 id="assistant-noticed-title">Little noticed</h3>
+        ${alertItems(alerts)}</section>`;
 }
 
 function conversation() {
   if (!state.messages.length && !state.busy) {
     return [html`<section class="assistant-welcome">
+      ${noticed()}
       <p class="assistant-intro" aria-hidden="true">Hi, ${session.member?.memberName}. I’m Little.</p>
       <h3 class="assistant-hello" aria-label="Hi, ${session.member?.memberName}. I’m Little. What can I help with?">${'What can I help with?'.split(' ').map((word, at) => html`<span aria-hidden="true" style="animation-delay:${at * 60}ms">${word}</span> `)}</h3>
-      <p class="assistant-insight">A little insight</p>
       ${shortcuts()}</section>`];
   }
   const messages = state.messages.map((message, index) => html`<div class="assistant-message" data-turn="${index}">
@@ -388,16 +387,17 @@ function songGroups(items = []) {
 function results(result, index) {
   if (result.kind === 'import') {
     const { rows = [], skipped = 0, reasons = new Map() } = result;
+    const songs = result.items || result.songs || [];
     const reasonPairs = reasons instanceof Map ? Array.from(reasons) : Array.isArray(reasons) ? reasons : [];
     const reasonSummary = reasonPairs.map(([why, count]) => importReason(why) + ' · ' + count).join('  ');
     return html`<section class="assistant-result" aria-label="Import review">
-      <div><h3 class="assistant-matches" tabindex="-1">${result.documentType === 'songs' ? (result.items || result.songs || []).length ? plural((result.items || result.songs).length, 'song row found', 'song rows found') : 'No song rows recognized' : result.documentType === 'unknown' ? 'Schedule rows could not be read' : rows.length ? plural(rows.length, 'assignment ready', 'assignments ready') : 'No assignments ready'}</h3>
+      <div><h3 class="assistant-matches" tabindex="-1">${result.documentType === 'songs' ? songs.length ? plural(songs.length, 'song row found', 'song rows found') : 'No song rows recognized' : result.documentType === 'unknown' ? 'Schedule rows could not be read' : rows.length ? plural(rows.length, 'assignment ready', 'assignments ready') : 'No assignments ready'}</h3>
         <p class="assistant-import-scope">${monthName(state.scope.month)} · ${scopeLabel(state.scope.department)}</p></div>
       ${result.documentNote ? html`<p class="assistant-skips">${result.documentNote}</p>` : ''}
-      ${(result.items || result.songs)?.length ? html`<section class="assistant-song-review" aria-label="Songs found in the schedule">
-        <h4>${plural((result.items || result.songs).length, 'song found', 'songs found')}</h4>
+      ${songs.length ? html`<section class="assistant-song-review" aria-label="Songs found in the schedule">
+        <h4>${plural(songs.length, 'song found', 'songs found')}</h4>
         <p class="assistant-skips">Read from the source schedule. Each review checks titles against the song catalog.</p>
-        ${songGroups(result.items || result.songs).map((group, groupIndex) => {
+        ${songGroups(songs).map((group, groupIndex) => {
           const review = result.songReviews?.[groupIndex];
           return html`<div class="assistant-song-group">
           <strong>${[group.date, group.service].filter(Boolean).join(' · ')}</strong>
@@ -411,7 +411,7 @@ function results(result, index) {
           ${!review ? html`<button class="assistant-primary" type="button" data-act="assistant-song-review" data-index="${index}" data-group="${groupIndex}">Check against song catalog</button>` : ''}
         </div>`;
         })}</section>` : ''}
-      ${result.documentType === 'songs' && !(result.items || result.songs)?.length ? html`<p class="assistant-skips">This looks like a song schedule. The image did not yield song rows that can be reviewed yet.</p>` : ''}
+      ${result.documentType === 'songs' && !songs.length ? html`<p class="assistant-skips">This looks like a song schedule. The image did not yield song rows that can be reviewed yet.</p>` : ''}
       ${result.notice ? html`<p class="assistant-skips">${result.notice}</p>` : ''}
       ${skipped ? html`<p class="assistant-skips">${plural(skipped, 'source row not added', 'source rows not added')}${reasonSummary ? ' · ' + reasonSummary : ''}</p>` : ''}
       ${rows.length ? html`<ol class="assistant-rows" aria-label="Assignments ready for review">${rows.map(row => {
@@ -554,6 +554,13 @@ function paint() {
 const ready = () => active(state) && !state.busy;
 const canStage = () => !proposalCount() && !ui.plan.filling && !ui.plan.busy;
 const draftWarning = 'A month-plan draft is already open.';
+/* Whether a new draft must wait; if so, says why in the sheet. */
+function stageBlocked() {
+  if (canStage()) return false;
+  state.error = proposalCount() ? draftWarning : 'The month plan is busy. Try again in a moment.';
+  paint();
+  return true;
+}
 function explain(error) {
   if (error instanceof SpreadsheetImportError) return error.message;
   const reason = error?.details?.reason || '';
@@ -758,8 +765,7 @@ function setMonthPlanScope() {
 }
 
 function startDraft(selection) {
-  if (!canStage()) { state.error = proposalCount() ? draftWarning : 'The month plan is busy. Try again in a moment.'; paint(); return; }
-  if (!mayOpenMonthPlan()) return;
+  if (stageBlocked() || !mayOpenMonthPlan()) return;
   setMonthPlanScope();
   close(false);
   showMonthPlan();
@@ -772,17 +778,19 @@ function askQuestion(question) {
   return request('question', async () => ({ question }), 'Thinking…');
 }
 
+/* A Google Sheets link reads that schedule: a promise, or null when the
+   text is no link (an unusable Sheets link says so and gives undefined). */
+function readSheetLink(text) {
+  const sheet = googleSheetFromUrl(text);
+  if (sheet) return request('sheetUrl', async () => sheet, 'Reading the linked schedule…', 'Google Sheets link');
+  if (!/docs\.google\.com\/spreadsheets/i.test(text)) return null;
+  state.error = 'Paste a Google Sheets link ending in /edit or /view.';
+  paint();
+}
+
 function sendMessage(question) {
-  const sheet = googleSheetFromUrl(question);
-  if (sheet) {
-    return request('sheetUrl', async () => sheet, 'Reading the linked schedule…', 'Google Sheets link');
-  }
-  if (/docs\.google\.com\/spreadsheets/i.test(question)) {
-    state.error = 'Paste a Google Sheets link ending in /edit or /view.';
-    paint();
-    return;
-  }
-  return askQuestion(question);
+  const link = readSheetLink(question);
+  return link === null ? askQuestion(question) : link;
 }
 
 const selected = el => state.messages[Number(el.dataset.index)]?.result;
@@ -893,22 +901,15 @@ defineActions({
   'assistant-table': { allowed: ready, run: form => {
     const table = formValue(form, 'table');
     if (!table) { form.elements.table.focus(); return; }
-    const sheet = googleSheetFromUrl(table);
-    if (sheet) {
-      state.table = '';
-      return request('sheetUrl', async () => sheet, 'Reading the linked schedule…', 'Google Sheets link');
-    }
-    if (/docs\.google\.com\/spreadsheets/i.test(table)) {
-      state.error = 'Paste a Google Sheets link ending in /edit or /view.';
-      paint();
-      return;
-    }
+    if (googleSheetFromUrl(table)) state.table = '';
+    const link = readSheetLink(table);
+    if (link !== null) return link;
     state.table = table;
     return request('table', async () => ({ source: table }), 'Matching sheet rows…', 'Pasted sheet range');
   } },
   'assistant-sheet': { allowed: ready, run: () => request('sheet', async () => ({}), 'Reading the linked Sheet…', 'Linked Google Sheet') },
   'assistant-stage': { allowed: el => ready() && selected(el)?.kind === 'import', run: el => {
-    if (!canStage()) { state.error = proposalCount() ? draftWarning : 'The month plan is busy. Try again in a moment.'; paint(); return; }
+    if (stageBlocked()) return;
     const existing = selected(el);
     const latest = checkedImports({ ...existing, rows: existing.rows }, existing.reasons);
     if (latest.rows.length !== existing.rows.length || latest.rows.some((row, index) => row.memberUid !== existing.rows[index].memberUid)) {

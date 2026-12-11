@@ -1,14 +1,24 @@
-/* Which sheep the round Little Assistant button shows: the most important thing
-   waiting for this member, or the white sheep when nothing is new.
+/* What Little has to tell this member: everything waiting, most important
+   first. The sheep takes the colour of the first item; tapping it shows the
+   whole list (ui/feedback-button.js), and so does the chat's welcome.
    Order (docs/design/redesign-2026-12): red (a duty needs a replacement) >
    yellow (requests or double duties to answer) > orange (you serve today or
    tomorrow) > blue (a new duty for you) > purple (one of your duties changed)
-   > white. Each state carries the words read out for the button. */
-import { data, ui } from '../store.js';
+   > green (a change you asked for was approved) > white. Pink (a reply
+   waiting) needs replies stored on the server, so it is not shown yet.
+   Leader items stay until handled; blue, purple and green clear once the
+   member opens My Duties. */
+import { data, ui, canonical, readJSON, writeJSON } from '../store.js';
 import { dutiesOf, upcoming, startsAt } from '../lib/services.js';
+import { hasStarted } from '../lib/requests.js';
 import { pacificNow } from '../lib/dates.js';
 import { plural } from '../html.js';
+import { goTo, mayLeave } from '../render.js';
+import { openTab } from '../navigation.js';
 import { hasNewDuties, recentUpdates, lastDutyVisit } from './notifications.js';
+import { attentionCounts } from './attention.js';
+import { canManageAnyDepartment } from './access.js';
+import { viewingAs } from './view-as.js';
 
 export const SHEEP = {
   none: 'assets/sheep/white.webp?v=DEV',
@@ -21,6 +31,11 @@ export const SHEEP = {
   mail: 'assets/sheep/mail.webp?v=DEV'
 };
 
+const NONE = { kind: 'none', text: '' };
+/* Where each item leads: Manage home for what a leader answers, My Duties
+   for the member's own duties. */
+const REVIEW = { action: 'Review', target: 'manage' };
+const DUTIES = { action: 'See duties', target: 'my' };
 
 /* serveSoon: a duty of mine starting within the next 36 hours (today or tomorrow). */
 function serveSoon() {
@@ -32,25 +47,57 @@ function serveSoon() {
   }).length;
 }
 
-/* attention: attentionCounts() for leaders, {} for everyone else. */
-export function currentAlert(attention = {}) {
+/* My change requests a leader approved, for services still ahead, that I
+   have not seen. Being on My Duties marks them seen, as with new duties. */
+function approvedUnseen() {
+  if (!ui.me || viewingAs()) return [];
+  const key = 'wds-approved-seen-' + ui.me;
+  const approved = data.requests.filter(request => request.status === 'approved' &&
+    canonical(request.name) === canonical(ui.me) && !hasStarted(request, data.services)).map(request => request.id);
+  const seen = readJSON(key, []);
+  const unseen = approved.filter(id => !seen.includes(id));
+  if (ui.tab !== 'my' || ui.account) return unseen;
+  if (unseen.length) writeJSON(key, approved);
+  return [];
+}
+
+/* attention: attentionCounts(), which only leaders have. */
+export function allAlerts(attention = canManageAnyDepartment() ? attentionCounts() : {}) {
+  const out = [];
   if (attention.replacements) {
-    return { kind: 'x', text: plural(attention.replacements, 'duty needs', 'duties need') + ' a replacement' };
+    out.push({ kind: 'x', label: 'Replacement', text: plural(attention.replacements, 'duty needs', 'duties need') + ' a replacement', ...REVIEW });
   }
-  const answer = (attention.requests || 0) + (attention.conflicts || 0);
-  if (answer) {
+  if (attention.requests || attention.conflicts) {
     const parts = [];
     if (attention.requests) parts.push(plural(attention.requests, 'change request', 'change requests'));
     if (attention.conflicts) parts.push(plural(attention.conflicts, 'double duty', 'double duties'));
-    return { kind: 'warning', text: parts.join(' and ') + ' waiting' };
+    out.push({ kind: 'warning', label: 'To answer', text: parts.join(' and ') + ' waiting', ...REVIEW });
   }
   const soon = serveSoon();
-  if (soon) return { kind: 'bell', text: soon === 1 ? 'You serve soon' : 'You serve ' + soon + ' times soon' };
+  if (soon) out.push({ kind: 'bell', label: 'Serving soon', text: soon === 1 ? 'You serve soon' : 'You serve ' + soon + ' times soon', ...DUTIES });
   if (ui.me && hasNewDuties()) {
     const since = lastDutyVisit();
-    const fresh = recentUpdates().filter(update => Number(update.t) > since);
-    if (fresh.some(update => update.change === 'added')) return { kind: 'info', text: 'You have a new duty' };
-    return { kind: 'sync', text: 'One of your duties changed' };
+    const added = recentUpdates().some(update => Number(update.t) > since && update.change === 'added');
+    out.push(added ? { kind: 'info', label: 'New duty', text: 'You have a new duty', ...DUTIES }
+      : { kind: 'sync', label: 'Duty changed', text: 'One of your duties changed', ...DUTIES });
   }
-  return { kind: 'none', text: '' };
+  const approved = approvedUnseen().length;
+  if (approved) {
+    out.push({ kind: 'check', label: 'Approved', text: approved === 1 ? 'Your change request was approved' : approved + ' of your change requests were approved', ...DUTIES });
+  }
+  return out;
+}
+
+/* The sheep's colour: the first item waiting, or the white sheep. */
+export function currentAlert(attention = {}) {
+  return allAlerts(attention)[0] || NONE;
+}
+
+/* Go to where an item is handled. */
+export function followAlert(target) {
+  if (target === 'my') { openTab('my'); return; }
+  if (!mayLeave('manage')) return;
+  ui.manage = 'home';
+  ui.departmentView = null;
+  goTo('manage', { asked: true });
 }
