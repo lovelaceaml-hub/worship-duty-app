@@ -62,8 +62,8 @@ test('"Try it" in What\'s new opens the assistant', async t => {
 });
 
 /* Settings keeps its controls in grouped cards: the notifications switch,
-   the calendar rows and the PIN row, with Sign out at the end. The initials
-   in the header open it. */
+   the calendar rows and the PIN row, with Sign out at the end. The side
+   menu opens it. */
 test('Settings shows grouped cards of rows', async t => {
   const server = await startServer('.');
   t.after(server.stop);
@@ -72,9 +72,10 @@ test('Settings shows grouped cards of rows', async t => {
   const { page, errors } = await openPage(browser, server.url);
   await unlock(page);
   await signIn(page, 'S. Leah');
-  await page.locator('.header [data-slot="member"]').click();
+  await page.locator('.header [data-act="open-side-menu"]').click();
+  await page.locator('[data-slot="menu"] [data-view="settings"]').click();
   await page.locator('#view .account-head .screen-title', { hasText: 'Settings' }).waitFor();
-  assert.equal(await page.locator('[data-slot="menu"]').isHidden(), true, 'the initials open Settings, not the menu');
+  assert.equal(await page.locator('[data-slot="menu"]').isHidden(), true, 'the menu closes behind it');
   const labels = await page.locator('.settings .settings-label').allInnerTexts();
   assert.ok(labels.includes('Security'), 'a Security group');
   assert.ok(labels.includes('Calendar and help'), 'a Calendar and help group');

@@ -63,7 +63,7 @@ test('the root text size drives the app, and 14, 16 and 22px fit without clippin
 
 test('primary controls take a 44px touch on a phone', async () => {
   const { context, page, errors } = await signedIn(browser, server.url);
-  const PRIMARY = '.header .brand, .header .account-chip, .header .header-icon:not([hidden]), nav.tabs .tab, #view :is(button.primary, button.ghost, button.soft, button.small, .segmented button, .request-pill, .duty-pill, .duty-button, select, [data-act="manage-scope"], [data-act="song-section"], [data-act="song-scope"], .department-more, .manage-pager-prev, .manage-pager-next)';
+  const PRIMARY = '.header .header-icon:not([hidden]), nav.tabs .tab, #view :is(button.primary, button.ghost, button.soft, button.small, .segmented button, .request-pill, .duty-pill, .duty-button, select, [data-act="manage-scope"], [data-act="song-section"], [data-act="song-scope"], .department-more, .manage-pager-prev, .manage-pager-next)';
   for (const [name, go] of SCREENS) {
     await go(page);
     const small = await page.evaluate(selector => [...document.querySelectorAll(selector)].flatMap(element => {

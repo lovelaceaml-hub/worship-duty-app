@@ -58,8 +58,7 @@ test('How the app works pages through four cards, opens its questions, and is re
   await page.locator('.header [data-act="open-side-menu"]').click();
   await page.locator('[data-slot="menu"] [data-view="settings"]').click();
   await page.locator('#view .settings-row', { hasText: 'Ask the assistant' }).waitFor();
-  assert.equal(await page.locator('.header [data-slot="member"]').isVisible(), true, 'the header keeps the initials on Settings');
-  assert.equal(await page.locator('.header [data-slot="member"]').getAttribute('aria-current'), '', 'and marks them as the page shown');
+  assert.equal(await page.locator('.header [data-act="open-side-menu"]').isVisible(), true, 'the header keeps the menu button on Settings');
   await page.locator('#view [data-act="account"][data-view="help"]').click();
   await page.locator('#view .screen-title', { hasText: 'How the app works' }).waitFor();
   const current = () => page.locator('#view .help-slide:not([inert]) .help-title').innerText();

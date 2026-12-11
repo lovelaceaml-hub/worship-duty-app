@@ -10,7 +10,8 @@
      sheet holds copies of the screen's filter controls (department, past
      services, Manage's departments and sort), which run the screen's own
      actions; the copies follow the screen after every redraw.
-   The search builder puts #search-open first in the same group. */
+   - More (⋯): opens the side menu, as the menu button on the left does.
+   #search-open goes first in the same group. */
 import { html, raw } from '../html.js';
 import { defineActions } from '../actions.js';
 import { data, ui, canonical } from '../store.js';
@@ -220,6 +221,8 @@ if (view && 'MutationObserver' in window) {
 }
 
 defineActions({
+  // ui/header.js opens the side menu for More, as for the menu button.
+  'header-more': { public: true, run: () => {} },
   'header-sheet': { public: true, run: el => { if (inApp) show(el.dataset.sheet === 'options' ? 'options' : 'activity'); } },
   'header-sheet-close': { public: true, run: () => { if (dialog && dialog.open) dialog.close(); } }
 });

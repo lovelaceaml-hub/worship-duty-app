@@ -10,9 +10,15 @@ export async function axe(page) {
   if (!(await page.evaluate(() => !!window.axe))) await page.addScriptTag({ path: AXE });
   // Colours are judged as they rest: a screen that is still fading in reads
   // lighter than it is. Endless animations (a spinner) are left running.
-  await page.evaluate(() => Promise.all(document.getAnimations()
-    .filter(animation => animation.effect?.getTiming().iterations !== Infinity)
-    .map(animation => animation.finished.catch(() => {}))));
+  await page.evaluate(async () => {
+    const running = () => document.getAnimations().filter(animation => animation.playState === 'running' && animation.effect?.getTiming().iterations !== Infinity);
+    const frame = () => new Promise(resolve => requestAnimationFrame(() => resolve()));
+    await frame(); await frame();
+    for (let round = 0; round < 10 && running().length; round++) {
+      await Promise.all(running().map(animation => animation.finished.catch(() => {})));
+      await frame();
+    }
+  });
   return page.evaluate(async () => {
     const result = await window.axe.run(document, { resultTypes: ['violations'] });
     return result.violations.map(v => ({ id: v.id, impact: v.impact, help: v.help, nodes: v.nodes.map(n => n.target.join(' ') + ' :: ' + (n.failureSummary || '').split('\n').slice(1, 3).join(' ')) }));

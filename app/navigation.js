@@ -1,4 +1,4 @@
-/* Moving around the app: the tabs, the LV badge, the account menu, and
+/* Moving around the app: the tabs, the menu button, the account menu, and
    reloading after an update. */
 import { defineActions } from './actions.js';
 import { ui } from './store.js';
@@ -20,7 +20,7 @@ defineActions({
     document.getElementById('view')?.focus();
   } },
   tab: { public: true, run: el => openTab(el.dataset.tab) },
-  /* The LV mark opens the side menu (ui/header.js) once someone is signed in;
+  /* The menu button opens the side menu (ui/header.js) once someone is signed in;
      before that it goes to the schedule. */
   'open-side-menu': { public: true, run: () => { if (!ui.me) openTab('schedule'); } },
   account: {

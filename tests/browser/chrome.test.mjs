@@ -1,6 +1,6 @@
-/* The header's icon group (Recent activity, View options), the LV mark and
-   the initials, the compact header on scroll, and section labels pinned
-   under it, on a phone. */
+/* The header: the two-line menu button on the left; search, Recent
+   activity, View options and More on the right; the compact header on
+   scroll, and section labels pinned under it, on a phone. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer, launch, openPage, unlock, signIn, tab } from './harness.mjs';
@@ -21,11 +21,19 @@ async function signedIn(t, member, options = {}) {
   return opened;
 }
 
-test('header: LV opens the menu, the initials open Settings, View options holds a phone screen\'s filters', async t => {
+test('header: the menu button and More open the side menu, View options holds a phone screen\'s filters', async t => {
   const { page, errors } = await signedIn(t, 'B. Adam', { scheduleView: 'day' });
   const { activity, options } = tools(page);
   const sheet = page.locator('dialog.ux-sheet');
-  assert.equal(await page.locator('.header-tools [data-act="header-more"]').count(), 0, 'no More button');
+  assert.equal(await page.locator('.header .brand, .header [data-slot="member"]').count(), 0, 'no LV mark and no initials');
+  const menuButton = page.locator('.header [data-act="open-side-menu"]');
+  assert.equal(await menuButton.getAttribute('aria-label'), 'Open menu');
+  assert.equal(await menuButton.locator('svg.ic-menu').getAttribute('stroke-width'), '1.5');
+  assert.equal(Math.round((await menuButton.boundingBox()).width), 38);
+  assert.equal(await menuButton.evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)');
+  // On the right, in order: search, History, View options (the Schedule has filters), More.
+  assert.deepEqual(await page.locator('.header-tools > :is(button):not([hidden])').evaluateAll(els => els.map(el => el.id || el.dataset.sheet || el.dataset.act)),
+    ['search-open', 'activity', 'options', 'header-more']);
 
   // Thin outline icons in one set, 38px targets with no box.
   await activity.waitFor();
@@ -88,17 +96,26 @@ test('header: LV opens the menu, the initials open Settings, View options holds 
   await page.keyboard.press('Escape');
   await sheet.waitFor({ state: 'hidden' });
 
-  // LV opens the side menu; the initials open Settings.
-  const brand = page.locator('.header [data-act="open-side-menu"]');
-  await brand.click();
-  await page.locator('[data-slot="menu"]:not([hidden])').waitFor();
-  assert.equal(await brand.getAttribute('aria-expanded'), 'true');
+  // The menu button opens the side menu, with the member's name and role at its top.
+  await menuButton.click();
+  const menu = page.locator('[data-slot="menu"]:not([hidden])');
+  await menu.waitFor();
+  assert.equal(await menuButton.getAttribute('aria-expanded'), 'true');
+  assert.equal(await menu.locator('[data-slot="person"]').innerText(), 'B. Adam');
+  assert.match(await menu.locator('[data-slot="member-line"]').innerText(), /Leader|Administrator|Member/);
   await page.keyboard.press('Escape');
   await page.locator('[data-slot="menu"]').waitFor({ state: 'hidden' });
-  assert.equal(await page.evaluate(() => document.activeElement?.dataset.act), 'open-side-menu', 'focus goes back to LV');
-  await page.locator('.header [data-slot="member"]').click();
+  assert.equal(await page.evaluate(() => document.activeElement?.dataset.act), 'open-side-menu', 'focus goes back to the menu button');
+  // Settings is in the menu.
+  await menuButton.click();
+  await page.locator('[data-slot="menu"] [data-view="settings"]').click();
   await page.locator('#view .screen-title', { hasText: 'Settings' }).waitFor();
-  assert.equal(await page.locator('[data-slot="menu"]').isHidden(), true);
+  // More opens the same menu.
+  const more = page.locator('.header-tools [data-act="header-more"]');
+  await more.click();
+  await page.locator('[data-slot="menu"]:not([hidden])').waitFor();
+  assert.equal(await more.getAttribute('aria-expanded'), 'true');
+  await page.keyboard.press('Escape');
   assert.deepEqual(errors, []);
 });
 
@@ -147,7 +164,7 @@ test('a phone header compacts on scroll and section labels stay pinned under it'
   assert.deepEqual(errors, []);
 });
 
-test('a 375px phone fits the search button, the icons and the initials in the header', async t => {
+test('a 375px phone fits the menu button, search and the icons in the header', async t => {
   const { page } = await signedIn(t, 'B. Adam', { viewport: { width: 375, height: 812 } });
   await tab(page, 'schedule');
   // The search builder's button goes first in the same group.
@@ -158,9 +175,11 @@ test('a 375px phone fits the search button, the icons and the initials in the he
   });
   const sizes = await page.evaluate(() => {
     const header = document.querySelector('.app > .header').getBoundingClientRect();
-    const chip = document.querySelector('[data-slot="member"]').getBoundingClientRect();
-    return { right: chip.right, header: header.right, overflow: document.documentElement.scrollWidth - innerWidth };
+    const last = [...document.querySelectorAll('.header-tools > :not([hidden])')].pop().getBoundingClientRect();
+    const menu = document.querySelector('.header [data-act="open-side-menu"]').getBoundingClientRect();
+    return { right: last.right, left: menu.left, header: header.right, overflow: document.documentElement.scrollWidth - innerWidth };
   });
-  assert.ok(sizes.right <= sizes.header + 0.5, 'the initials stay inside the header');
+  assert.ok(sizes.right <= sizes.header + 0.5, 'the last icon stays inside the header');
+  assert.ok(sizes.left >= -0.5, 'the menu button stays on screen');
   assert.equal(sizes.overflow, 0, 'nothing scrolls sideways');
 });

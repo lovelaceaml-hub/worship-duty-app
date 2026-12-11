@@ -33,7 +33,8 @@ html[data-appearance="prism"] .header-icon.has-dot::before {
   content: ""; position: absolute; z-index: 1; top: 8px; right: 8px; width: 7px; height: 7px; border-radius: 50%;
   background: var(--ok); box-shadow: 0 0 0 2px var(--canvas);
 }
-html[data-appearance="prism"] .header-tools .account { margin-left: var(--s-1); }
+/* The menu button: two thin lines at the left edge, no box; a press shows a pill. */
+html[data-appearance="prism"] .header .menu-button { justify-self: start; margin-left: -9px; }
 
 @media (max-width: 640px) {
   html[data-appearance="prism"] .header { grid-template-columns: 38px minmax(0, 1fr) auto; gap: var(--s-2); }
@@ -41,7 +42,7 @@ html[data-appearance="prism"] .header-tools .account { margin-left: var(--s-1); 
   /* 38px targets, no boxes; a soft pill only on press. */
   html[data-appearance="prism"] .header-icon { width: 38px; height: 38px; }
   html[data-appearance="prism"] .header-icon .ic { width: 21px; height: 21px; }
-  html[data-appearance="prism"] .header-tools .account { margin-left: var(--s-1); }
+  html[data-appearance="prism"] .header .menu-button { margin-left: -8px; }
 }
 
 /* ---- the sheets ---- */
@@ -129,12 +130,12 @@ html[data-appearance] .ux-options.is-own .sch-filters .search { width: 100%; mar
 @media (max-width: 640px) and (prefers-reduced-motion: no-preference) {
   html[data-appearance="prism"] .app > .header { transition: transform .35s var(--ease-rise, ease); }
   html[data-appearance="prism"] .app > .header::before { transform-origin: 50% 0; transition: opacity .3s var(--ease-out, ease), transform .35s var(--ease-rise, ease); }
-  html[data-appearance="prism"] .header :is(.brand, .account-chip, .header-icon) { transition: transform .35s var(--ease-rise, ease), background-color .2s; }
+  html[data-appearance="prism"] .header :is(.header-icon) { transition: transform .35s var(--ease-rise, ease), background-color .2s; }
   html[data-appearance="prism"] .header .header-title .brand-screen { transform: translateY(6px); }
   html[data-appearance="prism"][data-scrolled] .header .header-title .brand-screen { transform: none; }
   html[data-appearance="prism"][data-header-compact] .app > .header { transform: translateY(-6px); }
   html[data-appearance="prism"][data-header-compact] .app > .header::before { transform: translateX(-50%) scaleY(.923); }
-  html[data-appearance="prism"][data-header-compact] .header :is(.brand, .account-chip) { transform: scale(.84); }
+  html[data-appearance="prism"][data-header-compact] .header .menu-button { transform: scale(.92); }
   html[data-appearance="prism"][data-header-compact] .header .header-icon { transform: scale(.92); }
 }
 
