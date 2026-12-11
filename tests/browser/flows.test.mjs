@@ -20,13 +20,13 @@ async function as(member, options = {}, source = server) {
 }
 
 async function signOut(page) {
-  await page.locator('[data-slot="member"]').click();
+  await page.locator('[data-act="open-side-menu"]').click(); // Settings puts the bell where the chip was.
   await page.locator('[data-slot="menu"] [data-act="sign-out"]').click();
   await page.locator('#sign-in-member').waitFor();
 }
 
 async function openAccount(page, view) {
-  await page.locator('[data-slot="member"]').click();
+  await page.locator('[data-act="open-side-menu"]').click(); // Settings puts the bell where the chip was.
   await page.locator(`[data-slot="menu"] [data-view="${view}"]`).click();
   await page.waitForTimeout(300);
 }
@@ -228,6 +228,7 @@ test('a member marks a day off; the duty that day is flagged and their leader fi
   const { context, page, errors } = await as('S. Naomi');
   const duty = await firstDuty(page, 'S. Naomi');
   await openAccount(page, 'availability');
+  await page.locator('[data-act="expand"][data-key="availability-part"]').click();
   const form = page.locator('form[data-act="availability-add"]');
   await form.locator('input[name="date"]').fill(duty.date);
   await form.locator('button[type="submit"]').click();

@@ -803,9 +803,9 @@ test('a member\'s availability saves after it changed elsewhere, and the save na
   const { context, page, errors } = await as('S. Naomi');
   await page.locator('[data-slot="member"]').click();
   await page.locator('[data-slot="menu"] [data-view="availability"]').click();
-  const form = page.locator('form[data-act="availability-add"]');
-  await form.locator('input[name="date"]').fill('2026-07-18');
-  await form.locator('button[type="submit"]').click();
+  // A tap on the calendar marks the whole day.
+  await page.locator('[data-act="availability-day"][data-date="2026-07-18"]').click();
+  await page.locator('[data-act="availability-day"][data-date="2026-07-18"][aria-pressed="true"]').waitFor();
   // A leader changes her profile meanwhile.
   const path = 'departments/Usher Sisters/members/member:S. Naomi';
   await setDoc(page, path, Object.assign({}, await fakeDoc(page, path), { revision: 4, updatedAt: Date.parse('2026-07-07T09:00:00Z') }));
@@ -844,8 +844,9 @@ test('an administrator views the app as a leader and as a member, with changes o
   const menuItem = page.locator('[data-slot="view-as"]');
   await page.locator('[data-slot="member"]').click();
   await menuItem.click();
-  await page.locator('#view select[name="member"]').selectOption('S. Grace');
-  await page.locator('#view form[data-act="view-as-start"] button[type="submit"]').click();
+  await page.locator('#view .view-as-row[data-member="S. Grace"]').click();
+  await page.locator('#view .view-as-bar', { hasText: 'View as S. Grace' }).waitFor();
+  await page.locator('#view [data-act="view-as-start"]').click();
   await banner(page, 'Viewing as S. Grace (department leader). Changes are off.');
   await tab(page, 'manage');
   const sections = async () => page.locator('#view .manage-tool').evaluateAll(buttons => buttons.map(button => button.dataset.section));
@@ -867,8 +868,10 @@ test('an administrator views the app as a leader and as a member, with changes o
 
   await page.locator('[data-slot="member"]').click();
   await menuItem.click();
-  await page.locator('#view select[name="member"]').selectOption('B. Amos');
-  await page.locator('#view form[data-act="view-as-start"] button[type="submit"]').click();
+  await page.locator('#view input[data-input="view-as-search"]').fill('amos');
+  assert.deepEqual(await page.locator('#view .view-as-row .row-name').allInnerTexts(), ['B. Amos'], 'the search narrows the list');
+  await page.locator('#view .view-as-row[data-member="B. Amos"]').click();
+  await page.locator('#view [data-act="view-as-start"]').click();
   await banner(page, 'Viewing as B. Amos (member).');
   assert.equal(await page.locator('.tabs [data-tab="manage"]').isVisible(), false, 'a member has no Manage');
   assert.equal(await page.locator('[data-slot="person"]').first().textContent(), 'B. Amos');

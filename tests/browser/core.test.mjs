@@ -24,13 +24,13 @@ async function as(member, options = {}) {
 }
 
 async function signOut(page) {
-  await page.locator('[data-slot="member"]').click();
+  await page.locator('[data-act="open-side-menu"]').click(); // Settings puts the bell where the chip was.
   await page.locator('[data-slot="menu"] [data-act="sign-out"]').click();
   await page.locator('#sign-in-member').waitFor();
 }
 
 async function fromMenu(page, action, view = '') {
-  await page.locator('[data-slot="member"]').click();
+  await page.locator('[data-act="open-side-menu"]').click(); // Settings puts the bell where the chip was.
   await page.locator(`[data-slot="menu"] [data-act="${action}"]${view ? `[data-view="${view}"]` : ''}`).click();
   await page.waitForTimeout(300);
 }
@@ -86,6 +86,7 @@ test('a live update keeps the sign-in name and PIN a member has started to enter
 test('a live update keeps a half-filled "Days that are different" row', async () => {
   const { context, page, errors } = await as('S. Leah');
   await fromMenu(page, 'account', 'availability');
+  await page.locator('[data-act="expand"][data-key="availability-part"]').click();
   const form = page.locator('form[data-act="availability-add"]');
   await form.locator('input[name="date"]').fill('2026-08-15');
   await form.locator('select[name="key"]').selectOption({ index: 2 });
@@ -207,8 +208,8 @@ test('signing out leaves nothing of the member: drafts, banners, name, alerts an
     window.__fake.set('tokens/device-token-1', { name: 'S. Leah', updatedAt: 1 });
   });
   await fromMenu(page, 'account', 'availability');
-  const evening = page.locator('select[data-change="availability-week"][data-key="evening"]');
-  await evening.selectOption('unavailable');
+  const evening = page.locator('input[data-change="availability-week"][data-key="evening"]');
+  await evening.uncheck();
   await page.locator('[data-act="availability-save"]:not([disabled])').waitFor();
   await page.evaluate(() => import('/app/ui/banners.js').then(module => module.notice('Only for S. Leah.', true)));
   await page.locator('#banners .banner', { hasText: 'Only for S. Leah.' }).waitFor();
@@ -224,7 +225,7 @@ test('signing out leaves nothing of the member: drafts, banners, name, alerts an
   await signIn(page, 'S. Naomi');
   assert.equal(await page.locator('#banners .banner', { hasText: 'Only for S. Leah.' }).count(), 0);
   await fromMenu(page, 'account', 'availability');
-  assert.equal(await evening.inputValue(), 'available', 'Naomi sees her own pattern');
+  assert.equal(await evening.isChecked(), true, 'Naomi sees her own pattern');
   assert.equal(await page.locator('.availability-unsaved').count(), 0, 'and nothing waits to be saved');
 
   // Offline after the sign-out, the app does not open as anyone.
@@ -318,7 +319,7 @@ test('signing out before the app has connected is refused, so the saved sign-in 
 test('a session the server ended (PIN reset, role change, name fix) signs the member out cleanly', async () => {
   const { context, page, errors } = await as('S. Naomi');
   await fromMenu(page, 'account', 'availability');
-  await page.locator('select[data-change="availability-week"][data-key="evening"]').selectOption('unavailable');
+  await page.locator('input[data-change="availability-week"][data-key="evening"]').uncheck();
   await page.evaluate(() => {
     window.__fakeCalls.push = () => { throw Object.assign(new Error('Your session has ended.'), { code: 'functions/unauthenticated', details: { reason: 'session-ended' } }); };
   });

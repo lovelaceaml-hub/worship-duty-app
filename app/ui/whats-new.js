@@ -1,4 +1,5 @@
-/* What's new: the bell at the top of Settings and the popover it opens.
+/* What's new: the bell in the header's right slot on Settings (painted by
+   ui/header.js) and the popover it opens.
    The bell carries a blue dot that pings until the member has opened the
    popover once for the current list; that is kept on the device under
    wds-whats-new-seen. The popover is a non-modal dialog: opening it moves
@@ -72,10 +73,11 @@ function setOpen(next, { restore = true } = {}) {
   redraw();
 }
 
-/* Called after Settings is drawn: moves focus where it should go. */
-export function mountedWhatsNew(view) {
+/* Called after Settings is drawn: moves focus where it should go. The bell
+   lives in the header, outside the view. */
+export function mountedWhatsNew() {
   if (!focusAfter) return;
-  const target = view.querySelector(focusAfter);
+  const target = document.querySelector(focusAfter);
   focusAfter = '';
   if (target) target.focus({ preventScroll: true });
 }
