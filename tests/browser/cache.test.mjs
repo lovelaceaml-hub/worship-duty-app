@@ -29,6 +29,14 @@ async function checkCacheSnapshot(t, cacheScheduleLimit) {
     const { loaded, data } = await import('/app/store.js');
     return loaded.schedule && data.services.some(service => service.date === '2026-07-08');
   });
+  // The app shows its own saved schedule before Firebase loads; the server
+  // can only be confirmed once Firestore's cached snapshot has arrived, and
+  // that snapshot must not replace the app's schedule.
+  await page.waitForFunction(() => window.__fake?.delivered('schedule'));
+  assert.equal(await page.evaluate(async () => {
+    const { data } = await import('/app/store.js');
+    return data.services.some(service => service.date === '2026-07-08');
+  }), true, 'a cache-only snapshot keeps the app schedule');
   await page.evaluate(() => window.__fake.confirmScheduleServer());
   await page.waitForFunction(async empty => {
     const { data } = await import('/app/store.js');
