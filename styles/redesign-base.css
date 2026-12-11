@@ -130,3 +130,30 @@ html[data-appearance="prism"] :is(.primary, .ghost) { white-space: nowrap; }
   html[data-appearance="prism"]:has(#view [data-subpage]) .app > .header { display: none; }
   html[data-appearance="prism"] #view [data-subpage] { padding-top: max(10px, env(safe-area-inset-top)); }
 }
+
+/* ---- Phone bottom bar: frosted glass that fades in (Claude iOS reference).
+   No bar background or border; two masked backdrop blurs plus a canvas fade
+   rise above the tabs so content blurs and fades away as it scrolls under. ---- */
+@media (max-width: 640px) {
+  html[data-appearance="prism"] .tabs {
+    border-top: 0; background: transparent; box-shadow: none;
+    -webkit-backdrop-filter: none; backdrop-filter: none; isolation: isolate;
+  }
+  html[data-appearance="prism"] .tabs::before,
+  html[data-appearance="prism"] .tabs::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: 0; z-index: -1;
+    height: calc(100% + 72px); pointer-events: none;
+  }
+  html[data-appearance="prism"] .tabs::before {
+    -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 45%);
+    mask-image: linear-gradient(to bottom, transparent 0, #000 45%);
+  }
+  html[data-appearance="prism"] .tabs::after {
+    -webkit-backdrop-filter: blur(14px) saturate(1.2); backdrop-filter: blur(14px) saturate(1.2);
+    background: linear-gradient(to bottom, color-mix(in srgb, var(--canvas) 0%, transparent) 0,
+      color-mix(in srgb, var(--canvas) 55%, transparent) 45%, color-mix(in srgb, var(--canvas) 88%, transparent) 100%);
+    -webkit-mask-image: linear-gradient(to bottom, transparent 15%, #000 70%);
+    mask-image: linear-gradient(to bottom, transparent 15%, #000 70%);
+  }
+}
