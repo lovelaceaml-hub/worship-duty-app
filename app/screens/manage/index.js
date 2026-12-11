@@ -111,7 +111,7 @@ function departmentRows(list, attention = {}) {
   const department = managedDepartment();
   const rows = list.filter(([id, , , kind]) => kind === 'department' && id !== 'services' && !(id === 'departments' && department === 'All'));
   if (!rows.length) return '';
-  return home.toolList(rows.map(([id, title]) => ({ id, title, count: id === 'requests' ? attention.requests : id === 'planning' ? attention.conflicts : 0, from: 'services' })), department === 'All' ? 'All departments' : department);
+  return home.toolList(rows.map(([id, title]) => ({ id, title, count: id === 'requests' ? attention.requests + (attention.swaps || 0) : id === 'planning' ? attention.conflicts : 0, from: 'services' })), department === 'All' ? 'All departments' : department);
 }
 
 export function mounted(view) {

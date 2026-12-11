@@ -21,6 +21,7 @@ test('What\'s new sits in Recent activity, and its unread dot clears once seen',
   await button.waitFor();
   assert.equal(await button.evaluate(el => el.classList.contains('has-dot')), true, 'unread dot before it is seen');
   assert.equal(await button.getAttribute('aria-label'), 'Recent activity, new');
+  assert.equal(await button.evaluate(el => getComputedStyle(el, '::before').width), '7px', 'a small dot, not the touch layer');
   assert.equal(await page.locator('.whats-new-bell').count(), 0, 'no separate bell any more');
 
   await button.click();

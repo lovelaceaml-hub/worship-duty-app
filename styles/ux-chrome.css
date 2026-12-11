@@ -28,8 +28,9 @@ html[data-appearance="prism"] .header-icon[hidden] { display: none; }
 html[data-appearance="prism"] .header-icon .ic { width: 22px; height: 22px; }
 html[data-appearance="prism"] .header-icon:is(:hover, :active, [aria-expanded="true"]) { background: var(--pill); }
 html[data-appearance="prism"] .header-icon:focus-visible { outline: 2px solid var(--focus, var(--accent)); outline-offset: 1px; }
-html[data-appearance="prism"] .header-icon.has-dot::after {
-  content: ""; position: absolute; top: 8px; right: 8px; width: 7px; height: 7px; border-radius: 50%;
+/* The dot is ::before: ::after is the 44px touch layer on phones (ux-access.css). */
+html[data-appearance="prism"] .header-icon.has-dot::before {
+  content: ""; position: absolute; z-index: 1; top: 8px; right: 8px; width: 7px; height: 7px; border-radius: 50%;
   background: var(--ok); box-shadow: 0 0 0 2px var(--canvas);
 }
 html[data-appearance="prism"] .header-tools .account { margin-left: var(--s-1); }

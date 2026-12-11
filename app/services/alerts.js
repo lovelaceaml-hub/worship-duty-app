@@ -67,9 +67,10 @@ export function allAlerts(attention = canManageAnyDepartment() ? attentionCounts
   if (attention.replacements) {
     out.push({ kind: 'x', label: 'Replacement', text: plural(attention.replacements, 'duty needs', 'duties need') + ' a replacement', ...REVIEW });
   }
-  if (attention.requests || attention.conflicts) {
+  if (attention.requests || attention.swaps || attention.conflicts) {
     const parts = [];
     if (attention.requests) parts.push(plural(attention.requests, 'change request', 'change requests'));
+    if (attention.swaps) parts.push(plural(attention.swaps, 'swap', 'swaps'));
     if (attention.conflicts) parts.push(plural(attention.conflicts, 'double duty', 'double duties'));
     out.push({ kind: 'warning', label: 'To answer', text: parts.join(' and ') + ' waiting', ...REVIEW });
   }

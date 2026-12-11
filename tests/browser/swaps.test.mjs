@@ -28,11 +28,25 @@ const fakeDoc = (page, docPath) => page.evaluate(docPath => window.__fake.get(do
 const swaps = page => page.evaluate(() => window.__fake.paths('requests/').map(docPath => window.__fake.get(docPath)).filter(item => item.type === 'swap'));
 const calls = (page, name) => page.evaluate(name => window.__fakeCalls.filter(call => call.name === name).map(call => call.payload), name);
 
+/* The first Swap button in view on My Duties. On a day she serves, the
+   Today card leads and has no Swap, so a row is opened until one shows. */
+async function swapOpener(page) {
+  await page.locator('#view .duty-item').first().waitFor();
+  if (!(await page.locator('#view [data-act="swap-open"]:visible').count())) {
+    const rows = page.locator('#view .duty-item:has(.duty-item-head[aria-expanded="false"])');
+    for (let i = 0; i < await rows.count(); i++) {
+      await rows.nth(i).locator('.duty-item-head').click();
+      if (await page.locator('#view [data-act="swap-open"]:visible').count()) break;
+    }
+  }
+  return page.locator('#view [data-act="swap-open"]:visible').first();
+}
+
 /* S. Leah opens the picker on her first duty that can be swapped, picks the
    first teammate offered and sends. Returns the stored swap. */
 async function sendFirstSwap(page, { note = '' } = {}) {
   await tab(page, 'my');
-  await page.locator('[data-act="swap-open"]').first().click();
+  await (await swapOpener(page)).click();
   const sheet = page.locator('dialog.swap-sheet[open]');
   await sheet.waitFor();
   assert.equal(await sheet.locator('.swap-primary').isDisabled(), true, 'nothing chosen yet');
@@ -82,9 +96,14 @@ test('a member asks a teammate to swap, the teammate accepts, the leader approve
   const row = page.locator(`.swap-card[data-swap="${swap.id}"]`);
   await row.waitFor();
   assert.match(await row.innerText(), /Ready to approve/);
+  // The accepted swap counts in Manage's attention.
+  const counts = () => page.evaluate(async () => (await import('/app/services/attention.js')).attentionCounts());
+  const before = await counts();
+  assert.equal(before.swaps, 1, 'one swap ready to approve');
   await row.locator('[data-act="swap-approve"]').click();
   await banner(page, 'Swap approved.');
   await row.waitFor({ state: 'detached' });
+  assert.equal((await counts()).swaps, 0);
   const stored = await fakeDoc(page, 'requests/' + swap.id);
   assert.equal(stored.status, 'approved');
   const service = await fakeDoc(page, 'schedule/' + swap.svcId);
@@ -107,6 +126,7 @@ test('the leader cannot approve before the teammate accepts; the teammate declin
   const row = page.locator(`.swap-card[data-swap="${swap.id}"]`);
   await row.waitFor();
   assert.equal(await row.locator('[data-act="swap-approve"]').isDisabled(), true);
+  assert.equal((await page.evaluate(async () => (await import('/app/services/attention.js')).attentionCounts())).swaps, 0, 'not the leader\'s to act on yet');
   assert.match(await row.innerText(), new RegExp('Waiting for ' + swap.partnerName.replace('.', '\\.')));
 
   await tab(page, 'schedule');
@@ -125,7 +145,7 @@ test('the leader cannot approve before the teammate accepts; the teammate declin
 test('the member cancels a swap before it is approved; the sheet closes with Escape and keeps focus', async () => {
   const { context, page, errors } = await as('S. Leah');
   await tab(page, 'my');
-  const opener = page.locator('[data-act="swap-open"]').first();
+  const opener = await swapOpener(page);
   await opener.click();
   await page.locator('dialog.swap-sheet[open] [data-act="swap-partner"]').first().waitFor();
   await page.keyboard.press('Escape');

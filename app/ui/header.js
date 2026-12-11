@@ -14,7 +14,7 @@ import { isOpen } from '../lib/requests.js';
 import { departmentOf } from '../config/duties.js';
 import { canViewAs, viewingAs } from '../services/view-as.js';
 import { isAdmin, canManageAnyDepartment, managedDepartments, leadersOf, canResolveRequest } from '../services/access.js';
-import { openConflicts, replacementsNeeded } from '../services/attention.js';
+import { openConflicts, replacementsNeeded, swapsToApprove } from '../services/attention.js';
 import { openPlanAssistant, planAssistantAvailable } from '../screens/manage/plan-assistant.js';
 import { setManagedDepartment } from '../screens/manage/scope.js';
 import { goTo, mayLeave } from '../render.js';
@@ -109,6 +109,7 @@ function attentionByDepartment() {
     data.requests.filter(request => isOpen(request, data.services, canonical) && canResolveRequest(request))
       .forEach(request => add(request.department || nameOfDuty(request.duty)));
   }
+  swapsToApprove().forEach(swap => add(swap.department || nameOfDuty(swap.duty)));
   openConflicts().forEach(({ conflict }) => new Set(conflict.duties.map(nameOfDuty)).forEach(add));
   replacementsNeeded().forEach(({ duty }) => add(nameOfDuty(duty)));
   counts.All = Object.values(counts).reduce((sum, count) => sum + count, 0);
