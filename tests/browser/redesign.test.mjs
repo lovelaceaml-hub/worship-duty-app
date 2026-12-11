@@ -66,7 +66,7 @@ test('a Schedule card is open and leads to the service page', async t => {
 
 /* "Skip to content" shows only for keyboard focus, and a long Schedule has
    a button that scrolls to its end. */
-test('the skip link stays hidden for a click and the Schedule scrolls to its end', async t => {
+test('the skip link stays hidden for a click and there is no scroll-to-end button', async t => {
   const server = await startServer('.');
   t.after(server.stop);
   const browser = await launch();
@@ -84,24 +84,7 @@ test('the skip link stays hidden for a click and the Schedule scrolls to its end
   await skip.evaluate(link => Promise.all(link.getAnimations().map(animation => animation.finished.catch(() => {}))));
   await page.waitForFunction(() => getComputedStyle(document.querySelector('.skip-link')).opacity === '1', null, { timeout: 2000 }).catch(() => {});
   assert.equal(await skip.evaluate(link => getComputedStyle(link).opacity), '1', 'keyboard focus shows it');
-  const end = page.locator('.scroll-end');
-  await end.waitFor();
-  // It fades out while the page scrolls, so it never sits over cards being read.
-  const faded = page.waitForFunction(() => document.querySelector('.scroll-end')?.classList.contains('is-scrolling'), null, { polling: 10 });
-  await page.evaluate(() => window.scrollBy(0, 40));
-  await faded;
-  await page.waitForFunction(() => !document.querySelector('.scroll-end')?.classList.contains('is-scrolling'));
-  await end.click();
-  await page.waitForFunction(() => window.scrollY + innerHeight >= document.documentElement.scrollHeight - 2);
-  await end.waitFor({ state: 'hidden' });
-  // Not on a service's own page.
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await end.waitFor();
-  const card = page.locator('.sch-card[data-service="2026-07-11_morning"]');
-  await card.locator('.sch-card-head').click();
-  await page.locator('.sch-detail').waitFor();
-  await end.waitFor({ state: 'hidden', timeout: 2000 }).catch(() => {});
-  assert.equal(await end.isVisible(), false, 'no scroll-to-end circle on the service page');
+  assert.equal(await page.locator('.scroll-end').count(), 0, 'no scroll-to-end button');
   assert.deepEqual(errors, []);
 });
 

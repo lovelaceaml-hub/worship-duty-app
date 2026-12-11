@@ -231,18 +231,6 @@ html[data-appearance="prism"] .sch-calendar {
 html[data-appearance="prism"] .sch-calendar svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
 html[data-appearance="prism"] .sch-detail .edit-link { align-self: flex-start; min-height: 44px; }
 
-/* ---- S5: scroll to the end ---- */
-html[data-appearance="prism"] .scroll-end {
-  position: fixed; left: 50%; bottom: calc(var(--above-tabs) + 12px); z-index: 30; display: grid; place-items: center;
-  width: 40px; height: 40px; min-height: 0; margin-left: -20px; padding: 0; border: 1px solid var(--field-line); border-radius: 50%;
-  background: var(--surface); color: var(--ink); box-shadow: 0 4px 14px rgba(0, 0, 0, .08);
-  animation: sch-pop .3s cubic-bezier(.16, 1, .3, 1) both;
-}
-html[data-appearance="prism"] .scroll-end[hidden] { display: none; }
-html[data-appearance="prism"] .scroll-end { transition: opacity .2s var(--ease-out), visibility .2s; }
-html[data-appearance="prism"] .scroll-end.is-scrolling { opacity: 0; visibility: hidden; pointer-events: none; }
-html[data-appearance="prism"] .scroll-end svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-@keyframes sch-pop { from { opacity: 0; transform: translateY(6px) scale(.9); } to { opacity: 1; transform: none; } }
 
 /* ---- wider screens ---- */
 @media (min-width: 900px) {
@@ -255,6 +243,6 @@ html[data-appearance="prism"] .scroll-end svg { width: 18px; height: 18px; fill:
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html[data-appearance="prism"] :is(.sch-card, .sch-pop, .sch-past-body, .sch-detail, .scroll-end, .sch-thumb) { animation: none !important; }
-  html[data-appearance="prism"] :is(.sch-chevron, .sch-switch button, .sch-box .sch-check, .scroll-end) { transition: none; }
+  html[data-appearance="prism"] :is(.sch-card, .sch-pop, .sch-past-body, .sch-detail, .sch-thumb) { animation: none !important; }
+  html[data-appearance="prism"] :is(.sch-chevron, .sch-switch button, .sch-box .sch-check) { transition: none; }
 }
