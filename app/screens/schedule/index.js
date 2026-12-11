@@ -130,12 +130,10 @@ export function modeToggle() {
   return html`<div class="segmented schedule-range" role="group" aria-label="View">
     <button type="button" data-act="schedule-mode" data-mode="week" aria-pressed="${mode === 'week'}">Week</button>
     <button type="button" data-act="schedule-mode" data-mode="day" aria-pressed="${mode === 'day'}">Month</button>
+    <button type="button" data-act="schedule-mode" data-mode="all" aria-pressed="${mode === 'all'}" aria-label="All services">All</button>
   </div>`;
 }
 
-export function allServicesButton() {
-  return html`<button type="button" class="link schedule-all" data-act="schedule-mode" data-mode="all" aria-pressed="${!ui.schedule.query && ui.schedule.mode === 'all'}">All services</button>`;
-}
 
 /* Back to the service under way or the next one, from any month or day. */
 export function todayButton() {

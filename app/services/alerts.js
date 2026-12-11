@@ -7,6 +7,7 @@
 import { data, ui } from '../store.js';
 import { dutiesOf, upcoming, startsAt } from '../lib/services.js';
 import { pacificNow } from '../lib/dates.js';
+import { plural } from '../html.js';
 import { hasNewDuties, recentUpdates, lastDutyVisit } from './notifications.js';
 
 export const SHEEP = {
@@ -20,7 +21,6 @@ export const SHEEP = {
   mail: 'assets/sheep/mail.webp?v=DEV'
 };
 
-const plural = (count, one, many) => count + ' ' + (count === 1 ? one : many);
 
 /* serveSoon: a duty of mine starting within the next 36 hours (today or tomorrow). */
 function serveSoon() {

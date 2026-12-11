@@ -155,9 +155,7 @@ html[data-appearance="prism"] .duty-card .duty-divider { margin: 12px 0; border:
 html[data-appearance="prism"] .duty-card .duty-line { display: flex; align-items: center; gap: 10px; min-height: 40px; margin: 2px 0 0; font-size: 14.5px; font-weight: 500; }
 html[data-appearance="prism"] .duty-card .duty-line .dot { flex: none; width: 7px; height: 7px; border-radius: 50%; }
 html[data-appearance="prism"] .duty-card .duty-title { flex: 1; min-width: 0; color: var(--ink); }
-html[data-appearance="prism"] .duty-card .request-button { flex: none; display: grid; place-items: center; width: 36px; min-width: 36px; height: 36px; min-height: 36px; margin: 0 0 0 auto; padding: 0; border: 0; border-radius: 50%; background: var(--pill); color: var(--ink); box-shadow: none; }
-html[data-appearance="prism"] .duty-card .request-button:hover { background: var(--pill-hover); }
-html[data-appearance="prism"] .duty-card .request-button svg { width: 16px; height: 16px; }
+
 html[data-appearance="prism"] .duty-card .duty-state { margin: 0 0 6px 17px; color: var(--muted); font-size: 12.5px; line-height: 1.45; }
 html[data-appearance="prism"] .duty-card .duty-extra { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 6px 17px; }
 html[data-appearance="prism"] .duty-card .request-form { margin: 6px 0 8px; padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--subtle); }
@@ -192,7 +190,7 @@ html[data-appearance="prism"] #view > .duty-availability { margin: 4px 2px 16px;
 @media (max-width: 640px) {
   html[data-appearance="prism"] .duty-card { grid-template-columns: 48px minmax(0, 1fr); gap: 0 12px; padding: 14px; }
   html[data-appearance="prism"] .duty-card .duty-date { width: 48px; height: 56px; }
-  html[data-appearance="prism"] .duty-card .request-button { width: 40px; min-width: 40px; height: 40px; min-height: 40px; }
+
   html[data-appearance="prism"] .settings-form { padding-left: 14px; }
   html[data-appearance="prism"] .whats-new { right: -4px; }
 }

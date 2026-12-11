@@ -36,8 +36,9 @@ function header() {
   const next = myServices()[0];
   // As on the department board: a title, then one quiet summary line.
   const role = editorOnly() ? 'Song editor' : 'Presider';
+  // The summary line shows on Home only; the other sections just have a title.
   return html`<h2 class="planner-title">${TITLES[view.section] || 'Songs'}</h2>
-  <p class="planner-head"><span class="planner-role">${role}</span> · <span class="planner-name">${nameOf(ui.me)}</span>${next ? html` · <span class="planner-next">next ${shortDate(next.date)} · ${next.service}</span>` : ''}</p>`;
+  ${view.section === 'home' ? html`<p class="planner-head"><span class="planner-role">${role}</span>${next ? html` · <span class="planner-next">next ${shortDate(next.date)} · ${next.service}</span>` : ''}</p>` : ''}`;
 }
 
 function sections() {

@@ -7,7 +7,6 @@
 /* ---- title, who, and the section switch ---- */
 :root[data-appearance="prism"] #song-root .planner-title { margin: 4px 0 10px; color: var(--ink); font-size: 30px; font-weight: 650; letter-spacing: -.03em; line-height: 1.15; }
 :root[data-appearance="prism"] #song-root .planner-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0 0 16px; padding: 0; border-radius: 0; background: none; }
-:root[data-appearance="prism"] #song-root .planner-who { display: flex; flex-direction: column; min-width: 0; }
 :root[data-appearance="prism"] #song-root .planner-role { padding: 0; background: none; color: var(--muted); font-size: 12px; font-weight: 500; letter-spacing: 0; text-transform: none; }
 :root[data-appearance="prism"] #song-root .planner-name { color: var(--ink); font-size: 16px; font-weight: 600; }
 :root[data-appearance="prism"] #song-root .planner-next { margin-left: auto; color: var(--muted); font-size: 13px; }

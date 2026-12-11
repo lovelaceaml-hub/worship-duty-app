@@ -7,7 +7,7 @@ import { departmentSelect } from '../../ui/components.js';
 import { serviceClock, dutiesOf } from '../../lib/services.js';
 import { toISO, longDate, shortDate, monthName, todayISO, addDays } from '../../lib/dates.js';
 import {
-  selection, serves, monthNav, modeToggle, allServicesButton, todayButton, searchBox, pastControl, timeButtons, servicePanel,
+  selection, serves, monthNav, modeToggle, todayButton, searchBox, pastControl, timeButtons, servicePanel,
   allServicesList, noServices, emptyText, shownDepartment
 } from './index.js';
 import { onlyDepartment } from '../../services/access.js';
@@ -100,7 +100,7 @@ function weekView(sel) {
     <h2 class="week-title" id="week-title">${thisWeek ? 'This week' : 'Coming up'}</h2>
     ${modeToggle()}
     ${services.length ? html`<div class="week-list">${services.map(weekCard)}</div>` : noServices(emptyText('coming up'))}
-    <div class="week-tools">${searchBox()}${onlyDepartment() ? '' : departmentSelect()}${allServicesButton()}</div>
+    <div class="week-tools">${searchBox()}${onlyDepartment() ? '' : departmentSelect()}</div>
   </section>`;
 }
 
@@ -117,7 +117,7 @@ export function render() {
       ${todayButton()}
       ${modeToggle()}
     </div>
-    <div class="schedule-filters">${searchBox()}${onlyDepartment() ? '' : departmentSelect()}${allServicesButton()}${pastControl()}</div>
+    <div class="schedule-filters">${searchBox()}${onlyDepartment() ? '' : departmentSelect()}${pastControl()}</div>
     <div class="schedule-body">
       ${listView ? allServicesList(sel) : html`${monthGrid(month, inMonth, date)}${inspector(date, service, onDate)}`}
     </div>

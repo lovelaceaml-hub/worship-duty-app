@@ -65,12 +65,6 @@ export function forgetDutyAlerts(name) {
   writeJSON('wds-reminded', reminded);
 }
 
-function dutiesChangedText(added, removed) {
-  if (added && removed) return 'Your duties changed.';
-  if (added) return added === 1 ? 'You have a new duty.' : 'You have ' + added + ' new duties.';
-  return removed === 1 ? 'You are no longer on one of your duties.' : 'You are no longer on ' + removed + ' of your duties.';
-}
-
 function checkNewDuties() {
   if (!ui.me || session.status !== 'verified' || viewingAs() || !scheduleConfirmed || !loaded.settings) return;
   // The member's name was fixed while they were signed in: their duties now

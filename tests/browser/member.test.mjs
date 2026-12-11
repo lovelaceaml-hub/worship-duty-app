@@ -262,7 +262,7 @@ test('the chosen name on the sign-in screen stays through a live update', async 
   await context.close();
 });
 
-test('My Duties leads with the next duty, shows the month on each date, and ends with reminders', async () => {
+test('My Duties leads with the next duty, shows the month on each date, and ends with the availability link', async () => {
   const { context, page, errors } = await as('B. Adam');
   await tab(page, 'my');
   const view = page.locator('#view');
@@ -271,7 +271,7 @@ test('My Duties leads with the next duty, shows the month on each date, and ends
   // Title, count, the next duty, then the songs, then the other days.
   const order = await view.evaluate(root => [...root.children].map(el => el.className.split(' ').filter(name => name !== 'card').join('.')));
   assert.deepEqual(order.slice(0, 5), ['screen-title', 'hint.duty-count', 'duty-card.is-next', 'song-prompt', 'duty-card']);
-  assert.equal(order[order.length - 1], 'reminders');
+  assert.equal(order[order.length - 1], 'duty-availability', 'notifications and calendar live in Settings, not here');
   assert.deepEqual(await view.locator('.duty-card.is-next .duty-date').innerText(), 'JUL\n11\nSAT');
   const tiles = await view.locator('.duty-date').allInnerTexts();
   assert.ok(tiles.some(text => text.startsWith('AUG\n')), 'dates after the month change say August');
@@ -471,7 +471,7 @@ test('the Schedule has its tools: search, departments, months, past services and
   assert.equal(await view.locator('[data-change="department-filter"]').count(), 1);
   assert.equal(await view.locator('[data-act="schedule-month"]').count(), 2);
   assert.equal(await view.locator('[data-act="toggle-past"]').innerText(), 'Show past services');
-  assert.equal(await view.locator('[data-act="schedule-mode"][data-mode="all"]').innerText(), 'All services');
+  assert.equal(await view.locator('.schedule-range [data-act="schedule-mode"][data-mode="all"]').getAttribute('aria-label'), 'All services', 'All services is the third choice of the view switch');
   assert.equal(await view.locator('[data-act="schedule-today"]').innerText(), 'Next service');
   assert.equal(await view.locator('.my-duties-note').innerText(), 'You serve here: Usher Door');
   // Search uses the names on screen, across every month.

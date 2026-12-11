@@ -97,10 +97,7 @@ html[data-appearance="prism"] .gate-title { font-size: 26px; font-weight: 650; l
 html[data-appearance="prism"] .empty { border: 0; border-radius: 20px; background: var(--pill); color: var(--muted); }
 
 /* Loading: an SVG-style ring drawn with a border (System board) */
-html[data-appearance="prism"] .spinner, html[data-appearance="prism"] .loading-ring { width: 22px; height: 22px; border: 2px solid var(--line); border-top-color: var(--ink); border-radius: 50%; animation: ring-spin .8s linear infinite; }
-@keyframes ring-spin { to { transform: rotate(360deg); } }
 /* A wrong PIN shakes */
-html[data-appearance="prism"] .is-wrong { animation: wrong-shake .4s cubic-bezier(.36,.07,.19,.97); }
 @keyframes wrong-shake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
 
 /* The Month view and lists match the Week cards */
@@ -110,7 +107,6 @@ html[data-appearance="prism"] .service-card { border-radius: 20px; }
 html[data-appearance="prism"] .date-heading { color: var(--ink); font-size: 15px; font-weight: 600; }
 html[data-appearance="prism"] .day-badge { border-radius: 999px; background: var(--pill); color: var(--ink); }
 
-@media (prefers-reduced-motion: reduce) { html[data-appearance="prism"] .spinner, html[data-appearance="prism"] .loading-ring, html[data-appearance="prism"] .is-wrong { animation: none; } }
 html[data-appearance="prism"] .gate:has(.form-error) input[type=password] { animation: wrong-shake .4s cubic-bezier(.36,.07,.19,.97); }
 html[data-appearance="prism"] .form-error { color: #e2413b; font-weight: 500; }
 @media (prefers-reduced-motion: reduce) { html[data-appearance="prism"] .gate:has(.form-error) input[type=password] { animation: none; } }
@@ -118,7 +114,7 @@ html[data-appearance="prism"] .form-error { color: #e2413b; font-weight: 500; }
 /* Almost no color: department colors become grey, and group names are quiet
    sentence-case labels instead of colored capitals. */
 html[data-appearance="prism"] * { --dept: var(--muted) !important; }
-html[data-appearance="prism"] :is(.duty-group-name, .plan-group span) { color: var(--muted); font-size: 12px; font-weight: 500; letter-spacing: 0; text-transform: none; }
+html[data-appearance="prism"] :is(.duty-group-name) { color: var(--muted); font-size: 12px; font-weight: 500; letter-spacing: 0; text-transform: none; }
 html[data-appearance="prism"] .duty-group-name::before { display: none; }
 html[data-appearance="prism"] :is(.primary, .ghost) { white-space: nowrap; }
 

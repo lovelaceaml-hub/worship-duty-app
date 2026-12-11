@@ -15,7 +15,7 @@ import { dutiesOf, serviceId, serviceClock, isUpcoming, isNow } from '../lib/ser
 import { longDate, dayBadge, dayOfMonth, monthShort, weekdayShort, shortDate, addDays, todayISO } from '../lib/dates.js';
 import { openRequestFor, shownStatus, isOpen } from '../lib/requests.js';
 import { sendRequest, withdrawRequest } from '../services/requests.js';
-import { recentUpdates, clearRecentUpdates, lastDutyVisit, recordDutyVisit, notificationsOn, turnOn, turnOff } from '../services/notifications.js';
+import { recentUpdates, clearRecentUpdates, lastDutyVisit, recordDutyVisit, turnOn, turnOff } from '../services/notifications.js';
 import { canEditSongsFor, onlyDepartment } from '../services/access.js';
 import { dutyName, departmentOf } from '../config/duties.js';
 import { viewingAs } from '../services/view-as.js';
@@ -32,39 +32,10 @@ const NOTE_ICON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" s
    gone (the request form opening or closing). */
 let focusNext = '';
 
-/* ---- notifications and calendar (also in Settings) ---- */
+/* ---- calendar link (the controls live in Settings) ---- */
 
 function calendarUrl(scheme) {
   return scheme + '//' + location.host + '/ics/' + encodeURIComponent(canonical(ui.me));
-}
-
-/* Android's browser cannot open a webcal: link, so there copying the link
-   is the main way in. */
-export function notifyControls() {
-  if (draftOnly) return '';
-  const canNotify = 'Notification' in window && (feature('notifications') || feature('reminders'));
-  const calendar = feature('calendarExport');
-  if (!canNotify && !calendar) return '';
-  const android = /Android/i.test(navigator.userAgent);
-  return html`
-    ${canNotify ? (Notification.permission === 'denied'
-      ? html`<p class="hint">Notifications are blocked for this site. Allow them in your browser settings to hear about new duties.</p>`
-      : html`<label class="switch-row"><span>Notifications<small>Hear when a duty is added for you, and get a little reminder before each duty.</small></span>
-        <input type="checkbox" role="switch" data-change="notify-switch"${notificationsOn() ? ' checked' : ''}></label>`) : ''}
-    ${calendar ? html`<div class="button-row">${android
-      ? html`<button type="button" class="ghost" data-act="calendar-copy">Copy calendar link</button>`
-      : html`<button type="button" class="ghost" data-act="calendar-subscribe">Add my duties to my calendar</button>`}</div>
-    <details class="help">
-      <summary>How the calendar link works</summary>
-      <p>Your phone calendar follows the schedule, so a moved service updates by itself.</p>
-      <p>On Android, copy the link and add it in Google Calendar under Other calendars, From URL.</p>
-      ${android ? '' : html`<button type="button" class="ghost small" data-act="calendar-copy">Copy calendar link</button>`}
-    </details>` : ''}`;
-}
-
-function reminders() {
-  const controls = notifyControls();
-  return controls ? html`<section class="card reminders"><h2 class="card-title">Notifications and calendar</h2>${controls}</section>` : '';
 }
 
 /* ---- songs for a Presider duty ---- */
@@ -299,8 +270,7 @@ export function render({ entering = false } = {}) {
         : empty('Loading the schedule…')}
     ${requests.waiting ? '' : requests.card}
     ${recent()}
-    ${draftOnly ? '' : availabilityLink()}
-    ${reminders()}`;
+    ${draftOnly ? '' : availabilityLink()}`;
 }
 
 export function mounted(view) {

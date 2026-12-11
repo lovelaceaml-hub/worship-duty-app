@@ -12,7 +12,6 @@ import { draftOnly } from '../preview.js';
 import { initials } from '../lib/names.js';
 import { isAdmin, canManageAnyDepartment } from '../services/access.js';
 import { notificationsOn } from '../services/notifications.js';
-import { openPlanAssistant, planAssistantAvailable } from './manage/plan-assistant.js';
 import { bell, mountedWhatsNew, closeWhatsNew } from '../ui/whats-new.js';
 import { render as redraw, setLeaveGuard } from '../render.js';
 import { empty } from '../ui/components.js';
@@ -184,7 +183,6 @@ function notificationGroup() {
 function calendarGroup() {
   const calendar = !draftOnly && feature('calendarExport');
   const android = /Android/i.test(navigator.userAgent);
-  const assistant = planAssistantAvailable();
   const open = !!ui.expanded['calendar-help'];
   const rows = [];
   if (calendar) {
@@ -193,7 +191,6 @@ function calendarGroup() {
       : linkRow('calendar', 'Add duties to my calendar', 'Apple, Google or Outlook', 'data-act="calendar-subscribe"'));
     if (!android) rows.push(linkRow('link', 'Copy calendar link', 'For Google Calendar on Android or a computer', 'data-act="calendar-copy"'));
   }
-  if (assistant) rows.push(linkRow('chat', 'Ask Little', 'Questions, changes and feedback', 'data-act="settings-assistant"'));
   if (calendar) {
     rows.push(html`<button type="button" class="settings-row is-link is-disclosure" data-act="expand" data-key="calendar-help" aria-expanded="${open ? 'true' : 'false'}" aria-controls="calendar-help">${tile('help')}${rowText('How the calendar link works', 'Your calendar follows the schedule')}${CHEVRON}</button>
       ${open ? html`<div class="settings-note" id="calendar-help">
@@ -201,7 +198,7 @@ function calendarGroup() {
         <p>On Android, copy the link and add it in Google Calendar under Other calendars, From URL.</p>
       </div>` : ''}`);
   }
-  if (!rows.length) return calendar === false && !assistant ? group('Calendar and help', html`<div class="settings-card"><p class="settings-note">The calendar link is turned off for everyone right now.</p></div>`) : '';
+  if (!rows.length) return calendar === false ? group('Calendar and help', html`<div class="settings-card"><p class="settings-note">The calendar link is turned off for everyone right now.</p></div>`) : '';
   return group('Calendar and help', html`<div class="settings-card">${rows}</div>`);
 }
 
@@ -284,6 +281,5 @@ defineActions({
   'availability-discard': () => { discard(); redraw(); },
   'availability-retry': () => { departments.ownError = ''; loadOwnProfiles(true); },
   'pin-open': () => { ui.expanded['change-pin'] = true; ui.signIn.error = ''; redraw(); },
-  'pin-cancel': () => { ui.expanded['change-pin'] = false; ui.signIn.error = ''; redraw(); },
-  'settings-assistant': { public: true, allowed: () => planAssistantAvailable(), run: () => openPlanAssistant() }
+  'pin-cancel': () => { ui.expanded['change-pin'] = false; ui.signIn.error = ''; redraw(); }
 });
