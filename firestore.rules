@@ -276,6 +276,19 @@ service cloud.firestore {
       allow update: if withdrawsOwnRequest();
     }
 
+    // ---- asks to cover a duty ----
+
+    // Written only by the callables (functions/cover.js): askToCover,
+    // answerCoverAsk, cancelCoverAsk and the timeout check. The member being
+    // asked reads it (their listener filters on askedUid); the department's
+    // leaders read their departments' (department in [...]); administrators
+    // read all.
+    match /coverAsks/{askId} {
+      allow read: if (resource.data.askedUid == request.auth.uid && member())
+        || leads(resource.data.department);
+      allow write: if false;
+    }
+
     // ---- what a member reads or writes about themselves ----
 
     // A member's own profile in each department (their availability), and
