@@ -192,7 +192,7 @@ export function addSong(id, songId) {
   if (setlist && canEdit(setlist)) change(id, { songs: (setlist.songs || []).concat(songId) });
 }
 
-/* Several songs at once (Duty Assistant's suggestion), skipping any already
+/* Several songs at once (Little Assistant's suggestion), skipping any already
    on the list. Returns how many were added. */
 export function addSongs(id, songIds) {
   const setlist = planner.setlists[id];

@@ -50,7 +50,7 @@ function openList(id) {
   return true;
 }
 
-/* Add Duty Assistant's suggested songs once the song lists have loaded, so
+/* Add Little Assistant's suggested songs once the song lists have loaded, so
    the list is the one saved, not an empty stand-in. */
 function addSuggestion(id, songIds, tries = 0) {
   if (!planner.loaded.setlists || !planner.setlists[id]) {
@@ -59,7 +59,7 @@ function addSuggestion(id, songIds, tries = 0) {
     return;
   }
   const added = addSongs(id, songIds);
-  notice(added ? 'Added ' + added + (added === 1 ? ' song' : ' songs') + ' from Duty Assistant. Review them, then Confirm songs.'
+  notice(added ? 'Added ' + added + (added === 1 ? ' song' : ' songs') + ' from Little. Review them, then Confirm songs.'
     : 'Those songs are already on this list.');
   draw();
 }

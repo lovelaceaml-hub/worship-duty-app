@@ -34,8 +34,8 @@ test('on a phone the assistant fills the space above the tabs, keeps its header 
     };
   }, serviceId);
 
-  await page.getByRole('button', { name: 'Open Duty Assistant', exact: true }).click();
-  const dialog = page.getByRole('dialog', { name: 'Duty Assistant' });
+  await page.getByRole('button', { name: 'Ask Little', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Little Assistant' });
   await dialog.getByText('Earlier answer').waitFor();
   const viewport = page.viewportSize();
   const box = await dialog.boundingBox();
@@ -45,7 +45,7 @@ test('on a phone the assistant fills the space above the tabs, keeps its header 
   assert.ok(box.y + box.height <= tabs.y && tabs.y - (box.y + box.height) < 20, 'ends just above the tabs');
   if (SHOTS) await page.screenshot({ path: SHOTS + '/assistant-open.png' });
 
-  await dialog.getByRole('textbox', { name: 'Message Duty Assistant' }).fill('Help me pick songs for my Presider duty. I want A32 and Mother I am a sinner');
+  await dialog.getByRole('textbox', { name: 'Message Little' }).fill('Help me pick songs for my Presider duty. I want A32 and Mother I am a sinner');
   await dialog.getByRole('button', { name: 'Send message' }).click();
   const add = dialog.getByRole('button', { name: 'Yes', exact: true });
   await add.waitFor();
@@ -94,8 +94,8 @@ test('a member who leads nothing can ask in their own view, without imports or p
       return { data: { kind: 'answer', at: Date.now(), answer: '1. Open My Duties.\n2. Tap the swap button on the duty.' } };
     };
   });
-  await page.getByRole('button', { name: 'Open Duty Assistant', exact: true }).click();
-  const dialog = page.getByRole('dialog', { name: 'Duty Assistant' });
+  await page.getByRole('button', { name: 'Ask Little', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Little Assistant' });
   await dialog.locator('.assistant-header').getByText('Your schedule').waitFor();
   assert.equal(await dialog.getByRole('button', { name: 'Add attachment' }).isVisible(), false);
   assert.equal(await dialog.getByRole('button', { name: /Show gaps|Draft empty duties/ }).count(), 0);

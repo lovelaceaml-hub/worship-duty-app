@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer, launch, openPage, unlock, signIn } from './harness.mjs';
 
-/* The round Duty Assistant button is the notification light: a red sheep
+/* The round Little Assistant button is the notification light: a red sheep
    when a duty needs a replacement, with the reason as its description, while
-   its name stays "Open Duty Assistant". */
+   its name stays "Ask Little". */
 test('the assistant sheep turns red when a duty needs a replacement', async t => {
   const server = await startServer('.');
   t.after(server.stop);
@@ -19,7 +19,7 @@ test('the assistant sheep turns red when a duty needs a replacement', async t =>
   });
   await unlock(page);
   await signIn(page, 'B. Adam');
-  const sheep = page.getByRole('button', { name: 'Open Duty Assistant', exact: true });
+  const sheep = page.getByRole('button', { name: 'Ask Little', exact: true });
   await sheep.waitFor({ state: 'visible' });
   await page.waitForFunction(() => document.querySelector('.assistant-launch')?.dataset.alert === 'x');
   const state = await sheep.evaluate(button => ({

@@ -1,6 +1,6 @@
 'use strict';
 
-/* Each member's Duty Assistant conversation, kept on the server in
+/* Each member's Little Assistant conversation, kept on the server in
    assistantChats/{uid}/turns/{id} (server-only; the member reads it through
    the plannerAssistant callable). The last three days go with every
    question; older turns are an archive searched only when a question refers

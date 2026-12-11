@@ -28,6 +28,7 @@ import { serviceId } from '../../lib/services.js';
 
 /* The white sheep (the build stamps ?v= so it is stored for offline use). */
 const SHEEP = 'assets/sheep/white.webp?v=DEV';
+const TAGLINE = 'Always here to lend a little help.';
 
 const dialog = () => document.getElementById('schedule-assistant-dialog');
 const footerCopy = draftOnly
@@ -131,7 +132,7 @@ export function openPlanAssistant() {
   paint();
   if (!state.loaded) loadHistory(state);
   sheet.querySelector('[data-assistant-footer]').textContent = state.scope.department === 'Mine' && !draftOnly
-    ? 'Duty Assistant asks before it sends or saves anything.' : footerCopy;
+    ? 'Little asks before it sends or saves anything.' : footerCopy;
   sheet.showModal();
   watchViewport(true);
   fitToViewport();
@@ -201,7 +202,7 @@ function askPanel() {
       <button class="assistant-add" type="button" data-act="assistant-attachments" aria-label="Add attachment" aria-controls="assistant-attachments" aria-expanded="false"${disabled}${state.scope.department === 'Mine' ? ' hidden' : ''}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
       ${attachmentPanel(state, !!data.settings.sheetId)}
       <form class="assistant-entry" data-act="assistant-ask">
-        <textarea id="assistant-question" name="question" aria-label="Message Duty Assistant" data-input="assistant-edit" rows="1" maxlength="500" placeholder="Message Duty Assistant"${disabled}>${state.question}</textarea>
+        <textarea id="assistant-question" name="question" aria-label="Message Little" data-input="assistant-edit" rows="1" maxlength="500" placeholder="Message Little"${disabled}>${state.question}</textarea>
         <button class="assistant-send" aria-label="Send message" type="submit"${state.busy || !state.question.trim() ? ' disabled' : ''}>${upIcon}</button>
       </form>
     </div>
@@ -258,12 +259,14 @@ function shortcuts() {
 function conversation() {
   if (!state.messages.length && !state.busy) {
     return [html`<section class="assistant-welcome">
-      <h3 class="assistant-hello" aria-label="Hi, ${session.member?.memberName}. What can I help with?">${'What can I help with?'.split(' ').map((word, at) => html`<span aria-hidden="true" style="animation-delay:${at * 60}ms">${word}</span> `)}</h3>
+      <p class="assistant-intro" aria-hidden="true">Hi, ${session.member?.memberName}. I’m Little.</p>
+      <h3 class="assistant-hello" aria-label="Hi, ${session.member?.memberName}. I’m Little. What can I help with?">${'What can I help with?'.split(' ').map((word, at) => html`<span aria-hidden="true" style="animation-delay:${at * 60}ms">${word}</span> `)}</h3>
+      <p class="assistant-insight">A little insight</p>
       ${shortcuts()}</section>`];
   }
   const messages = state.messages.map((message, index) => html`<div class="assistant-message" data-turn="${index}">
       ${message.question ? html`<p class="assistant-question"><span class="sr-only">You: </span>${message.question}</p>` : ''}
-      ${message.answer || message.result ? html`<div class="assistant-answer" tabindex="-1"><span class="sr-only">Duty Assistant: </span>${answerMarkup(message.answer)}
+      ${message.answer || message.result ? html`<div class="assistant-answer" tabindex="-1"><span class="sr-only">Little: </span>${answerMarkup(message.answer)}
         ${message.result ? results(message.result, index) : ''}
       </div>` : ''}
       ${message.at ? html`<time class="assistant-time" datetime="${new Date(message.at).toISOString()}">${when(message.at)}</time>` : ''}
@@ -480,7 +483,7 @@ function topicsPanel() {
   return html`<section class="assistant-topics" id="assistant-topics" aria-label="Topics and earlier chats"${state.topics ? '' : ' hidden'}>
     <div class="assistant-topics-head">
       <button class="assistant-round" type="button" data-act="assistant-topics" aria-label="Close topics">${closeIcon}</button>
-      <div class="assistant-topics-who"><img src="${SHEEP}" alt="" width="60" height="60"><strong>Duty Assistant</strong>
+      <div class="assistant-topics-who"><img src="${SHEEP}" alt="" width="60" height="60"><strong>Little Assistant</strong>
         <small>${monthName(state.scope.month)} · ${scopeLabel(state.scope.department)}</small></div>
       <span class="assistant-topics-gap"></span>
     </div>
@@ -491,7 +494,7 @@ function topicsPanel() {
       ${earlier.length ? html`<ul class="assistant-chats">${earlier.map(message => html`<li><button type="button" data-act="assistant-jump" data-index="${message.index}">
           <span>${message.question}</span><time datetime="${new Date(message.at).toISOString()}">${when(message.at)}</time></button></li>`)}</ul>`
         : html`<p class="assistant-topics-note">No chats in the last three days.</p>`}
-      <p class="assistant-topics-note">Ask about an older chat, such as “what did we talk about last month?”, and Duty Assistant looks back for it.</p>
+      <p class="assistant-topics-note">Ask about an older chat, such as “what did we talk about last month?”, and Little looks back for it.</p>
     </div>
   </section>`;
 }
@@ -521,8 +524,9 @@ function paint() {
       <button class="assistant-round assistant-menu" type="button" data-act="assistant-topics" aria-label="Topics and earlier chats" aria-controls="assistant-topics" aria-expanded="${!!state.topics}">${menuIcon}</button>
       <div class="assistant-identity">
         <img class="assistant-sheep" src="${SHEEP}" alt="" width="58" height="58" data-act="assistant-topics">
-        <div class="assistant-name"><h2 id="schedule-assistant-title">Duty Assistant</h2>
-          <p class="assistant-status" aria-hidden="true">${state.busy || ''}</p></div>
+        <div class="assistant-name"><h2 id="schedule-assistant-title">Little Assistant</h2>
+          <p class="assistant-tagline">${TAGLINE}</p>
+          <p class="assistant-status" aria-hidden="true">${state.busy ? 'Little is on it!' : ''}</p></div>
         <p class="assistant-scope">${monthName(scope.month)} <span aria-hidden="true">·</span> ${scopeLabel(scope.department)}</p></div>
       <button class="assistant-round assistant-dismiss" aria-label="Close assistant" type="button" data-act="assistant-close">${closeIcon}</button>
     `);
@@ -622,7 +626,7 @@ async function request(kind, payload, pending, source = '') {
     if (!active(snapshot)) return;
     if (kind === 'question') {
       finish(snapshot.question, result.answer, result, result.at);
-      snapshot.announcement = 'Duty Assistant replied.';
+      snapshot.announcement = 'Little replied.';
       snapshot.question = '';
     } else {
       const rosterDepartments = Array.from(new Set((result.rows || []).map(row => departmentOf(row.duty)?.name)

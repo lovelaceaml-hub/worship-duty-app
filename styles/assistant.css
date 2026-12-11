@@ -1,4 +1,4 @@
-/* Duty Assistant (Dec 2026 redesign): a light sheet that follows the phone's
+/* Little Assistant (Dec 2026 redesign): a light sheet that follows the phone's
    dark mode, the sheep pinned on top over a blurred header, a status line that
    grows out of the name while it works, and a typing bubble with a tiny sheep.
    Colors come from the --as-* variables below. */
@@ -216,7 +216,7 @@ dialog.assistant-sheet[open]::backdrop { background: rgba(17, 17, 19, 0.08); }
 
 /* ---- Design board "Assistant" (Dot style) ----
    Round glass menu and close buttons, the sheep centred on top of a
-   "Duty Assistant" pill, a status line that grows out of the pill and
+   "Little Assistant" pill, a status line that grows out of the pill and
    shimmers while it works, and the month and scope under it. */
 .assistant-header { position: relative; z-index: 2; display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: start; gap: 8px; padding: 14px 14px 6px; text-align: center; background: linear-gradient(var(--as-bg) 55%, color-mix(in srgb, var(--as-bg) 60%, transparent) 80%, transparent); }
 .assistant-round { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--as-line); border-radius: 50%; background: var(--as-glass); color: var(--as-ink); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); transition: transform .15s; }
@@ -289,3 +289,10 @@ dialog.assistant-sheet[open]::backdrop { background: rgba(17, 17, 19, 0.08); }
 @media (prefers-reduced-motion: reduce) {
   .assistant-topics-slot, .assistant-topics, .assistant-topics * { animation: none !important; }
 }
+
+/* Little Assistant: the tagline sits under the name while idle; while it
+   works the shimmering "Little is on it!" takes its place. */
+.assistant-header .assistant-tagline { margin: 0 !important; max-height: 17px; overflow: hidden; color: var(--as-muted); font-size: 11.5px; line-height: 17px; white-space: nowrap; text-overflow: ellipsis; transition: max-height .3s cubic-bezier(.16,1,.3,1), opacity .2s; }
+.assistant-header[data-busy] .assistant-tagline { max-height: 0; opacity: 0; }
+.assistant-intro { margin: 0; color: var(--as-muted); font-size: 15px; animation: as-rise .45s cubic-bezier(.16,1,.3,1) both; }
+.assistant-insight { margin: 4px 0 -2px; color: var(--as-muted); font-size: 12.5px; font-weight: 500; }

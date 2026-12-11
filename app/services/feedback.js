@@ -1,4 +1,4 @@
-/* Feedback notes. Any signed-in member sends one through Duty Assistant,
+/* Feedback notes. Any signed-in member sends one through Little Assistant,
    after confirming; administrators read them in Manage, Feedback. Stored in the
    feedback collection. */
 import { fb, write } from '../firebase.js';
