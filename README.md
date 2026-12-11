@@ -388,6 +388,9 @@ they exist, these duties stay in the app and are not written to the Sheet.
 - The shared PIN lives in Firebase Secret Manager as MEMBER_SETUP_PIN.
   The sign-in and PIN-change functions use it. Configure a fresh value
   privately before release. The published former values are refused.
+- A device stays signed in, even after the app or browser is closed, until
+  the member taps Sign out. The only other ends are the server ones below
+  (a PIN change elsewhere, a reset, a role change or a name fix).
 - Changing a PIN signs the member out on every other device; the device
   they changed it on stays signed in.
 - Five wrong PINs lock the account for 15 minutes, for devices the member
