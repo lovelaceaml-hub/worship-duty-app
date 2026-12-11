@@ -109,7 +109,9 @@ export function statusChip(status) {
 }
 
 export function empty(text) {
-  return html`<p class="empty">${text}</p>`;
+  // A small Lottie mark: a loader while loading, an idle loop when there is nothing to do (ui/motion.js).
+  const motion = html`<span class="empty-mark lottie" data-lottie="${/^(Loading|Opening)\b/.test(text) ? 'loading' : 'all-caught-up'}" data-loop aria-hidden="true"></span>`;
+  return html`<p class="empty">${motion}${text}</p>`;
 }
 
 export function memberOptions(names, selected = '', placeholder = 'Choose a member') {

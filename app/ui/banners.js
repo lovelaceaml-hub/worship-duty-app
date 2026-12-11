@@ -12,6 +12,7 @@
 import { html, raw, esc } from '../html.js';
 import { ui, onMemberChange } from '../store.js';
 import { replaceMarkup } from './replace.js';
+import { toastMotion } from './motion.js';
 
 const MAX_BANNERS = 3;
 const TOASTS = 3;
@@ -81,6 +82,7 @@ function toast(text) {
   const item = document.createElement('div');
   item.className = 'toast';
   item.textContent = text;
+  toastMotion(item); // a drawn check on a confirmation
   region.appendChild(item);
   while (region.children.length > TOASTS) region.firstElementChild.remove();
   // Long enough to read: about 4 seconds, more for a long message, and it
