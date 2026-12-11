@@ -31,10 +31,10 @@ test('draft preview identifies the signed-in leader, formats answers and stages 
   const dialog = page.getByRole('dialog', { name: 'Little Assistant' });
   await dialog.getByRole('heading', { name: 'Hi, S. Grace. I’m Little. What can I help with?' }).waitFor();
   assert.equal(await dialog.locator('footer').innerText(), 'Draft preview · Changes last until reload');
-  assert.equal(await dialog.getByRole('textbox', { name: 'Message Little' }).evaluate(el => el === document.activeElement), true);
+  assert.equal(await dialog.getByRole('textbox', { name: 'Ask Little' }).evaluate(el => el === document.activeElement), true);
   await dialog.getByRole('button', { name: 'When am I serving?' }).click();
   await dialog.locator('li strong', { hasText: 'Saturday morning' }).waitFor();
-  await dialog.getByRole('textbox', { name: 'Message Little' }).fill('Saved question');
+  await dialog.getByRole('textbox', { name: 'Ask Little' }).fill('Saved question');
   const transcript = await dialog.getByRole('log', { name: 'Conversation' }).elementHandle();
   const firstMessage = await dialog.locator('.assistant-message').first().elementHandle();
   const status = await dialog.getByRole('status').elementHandle();
@@ -83,7 +83,7 @@ test('draft preview identifies the signed-in leader, formats answers and stages 
   await dialog.getByRole('button', { name: 'Correct 1 row with unclear matches' }).click();
   const correctionTable = dialog.getByRole('textbox', { name: 'Rows with column headers or a Sheets link' });
   assert.equal(await correctionTable.inputValue(), 'Date\tService\tDuty\tMember Name\n2026-07-18\tMorning Service\tUsher Door\tS. Mistry');
-  assert.equal(await dialog.getByRole('textbox', { name: 'Message Little' }).inputValue(), 'Saved question');
+  assert.equal(await dialog.getByRole('textbox', { name: 'Ask Little' }).inputValue(), 'Saved question');
   await add.click();
   await dialog.getByRole('button', { name: 'Review in month plan' }).click();
   await page.locator('.plan-actions').getByText('Draft only.', { exact: false }).waitFor();

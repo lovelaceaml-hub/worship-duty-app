@@ -202,7 +202,7 @@ function askPanel() {
       <button class="assistant-add" type="button" data-act="assistant-attachments" aria-label="Add attachment" aria-controls="assistant-attachments" aria-expanded="false"${disabled}${state.scope.department === 'Mine' ? ' hidden' : ''}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
       ${attachmentPanel(state, !!data.settings.sheetId)}
       <form class="assistant-entry" data-act="assistant-ask">
-        <textarea id="assistant-question" name="question" aria-label="Message Little" data-input="assistant-edit" rows="1" maxlength="500" placeholder="Message Little"${disabled}>${state.question}</textarea>
+        <textarea id="assistant-question" name="question" aria-label="Ask Little" data-input="assistant-edit" rows="1" maxlength="500" placeholder="Ask Little"${disabled}>${state.question}</textarea>
         <button class="assistant-send" aria-label="Send message" type="submit"${state.busy || !state.question.trim() ? ' disabled' : ''}>${upIcon}</button>
       </form>
     </div>

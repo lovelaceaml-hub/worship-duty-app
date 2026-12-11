@@ -45,7 +45,7 @@ test('on a phone the assistant fills the space above the tabs, keeps its header 
   assert.ok(box.y + box.height <= tabs.y && tabs.y - (box.y + box.height) < 20, 'ends just above the tabs');
   if (SHOTS) await page.screenshot({ path: SHOTS + '/assistant-open.png' });
 
-  await dialog.getByRole('textbox', { name: 'Message Little' }).fill('Help me pick songs for my Presider duty. I want A32 and Mother I am a sinner');
+  await dialog.getByRole('textbox', { name: 'Ask Little' }).fill('Help me pick songs for my Presider duty. I want A32 and Mother I am a sinner');
   await dialog.getByRole('button', { name: 'Send message' }).click();
   const add = dialog.getByRole('button', { name: 'Yes', exact: true });
   await add.waitFor();
