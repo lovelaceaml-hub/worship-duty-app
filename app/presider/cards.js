@@ -1,18 +1,18 @@
 /* A service in the planner: who presides, who prays, how far the songs are,
    and what can be done with them. */
 import { html, plural } from '../html.js';
-import { ui, nameOf } from '../store.js';
+import { data, ui, nameOf } from '../store.js';
 import { planner, view } from './state.js';
 import { canEdit } from './access.js';
 import { isDraftSetlist, isConfirmed, changedSinceConfirmed, totalTime } from './data.js';
 import { draftOnly } from '../preview.js';
-import { songNumber, minutes } from './catalog.js';
+import { songNumber, songLine, minutes } from './catalog.js';
 import { dutyName } from '../config/duties.js';
 import { hasChoir, hasThanks } from '../lib/worship.js';
 import { serviceId, serviceClock } from '../lib/services.js';
 import { shortDate, dayBadge, todayISO } from '../lib/dates.js';
 
-function songStatus(setlist) {
+export function songStatus(setlist) {
   const count = setlist ? (setlist.songs || []).length : 0;
   if (setlist && setlist.status === 'sung') return ['sung', 'Sung'];
   if (!count) return ['none', 'No songs yet'];
@@ -37,7 +37,7 @@ export function kindOf(setlist, service) {
 /* Opening Prayer, Thanks Prayer, Closing Prayer and Choir Song, for the
    services that have them, as [label, value] pairs. The card and the Signal
    copy both use this order. */
-export function roleLines(setlist, service) {
+function roleLines(setlist, service) {
   const a = (service && service.assignments) || {};
   const kind = kindOf(setlist, service);
   const person = duty => [dutyName(duty), a[duty] ? nameOf(a[duty]) : ''];
@@ -50,7 +50,7 @@ export function roleLines(setlist, service) {
 /* "Preparation Songs", then "Glory Song" and "Thanks Song", each with its
    song ids; empty sections are left out. The Glory and Thanks songs have a
    heading each, so a list with one of them never reads as complete. */
-export function songSections(setlist) {
+function songSections(setlist) {
   if (!setlist) return [];
   return [
     { title: 'Preparation Songs', ids: (setlist.songs || []).filter(id => id !== setlist.glorySong && id !== setlist.thanksSong) },
@@ -90,9 +90,22 @@ function songsShown(id, setlist) {
   return id in view.songsShown ? view.songsShown[id] : isConfirmed(setlist);
 }
 
-/* One service, with or without a song list yet. `home` adds the runsheet
-   and the actions a presider needs before and after the service. */
-export function serviceCard(service, setlist, { home = false } = {}) {
+/* The service card as a Signal message: who presides and prays, then each
+   song list under its own heading. Each song line stays "* 003 Title". */
+export function signalText(setlist) {
+  const service = data.services.find(item => serviceId(item) === setlist.id) || null;
+  const presider = (service ? (service.assignments || {}).Presider : setlist.presider) || '';
+  const head = [setlist.worshipType + ' ' + setlist.serviceLabel + ' - ' + shortDate(setlist.date)]
+    .concat([['Presider', presider ? nameOf(presider) : '']].concat(roleLines(setlist, service))
+      .filter(([, value]) => value).map(([label, value]) => label + ': ' + value));
+  const sections = songSections(setlist)
+    .map(section => section.title + '\n\n' + section.ids.map(songLine).filter(Boolean).map(line => '* ' + line).join('\n'));
+  return [head.join('\n')].concat(sections.length ? [sections.join('\n\n\n')] : []).join('\n\n');
+}
+
+/* One service, with or without a song list yet: the one thing the list
+   needs next as a full-width button, and the rest as small chips. */
+export function serviceCard(service, setlist) {
   const id = setlist ? setlist.id : serviceId(service);
   const date = service ? service.date : setlist.date;
   // A scheduled service shows its Presider duty; a list for another date, the name it was made with.
@@ -106,18 +119,20 @@ export function serviceCard(service, setlist, { home = false } = {}) {
   const badge = dayBadge(date);
   const worship = (setlist && setlist.worshipType) || (service && service.worship) || '';
   const label = (setlist && setlist.serviceLabel) || (service && service.service) || '';
-  const needsConfirm = editable && setlist && !sung && songs.length && !isConfirmed(setlist);
-  const actions = [];
-  if (home && (today || (service && (service.assignments || {}).Presider === ui.me))) actions.push(html`<button type="button" class="${needsConfirm && !draftOnly ? 'ghost' : 'primary'} small" data-act="song-runsheet" data-id="${id}">Runsheet</button>`);
-  if (editable && !sung) {
-    if (needsConfirm && !draftOnly) actions.push(html`<button type="button" class="primary small" data-act="song-confirm" data-id="${id}">${changedSinceConfirmed(setlist) ? 'Confirm again' : 'Confirm songs'}</button>`);
-    actions.push(html`<button type="button" class="${needsConfirm || (home && today) ? 'ghost' : 'primary'} small" data-act="song-edit" data-id="${id}">${songs.length ? 'Edit songs' : 'Add songs'}</button>`);
-  }
-  if (!editable && !sung) actions.push(html`<span class="hint small">View only</span>`);
-  if (songs.length) actions.push(html`<button type="button" class="ghost small" data-act="song-toggle-songs" data-id="${id}" aria-expanded="${open}">${open ? 'Hide songs' : 'Show songs'}</button>`);
-  if (!draftOnly && songs.length) actions.push(html`<button type="button" class="ghost small" data-act="song-copy" data-id="${id}">Copy for Signal</button>`);
+  const needsConfirm = editable && setlist && !sung && songs.length && !isConfirmed(setlist) && !draftOnly;
+  const runsheet = today || (service && (service.assignments || {}).Presider === ui.me);
+  let main = '';
+  if (editable && !sung) main = needsConfirm
+    ? html`<button type="button" class="primary svc-main" data-act="song-confirm" data-id="${id}">${changedSinceConfirmed(setlist) ? 'Confirm again' : 'Confirm songs'}</button>`
+    : html`<button type="button" class="primary svc-main" data-act="song-edit" data-id="${id}">${songs.length ? 'Edit songs' : 'Add songs'}</button>`;
+  const chips = [];
+  if (runsheet) chips.push(html`<button type="button" class="svc-chip" data-act="song-runsheet" data-id="${id}">Runsheet</button>`);
+  if (needsConfirm) chips.push(html`<button type="button" class="svc-chip" data-act="song-edit" data-id="${id}">Edit songs</button>`);
+  if (!editable && !sung) chips.push(html`<span class="svc-chip is-quiet">View only</span>`);
+  if (songs.length) chips.push(html`<button type="button" class="svc-chip" data-act="song-toggle-songs" data-id="${id}" aria-expanded="${open}">${open ? 'Hide songs' : 'Show songs'}</button>`);
+  if (!draftOnly && songs.length) chips.push(html`<button type="button" class="svc-chip" data-act="song-copy" data-id="${id}">Copy for Signal</button>`);
   // An empty list for a scheduled service comes back when the planner opens, so only a real list can be deleted.
-  if (!draftOnly && editable && setlist && (songs.length || !service)) actions.push(html`<button type="button" class="link danger" data-act="song-delete" data-id="${id}">Delete</button>`);
+  if (!draftOnly && editable && setlist && (songs.length || !service)) chips.push(html`<button type="button" class="svc-chip is-danger" data-act="song-delete" data-id="${id}">Delete</button>`);
   return html`<article class="card svc-card${presider === ui.me ? '' : ' is-other'}">
     <div class="svc-head">
       <h3 class="svc-title">${worship} <span class="service-label">${label}</span></h3>
@@ -128,8 +143,8 @@ export function serviceCard(service, setlist, { home = false } = {}) {
     <p class="svc-meta"><span>${shortDate(date)}${badge ? ' · ' + badge : ''}${service ? ' · ' + serviceClock(service) : ''}</span>
       <span>${songs.length ? plural(songs.length, 'song') + ' · ' + minutes(totalTime(setlist)) + ' · ' : ''}<span class="song-state is-${statusClass}">${statusClass === 'confirmed' ? confirmedCheck(id) : ''}${statusLabel}</span></span></p>
     ${service ? roles(setlist, service) : ''}
-    <div class="button-row">${actions}</div>
+    ${main}
+    ${chips.length ? html`<div class="svc-chips">${chips}</div>` : ''}
     ${open ? songList(setlist) : ''}
   </article>`;
 }
-

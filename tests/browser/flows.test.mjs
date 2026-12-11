@@ -321,7 +321,7 @@ test('fake song catalog keeps the deterministic local seed without requesting a 
   const { context, page, errors } = await as('B. Adam');
   await tab(page, 'my');
   await page.locator('[data-act="open-songs"]', { hasText: 'Plan your songs' }).click();
-  await page.locator('#song-root .builder').waitFor();
+  await page.locator('#song-root .guide').waitFor();
   const result = await page.evaluate(async () => {
     const { loadSeed, loadPublished } = await import('/app/presider/catalog.js');
     const { planner } = await import('/app/presider/state.js');
@@ -347,8 +347,9 @@ test('fake song catalog keeps the deterministic local seed without requesting a 
 
 test('the song planner shows how often songs were sung, adds a song and confirms the list', async () => {
   const { context, page, errors } = await as('B. Adam');
-  await tab(page, 'my');
-  await page.locator('[data-act="open-songs"]', { hasText: 'Plan your songs' }).click();
+  await tab(page, 'songs');
+  await section(page, 'song-section', 'services');
+  await page.locator('#song-root .svc-card [data-act="song-edit"]', { hasText: 'Edit songs' }).first().click();
   const builder = page.locator('#song-root .builder');
   await builder.waitFor();
   await builder.locator('.total', { hasText: '2 songs' }).waitFor();
@@ -383,7 +384,7 @@ test('the song planner shows how often songs were sung, adds a song and confirms
   assert.match(service.choirSong, /^004 /);
 
   // Confirmed songs show on the card, under the people who pray.
-  await section(page, 'song-section', 'home');
+  await section(page, 'song-section', 'services');
   const card = page.locator('#song-root .svc-card', { has: page.locator('[data-act="song-toggle-songs"]') }).first();
   await card.locator('.svc-role', { hasText: 'Opening Prayer' }).waitFor();
   await card.locator('.order-head', { hasText: 'Preparation Songs' }).waitFor();
@@ -394,6 +395,75 @@ test('the song planner shows how often songs were sung, adds a song and confirms
 
   await tab(page, 'my');
   await page.locator('[data-act="open-songs"]', { hasText: 'See your songs' }).waitFor();
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test('Presider Home guides Pick, Confirm and Share for the next service, then copies the Signal message', async () => {
+  const { context, page, errors } = await as('B. Adam');
+  await tab(page, 'my');
+  await page.locator('[data-act="open-songs"]', { hasText: 'Plan your songs' }).click();
+  const planner = page.locator('#song-root');
+  const guide = planner.locator('.guide');
+  await guide.waitFor();
+  const id = await planner.locator('.guide-runsheet').getAttribute('data-id');
+  assert.match(await planner.locator('.planner-title').innerText(), /^Sat morning$/);
+  assert.equal(await guide.locator('.guide-steps [aria-current="step"]').innerText(), '1 Pick');
+  // Its own services are listed below, the one being planned marked.
+  await planner.locator('.guide-row.is-current[data-id="' + id + '"]').waitFor();
+  assert.equal(await planner.locator('.svc-card').count(), 0, 'Home lists no other services');
+
+  // Pick: the preparation songs already on the list, then the Glory and Thanks songs from the search.
+  assert.deepEqual(await guide.locator('.guide-prep .num').allInnerTexts(), ['001', '015']);
+  await guide.locator('[data-act="song-slot"][data-slot="glory"]', { hasText: 'Pick' }).click();
+  await guide.locator('[data-act="song-slot"][data-slot="glory"]', { hasText: 'Choosing' }).waitFor();
+  await guide.locator('.guide-search').fill('003');
+  await guide.locator('.guide-result[data-id="003"]').click();
+  await guide.locator('.guide-slot', { hasText: 'Glory song' }).locator('.guide-song', { hasText: '003' }).waitFor();
+  await guide.locator('[data-act="song-slot"][data-slot="thanks"]').click();
+  await guide.locator('.guide-search').fill('holy and hon');
+  await guide.locator('.guide-result[data-id="001"] .guide-tag', { hasText: 'Used for Preparation' }).waitFor();
+  await guide.locator('.guide-search').fill('004');
+  await guide.locator('.guide-result[data-id="004"]').click();
+  // With no slot chosen, a song goes to the preparation songs.
+  await guide.locator('.guide-search').fill('002');
+  await guide.locator('.guide-result[data-id="002"]').click();
+  await guide.locator('.guide-prep .num', { hasText: '002' }).waitFor();
+  await guide.locator('.guide-prep [data-act="song-remove"]').last().click();
+  await page.waitForFunction(id => !window.__fake.get('setlists/' + id).songs.includes('002'), id);
+
+  // Confirm: the review, then Confirm songs.
+  await guide.locator('[data-act="song-step"][data-step="confirm"]', { hasText: 'Review songs' }).click();
+  assert.equal(await guide.locator('.guide-steps [aria-current="step"]').innerText(), '2 Confirm');
+  await guide.locator('.guide-review .order-head', { hasText: 'Thanks Song' }).waitFor();
+  await guide.locator('[data-act="song-step"][data-step="pick"]', { hasText: 'Back' }).click();
+  await guide.locator('.guide-search').waitFor();
+  await guide.locator('[data-act="song-step"][data-step="confirm"]').click();
+  await guide.locator('[data-act="song-confirm"]', { hasText: 'Confirm songs' }).click();
+
+  // Share: the message preview is the Signal text, and the button turns green.
+  await guide.locator('.guide-confirmed', { hasText: 'Songs confirmed' }).waitFor();
+  assert.equal(await guide.locator('.guide-steps [aria-current="step"]').innerText(), '3 Share');
+  const setlist = await fakeDoc(page, 'setlists/' + id);
+  assert.deepEqual(setlist.songs, ['001', '015', '003', '004']);
+  assert.equal(setlist.glorySong, '003');
+  assert.equal(setlist.thanksSong, '004');
+  assert.ok(setlist.confirmedAt >= setlist.updatedAt);
+  const preview = await guide.locator('.guide-preview').innerText();
+  assert.match(preview, /^Sabbath Day Morning - \w{3}, \w{3} \d+\nPresider: B\. Adam\n/);
+  assert.match(preview, /Glory Song\n\n\* 003 [^\n]+\n\n\nThanks Song\n\n\* 004 /);
+  await page.evaluate(() => { navigator.clipboard.writeText = async text => { window.__copied = text; }; });
+  await guide.locator('[data-act="song-copy"]', { hasText: 'Copy for Signal' }).click();
+  await guide.locator('.guide-copy.is-copied', { hasText: '✓ Copied' }).waitFor();
+  assert.equal(await page.evaluate(() => window.__copied), preview);
+  await guide.locator('.guide-copy', { hasText: 'Copy for Signal' }).waitFor({ timeout: 4000 });
+
+  // Edit songs goes back to Pick; a confirmed list opens on Share next time.
+  await guide.locator('[data-act="song-step"][data-step="pick"]', { hasText: 'Edit songs' }).click();
+  await guide.locator('.guide-search').waitFor();
+  await section(page, 'song-section', 'library');
+  await section(page, 'song-section', 'home');
+  await guide.locator('.guide-confirmed').waitFor();
   assert.deepEqual(errors, []);
   await context.close();
 });

@@ -3,7 +3,7 @@
    core.test.mjs. */
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { startServer, launch, openPage, unlock, signIn, tab, DESKTOP } from './harness.mjs';
+import { startServer, launch, openPage, unlock, signIn, tab, section, DESKTOP } from './harness.mjs';
 
 let server, browser;
 before(async () => {
@@ -47,28 +47,34 @@ test('a Presider drafts songs locally, opens the runsheet and keeps the draft on
   await row.click();
   await page.locator('#view .duty-item [data-act="open-songs"][data-service="' + id + '"]').click();
 
+  // The prompt opens Home's guided Pick step for that service.
   const planner = page.locator('#song-root');
-  await planner.locator('.builder').waitFor();
-  await planner.getByText(/Draft only/).waitFor();
-
-  const builder = planner.locator('.builder');
-  await builder.waitFor();
-  await builder.locator('.total', { hasText: '0 songs' }).waitFor();
-  await planner.locator('[data-act="song-add"][data-id="001"]').click();
-  await planner.locator('[data-act="song-add"][data-id="002"]').click();
-  await builder.locator('.total', { hasText: '2 songs' }).waitFor();
-  assert.equal(await builder.locator('[data-act="song-confirm"]').count(), 0);
-  assert.equal(await builder.locator('[data-act="song-delete"]').count(), 0);
+  const guide = planner.locator('.guide');
+  await guide.waitFor();
+  await planner.getByText(/Draft only|drafts/).first().waitFor();
+  await planner.locator('.guide-row.is-current[data-id="' + id + '"]').waitFor();
+  assert.equal(await guide.locator('.guide-prep li').count(), 0);
+  for (const number of ['001', '002']) {
+    await guide.locator('.guide-search').fill(number);
+    await guide.locator('.guide-result[data-id="' + number + '"]').click();
+    await guide.locator('.guide-prep .num', { hasText: number }).waitFor();
+  }
+  // The choir song is the schedule's: no Pick for it in a draft.
+  assert.equal(await guide.locator('[data-act="song-slot"][data-slot="choir"]').count(), 0);
+  await guide.locator('[data-act="song-step"][data-step="confirm"]').click();
+  await guide.getByText('Draft only. Songs are not confirmed or shared in this preview.').waitFor();
+  assert.equal(await guide.locator('[data-act="song-confirm"]').count(), 0);
   assert.equal(await page.locator('[data-act="song-past-date"]').count(), 0);
+  await guide.locator('[data-act="song-step"][data-step="pick"]').click();
 
-  await planner.locator('[data-act="song-section"][data-section="home"]').click();
-  const card = planner.locator('.svc-card').filter({ has: page.locator('[data-act="song-edit"][data-id="' + id + '"]') });
-  await card.locator('[data-act="song-runsheet"]').click();
+  await planner.locator('.guide-runsheet').click();
   await planner.locator('.runsheet').waitFor();
   assert.match(await planner.locator('.runsheet').innerText(), /Morning/);
   await planner.locator('[data-act="song-runsheet-close"]').click();
   await tab(page, 'schedule');
   await tab(page, 'songs');
+  await planner.locator('.guide-prep .num', { hasText: '002' }).waitFor();
+  await section(page, 'song-section', 'services');
   const returnedCard = planner.locator('.svc-card', { has: page.locator('[data-act="song-edit"][data-id="' + id + '"]') });
   await returnedCard.locator('.tag', { hasText: 'Draft' }).waitFor();
   await returnedCard.locator('[data-act="song-edit"][data-id="' + id + '"]').click();
