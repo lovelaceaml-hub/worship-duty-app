@@ -110,7 +110,7 @@ export function statusChip(status) {
 }
 
 export function empty(text) {
-  return sheepNotice(text);
+  return sheepNotice(text); // the SVG sheep for empty and loading states (sheep-art.js)
 }
 
 export function memberOptions(names, selected = '', placeholder = 'Choose a member') {

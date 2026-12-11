@@ -1,50 +1,150 @@
-/* Motion (Dec 2026 redesign): small, quick and ease-out, CSS only, all of it
-   off under Reduce Motion. Values follow the reference sites recorded in
-   docs/design/redesign-2026-12/README.md. app/ui/motion.js sets
-   #view[data-enter] for a moment after each screen change. */
+/* Motion: the one home for the app's motion tokens, shared keyframes and
+   entrances. Generic selectors, so every screen gets them, including new
+   ones. Values follow the reference sites in
+   docs/design/redesign-2026-12/README.md. app/ui/motion.js marks
+   #view[data-enter] for a moment after each screen change, runs tab changes
+   in a View Transition, plays the Lottie files in assets/motion/ and slides
+   switch and segmented thumbs across redraws.
+   Only transform, opacity (and the rise's short blur) animate; nothing
+   delays a tap. Reduce Motion keeps fades and colour changes only (end of
+   file). A hidden tab pauses everything. */
 :root {
   --ease-out: cubic-bezier(.165, .84, .44, 1);
   --ease-rise: cubic-bezier(.16, 1, .3, 1);
   --ease-dialog: cubic-bezier(.17, .17, .3, 1);
+  --dur-fast: .15s;
+  --dur-base: .3s;
+  --dur-slow: .5s;
+  --stagger-start: .05s;
+  --stagger-step: .06s;
 }
 
-/* A new screen rises in, its first blocks a beat apart. */
-#view[data-enter] { animation: view-in .32s var(--ease-rise) both; }
-#view[data-enter] > * > :is(section, .card, article, header, h2, ul, ol, form, .screen-title, p):nth-child(-n + 8) { animation: rise .5s var(--ease-rise) both; }
-#view[data-enter] > * > :nth-child(2) { animation-delay: .04s; }
-#view[data-enter] > * > :nth-child(3) { animation-delay: .08s; }
-#view[data-enter] > * > :nth-child(4) { animation-delay: .12s; }
-#view[data-enter] > * > :nth-child(5) { animation-delay: .16s; }
-#view[data-enter] > * > :nth-child(6) { animation-delay: .2s; }
-#view[data-enter] > * > :nth-child(7) { animation-delay: .24s; }
-#view[data-enter] > * > :nth-child(8) { animation-delay: .28s; }
-@keyframes view-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-@keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+/* ---- Shared keyframes: use these names, not copies ---- */
+@keyframes rise { from { opacity: 0; transform: translateY(8px); filter: blur(3px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fade-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes fade-down { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+@keyframes dialog-in { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: none; } }
+@keyframes menu-in { from { opacity: 0; transform: scale(.92); } to { opacity: 1; transform: none; } }
+@keyframes toast-up { from { opacity: 0; transform: translateY(16px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes dot-pop { from { transform: scale(0); } 70% { transform: scale(1.25); } to { transform: scale(1); } }
+@keyframes shake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
+@keyframes shimmer { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+@keyframes celebrate-in { from { opacity: 0; transform: scale(.9); } to { opacity: 1; transform: none; } }
 
-/* Cards lift a hair on hover and press in on tap. */
+/* ---- Generic classes for any screen ---- */
+.rise-in { animation: rise var(--dur-slow) var(--ease-rise) both; }
+.fade-down { animation: fade-down var(--dur-base) var(--ease-rise) both; }
+.menu-in { transform-origin: top right; animation: menu-in .18s var(--ease-dialog) both; }
+/* Children rise a beat apart: .05s + .06s each, the 8th and later together. */
+.stagger > * { animation: rise var(--dur-slow) var(--ease-rise) both; animation-delay: calc(var(--stagger-start) + min(var(--i, 0), 7) * var(--stagger-step)); }
+
+/* ---- Screen entrance: on every screen change ---- */
+/* The screen's blocks rise in a beat apart (capped at 8)... */
+#view[data-enter] > *,
+#view[data-enter] > :only-child > * { animation: rise var(--dur-slow) var(--ease-rise) both; animation-delay: var(--d, var(--stagger-start)); }
+/* ...and cards and list rows follow in their own stagger. */
+#view[data-enter] :is(ul, ol, .month-list, .week-list, .settings-groups, .plan-days, .department-list, .song-list) > *,
+#view[data-enter] :is(.card, .week-card, .duty-card, .svc-card, .settings-group, .department-row, .plan-day):not(#view > *, #view > :only-child > *) {
+  animation: rise var(--dur-slow) var(--ease-rise) both; animation-delay: calc(.1s + var(--d, var(--stagger-start)));
+}
+#view[data-enter] :is(*):nth-child(1) { --d: .05s; }
+#view[data-enter] :is(*):nth-child(2) { --d: .11s; }
+#view[data-enter] :is(*):nth-child(3) { --d: .17s; }
+#view[data-enter] :is(*):nth-child(4) { --d: .23s; }
+#view[data-enter] :is(*):nth-child(5) { --d: .29s; }
+#view[data-enter] :is(*):nth-child(6) { --d: .35s; }
+#view[data-enter] :is(*):nth-child(7) { --d: .41s; }
+#view[data-enter] :is(*):nth-child(n + 8) { --d: .47s; }
+
+/* Tab changes run in a View Transition: the old screen cross-fades out as
+   the new one rises 8px. Only #view takes part; the header and tabs stay. */
+html[data-transition] #view { view-transition-name: view; }
+::view-transition-old(view) { animation: fade-out var(--dur-fast) var(--ease-out) both; }
+::view-transition-new(view) { animation: rise var(--dur-base) var(--ease-rise) both; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: var(--dur-fast); }
+
+/* ---- Taps and controls ---- */
+/* Buttons press in to .96 and spring back; links and rows too. */
+:is(button, .primary, .ghost, .chip, [role="button"], a.button) { transition: transform var(--dur-fast) var(--ease-out), background-color .2s, color .2s, border-color .2s, box-shadow .2s, opacity .2s; }
+:is(button, .primary, .ghost, .chip, [role="button"], a.button):not(:disabled, .tab, [aria-disabled="true"]):active { transform: scale(.96); }
+
+/* Switches slide their thumb; segmented controls and tabs change colour
+   smoothly (ui/motion.js slides the chosen segment across redraws). */
+input[role="switch"] { transition: background-color var(--dur-base) var(--ease-out); }
+input[role="switch"]::after { transition: transform var(--dur-base) var(--ease-rise), background-color var(--dur-fast); }
+.segmented button { transition: background-color var(--dur-base) var(--ease-out), color var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out), transform var(--dur-fast) var(--ease-out); }
+
+/* A details chevron turns as it opens. */
+details > summary :is(.chevron, svg:last-child:not(:first-child)) { transition: transform var(--dur-base) var(--ease-rise); }
+details[open] > summary :is(.chevron, svg:last-child:not(:first-child)) { transform: rotate(180deg); }
+details > summary::after { transition: transform var(--dur-base) var(--ease-rise); }
+#view details[open] > :not(summary) { animation: fade-down var(--dur-base) var(--ease-rise) both; }
+
+/* Cards lift a hair on hover. */
 @media (hover: hover) {
   html[data-appearance] .card { transition: box-shadow .25s var(--ease-out), transform .25s var(--ease-out); }
   html[data-appearance] .card:has(> button:only-child, > a:only-child):hover { transform: translateY(-1px); box-shadow: 0 10px 30px rgba(0, 0, 0, .07); }
 }
 
-/* Dialogs and menus scale in from .96, as on openai.com. */
-dialog[open]:not(.assistant-sheet) { animation: dialog-in .2s var(--ease-dialog) both; }
+/* ---- Sheets, dialogs, menus ---- */
+/* Dialogs and sheets scale in from .96 and fade, as on openai.com. */
+dialog[open]:not(.assistant-sheet), .sheet:not([hidden]), [role="dialog"]:not([hidden], dialog) { animation: dialog-in .22s var(--ease-dialog) both; }
 dialog[open]::backdrop { animation: fade-in .2s ease both; }
-.account-menu:not([hidden]) { transform-origin: top right; animation: menu-in .18s var(--ease-dialog) both; }
-@keyframes dialog-in { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: none; } }
-@keyframes menu-in { from { opacity: 0; transform: scale(.92); } to { opacity: 1; transform: none; } }
-@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+.account-menu:not([hidden]):not(.side-menu) { transform-origin: top right; animation: menu-in .18s var(--ease-dialog) both; }
 
-/* Toasts slide up and settle; banners fade down. */
+/* ---- Toasts, banners, dots ---- */
 .toast { animation: toast-up .32s var(--ease-rise) both; }
-#banners > * { animation: banner-down .3s var(--ease-rise) both; }
-@keyframes toast-up { from { opacity: 0; transform: translateY(16px) scale(.98); } to { opacity: 1; transform: none; } }
-@keyframes banner-down { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
-
-/* Unread dots ping once a little while after they appear. */
+.toast.has-mark { display: flex; align-items: center; gap: 8px; text-align: left; }
+.toast-mark { flex: none; width: 22px; height: 22px; color: inherit; }
+#banners > * { animation: fade-down var(--dur-base) var(--ease-rise) both; }
 .tab-dot:not([hidden]) { animation: dot-pop .4s var(--ease-rise) both; }
-@keyframes dot-pop { from { transform: scale(0); } 70% { transform: scale(1.25); } to { transform: scale(1); } }
 
+/* The existing wrong-PIN shake, under its shared name. */
+.gate:has(.form-error) input[type="password"], .shake { animation: shake .4s cubic-bezier(.36, .07, .19, .97); }
+
+/* ---- Loading ---- */
+/* Skeleton blocks shimmer while something loads. */
+.skeleton, [aria-busy="true"] .skeleton-line { position: relative; overflow: hidden; border-radius: 8px; background: color-mix(in srgb, currentColor 8%, transparent); color: transparent; }
+.skeleton::after, [aria-busy="true"] .skeleton-line::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--surface, #fff) 60%, transparent), transparent); animation: shimmer 1.4s var(--ease-out) infinite; }
+
+/* ---- Lottie marks (assets/motion/) ---- */
+/* Drawn in ink; they take the text colour, so they suit dark mode too. */
+.lottie { display: inline-block; line-height: 0; color: inherit; }
+.lottie svg { width: 100% !important; height: 100% !important; }
+.lottie [stroke^="rgb"] { stroke: currentColor; }
+.lottie [fill^="rgb"] { fill: currentColor; }
+.empty-mark { display: block; width: 44px; height: 44px; margin: 0 auto 8px; opacity: .7; }
+.empty:has(> .empty-mark) { text-align: center; }
+.motion-celebrate { position: fixed; inset: 0; z-index: 400; display: grid; place-items: center; pointer-events: none; animation: fade-in var(--dur-fast) ease both; }
+.motion-celebrate[data-leaving] { animation: fade-out .25s ease both; }
+.motion-celebrate-mark { width: 112px; height: 112px; padding: 14px; border-radius: 32px; background: color-mix(in srgb, var(--surface, #fff) 92%, transparent); box-shadow: 0 18px 50px rgba(0, 0, 0, .14); color: var(--ink, #111113); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); animation: celebrate-in var(--dur-base) var(--ease-rise) both; }
+
+/* ---- A hidden tab runs nothing ---- */
+html[data-hidden] *, html[data-hidden] *::before, html[data-hidden] *::after { animation-play-state: paused !important; }
+
+/* ---- Reduce Motion ----
+   No movement, blur, parallax or loops. Screens, sheets, toasts and banners
+   still fade, colours still change, and the Lottie success check plays once,
+   quickly (ui/motion.js). The shared keyframes become plain fades. */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+  html, *, *::before, *::after { scroll-behavior: auto !important; }
+  *, *::before, *::after {
+    animation-name: none !important;
+    transition-property: opacity, color, background-color, border-color, outline-color, box-shadow, fill, stroke !important;
+  }
+  @keyframes rise { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes fade-down { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes dialog-in { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes menu-in { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes toast-up { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes celebrate-in { from { opacity: 0; } to { opacity: 1; } }
+  /* The fades that stay, shortened. */
+  #view[data-enter] > *, #view[data-enter] > :only-child > * { animation-name: rise !important; animation-duration: var(--dur-base) !important; animation-delay: 0s !important; }
+  .toast { animation-name: toast-up !important; }
+  #banners > * { animation-name: fade-down !important; }
+  dialog[open], dialog[open]::backdrop, .motion-celebrate { animation-name: fade-in !important; }
+  .motion-celebrate[data-leaving] { animation-name: fade-out !important; }
+  .account-menu:not([hidden]), .side-scrim:not([hidden]) { animation-name: fade-in !important; }
+  .skeleton::after, [aria-busy="true"] .skeleton-line::after { display: none; }
 }

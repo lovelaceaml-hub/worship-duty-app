@@ -20,6 +20,7 @@ import { frame, home, library, services, history } from './screens.js';
 import { serviceId } from '../lib/services.js';
 import { todayISO } from '../lib/dates.js';
 import { draftOnly } from '../preview.js';
+import { celebrate } from '../ui/motion.js';
 
 let root = null, started = false;
 const wired = new WeakSet();
@@ -219,6 +220,7 @@ defineActions({
       if (missing.length && !confirm(missing.join(' ') + ' Confirm these songs anyway?')) return;
       confirmSongs(el.dataset.id);
       if (el.dataset.flow) goTo(el.dataset.id, el.dataset.flow);
+      celebrate('songs-confirmed'); // a short sparkle round a music note (ui/motion.js)
       // The green check draws itself once, on this list only.
       view.justConfirmed = el.dataset.id;
       setTimeout(() => { if (view.justConfirmed === el.dataset.id) view.justConfirmed = null; }, 1200);

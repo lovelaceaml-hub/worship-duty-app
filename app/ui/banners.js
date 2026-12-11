@@ -74,7 +74,7 @@ document.addEventListener('click', event => {
 
 /* ---- toasts: one system, in toast.js ---- */
 
-function toast(text) { showToast(text); }
+function toast(text) { showToast(text); } // a confirmation gets the drawn Lottie check (toast.js)
 
 onMemberChange(() => {
   clearToasts();

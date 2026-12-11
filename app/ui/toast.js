@@ -13,6 +13,8 @@
    It waits while the pointer rests on it or a finger holds it, and a swipe
    sideways or down puts it away. A plain toast also closes on a tap. */
 
+import { toastMotion } from './motion.js';
+
 const MAX = 3;
 const live = new Set();
 
@@ -34,6 +36,8 @@ export function showToast(text, { action = null, kind = 'info', duration = 0, on
   words.className = 'toast-text';
   words.textContent = text;
   item.append(words);
+  // A plain confirmation draws the Lottie check (motion.js).
+  if (kind === 'info' && !action) toastMotion(item);
   let button = null;
   if (action) {
     button = document.createElement('button');

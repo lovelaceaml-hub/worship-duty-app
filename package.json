@@ -20,5 +20,8 @@
   "overrides": {
     "@grpc/grpc-js": "^1.14.7",
     "websocket-driver": "^0.8.3"
+  },
+  "dependencies": {
+    "lottie-web": "^5.13.0"
   }
 }
