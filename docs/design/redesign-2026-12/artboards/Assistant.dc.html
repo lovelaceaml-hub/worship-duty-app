@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Duty Assistant</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}
+@keyframes rise{from{opacity:0;transform:translateY(8px);filter:blur(3px)}to{opacity:1;transform:none;filter:none}}
+@keyframes float{0%,100%{transform:translateY(2px) rotate(-1.5deg)}50%{transform:translateY(-3px) rotate(1.5deg)}}
+@keyframes bob{0%,100%{transform:translateY(0) scale(1)}30%{transform:translateY(-6px) scale(1.04,.97)}55%{transform:translateY(0) scale(.97,1.03)}}
+@keyframes dot{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-2px)}}
+@keyframes shimmer{from{background-position:120% 0}to{background-position:-20% 0}}
+@keyframes wobble{0%,100%{transform:rotate(-4deg) scale(1,1)}25%{transform:rotate(0) scale(1.04,.96)}50%{transform:rotate(4deg) scale(1,1)}75%{transform:rotate(0) scale(.96,1.04)}}
+@keyframes sheetup{from{transform:translateY(100%)}to{transform:none}}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+@keyframes pop{0%{transform:scale(.4);opacity:0}60%{transform:scale(1.15);opacity:1}100%{transform:scale(1)}}
+@keyframes draw{from{stroke-dashoffset:24}to{stroke-dashoffset:0}}
+.suggest{transition:background .2s,transform .2s cubic-bezier(.165,.84,.44,1)}
+.suggest:hover{background:#e6e6ea!important;transform:translateY(-1px)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #ffffff; color: #111113; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column">
+  <header style="position: absolute; top: 0; left: 0; right: 0; z-index: 2; height: 150px; display: flex; align-items: flex-start; justify-content: space-between; padding: 18px 16px 0; box-sizing: border-box; background: linear-gradient(#ffffff 35%, rgba(255,255,255,.6) 70%, rgba(255,255,255,0)); backdrop-filter: blur(10px); -webkit-mask-image: linear-gradient(#000 62%, transparent); mask-image: linear-gradient(#000 62%, transparent)">
+    <button type="button" aria-label="Topics and earlier chats" onClick="{{openTopics}}" style="width: 44px; height: 44px; border-radius: 22px; border: 1px solid #e7e7ea; background: rgba(255,255,255,.9); box-shadow: 0 2px 8px rgba(0,0,0,.05); display: grid; place-items: center">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#111113" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 8h16M4 16h10"></path></svg>
+    </button>
+    <button type="button" onClick="{{openTopics}}" aria-label="Duty Assistant: open topics" style="display: flex; flex-direction: column; align-items: center; border: 0; background: transparent; padding: 0; cursor: pointer; font: inherit; color: inherit">
+      <img src="/_blob/839c3ff4f59e3aef187c30be3bef170f" alt="" style="width: 58px; height: 58px; margin-bottom: -8px; position: relative; z-index: 1; animation: {{sheepAnim}}">
+      <span style="display: flex; flex-direction: column; align-items: center; padding: 5px 14px; border-radius: 16px; background: rgba(255,255,255,.92); border: 1px solid #ececef; box-shadow: 0 4px 14px rgba(0,0,0,.06); transition: padding .35s cubic-bezier(.16,1,.3,1)">
+        <strong style="font-size: 14px; font-weight: 650; line-height: 18px">Duty Assistant</strong>
+        <span style="max-height: {{statusH}}; max-width: {{statusW}}; overflow: hidden; white-space: nowrap; font-size: 12px; line-height: 17px; color: transparent; background: linear-gradient(90deg,#9a9aa0 30%,#e4e4e8 50%,#9a9aa0 70%) 0 0/200% 100%; -webkit-background-clip: text; background-clip: text; transition: max-height .35s cubic-bezier(.16,1,.3,1), max-width .45s cubic-bezier(.16,1,.3,1); animation: shimmer 1.4s linear infinite">{{status}}</span>
+      </span>
+    </button>
+    <a href="Main.dc.html" aria-label="Close Duty Assistant" style="width: 44px; height: 44px; border-radius: 22px; border: 1px solid #e7e7ea; background: rgba(255,255,255,.9); box-shadow: 0 2px 8px rgba(0,0,0,.05); display: grid; place-items: center">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#111113" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg>
+    </a>
+  </header>
+
+  <div style="flex: 1; min-height: 0; overflow: auto; padding: 130px 18px 16px; display: flex; flex-direction: column; gap: 14px">
+    <sc-if value="{{welcome}}" hint-placeholder-val="{{ true }}">
+      <div style="margin-top: auto; display: flex; flex-direction: column; gap: 10px">
+        <h1 style="margin: 0 0 8px; font-size: 28px; font-weight: 650; letter-spacing: -.03em; line-height: 1.15">
+          <span style="display: inline-block; animation: rise .5s cubic-bezier(.16,1,.3,1) both">What</span>
+          <span style="display: inline-block; animation: rise .5s .06s cubic-bezier(.16,1,.3,1) both">can</span>
+          <span style="display: inline-block; animation: rise .5s .12s cubic-bezier(.16,1,.3,1) both">I</span>
+          <span style="display: inline-block; animation: rise .5s .18s cubic-bezier(.16,1,.3,1) both">help</span>
+          <span style="display: inline-block; animation: rise .5s .24s cubic-bezier(.16,1,.3,1) both">with?</span>
+        </h1>
+        <sc-for list="{{suggestions}}" as="s" hint-placeholder-count="4">
+          <button type="button" class="suggest" onClick="{{s.pick}}" style="display: flex; align-items: center; justify-content: space-between; min-height: 58px; padding: 0 18px; border: 0; border-radius: 22px; background: #f1f1f3; color: #111113; font: 500 16px Inter, sans-serif; text-align: left; animation: rise .55s cubic-bezier(.16,1,.3,1) both; animation-delay: {{s.delay}}">
+            {{s.text}}
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111113" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6v4a4 4 0 0 0 4 4h10m-4-4 4 4-4 4"></path></svg>
+          </button>
+        </sc-for>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{chatting}}" hint-placeholder-val="{{ false }}">
+      <div style="margin-top: auto; display: flex; flex-direction: column; gap: 14px">
+        <time style="align-self: center; font-size: 12px; color: #8c8c92">Today 4:06 PM</time>
+        <p style="align-self: flex-end; max-width: 78%; margin: 0; padding: 11px 15px; border-radius: 20px; background: #ececef; font-size: 16px; line-height: 1.45; animation: rise .4s cubic-bezier(.16,1,.3,1) both">{{question}}</p>
+        <span style="align-self: flex-end; margin-top: -10px; font-size: 11px; color: #a1a1a8">Seen</span>
+        <sc-if value="{{thinking}}" hint-placeholder-val="{{ false }}">
+          <div aria-label="Duty Assistant is thinking" style="display: flex; align-items: center; gap: 5px; padding: 9px 13px; border-radius: 18px; background: #f4f4f6; width: fit-content">
+            <img src="/_blob/839c3ff4f59e3aef187c30be3bef170f" alt="" style="width: 20px; height: 20px; margin-right: 3px; animation: wobble 1.2s ease-in-out infinite">
+            <span style="width: 7px; height: 7px; border-radius: 4px; background: #6e6e73; animation: dot 1.1s infinite"></span>
+            <span style="width: 7px; height: 7px; border-radius: 4px; background: #6e6e73; animation: dot 1.1s .15s infinite"></span>
+            <span style="width: 7px; height: 7px; border-radius: 4px; background: #6e6e73; animation: dot 1.1s .3s infinite"></span>
+          </div>
+        </sc-if>
+        <sc-if value="{{answered}}" hint-placeholder-val="{{ false }}">
+          <div style="display: flex; flex-direction: column; gap: 10px; font-size: 16px; line-height: 1.5; animation: rise .5s cubic-bezier(.16,1,.3,1) both">
+            <p style="margin: 0">I’ll ask your leader to take you off <b>Usher Door</b> at the <b>Saturday, Dec 12 morning</b> service. Reason: out of town.</p>
+            <p style="margin: 0">Do you want to confirm this action?</p>
+            <sc-if value="{{asking}}" hint-placeholder-val="{{ true }}">
+              <div style="display: flex; gap: 8px; margin-top: 2px">
+                <button type="button" onClick="{{yes}}" style="min-width: 88px; min-height: 44px; border: 0; border-radius: 22px; background: #111113; color: #ffffff; font: 600 15px Inter, sans-serif">Yes</button>
+                <button type="button" onClick="{{no}}" style="min-width: 88px; min-height: 44px; border: 1px solid #d4d4d8; border-radius: 22px; background: #ffffff; color: #111113; font: 600 15px Inter, sans-serif">No</button>
+              </div>
+            </sc-if>
+            <time style="font-size: 12px; color: #8c8c92">4:06 PM</time>
+          </div>
+        </sc-if>
+        <sc-if value="{{sent}}" hint-placeholder-val="{{ false }}">
+          <div style="display: flex; align-items: center; gap: 10px; animation: rise .4s cubic-bezier(.16,1,.3,1) both">
+            <span style="width: 28px; height: 28px; border-radius: 14px; background: #3faa4a; display: grid; place-items: center; animation: pop .45s cubic-bezier(.16,1,.3,1) both">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="stroke-dasharray: 24; animation: draw .4s .2s ease-out both"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>
+            </span>
+            <p style="margin: 0; font-size: 15px">Sent. Your leader will see the request in Manage.</p>
+          </div>
+        </sc-if>
+        <sc-if value="{{declined}}" hint-placeholder-val="{{ false }}">
+          <p style="margin: 0; font-size: 15px; color: #6e6e73; animation: rise .4s cubic-bezier(.16,1,.3,1) both">Okay, I did not send it.</p>
+        </sc-if>
+      </div>
+    </sc-if>
+  </div>
+
+  <div style="padding: 10px 14px 26px">
+    <div style="display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 6px 6px 6px 10px; border-radius: 28px; border: 1px solid #e7e7ea; background: #ffffff; box-shadow: 0 6px 24px rgba(0,0,0,.06)">
+      <button type="button" aria-label="Add a file or schedule" style="width: 40px; height: 40px; border: 0; border-radius: 20px; background: transparent; display: grid; place-items: center">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111113" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+      </button>
+      <label for="msg" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Message Duty Assistant</label>
+      <input id="msg" placeholder="Message Duty Assistant" style="flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: 400 16px Inter, sans-serif; color: #111113">
+      <button type="button" aria-label="Send message" style="width: 44px; height: 44px; border: 0; border-radius: 22px; background: #d4d4d8; display: grid; place-items: center">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6"></path></svg>
+      </button>
+    </div>
+    <p style="margin: 8px 0 0; text-align: center; font-size: 11.5px; color: #8c8c92">Duty Assistant asks before it sends or saves anything.</p>
+  </div>
+  <sc-if value="{{topics}}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; inset: 0; z-index: 5; background: rgba(17,17,19,.12); animation: fadein .25s ease both">
+      <section aria-label="Topics" style="position: absolute; left: 0; right: 0; top: 64px; bottom: 0; border-radius: 28px 28px 0 0; background: #ffffff; box-shadow: 0 -10px 40px rgba(0,0,0,.12); overflow: hidden; animation: sheetup .38s cubic-bezier(.16,1,.3,1) both">
+        <span aria-hidden="true" style="position: absolute; top: -40px; right: -30px; width: 240px; height: 160px; border-radius: 50%; background: #cfe0ff; filter: blur(40px); opacity: .9"></span>
+        <div style="position: relative; display: flex; justify-content: space-between; align-items: flex-start; padding: 14px 16px 6px">
+          <button type="button" aria-label="Close topics" onClick="{{closeTopics}}" style="width: 44px; height: 44px; border-radius: 22px; border: 1px solid #e7e7ea; background: #ffffff; display: grid; place-items: center">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#111113" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg>
+          </button>
+          <div style="display: flex; flex-direction: column; align-items: center; gap: 2px">
+            <img src="/_blob/839c3ff4f59e3aef187c30be3bef170f" alt="" style="width: 64px; height: 64px; animation: wobble 3.2s ease-in-out infinite">
+            <strong style="font-size: 15px">Duty Assistant</strong>
+          </div>
+          <button type="button" aria-label="More options" style="width: 44px; height: 44px; border-radius: 22px; border: 1px solid #e7e7ea; background: #ffffff; color: #111113; font-size: 18px">···</button>
+        </div>
+        <div style="position: relative; padding: 6px 20px; display: flex; flex-direction: column">
+          <span style="font-size: 12.5px; color: #8c8c92; padding: 8px 0">What’s new</span>
+          <sc-for list="{{topicList}}" as="t" hint-placeholder-count="5">
+            <button type="button" onClick="{{closeTopics}}" style="display: flex; align-items: center; gap: 12px; padding: 12px 0; border: 0; border-top: 1px solid #f0f0f2; background: transparent; text-align: left; font: inherit; color: inherit; animation: rise .45s cubic-bezier(.16,1,.3,1) both; animation-delay: {{t.delay}}">
+              <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+                <strong style="font-size: 15px; font-weight: 600">{{t.title}}</strong>
+                <span style="font-size: 13px; line-height: 1.4; color: #6e6e73"><span style="color: {{t.flagInk}}; font-weight: 600">{{t.flag}}</span>{{t.detail}}</span>
+              </span>
+              <span style="width: 40px; height: 40px; flex: none; border-radius: 12px; background: #f4f4f6; display: grid; place-items: center">
+                <img src="{{t.sheep}}" alt="" style="width: 30px; height: 30px">
+              </span>
+            </button>
+          </sc-for>
+        </div>
+      </section>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { step: 'welcome', question: '', topics: false }; }
+  ask(question) {
+    this.setState({ step: 'thinking', question });
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => this.setState({ step: 'asking' }), 1400);
+  }
+  componentWillUnmount() { clearTimeout(this.timer); }
+  renderVals() {
+    const step = this.state.step;
+    const texts = ['Request a change', 'Help me pick songs', 'When am I serving?', 'Report a problem or suggestion'];
+    const suggestions = texts.map((text, i) => ({ text, delay: (0.3 + i * 0.06) + 's',
+      pick: () => this.ask(i === 0 ? 'I can’t make Usher Door on the 12th. I’ll be out of town.' : text) }));
+    const thinking = step === 'thinking';
+    return {
+      suggestions, question: this.state.question,
+      welcome: step === 'welcome', chatting: step !== 'welcome', thinking,
+      answered: ['asking', 'sent', 'declined'].includes(step), asking: step === 'asking',
+      sent: step === 'sent', declined: step === 'declined',
+      yes: () => this.setState({ step: 'sent' }), no: () => this.setState({ step: 'declined' }),
+      status: 'Checking your duties…', statusH: thinking ? '17px' : '0px', statusW: thinking ? '160px' : '0px',
+      sheepAnim: thinking ? 'wobble 1.1s ease-in-out infinite' : 'wobble 3.6s ease-in-out infinite',
+      topics: this.state.topics, openTopics: () => this.setState({ topics: true }), closeTopics: () => this.setState({ topics: false }),
+      topicList: [
+        ['Change request waiting', 'Needs you · ', 'S. Leah asked off Usher Door, Dec 12.', '#b07a00', '/_blob/7943fd9ca83d33270f5564456da68b58'],
+        ['You serve Saturday', '', 'Usher Door, 9:00 AM morning service.', '', '/_blob/29e55aac85d146ee9f63ed52bdd34f11'],
+        ['New duty for you', '', 'Usher Hall on Tue, Dec 15, 8:00 PM.', '', '/_blob/c7b678908c8097d7d37a903e7c1a278c'],
+        ['Songs for Dec 19', '', 'Not confirmed yet. Presider: M. Ruth.', '', '/_blob/7943fd9ca83d33270f5564456da68b58'],
+        ['Your feedback', '', 'Marked done: calendar link fixed.', '', '/_blob/0ab7f18042b5dac6fe62752f8d445f58']
+      ].map(([title, flag, detail, flagInk, sheep], i) => ({ title, flag, detail, flagInk, sheep, delay: (0.12 + i * 0.05) + 's' }))
+    };
+  }
+}
+</script>
+</body>
+</html>
