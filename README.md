@@ -11,6 +11,15 @@ their department if a name search finds no exact match. Give the new member
 their temporary PIN privately. They choose a new PIN at first sign-in. Set the
 duties they can take before turning on scheduling for them.
 
+With **Swaps** on (Manage → Features; off until the backend is released), a
+member can ask a named teammate in the same department to take a duty from My
+Duties, optionally for one of the teammate's duties in return. The teammate
+accepts or declines in My Duties, then a department leader approves or
+declines in Manage → Requests. Approval exchanges the duties through the same
+server write as any replacement (`resolveDutyAttention`), so the Sheet
+write-back and alerts follow. A swap is a `requests` document with
+`type: 'swap'` (`functions/swaps.js`, `app/services/swaps.js`).
+
 ## Quick links
 
 - Live app: https://lv-zion-duties.web.app

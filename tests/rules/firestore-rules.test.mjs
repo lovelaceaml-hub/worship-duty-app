@@ -86,6 +86,13 @@ test('a change request the app sends has exactly the keys the rules allow', () =
     'app/services/requests.js sendRequest and firestore.rules asksForOwnDuty must list the same keys; change both together');
 });
 
+test('a swap the app sends has exactly the keys the rules allow', () => {
+  const sent = objectKeys(read('app/services/swaps.js'), 'const swap = {');
+  const allowed = allowedKeys(block(rules, 'function asksForSwap('));
+  assert.deepEqual(sent.slice().sort(), allowed.slice().sort(),
+    'app/services/swaps.js sendSwap and firestore.rules asksForSwap must list the same keys; change both together');
+});
+
 test('a feedback note the app sends has exactly the keys the rules allow', () => {
   const sent = objectKeys(read('app/services/feedback.js'), 'const entry = {');
   const allowed = allowedKeys(block(rules, 'match /feedback/{feedbackId}'));

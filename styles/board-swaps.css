@@ -1,0 +1,100 @@
+/* Board build: swaps (phone first). The member's picker sheet (app/ui/swap-sheet.js),
+   the swap cards at the top of My Duties (app/ui/swap-inbox.js) and the swap rows in
+   Manage, Requests (app/ui/swap-leader.js). Board tokens: outlined cards (radius 20,
+   1px line), a 44px ink primary button, pill chips. Every rule is qualified with
+   html[data-appearance="prism"]; motion stops under prefers-reduced-motion. */
+
+/* ---- the Swap pill beside Change on a duty ---- */
+html[data-appearance="prism"] #view .duty-line:has(.swap-pill) .duty-title { margin-right: auto; }
+
+/* ---- buttons ---- */
+html[data-appearance="prism"] :is(.swap-primary, .swap-secondary) {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 20px;
+  border-radius: 999px; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer;
+  transition: background-color .15s var(--ease-out, ease-out), transform .15s var(--ease-out, ease-out);
+}
+html[data-appearance="prism"] .swap-primary { border: 1px solid var(--accent-fill); background: var(--accent-fill); color: var(--on-accent); }
+html[data-appearance="prism"] .swap-primary:hover:not(:disabled) { background: var(--accent-hover); }
+html[data-appearance="prism"] .swap-secondary { border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+html[data-appearance="prism"] .swap-secondary:hover:not(:disabled) { background: var(--pill); }
+html[data-appearance="prism"] :is(.swap-primary, .swap-secondary):active:not(:disabled) { transform: scale(.97); }
+html[data-appearance="prism"] :is(.swap-primary, .swap-secondary):disabled { opacity: .45; cursor: default; }
+html[data-appearance="prism"] :is(.swap-primary, .swap-secondary, .swap-chip, .swap-close):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* ---- pill chips (teammates, the duty in return) ---- */
+html[data-appearance="prism"] .swap-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+html[data-appearance="prism"] .swap-chip {
+  min-height: 40px; padding: 0 16px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface);
+  color: var(--ink); font: inherit; font-size: 14px; font-weight: 500; cursor: pointer;
+  transition: background-color .15s var(--ease-out, ease-out), border-color .15s var(--ease-out, ease-out), color .15s var(--ease-out, ease-out);
+}
+html[data-appearance="prism"] .swap-chip:hover { background: var(--pill); }
+html[data-appearance="prism"] .swap-chip[aria-pressed="true"] { border-color: var(--accent-fill); background: var(--accent-fill); color: var(--on-accent); }
+
+/* ---- cards: incoming swaps, your swaps, leader rows ---- */
+html[data-appearance="prism"] #view .swap-card,
+html[data-appearance="prism"] #view .swap-sent {
+  margin: 0 0 16px; padding: 18px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); box-shadow: none;
+}
+html[data-appearance="prism"] #view .swap-card .button-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+html[data-appearance="prism"] #view .swap-card-head { display: flex; align-items: center; gap: 12px; }
+html[data-appearance="prism"] #view .swap-card-head .card-subtitle { margin: 0; }
+html[data-appearance="prism"] .swap-badge {
+  display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 12px; background: var(--pill);
+  color: var(--ink); font-size: 18px; line-height: 1;
+}
+html[data-appearance="prism"] .swap-sides { margin: 12px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 15px; color: var(--ink); }
+html[data-appearance="prism"] .swap-side-label { display: inline-block; min-width: 68px; color: var(--muted); font-size: 13px; }
+html[data-appearance="prism"] .swap-status {
+  display: inline-flex; align-items: center; min-height: 26px; padding: 0 10px; border-radius: 999px;
+  background: var(--pill); color: var(--sand-ink); font-size: 12px; font-weight: 600; white-space: nowrap;
+}
+html[data-appearance="prism"] .swap-status[data-status="accepted"] { background: var(--ok-soft); color: var(--ok); }
+html[data-appearance="prism"] .swap-list { margin: 10px 0 0; padding: 0; list-style: none; }
+html[data-appearance="prism"] .swap-row {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 10px 0; font-size: 14px; color: var(--ink);
+}
+html[data-appearance="prism"] .swap-row + .swap-row { border-top: 1px solid var(--line); }
+html[data-appearance="prism"] .swap-row-text { flex: 1 1 100%; }
+html[data-appearance="prism"] .swap-row .link { margin-left: auto; }
+html[data-appearance="prism"] #view .swap-rows-title { margin: 4px 0 10px; font-size: 13px; font-weight: 600; letter-spacing: .02em; color: var(--muted); }
+
+/* ---- the picker sheet ---- */
+html[data-appearance="prism"] dialog.swap-sheet {
+  box-sizing: border-box; width: min(560px, 100%); max-width: 100%; max-height: min(88dvh, 720px); margin: auto auto 0;
+  padding: 0; border: 1px solid var(--line); border-bottom: 0; border-radius: 20px 20px 0 0;
+  background: var(--surface); color: var(--ink); box-shadow: var(--menu-shadow); overflow: auto; overscroll-behavior: contain;
+}
+html[data-appearance="prism"] dialog.swap-sheet[open] { animation: swap-sheet-up .32s var(--ease-rise, ease-out) both; }
+html[data-appearance="prism"] dialog.swap-sheet::backdrop { background: rgba(0, 0, 0, .32); animation: swap-fade .2s ease-out both; }
+html[data-appearance="prism"] .swap-sheet-body { display: grid; gap: 16px; padding: 10px 20px calc(20px + env(safe-area-inset-bottom)); }
+html[data-appearance="prism"] .swap-grabber { justify-self: center; width: 40px; height: 4px; border-radius: 999px; background: var(--line); }
+html[data-appearance="prism"] .swap-sheet-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+html[data-appearance="prism"] .swap-sheet-head h2 { margin: 0; font-size: 20px; font-weight: 650; color: var(--heading); }
+html[data-appearance="prism"] .swap-sheet-head .hint { margin: 4px 0 0; }
+html[data-appearance="prism"] .swap-close {
+  flex: none; width: 36px; height: 36px; border: 0; border-radius: 999px; background: var(--pill); color: var(--ink);
+  font: inherit; font-size: 20px; line-height: 1; cursor: pointer;
+}
+html[data-appearance="prism"] .swap-step { display: grid; gap: 10px; margin: 0; padding: 0; border: 0; min-width: 0; }
+html[data-appearance="prism"] .swap-step legend { padding: 0; margin-bottom: 10px; font-size: 14px; font-weight: 600; color: var(--ink); }
+html[data-appearance="prism"] .swap-sheet-body .hint.small { margin: 0; }
+html[data-appearance="prism"] .swap-sheet-body textarea { width: 100%; box-sizing: border-box; }
+html[data-appearance="prism"] .swap-sheet-body .swap-primary { width: 100%; }
+html[data-appearance="prism"] .swap-loading { margin: 0; animation: swap-pulse 1.2s ease-in-out infinite; }
+
+@media (min-width: 700px) {
+  html[data-appearance="prism"] dialog.swap-sheet { margin: auto; border-bottom: 1px solid var(--line); border-radius: 20px; }
+}
+
+@keyframes swap-sheet-up { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes swap-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes swap-pulse { 50% { opacity: .55; } }
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-appearance="prism"] dialog.swap-sheet[open],
+  html[data-appearance="prism"] dialog.swap-sheet::backdrop,
+  html[data-appearance="prism"] .swap-loading { animation: none; }
+  html[data-appearance="prism"] :is(.swap-primary, .swap-secondary, .swap-chip) { transition: none; }
+  html[data-appearance="prism"] :is(.swap-primary, .swap-secondary):active:not(:disabled) { transform: none; }
+}

@@ -39,6 +39,7 @@ const REASONS = {
   'request-closed': ['already answered', 'That request was already answered or withdrawn.'],
   'request-missing': ['the request is gone', 'That request was not found. It may have been withdrawn.'],
   'request-mismatch': ['a different duty', 'That request is for a different service or duty. Reload the app, then try again.'],
+  'swap-not-accepted': ['not accepted yet', 'The teammate has not accepted this swap yet. Decline it, or wait for their answer.'],
   'not-holder': ['no longer has the duty', 'That member is no longer on that duty. Decline the request to close it; the duty stays as it is.'],
   // Who may do it, and signing in.
   'cross-department': ['another department\'s duty', 'That duty belongs to a department you do not lead.'],

@@ -28,6 +28,7 @@ const permissions = require('./permissions');
 const { createDepartmentHandlers } = require('./department-handlers');
 const { createWorkflowHandlers } = require('./workflows');
 const { createMembershipHandlers } = require('./membership');
+const { createSwapHandlers } = require('./swaps');
 const { createSheets, accountEmail } = require('./sheets');
 const { canonicalName } = require('./names');
 const { addServingMembers } = require('./serving-members');
@@ -55,6 +56,7 @@ const REGION = 'us-central1';
 const departmentHandlers = createDepartmentHandlers({ db, now: () => Date.now() });
 const workflowHandlers = createWorkflowHandlers({ db, now: () => Date.now(), logger });
 const membershipHandlers = createMembershipHandlers({ db, now: () => Date.now() });
+const swapHandlers = createSwapHandlers({ db, now: () => Date.now() });
 const accounts = createAccounts({ db, auth: getAuth(), logger, setupPin: () => MEMBER_SETUP_PIN.value() });
 const notifier = createNotifier({ db, messaging: getMessaging(), logger });
 const sheetIo = createSheetIo({ db, logger, notifier, createSheets, accountEmail });
@@ -220,6 +222,10 @@ exports.unassignDepartmentDuty = callable('member', departmentHandlers.unassignD
 exports.overrideDepartmentAssignment = callable('member', departmentHandlers.overrideDepartmentAssignment, DEPARTMENT);
 exports.saveMemberAvailability = callable('member', workflowHandlers.saveMemberAvailability, DEPARTMENT);
 exports.resolveDutyAttention = callable('member', workflowHandlers.resolveDutyAttention, DEPARTMENT);
+/* My Duties, Swap: the teammates who can take the caller's duty, and their
+   duties the caller could take in return (swaps.js). A leader approves a
+   swap through resolveDutyAttention. */
+exports.listSwapPartners = callable('member', swapHandlers.listSwapPartners, DEPARTMENT);
 
 /* The month planner's save. Members hear about their new duties in one
    notification each, however many services the save touched. */
@@ -325,22 +331,28 @@ exports.dutyReminders = onSchedule(
   });
 
 /* A change request sent: that department's leaders and the scheduler
-   (Manage, Features) hear, never the member who asked. */
+   (Manage, Features) hear, never the member who asked. A swap (type
+   'swap'): the teammate it names hears. */
 exports.onRequestCreated = onDocumentCreated(
   { document: 'requests/{id}', region: REGION },
   async event => {
     const request = event.data && event.data.exists ? event.data.data() || {} : null;
-    if (request) await notifier.alertRequestCreated(event.params.id, request);
+    if (!request) return;
+    if (request.type === 'swap') await notifier.alertSwapCreated(event.params.id, request);
+    else await notifier.alertRequestCreated(event.params.id, request);
   });
 
-/* A change request answered: the member hears. */
+/* A change request answered: the member hears. A swap's every step: see
+   notify.js alertSwapChanged. */
 exports.onRequestResolved = onDocumentUpdated(
   { document: 'requests/{id}', region: REGION },
   async event => {
     const before = event.data && event.data.before;
     const after = event.data && event.data.after;
     if (!before || !before.exists || !after || !after.exists) return;
-    await notifier.alertRequestResolved(event.params.id, before.data() || {}, after.data() || {});
+    const request = after.data() || {};
+    if (request.type === 'swap') await notifier.alertSwapChanged(event.params.id, before.data() || {}, request);
+    else await notifier.alertRequestResolved(event.params.id, before.data() || {}, request);
   });
 
 /* Feedback marked done: the member who sent it hears. */

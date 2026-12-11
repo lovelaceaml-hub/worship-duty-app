@@ -278,6 +278,86 @@ function createNotifier({ db, messaging, logger, now = () => Date.now() }) {
     await send(await loadTargets(nameMap), [requester], title, () => dutyName(request.duty) + ' · ' + longDate(request.date) + ' ' + request.service);
   }
 
+  /* ---- swaps with a named teammate (functions/swaps.js) ---- */
+
+  /* "Usher Door · Saturday, October 3 Morning" for one side of a swap. */
+  const swapSide = (duty, date, service) => dutyName(duty) + ' · ' + longDate(date) + ' ' + service;
+  const swapLine = swap => swapSide(swap.duty, swap.date, swap.service) +
+    (swap.returnDuty ? ', for ' + swapSide(swap.returnDuty, swap.returnDate, swap.returnService) : '');
+
+  /* The people of a swap, by their verified accounts: { requester, partner,
+     leaders, nameMap }, or null when either uid has no verified member. */
+  async function swapPeople(id, swap) {
+    const [settings, config, nameMap] = await Promise.all([appDocs.loadSettings(db), appDocs.runtimePermissionConfig(db), appDocs.loadNameMap(db)]);
+    const requester = await verifiedName(swap.requesterUid, nameMap);
+    const partner = await verifiedName(swap.partnerUid, nameMap);
+    if (!requester || !partner || canonicalName(swap.name, nameMap) !== requester || canonicalName(swap.partnerName, nameMap) !== partner) {
+      logger.warn('swap without its verified members; no alert', { request: id });
+      return null;
+    }
+    const department = permissions.departmentForDuty(String(swap.duty || ''));
+    const leaders = Array.from(new Set([settings.schedulerName || ''].concat((config.departmentLeaders || {})[department] || [])
+      .map(name => canonicalName(name, nameMap)))).filter(name => name && name !== requester && name !== partner);
+    return { requester, partner, leaders, nameMap };
+  }
+
+  /* A new swap: the named teammate hears, and answers in the app. Only a
+     swap from the verified member who holds the duty, in a service that has
+     not started. */
+  async function alertSwapCreated(id, swap) {
+    const people = await swapPeople(id, swap);
+    if (!people) return;
+    const duty = String(swap.duty || '');
+    const serviceSnapshot = await db.collection('schedule').doc(String(swap.svcId || '-')).get();
+    const svc = serviceSnapshot.exists ? serviceSnapshot.data() || {} : null;
+    if (!svc || canonicalName((svc.assignments || {})[duty], people.nameMap) !== people.requester) {
+      logger.warn('swap for a duty its member does not hold; no alert', { request: id });
+      return;
+    }
+    if (hasStarted(svc, now())) return;
+    const note = String(swap.note || '').replace(/\s+/g, ' ').trim();
+    const body = people.requester + (swap.returnDuty ? ' asks to swap: you take ' : ' asks you to take ') + swapLine(swap) +
+      (note ? ' · "' + clip(note, MAX_NOTE) + '"' : '') + '. Open My Duties to answer.';
+    await send(await loadTargets(people.nameMap), [people.partner], 'Swap request', () => body);
+  }
+
+  /* A swap moved on: who hears depends on the step.
+     - the teammate accepted: the requester, and the department's leaders
+       and the scheduler, who approve it;
+     - the teammate declined: the requester;
+     - the requester cancelled: the teammate, and the leaders if it was
+       waiting for them;
+     - a leader approved or declined: the requester and the teammate. */
+  async function alertSwapChanged(id, was, swap) {
+    if (was.status === swap.status) return;
+    const people = await swapPeople(id, swap);
+    if (!people) return;
+    const line = swapLine(swap);
+    const messages = [];
+    if (swap.status === 'accepted' && was.status === 'pending') {
+      messages.push([[people.requester], 'Your swap was accepted', people.partner + ' agreed: ' + line + '. Your leader approves it next.']);
+      messages.push([people.leaders, 'Swap to approve', people.partner + ' agreed to take ' + people.requester + '\'s ' + line + '.']);
+    } else if (swap.status === 'partner-declined') {
+      messages.push([[people.requester], 'Your swap was declined', people.partner + ' cannot swap: ' + line + '. You stay on your duty.']);
+    } else if (swap.status === 'withdrawn') {
+      messages.push([[people.partner], 'Swap cancelled', people.requester + ' cancelled the swap: ' + line + '.']);
+      if (was.status === 'accepted') messages.push([people.leaders, 'Swap cancelled', people.requester + ' cancelled the swap with ' + people.partner + ': ' + line + '.']);
+    } else if (swap.status === 'approved') {
+      messages.push([[people.requester, people.partner], 'Swap approved', people.requester + ' and ' + people.partner + ': ' + line + '.']);
+    } else if (swap.status === 'declined') {
+      messages.push([[people.requester, people.partner], 'Swap declined', 'Your leader declined the swap: ' + line + '. The duties stay as they were.']);
+    }
+    if (!messages.length) return;
+    const targets = await loadTargets(people.nameMap);
+    for (const [names, title, body] of messages) {
+      try {
+        await send(targets, names, title, () => body);
+      } catch (error) {
+        logger.error('alertSwapChanged: send failed', { error: String(error && error.message || error) });
+      }
+    }
+  }
+
   /* Feedback marked done: the member who sent it hears. */
   async function alertFeedbackDone(id, was, entry) {
     if (was.status === 'done' || entry.status !== 'done') return;
@@ -294,7 +374,8 @@ function createNotifier({ db, messaging, logger, now = () => Date.now() }) {
 
   return Object.freeze({
     alertPlanned, alertScheduleWrite, sendReminders,
-    alertRequestCreated, alertRequestResolved, alertFeedbackDone
+    alertRequestCreated, alertRequestResolved, alertFeedbackDone,
+    alertSwapCreated, alertSwapChanged
   });
 }
 

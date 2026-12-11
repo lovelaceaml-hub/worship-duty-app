@@ -20,6 +20,7 @@ import { canEditSongsFor, onlyDepartment } from '../services/access.js';
 import { dutyName, departmentOf } from '../config/duties.js';
 import { viewingAs } from '../services/view-as.js';
 import { getSetlist, isDraftSetlist } from '../presider/data.js';
+import { swapInbox, swapButton } from '../ui/swap-inbox.js';
 
 const phone = matchMedia('(max-width: 640px)');
 phone.addEventListener('change', renderSoon);
@@ -210,7 +211,7 @@ function availabilityLink() {
 
 function dutyLine(item, open) {
   const id = serviceId(item.service);
-  return html`<div class="duty-line"><span class="duty-title">${dutyName(item.duty)}</span>${requestControl(item)}</div>
+  return html`<div class="duty-line"><span class="duty-title">${dutyName(item.duty)}</span>${requestControl(item)}${swapButton(item)}</div>
     ${dutyState(item)}
     ${open && item.duty === 'Presider' && feature('songPicker') ? html`<div class="duty-extra">${songTag(id)}
       <button type="button" class="link" data-act="open-songs" data-service="${id}" data-from="card">${songLabel(id)}</button></div>` : ''}
@@ -259,6 +260,7 @@ export function render({ entering = false } = {}) {
   const requests = myRequests();
   return html`
     <h2 class="screen-title">My Duties</h2>
+    ${swapInbox()}
     ${dutyChanges(duties[0]?.service, entering)}
     ${first ? html`
       <p class="hint duty-count">You have ${plural(duties.length, 'upcoming duty', 'upcoming duties')}.</p>

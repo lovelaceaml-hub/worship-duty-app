@@ -16,6 +16,7 @@ unassignDepartmentDuty
 overrideDepartmentAssignment
 saveMemberAvailability
 resolveDutyAttention
+listSwapPartners
 saveDepartmentAssignments
 plannerAssistant
 searchDepartmentCandidates
