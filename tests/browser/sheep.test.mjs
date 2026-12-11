@@ -117,3 +117,174 @@ test('the white sheep opens the chat straight away, without a noticed card', asy
   assert.equal(await dialog.locator('.assistant-noticed').count(), 0);
   assert.deepEqual(errors, []);
 });
+
+/* ---- Little floats, and can be dragged ---- */
+
+/* The sheep's box, the bar's box, and the view, on the page. */
+async function layout(page) {
+  return page.evaluate(() => {
+    const box = el => { const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height, right: r.right, bottom: r.bottom }; };
+    return { sheep: box(document.querySelector('.assistant-launch')), bar: box(document.querySelector('nav.tabs')),
+      header: box(document.querySelector('.app > .header')), width: document.documentElement.clientWidth, height: innerHeight };
+  });
+}
+
+/* A finger on the sheep, moved in steps and lifted (CDP touch events). */
+async function dragSheep(page, to) {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
+  const { sheep } = await layout(page);
+  const from = { x: sheep.x + sheep.width / 2, y: sheep.y + sheep.height / 2 };
+  const touch = (type, point) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: point ? [{ x: Math.round(point.x), y: Math.round(point.y), id: 1 }] : [] });
+  await touch('touchStart', from);
+  for (let step = 1; step <= 8; step++) await touch('touchMove', { x: from.x + (to.x - from.x) * step / 8, y: from.y + (to.y - from.y) * step / 8 });
+  const scrolled = await page.evaluate(() => scrollY);
+  await touch('touchEnd');
+  await cdp.send('Emulation.setTouchEmulationEnabled', { enabled: false });
+  await cdp.detach();
+  return scrolled;
+}
+
+test('Little floats above the bar at the bottom right, drags to a side, and stays there', async t => {
+  const server = await startServer('.');
+  t.after(server.stop);
+  const browser = await launch();
+  t.after(() => browser.close());
+  const { context, page, errors } = await openPage(browser, server.url, { fixture: waitingFixture });
+  await unlock(page);
+  await signIn(page, 'B. Adam');
+  await page.waitForFunction(() => document.querySelector('.assistant-launch')?.dataset.alert === 'x');
+
+  // The bar gives the tabs its full width; the sheep is 12px off the right and 12px above the bar.
+  const start = await layout(page);
+  assert.equal(Math.round(start.width - start.sheep.right), 12, '12px from the right edge');
+  assert.equal(Math.round(start.bar.y - start.sheep.bottom), 12, '12px above the bar');
+  const tabs = await page.locator('nav.tabs .tab:visible').evaluateAll(all => all.map(tab => tab.getBoundingClientRect()).map(r => [r.left, r.right]));
+  assert.ok(Math.abs(tabs[0][0] - (start.width - tabs.at(-1)[1])) <= 1, 'the tabs are centred in the bar');
+
+  // A tap still opens the card, beside the sheep.
+  await page.locator('.assistant-launch').click();
+  const card = page.locator('#little-card');
+  await card.waitFor();
+  const shown = await card.boundingBox();
+  assert.ok(shown.y + shown.height <= start.sheep.y, 'the card opens above the sheep');
+  await page.keyboard.press('Escape');
+
+  // A finger drags it up and to the left; it follows, the page does not scroll, and it snaps to the left edge.
+  const scrolled = await dragSheep(page, { x: 150, y: 420 });
+  assert.equal(scrolled, 0, 'the page does not scroll while dragging the sheep');
+  await page.waitForTimeout(100);
+  const moved = await layout(page);
+  assert.equal(Math.round(moved.sheep.x), 12, 'snapped to the left edge');
+  assert.ok(Math.abs(moved.sheep.y + moved.sheep.height / 2 - 420) <= 2, 'kept the height it was let go at');
+  assert.equal(await card.isVisible(), false, 'a drag does not open the card');
+  const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('wds-little-spot')));
+  assert.equal(stored.edge, 'left');
+  assert.ok(stored.y > 0 && stored.y < 1);
+
+  // It never goes under the header or the bar.
+  await dragSheep(page, { x: 300, y: 2 });
+  const high = await layout(page);
+  assert.ok(high.sheep.y >= high.header.bottom, 'stays below the header');
+  assert.equal(Math.round(high.width - high.sheep.right), 12, 'snapped to the right edge');
+  await dragSheep(page, { x: 40, y: 845 });
+  const low = await layout(page);
+  assert.ok(low.sheep.bottom <= low.bar.y, 'stays above the bar');
+
+  // It is remembered after a reload.
+  await dragSheep(page, { x: 30, y: 300 });
+  const before = (await layout(page)).sheep;
+  await page.reload();
+  await unlock(page).catch(() => {});
+  await page.locator('.assistant-launch.is-floating').waitFor();
+  await page.waitForTimeout(300);
+  const after = (await layout(page)).sheep;
+  assert.deepEqual([Math.round(after.x), Math.round(after.y)], [Math.round(before.x), Math.round(before.y)], 'the spot survives a reload');
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test('at the top left, Little’s card opens below the sheep, on screen; Move Little and a double tap put it back', async t => {
+  const server = await startServer('.');
+  t.after(server.stop);
+  const browser = await launch();
+  t.after(() => browser.close());
+  const { context, page, errors } = await openPage(browser, server.url, { fixture: waitingFixture });
+  await page.evaluate(() => localStorage.setItem('wds-little-spot', JSON.stringify({ edge: 'left', y: 0 })));
+  await unlock(page);
+  await signIn(page, 'B. Adam');
+  await page.waitForFunction(() => document.querySelector('.assistant-launch')?.dataset.alert === 'x');
+  const sheep = page.locator('.assistant-launch');
+  const at = await layout(page);
+  assert.equal(Math.round(at.sheep.x), 12);
+  assert.ok(at.sheep.y >= at.header.bottom && at.sheep.y < 140, 'top left, below the header');
+
+  // A tap on a moved sheep opens the card (after the double-tap wait), below and on its side.
+  await sheep.click();
+  const card = page.locator('#little-card');
+  await card.waitFor();
+  const box = await card.boundingBox();
+  assert.ok(box.y >= at.sheep.bottom, 'below the sheep');
+  assert.ok(box.x >= 0 && box.x + box.width <= at.width && box.y + box.height <= at.bar.y, 'fully on screen, above the bar');
+
+  // Keyboard users: "Move Little" goes round the corners; the card follows.
+  await card.getByRole('button', { name: 'Move Little' }).focus();
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(() => document.querySelector('.little-said')?.textContent === 'Little is at the top right.');
+  const right = await layout(page);
+  assert.equal(Math.round(right.width - right.sheep.right), 12);
+  assert.equal(await page.evaluate(() => document.activeElement.dataset.act), 'little-move', 'focus stays on Move Little');
+  const followed = await card.boundingBox();
+  assert.ok(followed.y >= right.sheep.bottom && followed.x + followed.width <= right.width);
+
+  // "Reset position" puts it back in the corner.
+  await card.getByRole('button', { name: 'Reset position' }).click();
+  assert.equal(await card.isVisible(), false);
+  const home = await layout(page);
+  assert.equal(Math.round(home.bar.y - home.sheep.bottom), 12);
+  assert.equal(await page.evaluate(() => localStorage.getItem('wds-little-spot')), null);
+
+  // A double tap on a moved sheep also puts it back, without opening the card.
+  await page.evaluate(() => localStorage.setItem('wds-little-spot', JSON.stringify({ edge: 'left', y: 0.4 })));
+  await page.setViewportSize({ width: 390, height: 851 });
+  await page.waitForTimeout(100);
+  assert.equal(Math.round((await layout(page)).sheep.x), 12);
+  await sheep.dblclick();
+  await page.waitForTimeout(400);
+  assert.equal(await card.isVisible(), false);
+  const back = await layout(page);
+  assert.equal(Math.round(back.width - back.sheep.right), 12);
+  assert.equal(Math.round(back.bar.y - back.sheep.bottom), 12);
+
+  // A long press (or the context-menu key) opens the card with the place options.
+  await sheep.dispatchEvent('contextmenu');
+  await card.waitFor();
+  assert.equal(await card.getByRole('button', { name: 'Move Little' }).count(), 1);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test('the white sheep’s card opens on a long press, with Ask Little and Move Little', async t => {
+  const server = await startServer('.');
+  t.after(server.stop);
+  const browser = await launch();
+  t.after(() => browser.close());
+  const { context, page, errors } = await openPage(browser, server.url, { fixture: { emptySchedule: true } });
+  await unlock(page);
+  await signIn(page, 'S. Naomi');
+  const sheep = page.locator('.assistant-launch');
+  await sheep.waitFor();
+  const box = await sheep.boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(700);
+  await page.mouse.up();
+  const card = page.locator('#little-card');
+  await card.waitFor();
+  assert.equal(await card.locator('.little-head span').innerText(), 'Nothing waiting');
+  assert.equal(await page.locator('#schedule-assistant-dialog').evaluate(dialog => dialog.open), false, 'the long press does not open the chat');
+  await card.getByRole('button', { name: 'Ask Little', exact: true }).click();
+  await page.getByRole('dialog', { name: 'Little Assistant' }).locator('.assistant-hello').waitFor();
+  assert.deepEqual(errors, []);
+  await context.close();
+});

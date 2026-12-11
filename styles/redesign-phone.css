@@ -13,14 +13,13 @@
 
   /* ---- Bottom bar: about 30% shorter. 44px pill, 22px icons. ---- */
   html[data-appearance="prism"] { --above-tabs: calc(54px + max(8px, env(safe-area-inset-bottom))); }
-  html[data-appearance="prism"] .tabs { height: var(--above-tabs); padding: 5px 72px max(8px, env(safe-area-inset-bottom)) 14px; }
-  html[data-appearance="prism"] .tab-pill { top: 5px; left: 14px; height: 44px; width: calc((100% - 86px) / var(--tab-count, 4)); border-radius: 22px; }
+  html[data-appearance="prism"] .tabs { height: var(--above-tabs); padding: 5px 14px max(8px, env(safe-area-inset-bottom)); }
+  html[data-appearance="prism"] .tab-pill { top: 5px; left: 14px; height: 44px; width: calc((100% - 28px) / var(--tab-count, 4)); border-radius: 22px; }
   html[data-appearance="prism"] .tab { min-height: 44px; border-radius: 22px; }
   html[data-appearance="prism"] .tab svg { width: 22px; height: 22px; }
   html[data-appearance="prism"] .tab-dot { top: 7px; right: calc(50% - 17px); }
   html[data-appearance="prism"] .tabs::before, html[data-appearance="prism"] .tabs::after { height: calc(100% + 56px); }
-  /* The sheep sits in the bar's row, at the right, so it never covers content. */
-  html[data-appearance="prism"] .feedback-button.assistant-launch { right: 8px; bottom: calc(max(8px, env(safe-area-inset-bottom)) - 6px); z-index: 61; transform: scale(.86); transform-origin: center; }
+  /* The sheep floats on its own, 12px above the bar at the right (board-assistant.css). */
   html[data-appearance="prism"] .app { padding-bottom: calc(var(--above-tabs) + 28px); }
 
   /* ---- Buttons that look like buttons ----
