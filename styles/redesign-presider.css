@@ -12,7 +12,7 @@
 :root[data-appearance="prism"] #song-root .icon-tile { display: inline-grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 12px; background: var(--pill); color: var(--ink); }
 :root[data-appearance="prism"] #song-root .icon-tile svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 :root[data-appearance="prism"] #song-root .card-subtitle { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; color: var(--ink); font-size: 16px; font-weight: 600; letter-spacing: -.01em; text-transform: none; }
-:root[data-appearance="prism"] #song-root .card-subtitle .icon-tile { width: 36px; height: 36px; border-radius: 11px; }
+:root[data-appearance="prism"] #song-root .card-subtitle .icon-tile { width: 36px; height: 36px; border-radius: var(--r-1); }
 :root[data-appearance="prism"] #song-root .card-subtitle .icon-tile svg { width: 18px; height: 18px; }
 
 /* Home / Library / Services / History: a grey pill with a white active
@@ -38,9 +38,9 @@
 :root[data-appearance="prism"] #song-root .svc-head { align-items: center; padding-bottom: 0; border-bottom: 0; }
 :root[data-appearance="prism"] #song-root .svc-title { color: var(--ink); font-size: 18px; font-weight: 650; letter-spacing: -.02em; }
 :root[data-appearance="prism"] #song-root .service-label { color: var(--muted); font-weight: 450; }
-:root[data-appearance="prism"] #song-root .presider { padding: 4px 10px; border-radius: 999px; background: var(--pill); color: var(--ink); font-size: 12px; font-weight: 600; }
+:root[data-appearance="prism"] #song-root .presider { padding: 4px 10px; border-radius: var(--r-pill); background: var(--pill); color: var(--ink); font-size: 12px; font-weight: 600; }
 :root[data-appearance="prism"] #song-root .svc-meta { margin: 4px 0 12px; font-size: 13px; }
-:root[data-appearance="prism"] #song-root .song-state { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; }
+:root[data-appearance="prism"] #song-root .song-state { display: inline-flex; align-items: center; gap: var(--s-1); font-weight: 600; }
 :root[data-appearance="prism"] #song-root .song-state.is-none { color: var(--warn); }
 :root[data-appearance="prism"] #song-root .song-state.is-picked, :root[data-appearance="prism"] #song-root .song-state.is-changed { color: var(--ink); }
 :root[data-appearance="prism"] #song-root .svc-roles { gap: 6px; margin: 0 0 14px; }
@@ -97,7 +97,7 @@
 :root[data-appearance="prism"] #song-root .set-row .icon-button[data-act="song-remove"],
 :root[data-appearance="prism"] #song-root .set-row .icon-button[data-act="song-slot-clear"] { color: var(--muted); }
 :root[data-appearance="prism"] #song-root .set-row.is-slot.is-selecting { margin-inline: -8px; padding-inline: 8px; border-radius: 14px; background: var(--pill); }
-:root[data-appearance="prism"] #song-root .slot-tag { border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); font-weight: 600; }
+:root[data-appearance="prism"] #song-root .slot-tag { border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--surface); color: var(--ink); font-weight: 600; }
 :root[data-appearance="prism"] #song-root .slot-tag[aria-pressed="true"] { border-color: var(--accent-fill); background: var(--accent-fill); color: var(--on-accent); }
 :root[data-appearance="prism"] #song-root .confirm { flex-direction: column; align-items: stretch; margin-top: 14px; padding: 14px; border: 0; border-radius: 16px; background: var(--pill); color: var(--ink); font-size: 14px; }
 :root[data-appearance="prism"] #song-root .confirm p { margin: 0; }
@@ -137,6 +137,6 @@
 /* ---- Pass 3 (phone): the board's summary line and filter chips ---- */
 :root[data-appearance="prism"] #song-root .planner-title { margin: 4px 0 4px; font-size: 30px; font-weight: 650; letter-spacing: -0.03em; }
 :root[data-appearance="prism"] #song-root p.planner-head {
-  display: block; margin: 0 0 18px; padding: 0; border: 0; background: none; box-shadow: none; color: var(--muted); font-size: 14px;
+  display: block; margin: 0 0 var(--s-4); padding: 0; border: 0; background: none; box-shadow: none; color: var(--muted); font-size: 14px;
 }
 :root[data-appearance="prism"] #song-root p.planner-head > span { display: inline; margin: 0; font-size: inherit; font-weight: inherit; color: inherit; flex: none; }

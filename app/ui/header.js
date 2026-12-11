@@ -19,6 +19,7 @@ import { openPlanAssistant, planAssistantAvailable } from '../screens/manage/pla
 import { setManagedDepartment } from '../screens/manage/scope.js';
 import { closeWhatsNew } from './whats-new.js';
 import { goTo, mayLeave } from '../render.js';
+import { paintHeaderTools } from './header-tools.js';
 
 export const SCREEN_NAMES = { schedule: 'Schedule', my: 'My Duties', songs: 'Presider', manage: 'Manage' };
 export const ACCOUNT_VIEWS = { availability: 'Availability', settings: 'Settings', 'view-as': 'View as', help: 'Help' };
@@ -82,6 +83,7 @@ export function paintHeader(inApp, link) {
   if (!(inApp && accountView() === 'settings')) closeWhatsNew();
   if (!person) setMenu(false);
   else if (menuOpen()) paintManageRows();
+  paintHeaderTools(inApp);
 }
 
 /* ---- the side menu's Manage rows ---- */
@@ -139,7 +141,7 @@ function setMenu(open, focus) {
   all('[data-slot="menu"]').forEach(menu => { menu.hidden = !open; });
   all('[data-slot="scrim"]').forEach(scrim => { scrim.hidden = !open; });
   document.documentElement.toggleAttribute('data-side-open', open);
-  all('[data-slot="member"]').forEach(button => button.setAttribute('aria-expanded', open ? 'true' : 'false'));
+  all('[data-slot="member"], [data-act="header-more"]').forEach(button => button.setAttribute('aria-expanded', open ? 'true' : 'false'));
   if (!focus) return;
   const items = Array.from(all(focus === 'chip' ? '[data-slot="member"]' : '[data-slot="menu"] [role="menuitem"]'))
     .filter(el => el.offsetParent !== null);
@@ -148,7 +150,7 @@ function setMenu(open, focus) {
 }
 
 document.addEventListener('click', event => {
-  if (event.target.closest('[data-slot="member"], [data-act="open-side-menu"]')) {
+  if (event.target.closest('[data-slot="member"], [data-act="open-side-menu"], [data-act="header-more"]')) {
     if (!ui.me) return;
     setMenu(!menuOpen(), 'first');
   } else if (menuOpen() && !event.target.closest('[data-slot="menu"] .side-who')) setMenu(false);

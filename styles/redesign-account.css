@@ -121,10 +121,10 @@ html[data-appearance="prism"] .exception-status.is-unavailable .status-dot { bac
 html[data-appearance="prism"] .availability .exception .link { min-height: 32px; margin: 0; padding: 0 4px; font-size: 13px; }
 html[data-appearance="prism"] .availability .exception-form { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 12px 14px 14px; border-top: 1px solid var(--row-line); background: var(--subtle); }
 html[data-appearance="prism"] .availability .exception-form > :is(input, select) { flex: 1 1 130px; min-height: 40px; border-radius: 12px; background-color: var(--surface); }
-html[data-appearance="prism"] .availability .exception-form > button { min-height: 40px; border-radius: 999px; }
+html[data-appearance="prism"] .availability .exception-form > button { min-height: 40px; border-radius: var(--r-pill); }
 html[data-appearance="prism"] .availability .availability-unsaved { margin: 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); box-shadow: 0 10px 30px rgba(0, 0, 0, .08); }
 html[data-appearance="prism"] .availability-unsaved .primary,
-html[data-appearance="prism"] .availability-unsaved .ghost { min-height: 40px; border-radius: 999px; }
+html[data-appearance="prism"] .availability-unsaved .ghost { min-height: 40px; border-radius: var(--r-pill); }
 
 /* ---- My Duties: Week-card language ---- */
 
@@ -136,7 +136,7 @@ html[data-appearance="prism"] .availability-unsaved .ghost { min-height: 40px; b
 html[data-appearance="prism"] #view > :is(.duty-requests, .reminders, .card:not(.duty-card):not(.song-prompt)) { margin: 0 0 14px; padding: 16px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); box-shadow: none; }
 html[data-appearance="prism"] #view > :is(.duty-requests, .reminders, .card) .card-title { margin: 0 0 8px; font-size: 16px; font-weight: 600; letter-spacing: -.01em; }
 html[data-appearance="prism"] #view > .reminders .switch-row { padding: 10px 0; }
-html[data-appearance="prism"] #view > .reminders .button-row .ghost { min-height: 40px; border-radius: 999px; }
+html[data-appearance="prism"] #view > .reminders .button-row .ghost { min-height: 40px; border-radius: var(--r-pill); }
 html[data-appearance="prism"] #view > .duty-availability { margin: 4px 2px 16px; color: var(--muted); font-size: 13.5px; }
 
 /* ---- computers ---- */
