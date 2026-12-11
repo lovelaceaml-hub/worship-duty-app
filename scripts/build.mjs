@@ -11,6 +11,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { hostingFiles } from './hosting-files.mjs';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const outAt = process.argv.indexOf('--out');
@@ -33,7 +34,6 @@ if (process.env.WDS_DRAFT_ONLY != null && !['0', '1'].includes(process.env.WDS_D
 }
 if (!/^[A-Za-z0-9]+$/.test(stamp)) throw new Error('The release stamp may use letters and digits only.');
 
-const FILES = ['index.html', 'permissions-data.js', 'permissions.js', 'firebase-config.js', 'song-lib.js', 'song-seed.js', 'sw.js', 'manifest.json', 'icon.svg'];
 async function canonicalPath(candidate) {
   let current = path.resolve(candidate);
   const suffix = [];
@@ -55,7 +55,7 @@ function sameOrNested(left, right) {
   const b = right.toLowerCase();
   return a === b || a.startsWith(path.join(b, path.sep)) || b.startsWith(path.join(a, path.sep));
 }
-if (dist !== defaultDist) {
+if (outAt !== -1) {
   const canonicalDist = await canonicalPath(dist);
   const sourceRoots = await Promise.all(['app', 'styles'].map(folder => fs.realpath(path.join(repo, folder))));
   // Ancestors of these source trees include the checkout itself.
@@ -64,24 +64,14 @@ if (dist !== defaultDist) {
   }
 }
 
-async function listFiles(folder, extension) {
-  const out = [];
-  for (const entry of await fs.readdir(path.join(repo, folder), { withFileTypes: true })) {
-    const relative = path.join(folder, entry.name);
-    if (entry.isDirectory()) out.push(...await listFiles(relative, extension));
-    else if (path.extname(entry.name) === extension) out.push(relative);
-  }
-  return out;
-}
-
 /* Stamp relative module imports: from './x.js', import './x.js', import('../x.js'). */
 const IMPORT = /(\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)(['"])(\.{1,2}\/[^'"?]+\.js)\2/g;
 function stampImports(text) {
   return text.replace(IMPORT, (_all, lead, quote, file) => lead + quote + file + '?v=' + stamp + quote);
 }
 
-const files = FILES.concat(...await Promise.all([listFiles('app', '.js'), listFiles('styles', '.css')]));
-if (dist === defaultDist) {
+const files = await hostingFiles(repo);
+if (outAt === -1) {
   await fs.rm(dist, { recursive: true, force: true });
 } else {
   // A custom output may be a user's working directory. Never clear it.

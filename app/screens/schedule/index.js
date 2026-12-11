@@ -24,6 +24,9 @@ ui.departmentFilter = (function saved() {
   return value === 'All' || DEPARTMENTS.some(department => department.name === value) ? value : 'All';
 })();
 
+/* Week or Month, as the member left it. */
+ui.schedule.mode = readText('wds-schedule-view', 'week') === 'day' ? 'day' : 'week';
+
 export function render() {
   return calendar.render();
 }
@@ -120,13 +123,18 @@ export function monthNav(month) {
   </div>`;
 }
 
-/* The layout's own view of a day or month, or the list of all services.
-   The list has the same name in every appearance. */
-export function modeToggle(dayLabel) {
-  return html`<div class="segmented" role="group" aria-label="View">
-    <button type="button" data-act="schedule-mode" data-mode="day" aria-pressed="${!ui.schedule.query && ui.schedule.mode !== 'all'}">${dayLabel}</button>
-    <button type="button" data-act="schedule-mode" data-mode="all" aria-pressed="${!ui.schedule.query && ui.schedule.mode === 'all'}">All services</button>
+/* Week (the opening view), Month (the calendar), and the list of all
+   services, which keeps the same name in every layout. */
+export function modeToggle() {
+  const mode = ui.schedule.query ? '' : ui.schedule.mode;
+  return html`<div class="segmented schedule-range" role="group" aria-label="View">
+    <button type="button" data-act="schedule-mode" data-mode="week" aria-pressed="${mode === 'week'}">Week</button>
+    <button type="button" data-act="schedule-mode" data-mode="day" aria-pressed="${mode === 'day'}">Month</button>
   </div>`;
+}
+
+export function allServicesButton() {
+  return html`<button type="button" class="link schedule-all" data-act="schedule-mode" data-mode="all" aria-pressed="${!ui.schedule.query && ui.schedule.mode === 'all'}">All services</button>`;
 }
 
 /* Back to the service under way or the next one, from any month or day. */
@@ -256,7 +264,8 @@ defineActions({
     }
   },
   'schedule-mode': { public: true, run: el => {
-    ui.schedule.mode = el.dataset.mode === 'all' ? 'all' : 'day';
+    ui.schedule.mode = ['all', 'week'].includes(el.dataset.mode) ? el.dataset.mode : 'day';
+    if (ui.schedule.mode !== 'all') writeText('wds-schedule-view', ui.schedule.mode);
     ui.schedule.query = '';
     ui.schedule.size = PAGE;
     redraw();

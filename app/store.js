@@ -49,7 +49,7 @@ export const ui = {
   departmentFilter: 'All',
   // Schedule: the chosen month, day and service, the view, the search, and
   // how many services the list shows before "Show more services".
-  schedule: { month: '', date: '', service: '', mode: 'day', query: '', chosen: false, size: 12 },
+  schedule: { month: '', date: '', service: '', mode: 'week' /* set from wds-schedule-view below */, query: '', chosen: false, size: 12 },
   // Manage, month plan: the month shown and the service whose details are
   // open; Fill's proposals ('serviceId|duty' -> { memberUid, memberName })
   // with the { department, month } they belong to, the duties Fill could not
@@ -69,6 +69,7 @@ export const ui = {
   availabilityChanged: false,
   songService: null,    // service id the Presider planner should open
   songNav: false,       // one render after an explicit move into the planner
+  songSuggestion: null, // song ids Little Assistant suggested for songService
   signIn: { member: '', busy: false, error: '' },
   sitePinError: ''
 };

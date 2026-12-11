@@ -30,8 +30,9 @@ async function installWorker(files, { failedUrl = '' } = {}) {
     async delete(name) { return cacheData.delete(name); },
     async keys() { return [...cacheData.keys()]; }
   };
-  const fetch = async input => {
+  const fetch = async (input, options) => {
     const url = String(input);
+    if (url.endsWith('/release.json')) assert.equal(options.cache, 'no-store');
     active++;
     pending++;
     peak = Math.max(peak, active);
@@ -40,7 +41,7 @@ async function installWorker(files, { failedUrl = '' } = {}) {
     pending--;
     idleWaiters.splice(0).forEach(resolve => resolve());
     const body = files.get(url);
-    return { ok: !!body && url !== failedUrl, clone() { return this; }, async text() { return body || ''; } };
+    return new Response(body, { status: body && url !== failedUrl ? 200 : 404 });
   };
   const self = {
     location: workerUrl,
@@ -63,19 +64,19 @@ async function installWorker(files, { failedUrl = '' } = {}) {
   return { settled, cacheData, shellUrl, release, get peak() { return peak; } };
 }
 
-function releaseFiles({ missing = '' } = {}) {
+function releaseFiles({ release = 'test7' } = {}) {
   const shell = 'https://worship.example/';
   const files = new Map([
     [shell, '<script src="index.js?v=test7"></script><link href="styles.css?v=test7">'],
     ['https://worship.example/manifest.json', '{}'],
     ['https://worship.example/icon.svg', '<svg/>'],
+    ['https://worship.example/release.json', JSON.stringify({ release })],
     ['https://worship.example/index.js?v=test7', Array.from({ length: 17 }, (_, index) => `import "./module-${index}.js?v=test7";`).join('\n')],
     ['https://worship.example/styles.css?v=test7', 'body{}']
   ]);
   for (let index = 0; index < 17; index++) {
     files.set(`https://worship.example/module-${index}.js?v=test7`, `export const module${index} = ${index};`);
   }
-  if (missing) files.delete(missing);
   return files;
 }
 
@@ -95,4 +96,11 @@ test('a failed file rejects installation and removes every cached part of the re
   await assert.rejects(worker.settled, /A file of the release did not load/);
   assert.deepEqual(Array.from(await worker.cacheData.keys()), [], 'the partial release cache is deleted');
   assert.ok(worker.peak <= 6, 'failure does not exceed the concurrency bound');
+});
+
+test('a deployment during installation discards the new offline copy', async () => {
+  const worker = await installWorker(releaseFiles({ release: 'next' }));
+  worker.cacheData.set('wds-previous', new Map());
+  await assert.rejects(worker.settled, /release changed/);
+  assert.deepEqual([...worker.cacheData.keys()], ['wds-previous']);
 });

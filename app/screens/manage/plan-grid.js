@@ -1,21 +1,30 @@
 import { draftOnly } from '../../preview.js';
-/* Manage, month plan: the month as a grid like the Sheet (duties down the
-   side, services across) on a wide screen, or the month's services one under
-   another on a phone. Each service's heading opens its details and counts
-   what needs the leader: duties not filled, and names to check. Usher
-   leaders also see who prays in each service, since an usher may also pray.
-   Above the month: what the colors mean, and any department list that is
-   loading, did not load or has no one on it yet. */
+/* Manage, month plan: the month as a quiet table (a row a duty, grouped by
+   week, with an "On this page" list of the weeks) on a wide screen, or the
+   month's services as a dated step list on a phone. Each service's heading
+   opens its details and counts what needs the leader: duties not filled, and
+   names to check. Each row opens to a short note and what the leader can do
+   there (answer a change request, fill or clear the duty). A search field
+   and filter chips narrow the rows. Usher leaders also see who prays in each
+   service, since an usher may also pray. Above the month: any department
+   list that is loading, did not load or has no one on it yet. */
 import { html, plural } from '../../html.js';
 import { defineActions } from '../../actions.js';
 import { ui, nameOf } from '../../store.js';
+import { render as redraw } from '../../render.js';
+import { notice } from '../../ui/banners.js';
 import { dutyName, PRAYER_DUTIES } from '../../config/duties.js';
 import { serviceId, isUpcoming, serviceClock } from '../../lib/services.js';
-import { monthName, weekdayShort, dayOfMonth } from '../../lib/dates.js';
+import { monthName, weekdayShort, dayOfMonth, monthShort, addDays, shortStamp } from '../../lib/dates.js';
+import { candidates } from '../../lib/availability.js';
+import { reasonText } from '../../lib/reasons.js';
 import { canEditDuty } from '../../services/access.js';
 import { roster, rosterLoaded, refreshRosters, departments as departmentState } from '../../services/rosters.js';
-import { departmentsShown, planMonth } from './scope.js';
-import { cell, atService, needsLook, notFilled, showsPrayers, prayers } from './plan-cell.js';
+import { proposalCount, saveDuty } from '../../services/planner.js';
+import { departmentsShown, planMonth, serviceById } from './scope.js';
+import { cell, atService, needsLook, notFilled, showsPrayers, prayers, dutyState } from './plan-cell.js';
+import { draftEmptyDuties } from './plan-fill.js';
+import { answerForm } from './requests.js';
 import { details } from './service-details.js';
 
 /* Duties of the departments shown that a service has. */
@@ -33,28 +42,164 @@ function countsOf(service, context) {
   };
 }
 
+/* "Sat Jul 11 · Morning" */
+const serviceLabel = service => weekdayShort(service.date) + ' ' + monthShort(service.date) + ' ' + dayOfMonth(service.date) + ' · ' + service.service;
+
+function counts(service, context, filled) {
+  const c = countsOf(service, context);
+  return html`${filled && c.filled ? html`<span class="plan-count">${c.filled} filled</span>` : ''}
+    ${c.empty ? html`<span class="plan-count is-empty">${c.empty} not filled</span>` : ''}
+    ${c.look ? html`<span class="plan-count is-look">${c.look} to check</span>` : ''}`;
+}
+
+/* A service's heading in the phone's step list: its name, what needs the
+   leader, and the time. It opens the service's details. */
 function serviceHeading(service, context, { filled = false } = {}) {
   const id = serviceId(service);
-  const counts = countsOf(service, context);
   return html`<button type="button" class="plan-service" data-act="plan-open" data-service="${id}" aria-expanded="${ui.plan.open === id}">
-    <b>${weekdayShort(service.date)} ${dayOfMonth(service.date)}</b>
-    <span>${serviceClock(service)}</span><span>${service.service}</span>
-    ${filled && counts.filled ? html`<span class="plan-count">${counts.filled} filled</span>` : ''}
-    ${counts.empty ? html`<span class="plan-count is-empty">${counts.empty} not filled</span>` : ''}
-    ${counts.look ? html`<span class="plan-count is-look">${counts.look} to check</span>` : ''}
+    <strong>${service.service}</strong><span class="plan-counts">${counts(service, context, filled)}</span>
+    <span class="plan-time">${serviceClock(service)}</span>
   </button>`;
+}
+
+/* ---- rows: one duty at one service ---- */
+
+/* What a row's status says, with the color of its dot. */
+function statusOf(state) {
+  if (state.proposal) return ['Proposed', 'is-proposed'];
+  if (state.saving) return ['Saving…', 'is-busy'];
+  if (state.asked) return ['Asked off', 'is-asked'];
+  if (state.classes.includes('is-flagged')) return [state.tone === 'warn' ? 'Can no longer make it' : 'Needs a look', state.tone === 'warn' ? 'is-asked' : 'is-look'];
+  if (!state.shown) return [state.usual && state.upcoming ? 'Empty' : 'Not usual', 'is-empty'];
+  if (!state.upcoming) return ['Served', 'is-done'];
+  return ['Assigned', 'is-assigned'];
+}
+
+const FILTERS = [['all', 'All'], ['empty', 'Empty'], ['asked', 'Asked off'], ['look', 'Needs a look']];
+const filtering = () => (ui.plan.filter && ui.plan.filter !== 'all') || !!String(ui.plan.query || '').trim();
+
+function matches(service, state) {
+  const filter = ui.plan.filter || 'all';
+  if (filter === 'empty' && state.shown) return false;
+  if (filter === 'asked' && !state.asked && !(state.shown && state.tone === 'warn')) return false;
+  if (filter === 'look' && !state.classes.includes('is-flagged')) return false;
+  const query = String(ui.plan.query || '').trim().toLowerCase();
+  if (!query) return true;
+  const text = [dutyName(state.duty), state.shown ? nameOf(state.shown) : 'empty', service.service, weekdayShort(service.date)].join(' ').toLowerCase();
+  return query.split(/\s+/).every(word => text.includes(word));
+}
+
+/* The duties of a service as rows: [duty, state], only those the filters keep. */
+function rowsOf(service, context) {
+  return dutiesAt(service).map(duty => [duty, dutyState(service, duty, context)]).filter(([, state]) => !state.none && matches(service, state));
+}
+
+/* The search field and the filter chips, above the month. */
+export function filters(context, services) {
+  const filter = ui.plan.filter || 'all';
+  // A chip shows when the month has something for it, or it is the one picked.
+  const has = { all: true, empty: false, asked: false, look: false };
+  services.forEach(service => dutiesAt(service).forEach(duty => {
+    const state = dutyState(service, duty, context);
+    if (state.none) return;
+    if (!state.shown) has.empty = true;
+    if (state.asked || (state.shown && state.tone === 'warn')) has.asked = true;
+    if (state.classes.includes('is-flagged')) has.look = true;
+  }));
+  return html`<div class="plan-filters">
+    <label class="plan-search"><span class="sr-only">Search duties or names</span>
+      <input type="search" data-input="plan-search" placeholder="Search duties or names…" value="${ui.plan.query || ''}" autocomplete="off"></label>
+    <div class="plan-chips" role="group" aria-label="Show">
+      ${FILTERS.filter(([id]) => has[id] || id === filter).map(([id, label]) => html`<button type="button" class="plan-chip" data-act="plan-filter" data-filter="${id}" aria-pressed="${id === filter}">${id === 'all' ? label : html`<span aria-hidden="true">${id === filter ? '×' : '+'}</span> ${label}${id === 'empty' ? ' only' : ''}`}</button>`)}
+    </div>
+  </div>`;
+}
+
+/* What opens under a row: a short note and what the leader can do there. */
+function more(service, state, context, span) {
+  const request = state.asked;
+  let note = '';
+  if (request) note = nameOf(request.name) + ' asked off on ' + shortStamp(request.createdAt) + (request.note ? ': \u201c' + request.note + '\u201d' : '.');
+  else if (state.note) note = state.note + '.';
+  else if (state.shown) {
+    const count = context.counts[state.shown] || 0;
+    note = nameOf(state.shown) + (count > 1 ? ' serves ' + count + ' times this month.' : ' serves once this month.');
+  } else if (state.people && state.upcoming) {
+    const free = candidates(service, state.duty, state.people, state.assignments).slice(0, 3).map(profile => nameOf(profile.memberName));
+    note = free.length ? 'No one yet. Free then: ' + free.join(', ') + '.' : 'No one on the ' + state.department + ' list is free then.';
+  } else note = state.shown ? '' : 'No one yet.';
+  const actions = [];
+  if (!request && state.editable && state.upcoming && !state.shown && !proposalCount() && !ui.plan.filling) {
+    actions.push(html`<button type="button" class="primary small" data-act="plan-fill-one" data-service="${state.id}" data-duty="${state.duty}">Fill this duty</button>`);
+  }
+  if (!request && state.editable && state.upcoming && state.shown && !state.proposal && !state.saving) {
+    actions.push(html`<button type="button" class="ghost small" data-act="plan-clear" data-service="${state.id}" data-duty="${state.duty}">Remove</button>`);
+  }
+  actions.push(html`<button type="button" class="ghost small" data-act="plan-open-row" data-service="${state.id}">Open service</button>`);
+  return html`<tr class="plan-more"><td colspan="${span}"><div class="plan-more-body">
+    ${note ? html`<p class="plan-more-note">${note}</p>` : ''}
+    ${request ? answerForm(request, null, { compact: true }) : ''}
+    <div class="button-row">${actions}</div>
+  </div></td></tr>`;
+}
+
+const chevron = html`<svg class="plan-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>`;
+
+/* The Sunday that starts a date's week. */
+function weekOf(iso) {
+  const day = new Date(iso + 'T12:00:00Z').getUTCDay();
+  return addDays(iso, -day);
+}
+
+/* "Jul 5 – 11", "Dec 27 – Jan 2" */
+function weekLabel(start) {
+  const end = addDays(start, 6);
+  const sameMonth = start.slice(0, 7) === end.slice(0, 7);
+  return monthShort(start) + ' ' + dayOfMonth(start) + ' \u2013 ' + (sameMonth ? '' : monthShort(end) + ' ') + dayOfMonth(end);
+}
+
+function weeksOf(services) {
+  const weeks = [];
+  services.forEach(service => {
+    const start = weekOf(service.date);
+    const last = weeks[weeks.length - 1];
+    if (last && last.start === start) last.services.push(service);
+    else weeks.push({ start, label: weekLabel(start), services: [service] });
+  });
+  return weeks;
 }
 
 /* ---- above the month ---- */
 
-export function legend() {
-  return html`<ul class="plan-legend" aria-label="What the marks mean">
-    <li><i class="plan-key is-empty"></i>Not filled</li>
-    <li><i class="plan-key is-proposed"></i>Proposed, not saved yet</li>
-    <li><i class="plan-key is-flagged"></i>Needs a look</li>
-    ${showsPrayers() || departmentsShown().length > 1 ? html`<li><i class="plan-key is-paired"></i>Usher who also prays there</li>` : ''}
-    <li><i class="plan-key is-none"></i>Not at this service</li>
-  </ul>`;
+/* The month in numbers, for the stat cards and the line under the title:
+   usual duties filled of all, change requests waiting, double duties, and
+   empty duties. */
+export function monthStats(services, context) {
+  const out = { filled: 0, usual: 0, empty: 0, asked: 0, doubles: 0 };
+  services.filter(isUpcoming).forEach(service => dutiesAt(service).forEach(duty => {
+    const state = dutyState(service, duty, context);
+    if (state.none) return;
+    if (state.usual) { out.usual += 1; if (state.shown) out.filled += 1; else out.empty += 1; }
+    if (state.asked) out.asked += 1;
+    if (state.why === 'already-serving') out.doubles += 1;
+  }));
+  return out;
+}
+
+export function statCards(stats) {
+  const cards = [['Filled this month', stats.usual ? stats.filled + ' of ' + stats.usual : 'None due'],
+    ['Change requests', stats.asked ? stats.asked + ' waiting' : 'None'],
+    ['Double duties', stats.doubles ? String(stats.doubles) : 'None']];
+  return html`<div class="plan-stats">${cards.map(([label, value], i) => html`<div class="plan-stat" style="--i: ${i}"><span>${label}</span><strong>${value}</strong></div>`)}</div>`;
+}
+
+/* A grey callout for each change request waiting in the month shown. */
+export function askedNotes(services, context) {
+  const ids = new Set(services.map(serviceId));
+  const shown = departmentsShown().flatMap(department => department.duties);
+  return Object.entries(context.asked || {}).filter(([key, request]) => ids.has(request.svcId) && shown.includes(request.duty))
+    .map(([key, request]) => html`<p class="card-note plan-asked">${nameOf(request.name)} asked off ${dutyName(request.duty)} on ${weekdayShort(request.date)} ${monthShort(request.date)} ${dayOfMonth(request.date)}. Open the duty to answer.
+      <button type="button" class="link" data-act="plan-asked" data-key="${key}">Open the duty</button></p>`);
 }
 
 const names = list => list.map(department => department.name);
@@ -78,45 +223,131 @@ export function rosterNotes() {
 
 /* ---- the month ---- */
 
+/* On a computer: a quiet table (Service, Duty, Member, Status, more), one
+   group of rows a week, beside an "On this page" list of the weeks. Usher
+   leaders also see who prays in each service, read-only. */
 export function grid(services, context) {
   const departments = departmentsShown();
   const all = departments.length > 1;
-  const prayerRows = showsPrayers() ? PRAYER_DUTIES.filter(duty => services.some(service => atService(service, duty))) : [];
-  return html`<div class="plan-scroll scroll-x" role="region" aria-label="${monthName(planMonth())} duties" tabindex="0">
-    <table class="plan-grid">
-      <thead><tr><th scope="col" class="plan-corner">Duty</th>
-        ${services.map(service => html`<th scope="col" class="plan-head${isUpcoming(service) ? '' : ' is-past'}">${serviceHeading(service, context)}</th>`)}</tr></thead>
-      <tbody>
-        ${prayerRows.length ? html`<tr class="plan-group is-context"><th scope="rowgroup" colspan="${services.length + 1}"><span>Praying (Worship)</span></th></tr>
-          ${prayerRows.map(duty => html`<tr class="plan-context"><th scope="row">${dutyName(duty)}</th>${services.map(service => atService(service, duty)
-            ? html`<td class="plan-cell is-context"><span class="plan-name"><span class="plan-value">${(service.assignments || {})[duty] ? nameOf(service.assignments[duty]) : 'Not filled'}</span></span></td>`
-            : html`<td class="plan-cell is-none"><span class="sr-only">Not at this service</span></td>`)}</tr>`)}` : ''}
-        ${departments.map(department => html`
-        ${all || prayerRows.length ? html`<tr class="plan-group" style="--dept: ${department.color}"><th scope="rowgroup" colspan="${services.length + 1}"><span>${department.name}</span></th></tr>` : ''}
-        ${department.duties.filter(duty => services.some(service => atService(service, duty))).map(duty => html`<tr><th scope="row">${dutyName(duty)}</th>${services.map(service => cell(service, duty, context))}</tr>`)}`)}
-      </tbody>
-    </table>
+  const quiet = !filtering();
+  const weeks = weeksOf(services);
+  let index = 0;
+  const body = weeks.map(week => html`<tbody class="plan-week" id="plan-week-${week.start}" data-week="${week.start}">
+    ${week.services.map(service => {
+      const id = serviceId(service), past = !isUpcoming(service);
+      const rows = rowsOf(service, context);
+      const praying = quiet && showsPrayers() ? PRAYER_DUTIES.filter(duty => atService(service, duty)) : [];
+      if (!rows.length && !praying.length) return '';
+      let first = true;
+      const head = () => {
+        const cell = first ? html`<td class="plan-head${past ? ' is-past' : ''}"><button type="button" class="plan-service" data-act="plan-open" data-service="${id}" aria-expanded="${ui.plan.open === id}">${serviceLabel(service)}</button>
+          <span class="plan-counts">${counts(service, context, false)}</span></td>`
+          : html`<td class="plan-svc${past ? ' is-past' : ''}" aria-label="${serviceLabel(service)}"><span aria-hidden="true">${serviceLabel(service)}</span></td>`;
+        first = false;
+        return cell;
+      };
+      return html`${praying.map(duty => html`<tr class="plan-context">${head()}<th scope="row">${dutyName(duty)}</th>
+          <td class="plan-cell is-context"><span class="plan-name"><span class="plan-value">${(service.assignments || {})[duty] ? nameOf(service.assignments[duty]) : 'Empty'}</span></span></td>
+          <td class="plan-state is-context"><i></i>Praying</td><td></td></tr>`)}
+        ${rows.map(([duty, state]) => {
+          const [status, tone] = statusOf(state);
+          const open = ui.plan.row === state.key;
+          index += 1;
+          return html`<tr class="plan-row${open ? ' is-open' : ''}" style="--i: ${Math.min(index, 12)}">${head()}
+            <th scope="row">${dutyName(duty)}${all ? html`<span class="plan-dept">${state.department}</span>` : ''}</th>
+            ${cell(service, duty, context)}
+            <td class="plan-state ${tone}"><i></i>${status}</td>
+            <td class="plan-more-cell"><button type="button" class="plan-dots" data-act="plan-row" data-key="${state.key}" aria-expanded="${open}" aria-label="More for ${dutyName(duty)}, ${serviceLabel(service)}">···</button></td>
+          </tr>${open ? more(service, state, context, 5) : ''}`;
+        })}`;
+    })}
+  </tbody>`);
+  return html`<div class="plan-board">
+    <div class="plan-scroll" role="region" aria-label="${monthName(planMonth())} duties">
+      <table class="plan-grid plan-table">
+        <thead><tr><th scope="col">Service</th><th scope="col">Duty</th><th scope="col">Member</th><th scope="col">Status</th><th scope="col"><span class="sr-only">More</span></th></tr></thead>
+        ${body}
+      </table>
+      ${index ? '' : html`<p class="hint plan-none">No duties match.</p>`}
+    </div>
+    <aside class="plan-weeks" aria-label="On this page">
+      <span class="plan-weeks-title">On this page</span>
+      ${weeks.map((week, i) => html`<button type="button" class="plan-week-link${i === 0 ? ' is-active' : ''}" data-act="plan-week" data-week="${week.start}">${week.label}</button>`)}
+      <button type="button" class="plan-top" data-act="plan-top">Scroll to top ↑</button>
+    </aside>
   </div>`;
 }
 
+/* How many services the phone shows before "Show all". */
+const FIRST = 8;
+
+/* On a phone: each service is a date box joined to the next by a thin line,
+   its name and time beside it, and its duties in one bordered box of rows
+   that open to a note and what the leader can do. */
 export function list(services, context) {
   const departments = departmentsShown();
+  const quiet = !filtering();
   // With every department, each service is its heading and counts until it
   // is opened; one department shows its duties right away.
-  const collapsed = departments.length > 1;
-  return html`<div class="plan-days">${services.map(service => {
+  const collapsed = departments.length > 1 && quiet;
+  const shown = quiet && !ui.plan.all && services.length > FIRST
+    ? services.filter((service, i) => i < FIRST || serviceId(service) === ui.plan.open) : services;
+  let drawn = 0;
+  const days = shown.map((service, i) => {
     const id = serviceId(service), open = ui.plan.open === id;
+    const rows = collapsed && !open ? [] : rowsOf(service, context);
+    if (!quiet && !rows.length && !open) return '';
+    drawn += 1;
     const praying = showsPrayers() && prayers(service);
-    return html`<section class="card plan-day${isUpcoming(service) ? '' : ' is-past'}${collapsed && !open ? ' is-collapsed' : ''}">
-      ${serviceHeading(service, context, { filled: collapsed })}
-      ${praying ? html`<p class="plan-praying">Praying: ${praying}</p>` : ''}
-      ${open ? details(service, context) : collapsed ? '' : html`<table class="plan-lines"><tbody>${departments.map(department => html`
-        ${department.duties.filter(duty => atService(service, duty)).map(duty => html`<tr><th scope="row">${dutyName(duty)}</th>${cell(service, duty, context)}</tr>`)}`)}
-      </tbody></table>`}
+    return html`<section class="plan-day${isUpcoming(service) ? '' : ' is-past'}${collapsed && !open ? ' is-collapsed' : ''}" style="--i: ${Math.min(i, 8)}">
+      <div class="plan-date" aria-hidden="true"><span class="plan-datebox"><b>${dayOfMonth(service.date)}</b><span>${weekdayShort(service.date)}</span></span><span class="plan-rail"></span></div>
+      <div class="plan-step">
+        ${serviceHeading(service, context, { filled: collapsed })}
+        ${praying ? html`<p class="plan-praying">Praying: ${praying}</p>` : ''}
+        ${open ? details(service, context) : collapsed ? '' : html`<div class="plan-box"><table class="plan-lines"><tbody>${rows.map(([duty, state]) => {
+          const expanded = ui.plan.row === state.key;
+          return html`<tr class="plan-row${expanded ? ' is-open' : ''}"><th scope="row"><button type="button" class="plan-toggle" data-act="plan-row" data-key="${state.key}" aria-expanded="${expanded}">${chevron}<span>${dutyName(duty)}</span></button></th>${cell(service, duty, context)}</tr>
+            ${expanded ? more(service, state, context, 2) : ''}`;
+        })}</tbody></table></div>`}
+      </div>
     </section>`;
-  })}</div>`;
+  });
+  return html`<div class="plan-days">${drawn ? days : html`<p class="hint plan-none">No duties match.</p>`}</div>
+    ${quiet && services.length > FIRST ? html`<div class="plan-paging"><span>${ui.plan.all ? services.length + ' services' : '1\u2013' + FIRST + ' of ' + services.length + ' services'}</span>
+      <button type="button" class="link" data-act="plan-all">${ui.plan.all ? 'Show less' : 'Show all'}</button></div>` : ''}`;
+}
+
+/* Remove someone from a duty, from the row that opened under it. */
+function clearDuty(el) {
+  const service = serviceById(el.dataset.service);
+  const duty = el.dataset.duty;
+  const holder = service && (service.assignments || {})[duty];
+  if (!service || !holder) { redraw(); return; }
+  if (!isUpcoming(service)) { notice(reasonText('service-started'), true); return; }
+  if (!confirm('Take ' + nameOf(holder) + ' off ' + dutyName(duty) + '?')) return;
+  ui.plan.row = '';
+  saveDuty(service, duty, null);
 }
 
 defineActions({
-  'plan-roster-retry': el => { refreshRosters(el.dataset.departments.split('|')); }
+  'plan-roster-retry': el => { refreshRosters(el.dataset.departments.split('|')); },
+  'plan-row': el => { ui.plan.row = ui.plan.row === el.dataset.key ? '' : el.dataset.key; redraw(); },
+  'plan-filter': el => { ui.plan.filter = el.dataset.filter === ui.plan.filter ? 'all' : el.dataset.filter; ui.plan.row = ''; redraw(); },
+  'plan-search': el => { ui.plan.query = el.value; ui.plan.row = ''; redraw(); },
+  'plan-asked': el => { ui.plan.filter = 'asked'; ui.plan.query = ''; ui.plan.row = el.dataset.key; redraw(); },
+  'plan-all': () => { ui.plan.all = !ui.plan.all; redraw(); },
+  'plan-week': el => {
+    const week = document.getElementById('plan-week-' + el.dataset.week);
+    el.parentElement.querySelectorAll('.plan-week-link').forEach(link => link.classList.toggle('is-active', link === el));
+    if (week) week.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+  },
+  'plan-top': () => window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }),
+  'plan-clear': { allowed: el => canEditDuty(el.dataset.duty), run: clearDuty },
+  'plan-fill-one': {
+    allowed: el => canEditDuty(el.dataset.duty),
+    run: el => {
+      const service = serviceById(el.dataset.service);
+      if (service) return draftEmptyDuties({ date: service.date, service: service.service, duty: el.dataset.duty });
+    }
+  }
 });

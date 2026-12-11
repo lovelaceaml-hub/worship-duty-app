@@ -1,6 +1,7 @@
 import { draftOnly } from '../preview.js';
 /* The header: the LV badge (goes home), the name of the current screen, the
-   sync status, and the member chip with the account menu (Availability,
+   sync status, and the member chip. The LV mark and the chip both open the
+   side menu from the left (Availability,
    Settings, View as for an administrator, Feedback about the app, Sign out). Text is only written when it changes, so a screen reader does not
    hear it again on every redraw. */
 import { ui, nameOf } from '../store.js';
@@ -47,7 +48,7 @@ export function paintHeader(inApp, link) {
     button.hidden = !person;
     button.setAttribute('aria-label', person ? 'Account menu for ' + person : 'Account menu');
   });
-  all('.account-feedback, [data-slot="menu"] [data-view="availability"], [data-slot="menu"] [data-view="settings"]').forEach(item => { item.hidden = draftOnly; });
+  all('[data-slot="menu"] [data-view="availability"], [data-slot="menu"] [data-view="settings"]').forEach(item => { item.hidden = draftOnly; });
   all('[data-slot="view-as"]').forEach(item => {
     item.hidden = !(inApp && canViewAs());
     setText(item, viewingAs() ? 'Back to me' : 'View as someone');
@@ -63,6 +64,8 @@ function menuOpen() { return Array.from(all('[data-slot="menu"]')).some(menu => 
 
 function setMenu(open, focus) {
   all('[data-slot="menu"]').forEach(menu => { menu.hidden = !open; });
+  all('[data-slot="scrim"]').forEach(scrim => { scrim.hidden = !open; });
+  document.documentElement.toggleAttribute('data-side-open', open);
   all('[data-slot="member"]').forEach(button => button.setAttribute('aria-expanded', open ? 'true' : 'false'));
   if (!focus) return;
   const items = Array.from(all(focus === 'chip' ? '[data-slot="member"]' : '[data-slot="menu"] [role="menuitem"]'))
@@ -72,8 +75,10 @@ function setMenu(open, focus) {
 }
 
 document.addEventListener('click', event => {
-  if (event.target.closest('[data-slot="member"]')) setMenu(!menuOpen(), 'first');
-  else if (menuOpen()) setMenu(false);
+  if (event.target.closest('[data-slot="member"], [data-act="open-side-menu"]')) {
+    if (!ui.me) return;
+    setMenu(!menuOpen(), 'first');
+  } else if (menuOpen() && !event.target.closest('[data-slot="menu"] .side-who')) setMenu(false);
 });
 
 document.addEventListener('keydown', event => {

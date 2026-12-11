@@ -41,12 +41,19 @@ export async function launch() {
 
 /* A page at `url` with the fake data and a fixed clock. `fixture` adds to
    the fake data (see tests/fake/fixture.js); `hash` is added to the address,
-   as an invite link does. */
-export async function openPage(browser, url, { viewport = PHONE, dark = false, query = '', now = NOW, hash = '', fixture = null } = {}) {
+   as an invite link does. `scheduleView` is the Schedule's opening view
+   ('day' is Month; most Schedule tests work on the calendar), as if the
+   member had picked it before. */
+export async function openPage(browser, url, { viewport = PHONE, dark = false, query = '', now = NOW, hash = '', fixture = null, scheduleView = 'day' } = {}) {
   const context = await browser.newContext({ viewport, timezoneId: 'America/Los_Angeles', reducedMotion: 'reduce', serviceWorkers: 'block', colorScheme: dark ? 'dark' : 'light' });
-  await context.addInitScript(({ overrides }) => {
+  await context.addInitScript(({ overrides, scheduleView }) => {
     if (overrides) window.__fixtureOverrides = overrides;
-  }, { overrides: fixture });
+    try {
+      for (const store of [localStorage, sessionStorage]) {
+        if (scheduleView && store.getItem('wds-schedule-view') === null) store.setItem('wds-schedule-view', scheduleView);
+      }
+    } catch (_error) { /* no storage on this page */ }
+  }, { overrides: fixture, scheduleView });
   // Fail every fake-browser test on a live Sheet request, even if caught by the app.
   const liveSheetRequests = [];
   await context.route('https://docs.google.com/**', route => {

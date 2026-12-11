@@ -111,6 +111,15 @@ from a phone on the same network.
 preview: it reads real records and blocks the app's own writes. Signing in
 is real.
 
+`npm run build` writes the Hosting files to `dist/`. The build and local server
+share the asset list in `scripts/hosting-files.mjs`. A build with `--out <folder>`
+requires a new or empty folder. Serve a finished build with
+`npm start -- --root dist` to test it against the fake data.
+
+The service worker keeps one complete release for offline use. It checks the
+live release marker after copying the files. If a deploy replaced the release
+during the copy, the last complete copy stays in use.
+
 ## Tests
 
 ```bash
@@ -150,10 +159,11 @@ npm run test:browser
   (`tests/browser/*.test.mjs`).
 - `npm run screenshots -- --out /tmp/shots` saves every screen.
 
-GitHub runs only `check` on every push to `main` and every pull request. The
-other four run when **Tests** is started by hand with `full_suite_approved`
-ticked, which needs Anthony's approval for that run; the run summary says
-which of the two happened.
+GitHub runs `check` and `build` on every push to `main` and every pull request.
+Dependabot pull requests also get focused dependency compatibility checks.
+The four full test suites run when **Tests** is started by hand with
+`full_suite_approved` ticked, which needs Anthony's approval for that run.
+The run summary reports which checks ran.
 
 ## Release
 
@@ -220,7 +230,7 @@ the app needs the new server code.
 node scripts/deploy-functions.mjs plannerAssistant
 ```
 
-This example deploys only Duty Assistant. Pass the names approved for the
+This example deploys only Little Assistant. Pass the names approved for the
 release to deploy those functions with `firebase-tools@15`. Never run a bare
 `firebase deploy` or `firebase deploy --only functions`: the Firebase project
 also holds another app's functions (`onVercelScheduleWrite` and
@@ -429,6 +439,9 @@ they exist, these duties stay in the app and are not written to the Sheet.
 - The shared PIN lives in Firebase Secret Manager as MEMBER_SETUP_PIN.
   The sign-in and PIN-change functions use it. Configure a fresh value
   privately before release. The published former values are refused.
+- A device stays signed in, even after the app or browser is closed, until
+  the member taps Sign out. The only other ends are the server ones below
+  (a PIN change elsewhere, a reset, a role change or a name fix).
 - Changing a PIN signs the member out on every other device; the device
   they changed it on stays signed in.
 - Five wrong PINs lock the account for 15 minutes, for devices the member

@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Department duties</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes open{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.row{transition:background .15s}
+.row:hover{background:#f7f7f8}
+.chev{transition:transform .25s cubic-bezier(.165,.84,.44,1)}
+.chip{transition:background .15s,color .15s,border-color .15s}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #ffffff; color: #111113; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column">
+  <header style="display: flex; align-items: center; justify-content: space-between; padding: 20px 20px 4px">
+    <button type="button" aria-label="Back to Manage" style="width: 44px; height: 44px; border-radius: 22px; border: 1px solid #e7e7ea; background: #ffffff; display: grid; place-items: center">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#111113" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg>
+    </button>
+    <span style="font-size: 15px; font-weight: 600">Manage</span>
+    <button type="button" style="min-height: 40px; padding: 0 14px; border: 0; border-radius: 20px; background: #111113; color: #ffffff; font: 600 13px Inter, sans-serif">Fill gaps</button>
+  </header>
+
+  <div style="flex: 1; min-height: 0; overflow: auto; padding: 10px 20px 28px; display: flex; flex-direction: column; gap: 14px">
+    <div style="display: flex; flex-direction: column; gap: 2px">
+      <h1 style="margin: 0; font-size: 28px; font-weight: 650; letter-spacing: -.03em">Usher Sisters</h1>
+      <span style="font-size: 13px; color: #6e6e73">December · 6 services · 2 empty duties</span>
+    </div>
+
+    <div style="display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border: 1px solid #e7e7ea; border-radius: 12px; background: #fbfbfc">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#8c8c92" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+      <label for="find" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Search duties or names</label>
+      <input id="find" placeholder="Search duties or names…" style="flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: 400 15px Inter, sans-serif">
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 6px">
+      <button type="button" class="chip" onClick="{{toggleEmpty}}" aria-pressed="{{emptyPressed}}" style="display: inline-flex; align-items: center; gap: 5px; min-height: 32px; padding: 0 11px; border-radius: 8px; border: 1px solid {{emptyBorder}}; background: {{emptyBg}}; color: {{emptyInk}}; font: 500 12.5px Inter, sans-serif">{{emptyMark}} Empty only</button>
+      <button type="button" class="chip" style="display: inline-flex; align-items: center; gap: 5px; min-height: 32px; padding: 0 11px; border-radius: 8px; border: 1px solid #e7e7ea; background: #ffffff; color: #111113; font: 500 12.5px Inter, sans-serif">+ Service</button>
+      <button type="button" class="chip" style="display: inline-flex; align-items: center; gap: 5px; min-height: 32px; padding: 0 11px; border-radius: 8px; border: 1px solid #e7e7ea; background: #ffffff; color: #111113; font: 500 12.5px Inter, sans-serif">+ Member</button>
+    </div>
+
+    <div style="display: flex; gap: 10px; padding: 12px 14px; border: 1px solid #e7e7ea; border-radius: 14px; background: #fafafb; font-size: 13px; line-height: 1.45; color: #55555b">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8c8c92" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" style="flex: none; margin-top: 1px"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5M12 7.8h.01"></path></svg>
+      <span>S. Leah asked off Usher Door on Dec 12. Open the duty to answer.</span>
+    </div>
+
+    <div style="display: flex; flex-direction: column">
+      <sc-for list="{{services}}" as="s" hint-placeholder-count="3">
+        <section style="display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 12px; animation: rise .5s cubic-bezier(.16,1,.3,1) both; animation-delay: {{s.delay}}">
+          <div style="display: flex; flex-direction: column; align-items: center">
+            <span style="width: 38px; padding: 3px 0; border: 1px solid #e0e0e4; border-radius: 9px; background: #ffffff; display: flex; flex-direction: column; align-items: center; line-height: 1.1">
+              <b style="font-size: 15px; font-weight: 650">{{s.day}}</b>
+              <span style="font-size: 10px; color: #8c8c92">{{s.wd}}</span>
+            </span>
+            <span style="flex: 1; width: 1px; min-height: 16px; background: #e0e0e4; margin-top: 4px"></span>
+          </div>
+          <div style="padding-bottom: 18px; display: flex; flex-direction: column; gap: 8px">
+            <div style="display: flex; justify-content: space-between; align-items: baseline; padding-top: 6px">
+              <strong style="font-size: 16px; font-weight: 600">{{s.name}}</strong>
+              <span style="font-size: 12.5px; color: #8c8c92">{{s.time}}</span>
+            </div>
+            <div style="border: 1px solid #e7e7ea; border-radius: 14px; overflow: hidden; background: #ffffff">
+              <sc-for list="{{s.rows}}" as="r" hint-placeholder-count="3">
+                <div style="border-top: {{r.divider}}">
+                  <button type="button" class="row" onClick="{{r.toggle}}" aria-expanded="{{r.expanded}}" style="width: 100%; min-height: 48px; display: flex; align-items: center; gap: 8px; padding: 0 12px; border: 0; background: transparent; font: inherit; color: inherit; text-align: left; cursor: pointer">
+                    <svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8c8c92" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="transform: rotate({{r.turn}})"><path d="M9 6l6 6-6 6"></path></svg>
+                    <span style="flex: 1; font-size: 14px; color: #55555b">{{r.duty}}</span>
+                    <sc-if value="{{r.filled}}" hint-placeholder-val="{{ true }}">
+                      <span style="display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 550">
+                        <sc-if value="{{r.flag}}" hint-placeholder-val="{{ false }}"><span title="Asked off" style="width: 7px; height: 7px; border-radius: 4px; background: #e0a210"></span></sc-if>
+                        {{r.who}}
+                      </span>
+                    </sc-if>
+                    <sc-if value="{{r.empty}}" hint-placeholder-val="{{ false }}">
+                      <span style="padding: 3px 10px; border: 1px dashed #c4c4ca; border-radius: 999px; font-size: 12.5px; color: #8c8c92">Empty</span>
+                    </sc-if>
+                  </button>
+                  <sc-if value="{{r.open}}" hint-placeholder-val="{{ false }}">
+                    <div style="padding: 0 12px 12px 34px; display: flex; flex-direction: column; gap: 8px; animation: open .25s cubic-bezier(.165,.84,.44,1) both">
+                      <span style="font-size: 12.5px; line-height: 1.45; color: #6e6e73">{{r.note}}</span>
+                      <div style="display: flex; gap: 6px">
+                        <sc-for list="{{r.actions}}" as="a" hint-placeholder-count="2">
+                          <button type="button" style="min-height: 34px; padding: 0 12px; border-radius: 17px; border: {{a.border}}; background: {{a.bg}}; color: {{a.ink}}; font: 600 12.5px Inter, sans-serif">{{a.label}}</button>
+                        </sc-for>
+                      </div>
+                    </div>
+                  </sc-if>
+                </div>
+              </sc-for>
+            </div>
+          </div>
+        </section>
+      </sc-for>
+    </div>
+
+    <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; border: 1px solid #e7e7ea; border-radius: 12px; background: #fafafb; font-size: 12.5px; color: #6e6e73">
+      <span>{{countText}}</span>
+      <button type="button" onClick="{{toggleAll}}" style="min-height: 32px; border: 0; background: transparent; color: #111113; font: 600 12.5px Inter, sans-serif">{{allText}}</button>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { open: 'd12-door', emptyOnly: false, all: false }; }
+  renderVals() {
+    const data = [
+      { id: 'd12', day: '12', wd: 'SAT', name: 'Morning', time: '9:00 AM', rows: [['door', 'Usher Door', 'S. Leah', 'flag'], ['hall', 'Usher Hall', 'S. Grace'], ['greet', 'Greeter', '']] },
+      { id: 'a12', day: '12', wd: 'SAT', name: 'Afternoon', time: '3:00 PM', rows: [['door', 'Usher Door', 'S. Naomi'], ['hall', 'Usher Hall', 'S. Ruth']] },
+      { id: 'e15', day: '15', wd: 'TUE', name: 'Evening', time: '8:00 PM', rows: [['door', 'Usher Door', ''], ['hall', 'Usher Hall', 'S. Leah']] },
+      { id: 'm19', day: '19', wd: 'SAT', name: 'Morning', time: '9:00 AM', rows: [['door', 'Usher Door', 'S. Grace'], ['hall', 'Usher Hall', 'S. Naomi']] }
+    ];
+    const { open, emptyOnly, all } = this.state;
+    const black = { border: '0', bg: '#111113', ink: '#ffffff' };
+    const plain = { border: '1px solid #d4d4d8', bg: '#ffffff', ink: '#111113' };
+    let shown = data.map(s => ({ ...s, rows: s.rows.filter(r => !emptyOnly || !r[2]) })).filter(s => s.rows.length);
+    const total = shown.length;
+    if (!all) shown = shown.slice(0, 3);
+    const services = shown.map((s, si) => ({ ...s, delay: (si * 0.06) + 's', rows: s.rows.map(([key, duty, who, flag], ri) => {
+      const id = s.id + '-' + key;
+      const isOpen = open === id;
+      const empty = !who;
+      return { duty, who, filled: !empty, empty, flag: flag === 'flag', open: isOpen, expanded: isOpen ? 'true' : 'false',
+        turn: isOpen ? '90deg' : '0deg', divider: ri ? '1px solid #efeff1' : '0',
+        note: empty ? 'No one yet. Members free that day: S. Naomi, S. Ruth.' : flag ? 'Asked off on Dec 9: “Out of town that weekend.”' : 'Assigned Dec 2. Serves twice this month.',
+        actions: empty ? [{ label: 'Assign', ...black }, { label: 'Ask the assistant', ...plain }]
+          : flag ? [{ label: 'Approve and replace', ...black }, { label: 'Decline', ...plain }]
+          : [{ label: 'Swap', ...plain }, { label: 'Remove', ...plain }],
+        toggle: () => this.setState({ open: isOpen ? '' : id }) };
+    }) }));
+    return { services,
+      countText: '1–' + services.length + ' of ' + total + ' services', allText: all ? 'Show less' : 'Show all',
+      toggleAll: () => this.setState({ all: !all }), toggleEmpty: () => this.setState({ emptyOnly: !emptyOnly }),
+      emptyPressed: emptyOnly ? 'true' : 'false', emptyBorder: emptyOnly ? '#111113' : '#e7e7ea', emptyBg: emptyOnly ? '#111113' : '#ffffff',
+      emptyInk: emptyOnly ? '#ffffff' : '#111113', emptyMark: emptyOnly ? '×' : '+' };
+  }
+}
+</script>
+</body>
+</html>

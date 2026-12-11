@@ -167,13 +167,17 @@ function change(id, patch, { quiet = false } = {}) {
   renderSoon();
   const ref = fb.doc(fb.db, 'setlists', id);
   const owner = captureOwner();
-  // The whole list is written only when the document is missing. Any other
-  // failure is reported: writing the device's copy over a list someone else
-  // changed a moment ago would undo their change.
+  // Another editor may have recreated the list after the failed update.
+  // Recheck the document and session before restoring a missing list.
   const run = () => fb.updateDoc(ref, patch).catch(error => {
     if (String(error && error.code || '').replace(/^firestore\//, '') !== 'not-found') throw error;
     if (!ownsCurrentSession(owner)) throw error;
-    return fb.setDoc(ref, Object.assign({}, setlist));
+    return fb.runTransaction(fb.db, async transaction => {
+      const snapshot = await transaction.get(ref);
+      if (!ownsCurrentSession(owner)) return;
+      if (snapshot.exists()) transaction.update(ref, patch);
+      else transaction.set(ref, { ...setlist });
+    });
   });
   const save = () => {
     if (!ownsCurrentSession(owner)) return;
@@ -186,6 +190,17 @@ function change(id, patch, { quiet = false } = {}) {
 export function addSong(id, songId) {
   const setlist = planner.setlists[id];
   if (setlist && canEdit(setlist)) change(id, { songs: (setlist.songs || []).concat(songId) });
+}
+
+/* Several songs at once (Little Assistant's suggestion), skipping any already
+   on the list. Returns how many were added. */
+export function addSongs(id, songIds) {
+  const setlist = planner.setlists[id];
+  if (!setlist || !canEdit(setlist)) return 0;
+  const current = setlist.songs || [];
+  const fresh = songIds.filter((songId, index) => planner.songById[songId] && !current.includes(songId) && songIds.indexOf(songId) === index);
+  if (fresh.length) change(id, { songs: current.concat(fresh) });
+  return fresh.length;
 }
 
 export function removeSong(id, index) {
