@@ -317,7 +317,8 @@ exports.onScheduleWrite = onDocumentWritten(
 
 /* ---- reminders and change-request alerts (notify.js) ---- */
 
-/* The day before a duty (switch: reminders). */
+/* Before a duty, at each member's chosen time, and Presiders' song
+   reminders (switch: reminders; notify-prefs.js). */
 exports.dutyReminders = onSchedule(
   { schedule: 'every 60 minutes', timeZone: TZ, region: REGION },
   async () => {

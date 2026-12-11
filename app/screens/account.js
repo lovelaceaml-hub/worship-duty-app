@@ -15,6 +15,7 @@ import { data, ui, feature, nameOf } from '../store.js';
 import { draftOnly } from '../preview.js';
 import { initials } from '../lib/names.js';
 import { notificationsOn } from '../services/notifications.js';
+import { render as notifySettings } from '../ui/notify-settings.js';
 import { mountedWhatsNew } from '../ui/whats-new.js';
 import { render as redraw, setLeaveGuard } from '../render.js';
 import { empty } from '../ui/components.js';
@@ -262,7 +263,7 @@ function notificationGroup() {
     ? html`<div class="settings-row">${tile('bell')}${rowText('Notifications are blocked', 'Allow them for this site in your browser settings to hear about new duties.')}</div>`
     : html`<label class="settings-row switch-row">${rowText('Notifications', 'New duties, and a little reminder before each duty')}
         <input type="checkbox" role="switch" class="switch" data-change="notify-switch"${notificationsOn() ? ' checked' : ''}></label>`;
-  return group('Notifications', html`<div class="settings-card">${body}</div>`);
+  return group('Notifications', html`<div class="settings-card">${body}</div>${notifySettings()}`);
 }
 
 function calendarGroup() {
