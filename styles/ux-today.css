@@ -1,0 +1,89 @@
+/* Service-day Today card (app/ui/today.js) and the first-run welcome
+   (app/ui/welcome.js). Outlined, quiet, phone first. Motion uses transform
+   and opacity only. */
+
+/* ---- Today card ---- */
+html[data-appearance="prism"] .today-card { margin-bottom: 16px; padding: 18px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); box-shadow: none; }
+.today-eyebrow { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--muted); font-size: 13px; font-weight: 600; letter-spacing: .01em; }
+.today-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok, #1f7a3d); }
+.today-card[data-today="now"] .today-dot { animation: today-pulse 1.8s cubic-bezier(.16,1,.3,1) infinite; }
+.today-countdown { margin: 6px 0 2px; color: var(--ink); font-size: 26px; line-height: 1.15; font-weight: 700; letter-spacing: -.025em; font-variant-numeric: tabular-nums; }
+.today-sub { margin: 0; color: var(--muted); font-size: 14px; }
+
+.today-duties { display: grid; gap: 0; margin: 14px 0 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+.today-duties li { display: grid; grid-template-columns: 74px 1fr auto; align-items: baseline; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+.today-time { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.today-duty { color: var(--ink); font-weight: 600; }
+.today-service { color: var(--muted); font-size: 13px; }
+.today-duties li.is-over { opacity: .5; }
+
+.today-block { margin-top: 14px; }
+.today-label { margin: 0 0 6px; color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+.today-team { display: grid; gap: 2px; margin: 0 0 8px; padding-left: 10px; border-left: 2px solid var(--dept, var(--line)); }
+.today-team-name { color: var(--ink); font-size: 13px; font-weight: 600; }
+.today-team-people { color: var(--muted); font-size: 14px; }
+.today-songs { margin: 0; padding-left: 0; list-style: none; display: grid; gap: 4px; }
+.today-songs li { padding: 6px 10px; border-radius: 10px; background: var(--pill, #efeff1); color: var(--ink); font-size: 14px; }
+
+.today-actions { display: flex; gap: 8px; margin-top: 16px; }
+.today-actions:empty { display: none; }
+.today-actions button { flex: 1; min-height: 44px; border-radius: 999px; font-weight: 600; }
+html[data-appearance="prism"] .today-actions .ghost { border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+
+/* Thank-you state */
+.today-card.is-done { display: flex; align-items: center; gap: 14px; }
+.today-check { display: grid; flex: none; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--ok-soft, #ecf6ef); color: var(--ok, #1f7a3d); animation: today-pop .5s cubic-bezier(.16,1,.3,1) both; }
+.today-check svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.today-thanks { min-width: 0; }
+.today-thanks-title { margin: 0; color: var(--ink); font-size: 17px; font-weight: 650; letter-spacing: -.015em; }
+.today-thanks .hint { margin: 2px 0 0; }
+
+@keyframes today-pop { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: scale(1); } }
+@keyframes today-pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .45; transform: scale(.8); } }
+
+/* ---- First-run welcome ---- */
+.welcome { position: fixed; inset: 0; width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: 0; border: 0; background: var(--canvas, #f7f7f8); color: var(--ink); display: flex; flex-direction: column; z-index: 200; overscroll-behavior: contain; }
+.welcome:not([open]) { display: none; }
+html[data-appearance] dialog.welcome { inset: 0; width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; border: 0; border-radius: 0; box-shadow: none; outline: none; background: var(--canvas, #f7f7f8); }
+.welcome::backdrop { background: var(--canvas, #f7f7f8); }
+.welcome[open] { animation: welcome-in .4s cubic-bezier(.16,1,.3,1) both; }
+.welcome-top { display: flex; justify-content: flex-end; padding: max(14px, env(safe-area-inset-top)) 18px 0; }
+.welcome-skip { min-height: 40px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--pill, #efeff1); color: var(--ink); font: inherit; font-size: 14px; font-weight: 600; }
+.welcome-viewport { flex: 1; overflow: hidden; touch-action: pan-y; }
+.welcome-track { display: flex; height: 100%; transform: translateX(calc(var(--at, 0) * -100%)); transition: transform .45s cubic-bezier(.16,1,.3,1); }
+.welcome-card { flex: 0 0 100%; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px 28px; text-align: center; opacity: .3; transition: opacity .45s cubic-bezier(.16,1,.3,1); }
+.welcome-card.is-current { opacity: 1; }
+.welcome-sheep { width: 112px; height: 112px; object-fit: contain; filter: drop-shadow(0 10px 22px rgba(0, 0, 0, .10)); }
+.welcome-title { max-width: 320px; margin: 8px 0 0; color: var(--ink); font-size: 26px; line-height: 1.15; font-weight: 700; letter-spacing: -.025em; }
+.welcome-copy { max-width: 320px; margin: 0; color: var(--muted); font-size: 15px; line-height: 1.5; }
+.welcome-duty { width: 100%; max-width: 320px; box-sizing: border-box; margin-top: 6px; padding: 16px 18px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); }
+.welcome-duty p { margin: 0; }
+.welcome-duty-name, .welcome-duty-empty { color: var(--ink); font-size: 18px; font-weight: 650; }
+.welcome-duty-when { margin-top: 4px !important; color: var(--ink); font-size: 15px; }
+.welcome-duty-note { margin-top: 2px !important; color: var(--muted); font-size: 14px; }
+.welcome-little { position: relative; display: grid; place-items: center; width: 136px; height: 136px; }
+.welcome-little::before { content: ""; position: absolute; inset: 6px; border: 3px solid #f0862a; border-radius: 50%; background: var(--surface); }
+.welcome-little .welcome-sheep { position: relative; width: 96px; height: 96px; }
+.welcome-ring { position: absolute; inset: 6px; border: 3px solid #f0862a; border-radius: 50%; animation: welcome-ping 1.8s cubic-bezier(0,0,.2,1) infinite; }
+.welcome-availability { min-height: 44px; margin-top: 6px; padding: 0 20px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); font: inherit; font-weight: 600; }
+.welcome-foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 22px max(22px, env(safe-area-inset-bottom)); }
+.welcome-dots { display: flex; gap: 8px; }
+.welcome-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--line); transition: transform .3s cubic-bezier(.16,1,.3,1), opacity .3s; }
+.welcome-dot.is-on { background: var(--ink); transform: scale(1.25); }
+.welcome-next { min-width: 120px; min-height: 48px; border-radius: 999px; font-weight: 600; }
+
+@keyframes welcome-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes welcome-ping { from { opacity: .7; transform: scale(1); } to { opacity: 0; transform: scale(1.25); } }
+
+@media (prefers-color-scheme: dark) {
+  .welcome-sheep { filter: drop-shadow(0 10px 22px rgba(0, 0, 0, .4)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .today-check { animation: today-fade .3s ease both; }
+  .today-card[data-today="now"] .today-dot { animation: none; }
+  .welcome[open] { animation: today-fade .3s ease both; }
+  .welcome-track { transition: none; }
+  .welcome-ring { animation: none; opacity: .35; transform: scale(1.1); }
+}
+@keyframes today-fade { from { opacity: 0; } to { opacity: 1; } }

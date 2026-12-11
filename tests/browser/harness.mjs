@@ -44,16 +44,18 @@ export async function launch() {
    as an invite link does. `scheduleView` is the Schedule's opening view
    ('day' is Month; most Schedule tests work on the calendar), as if the
    member had picked it before. */
-export async function openPage(browser, url, { viewport = PHONE, dark = false, query = '', now = NOW, hash = '', fixture = null, scheduleView = 'day' } = {}) {
+export async function openPage(browser, url, { viewport = PHONE, dark = false, query = '', now = NOW, hash = '', fixture = null, scheduleView = 'day', welcome = false } = {}) {
   const context = await browser.newContext({ viewport, timezoneId: 'America/Los_Angeles', reducedMotion: 'reduce', serviceWorkers: 'block', colorScheme: dark ? 'dark' : 'light' });
-  await context.addInitScript(({ overrides, scheduleView }) => {
+  await context.addInitScript(({ overrides, scheduleView, welcome }) => {
     if (overrides) window.__fixtureOverrides = overrides;
     try {
       for (const store of [localStorage, sessionStorage]) {
         if (scheduleView && store.getItem('wds-schedule-view') === null) store.setItem('wds-schedule-view', scheduleView);
+        // The first-run welcome (app/ui/welcome.js) shows only when a test asks for it.
+        if (!welcome && store.getItem('wds-welcome-seen') === null) store.setItem('wds-welcome-seen', '{"*":1}');
       }
     } catch (_error) { /* no storage on this page */ }
-  }, { overrides: fixture, scheduleView });
+  }, { overrides: fixture, scheduleView, welcome });
   // Fail every fake-browser test on a live Sheet request, even if caught by the app.
   const liveSheetRequests = [];
   await context.route('https://docs.google.com/**', route => {

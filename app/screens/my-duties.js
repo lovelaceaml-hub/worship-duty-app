@@ -20,6 +20,7 @@ import { canEditSongsFor, onlyDepartment } from '../services/access.js';
 import { dutyName, departmentOf } from '../config/duties.js';
 import { viewingAs } from '../services/view-as.js';
 import { getSetlist, isDraftSetlist } from '../presider/data.js';
+import { todayCard } from '../ui/today.js';
 
 const phone = matchMedia('(max-width: 640px)');
 phone.addEventListener('change', renderSoon);
@@ -259,6 +260,7 @@ export function render({ entering = false } = {}) {
   const requests = myRequests();
   return html`
     <h2 class="screen-title">My Duties</h2>
+    ${todayCard()}
     ${dutyChanges(duties[0]?.service, entering)}
     ${first ? html`
       <p class="hint duty-count">You have ${plural(duties.length, 'upcoming duty', 'upcoming duties')}.</p>

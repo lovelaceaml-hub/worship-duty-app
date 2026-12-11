@@ -19,6 +19,7 @@ import { accountView, ACCOUNT_VIEWS } from '../ui/header.js';
 import * as viewAs from './view-as.js';
 import { viewingAs, canViewAs } from '../services/view-as.js';
 import { pinForm } from './lock.js';
+import { welcomeRow } from '../ui/welcome.js';
 import { SERVICE_LABELS } from '../config/duties.js';
 import { departments, loadOwnProfiles } from '../services/rosters.js';
 import { saveOwnAvailability } from '../services/departments.js';
@@ -219,6 +220,7 @@ function settings() {
     ${notificationGroup()}
     ${calendarGroup()}
     ${pinGroup()}
+    ${welcomeRow()}
     <button type="button" class="settings-sign-out" data-act="sign-out">Sign out</button>
   </div>`;
 }
