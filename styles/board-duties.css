@@ -63,9 +63,9 @@ html[data-appearance="prism"] #view .duty-next .duty-service-link:hover { color:
 html[data-appearance="prism"] .duty-next .duty-song { margin-top: -4px; }
 html[data-appearance="prism"] .duty-songs-state { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
 html[data-appearance="prism"] .duty-with { display: flex; align-items: center; gap: 10px; color: var(--ink); font-size: 14px; }
-html[data-appearance="prism"] .duty-faces { display: flex; padding-left: 8px; }
+html[data-appearance="prism"] .duty-faces { display: flex; padding-left: 6px; }
 html[data-appearance="prism"] .duty-face {
-  display: grid; place-items: center; width: 26px; height: 26px; margin-left: -8px; border-radius: 50%;
+  display: grid; place-items: center; width: 26px; height: 26px; margin-left: -6px; border-radius: 50%;
   background: var(--duty-tint-1); box-shadow: 0 0 0 2px var(--surface); color: var(--ink); font-size: 12px; font-weight: 600;
 }
 html[data-appearance="prism"] .duty-face[data-tint="2"] { background: var(--duty-tint-2); }
