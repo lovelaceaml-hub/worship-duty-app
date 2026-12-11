@@ -4,7 +4,7 @@ import { startServer, launch, openPage, unlock, signIn } from './harness.mjs';
 
 /* The round Little Assistant button is the notification light: a red sheep
    when a duty needs a replacement, with the reason as its description, while
-   its name stays "Ask Little". */
+   its name stays "Little Assistant". */
 test('the assistant sheep turns red when a duty needs a replacement', async t => {
   const server = await startServer('.');
   t.after(server.stop);
@@ -19,7 +19,7 @@ test('the assistant sheep turns red when a duty needs a replacement', async t =>
   });
   await unlock(page);
   await signIn(page, 'B. Adam');
-  const sheep = page.getByRole('button', { name: 'Ask Little', exact: true });
+  const sheep = page.getByRole('button', { name: 'Little Assistant', exact: true });
   await sheep.waitFor({ state: 'visible' });
   await page.waitForFunction(() => document.querySelector('.assistant-launch')?.dataset.alert === 'x');
   const state = await sheep.evaluate(button => ({
@@ -72,10 +72,10 @@ test('a coloured sheep shows Little’s card of everything waiting, by keyboard 
   assert.equal(await sheep.evaluate(button => button === document.activeElement), true, 'Escape returns focus to the sheep');
   assert.equal(await sheep.getAttribute('aria-expanded'), 'false');
 
-  // Enter on the sheep opens the card again; "Ask Little" opens the chat with the same list.
+  // Enter on the sheep opens the card again; "Ask Little Assistant" opens the chat with the same list.
   await page.keyboard.press('Enter');
   await card.waitFor();
-  await card.getByRole('button', { name: 'Ask Little', exact: true }).click();
+  await card.getByRole('button', { name: 'Ask Little Assistant', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Little Assistant' });
   const noticed = dialog.locator('.assistant-noticed');
   await noticed.waitFor();
@@ -264,7 +264,7 @@ test('at the top left, Little’s card opens below the sheep, on screen; Move Li
   await context.close();
 });
 
-test('the white sheep’s card opens on a long press, with Ask Little and Move Little', async t => {
+test('the white sheep’s card opens on a long press, with Ask Little Assistant and Move Little', async t => {
   const server = await startServer('.');
   t.after(server.stop);
   const browser = await launch();
@@ -283,7 +283,7 @@ test('the white sheep’s card opens on a long press, with Ask Little and Move L
   await card.waitFor();
   assert.equal(await card.locator('.little-head span').innerText(), 'Nothing waiting');
   assert.equal(await page.locator('#schedule-assistant-dialog').evaluate(dialog => dialog.open), false, 'the long press does not open the chat');
-  await card.getByRole('button', { name: 'Ask Little', exact: true }).click();
+  await card.getByRole('button', { name: 'Ask Little Assistant', exact: true }).click();
   await page.getByRole('dialog', { name: 'Little Assistant' }).locator('.assistant-hello').waitFor();
   assert.deepEqual(errors, []);
   await context.close();

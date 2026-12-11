@@ -74,18 +74,23 @@ html[data-appearance="prism"] .plan-chips { display: flex; flex-wrap: wrap; gap:
 html[data-appearance="prism"] .plan-chip { display: inline-flex; align-items: center; gap: var(--s-1); min-height: 32px; padding: 0 var(--s-3); border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); font-size: 0.7812rem; font-weight: 500; transition: background .15s, color .15s, border-color .15s; }
 html[data-appearance="prism"] .plan-chip[aria-pressed="true"] { border-color: var(--accent-fill); background: var(--accent-fill); color: var(--on-accent); }
 
-/* ---- month plan on a phone: dated step list ---- */
+/* ---- month plan on a phone: dated step list ----
+   Compact: a 36px date tile on a thin rail, the service name and time
+   close above one outlined card, rows about 41px tall with 15px text (the
+   member's name at 600 in ink), and 14px between services. Rows keep a
+   44px touch through the ::after layer (ux-access.css). */
 
 html[data-appearance="prism"] .plan-days { display: flex; flex-direction: column; gap: 0; }
-html[data-appearance="prism"] .plan-day { display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 12px; padding: 0; border: 0; background: none; box-shadow: none; animation: rise .5s var(--m-rise) both; animation-delay: calc(var(--i, 0) * 60ms); }
+html[data-appearance="prism"] .plan-day { display: grid; grid-template-columns: 38px minmax(0, 1fr); column-gap: 10px; padding: 0; border: 0; background: none; box-shadow: none; animation: rise .5s var(--m-rise) both; animation-delay: calc(var(--i, 0) * 60ms); }
 html[data-appearance="prism"] .plan-date { display: flex; flex-direction: column; align-items: center; }
-html[data-appearance="prism"] .plan-datebox { display: flex; flex-direction: column; align-items: center; width: 38px; padding: var(--s-1) 0; border: 1px solid var(--line); border-radius: var(--r-1); background: var(--surface); line-height: 1.1; }
-html[data-appearance="prism"] .plan-datebox b { color: var(--ink); font-size: 0.9375rem; font-weight: 650; }
-html[data-appearance="prism"] .plan-datebox span { color: var(--faint); font-size: 0.625rem; text-transform: uppercase; }
-html[data-appearance="prism"] .plan-rail { flex: 1; width: 1px; min-height: 16px; margin-top: 4px; background: var(--line); }
+html[data-appearance="prism"] .plan-datebox { display: flex; flex-direction: column; align-items: center; box-sizing: border-box; width: 36px; padding: 3px 0; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); line-height: 1.1; }
+html[data-appearance="prism"] .plan-datebox b { color: var(--ink); font-size: 0.875rem; font-weight: 650; }
+html[data-appearance="prism"] .plan-datebox span { color: var(--faint); font-size: 0.5938rem; text-transform: uppercase; }
+html[data-appearance="prism"] .plan-rail { flex: 1; width: 1px; min-height: 12px; margin-top: 3px; background: var(--line); }
 html[data-appearance="prism"] .plan-day:last-child .plan-rail { background: linear-gradient(var(--line), transparent); }
-html[data-appearance="prism"] .plan-step { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding-bottom: var(--s-4); }
-html[data-appearance="prism"] .plan-day .plan-service { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; width: 100%; min-height: 32px; padding: 6px 0 0; border: 0; background: none; color: var(--ink); text-align: left; }
+html[data-appearance="prism"] .plan-step { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding-bottom: 14px; }
+html[data-appearance="prism"] .plan-day .plan-service { position: relative; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; width: 100%; min-height: 28px; padding: 5px 0 0; border: 0; background: none; color: var(--ink); text-align: left; }
+html[data-appearance="prism"] .plan-day .plan-service::after { content: ""; position: absolute; inset: -6px 0 -6px; }
 html[data-appearance="prism"] .plan-day .plan-service strong { font-size: 1rem; font-weight: 600; }
 html[data-appearance="prism"] .plan-day .plan-service[aria-expanded="true"] { background: none; }
 html[data-appearance="prism"] .plan-counts { display: inline-flex; flex-wrap: wrap; gap: 6px; }
@@ -100,7 +105,8 @@ html[data-appearance="prism"] .plan-lines { width: 100%; border-collapse: collap
 html[data-appearance="prism"] .plan-lines tr + tr > :is(th, td) { border-top: 1px solid var(--hairline); }
 html[data-appearance="prism"] .plan-lines :is(th, td) { border-top: 0; vertical-align: middle; }
 html[data-appearance="prism"] .plan-lines th[scope="row"] { width: auto; padding: 0; font-weight: 400; }
-html[data-appearance="prism"] .plan-toggle { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 48px; padding: 0 4px 0 12px; border: 0; border-radius: 0; background: none; color: color-mix(in srgb, var(--ink) 72%, var(--muted)); font-size: 0.875rem; font-weight: 400; text-align: left; }
+html[data-appearance="prism"] .plan-toggle { position: relative; display: flex; align-items: center; gap: 8px; width: 100%; min-height: 41px; padding: 0 4px 0 12px; border: 0; border-radius: 0; background: none; color: color-mix(in srgb, var(--ink) 80%, var(--muted)); font-size: 0.9375rem; font-weight: 400; line-height: 1.25; text-align: left; }
+html[data-appearance="prism"] .plan-toggle::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: max(100%, 44px); transform: translateY(-50%); }
 html[data-appearance="prism"] .plan-chevron { flex: none; color: var(--faint); transition: transform .25s var(--m-ease); }
 html[data-appearance="prism"] [aria-expanded="true"] > .plan-chevron { transform: rotate(90deg); }
 html[data-appearance="prism"] .plan-row { transition: background-color .15s; }
@@ -112,9 +118,11 @@ html[data-appearance="prism"] .plan-lines td.plan-cell { width: 1%; padding: 0 1
 html[data-appearance="prism"] :is(.plan-lines, .plan-table) .plan-pick,
 html[data-appearance="prism"] :is(.plan-lines, .plan-table) .plan-name { display: inline-flex; align-items: center; gap: 6px; position: relative; border-radius: 8px; }
 html[data-appearance="prism"] :is(.plan-lines, .plan-table) .plan-value { display: inline-block; min-height: 0; padding: 0; color: var(--ink); font-size: 0.875rem; font-style: normal; font-weight: 600; }
+html[data-appearance="prism"] .plan-lines .plan-value { font-size: 0.9375rem; line-height: 1.25; }
 html[data-appearance="prism"] :is(.plan-lines, .plan-table) .plan-pick .plan-value::after { content: none; }
-html[data-appearance="prism"] :is(.plan-lines, .plan-table) .plan-name .plan-value { color: var(--muted); }
+html[data-appearance="prism"] .plan-table .plan-name .plan-value { color: var(--muted); }
 html[data-appearance="prism"] :is(.plan-lines, .plan-table) .plan-pick { min-height: 36px; padding: 0 2px; }
+html[data-appearance="prism"] .plan-lines .plan-pick { min-height: 32px; }
 html[data-appearance="prism"] :is(.plan-lines, .plan-table) .plan-pick:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
 html[data-appearance="prism"] :is(.plan-lines, .plan-table) .plan-cell:is(.is-empty, .is-unusual) .plan-value { padding: var(--s-1) 10px; border: 1px dashed var(--m-dash); border-radius: var(--r-pill); color: var(--faint); font-size: 0.7812rem; font-weight: 400; }
 html[data-appearance="prism"] :is(.plan-lines, .plan-table) .plan-cell.is-proposed .plan-value { color: var(--m-dot-proposed); }

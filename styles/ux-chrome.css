@@ -1,7 +1,7 @@
 /* App chrome shared by every screen (app/ui/header-tools.js, app/ui/icons.js):
-   the header's icon group, the Recent activity and View options sheets, one
-   icon weight, the compact header on scroll, and section labels that stay
-   pinned under it. Motion is transform and opacity only, and none of it
+   the header's two icons (search and Settings), the Recent activity and
+   Filters sheet, one icon weight, the compact header on scroll, and section
+   labels that stay pinned under it. Motion is transform and opacity only, and none of it
    moves under Reduce Motion. */
 
 /* ---- one icon set ---- */
@@ -28,11 +28,8 @@ html[data-appearance="prism"] .header-icon[hidden] { display: none; }
 html[data-appearance="prism"] .header-icon .ic { width: 22px; height: 22px; }
 html[data-appearance="prism"] .header-icon:is(:hover, :active, [aria-expanded="true"]) { background: var(--pill); }
 html[data-appearance="prism"] .header-icon:focus-visible { outline: 2px solid var(--focus, var(--accent)); outline-offset: 1px; }
-/* The dot is ::before: ::after is the 44px touch layer on phones (ux-access.css). */
-html[data-appearance="prism"] .header-icon.has-dot::before {
-  content: ""; position: absolute; z-index: 1; top: 8px; right: 8px; width: 7px; height: 7px; border-radius: 50%;
-  background: var(--ok); box-shadow: 0 0 0 2px var(--canvas);
-}
+/* The Settings gear: 38px, no box, at every width. */
+html[data-appearance="prism"] .header .header-settings { width: 38px; height: 38px; }
 /* The menu button: two thin lines at the left edge, no box; a press shows a pill. */
 html[data-appearance="prism"] .header .menu-button { justify-self: start; margin-left: -9px; }
 
@@ -76,12 +73,9 @@ html[data-appearance] dialog[open].ux-sheet { animation: ux-sheet-up .4s var(--e
 .ux-empty { margin: var(--s-2) 0 var(--s-4); color: var(--muted); font-size: 0.875rem; line-height: 1.45; }
 .ux-sheet-link { display: inline-flex; align-items: center; min-height: 36px; margin-top: var(--s-3); padding: 0 var(--s-4); border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--surface); color: var(--ink); font-size: 0.8438rem; font-weight: 550; }
 .ux-options { display: flex; flex-direction: column; gap: var(--s-3); padding: var(--s-2) 0 var(--s-2); }
-:is(.ux-option-row > select.ux-option, .ux-options.is-own select) { box-sizing: border-box; width: 100%; max-width: none; min-height: 44px; margin: 0; padding: 0 var(--s-4); border: 1px solid var(--line); border-radius: var(--r-2); background-color: var(--surface); color: var(--ink); font: inherit; font-size: 0.9375rem; }
-:is(.ux-option-row > button.ux-option, .ux-options.is-own .schedule-past) { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; margin: 0; padding: 0 var(--s-4); border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--surface); color: var(--ink); font-size: 0.875rem; font-weight: 550; text-decoration: none; }
-:is(.ux-option-row > button.ux-option, .ux-options.is-own .schedule-past)::before { content: none; }
-:is(.ux-option-row > .manage-switch.ux-option, .ux-options.is-own .manage-switch) { display: flex; gap: var(--s-1); margin: 0; padding: var(--s-1); border-radius: var(--r-pill); background: var(--pill); }
-:is(.ux-option-row > .manage-switch.ux-option, .ux-options.is-own .manage-switch) button { flex: 1; min-height: 36px; border: 0; border-radius: var(--r-pill); background: none; color: var(--muted); font-size: 0.8438rem; font-weight: 600; }
-:is(.ux-option-row > .manage-switch.ux-option, .ux-options.is-own .manage-switch) button[aria-pressed="true"] { background: var(--seg-on, var(--surface)); color: var(--ink); box-shadow: 0 1px 3px rgba(0, 0, 0, .1); }
+.ux-options.is-own select { box-sizing: border-box; width: 100%; max-width: none; min-height: 44px; margin: 0; padding: 0 var(--s-4); border: 1px solid var(--line); border-radius: var(--r-2); background-color: var(--surface); color: var(--ink); font: inherit; font-size: 0.9375rem; }
+.ux-options.is-own .schedule-past { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; margin: 0; padding: 0 var(--s-4); border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--surface); color: var(--ink); font-size: 0.875rem; font-weight: 550; text-decoration: none; }
+.ux-options.is-own .schedule-past::before { content: none; }
 
 /* A screen's own filters in the sheet (the Schedule's search, department and
    past services). */

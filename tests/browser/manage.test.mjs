@@ -1028,13 +1028,8 @@ test('on a phone Manage home is a summary: numbers, what needs the leader, the d
   await page.locator('#view .manage-grid-card[data-department="Usher Sisters"] .manage-grid-detail', { hasText: '1 request' }).waitFor();
   await page.locator('#view .manage-tool[data-section="data"] .department-meta', { hasText: 'Google Sheet' }).waitFor();
   assert.equal(await page.locator('#view .sheet-bar').count(), 0, 'the Sheet line lives in the Data row');
-  // My departments and All: on a phone they live in View options.
-  assert.equal(await page.locator('#view [data-act="manage-scope"]').count(), 0);
-  await page.locator('.header-tools [data-sheet="options"]').click();
-  const options = page.locator('dialog.ux-sheet[open]');
-  await options.locator('[data-act="manage-scope"][data-scope="all"][aria-pressed="true"]').waitFor();
-  await page.keyboard.press('Escape');
-  await options.waitFor({ state: 'detached' }).catch(() => {});
+  // My departments and All, on the page.
+  await page.locator('#view [data-act="manage-scope"][data-scope="all"][aria-pressed="true"]').waitFor();
   await page.locator('#view .department-open[data-department="Usher Sisters"]').click();
   await page.locator('#view .manage-bar[data-subpage] .manage-back').waitFor();
   // Fill gaps starts the chip row on a phone, not the top bar.

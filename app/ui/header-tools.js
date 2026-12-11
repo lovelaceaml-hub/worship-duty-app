@@ -1,17 +1,14 @@
-/* The icon group at the top right of the header (index.html, .header-tools):
-   - History, "Recent activity": a sheet with the member's duty changes, the
-     answers to their change requests, for leaders recent requests to
-     answer, and What's new in the app (whats-new.js). It only reads what
-     the app already keeps (notifications.js, data.requests).
-   - Sliders, "View options": shown only while the screen has filters. On a
-     phone a screen hands over its own filter controls (viewOptions below),
-     so the Schedule's Filter chip and this button open one and the same
-     sheet, and Manage's departments switch lives only here. Otherwise the
-     sheet holds copies of the screen's filter controls (department, past
-     services, Manage's departments and sort), which run the screen's own
-     actions; the copies follow the screen after every redraw.
-   - More (⋯): opens the side menu, as the menu button on the left does.
-   #search-open goes first in the same group. */
+/* The header's right-hand icons and the bottom sheet the app shares
+   (index.html, .header-tools):
+   - #search-open (ui/search.js), then a Settings gear that opens Settings.
+     Nothing else sits in the header.
+   - The sheet: "Recent activity", opened from inside Little Assistant
+     (screens/manage/plan-assistant.js), with the member's duty changes,
+     their change requests, for leaders the requests waiting for them, and
+     What's new in the app (whats-new.js). It only reads what the app
+     already keeps (notifications.js, data.requests). The same sheet shows
+     "Filters" when the Schedule's Filter chip is tapped on a phone: the
+     screen hands over its own filter controls (phoneFilters below). */
 import { html, raw } from '../html.js';
 import { defineActions } from '../actions.js';
 import { data, ui, canonical } from '../store.js';
@@ -26,20 +23,13 @@ import { shortDate, addDays, todayISO } from '../lib/dates.js';
 import { dutyName } from '../config/duties.js';
 import { whatsNewSection, whatsNewUnread, markWhatsNewSeen } from './whats-new.js';
 
-/* The screen's filter controls, as the screens draw them. */
-const FILTERS = [
-  '#view select[data-change="department-filter"]',
-  '#view [data-act="toggle-past"]',
-  '#view .manage-switch',
-  '#view select[data-change="department-sort"]'
-];
-
-let openSheet = ''; // 'activity', 'options' or ''
+let openSheet = ''; // 'activity', 'filters' or ''
 const providers = [];
+let onLeave = null; // called when a row in Recent activity goes to another page
 
 /* A screen's own phone filters: `draw` returns their markup while the
    screen shows them in this sheet, else ''. */
-export function viewOptions(draw) { providers.push(draw); }
+export function phoneFilters(draw) { providers.push(draw); }
 function provided() {
   for (const draw of providers) {
     const markup = String(draw() || '');
@@ -48,14 +38,27 @@ function provided() {
   return '';
 }
 
-/* The Schedule's Filter chip opens the same sheet; `focus` is a selector
-   inside it to focus once it shows. */
-export function openViewOptions(focus = '') {
-  if (!inApp) return;
-  show('options');
+/* The Schedule's Filter chip opens the sheet on a phone; `focus` is a
+   selector inside it to focus once it shows. */
+export function openFilters(focus = '') {
+  if (!inApp || !provided()) return;
+  show('filters');
   const target = focus && dialog && dialog.querySelector(focus);
   if (target) target.focus();
 }
+
+/* Recent activity, from Little Assistant. `leave` runs when a row there
+   goes to another page, so the assistant can close behind it. */
+export function openRecentActivity({ leave = null } = {}) {
+  if (!inApp) return;
+  onLeave = leave;
+  show('activity');
+}
+
+/* Something in Recent activity the member has not seen yet: new duty
+   changes, or What's new not yet opened. */
+export const activityUnseen = () => !!ui.me && (hasNewDuties() || whatsNewUnread());
+
 let dialog = null;
 let inApp = false;
 let shownMarkup = '';
@@ -65,10 +68,6 @@ const all = selector => document.querySelectorAll(selector);
 /* Fill the icons drawn in the static header. */
 function drawIcons(root = document) {
   root.querySelectorAll('[data-icon]:empty').forEach(el => { el.outerHTML = String(icon(el.dataset.icon)); });
-}
-
-function filterControls() {
-  return FILTERS.map(selector => document.querySelector(selector)).filter(el => el && el.offsetParent !== null);
 }
 
 /* ---- the sheet ---- */
@@ -85,8 +84,8 @@ function sheet() {
   dialog.addEventListener('close', () => {
     openSheet = '';
     shownMarkup = '';
+    onLeave = null;
     dialog.querySelector('.ux-sheet-body').replaceChildren();
-    syncButtons();
   });
   // A tap on the dimmed page around the sheet closes it.
   dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
@@ -134,30 +133,16 @@ function activity() {
   return html`${parts}`;
 }
 
-function options() {
+function filters() {
   const own = provided();
-  if (own) return html`<div class="ux-options is-own">${raw(own)}</div>`;
-  const controls = filterControls();
-  if (!controls.length) return html`<p class="ux-empty">This page has no view options.</p>`;
-  const copies = controls.map(el => {
-    const copy = el.cloneNode(true);
-    copy.removeAttribute('id');
-    copy.querySelectorAll('[id]').forEach(child => child.removeAttribute('id'));
-    if (copy.tagName === 'SELECT') {
-      // The chosen option, even when the member changed it without a redraw.
-      Array.from(copy.options).forEach((option, index) => { option.toggleAttribute('selected', index === el.selectedIndex); });
-    }
-    copy.classList.add('ux-option');
-    return copy.outerHTML;
-  });
-  return html`<div class="ux-options">${copies.map(markup => html`<div class="ux-option-row">${raw(markup)}</div>`)}</div>`;
+  return own ? html`<div class="ux-options is-own">${raw(own)}</div>` : '';
 }
 
 function fill() {
   if (!openSheet || !dialog) return;
-  dialog.querySelector('#ux-sheet-title').textContent = openSheet === 'activity' ? 'Recent activity' : 'View options';
+  dialog.querySelector('#ux-sheet-title').textContent = openSheet === 'activity' ? 'Recent activity' : 'Filters';
   dialog.dataset.sheet = openSheet;
-  const markup = String(openSheet === 'activity' ? activity() : options());
+  const markup = String(openSheet === 'activity' ? activity() : filters());
   if (markup === shownMarkup) return;
   shownMarkup = markup;
   replaceMarkup(dialog.querySelector('.ux-sheet-body'), markup, { keep: true });
@@ -168,49 +153,30 @@ let unreadAtOpen = false;
 function show(name) {
   const el = sheet();
   openSheet = name;
-  if (name === 'activity') { unreadAtOpen = whatsNewUnread(); markWhatsNewSeen(); paintActivityDot(); }
+  if (name === 'activity') { unreadAtOpen = whatsNewUnread(); markWhatsNewSeen(); }
   fill();
   if (!el.open) el.showModal();
-  syncButtons();
-}
-
-function syncButtons() {
-  all('[data-act="header-sheet"]').forEach(button => {
-    button.setAttribute('aria-expanded', button.dataset.sheet === openSheet ? 'true' : 'false');
-  });
-}
-
-/* History carries a dot for new duty changes, or What's new not yet seen. */
-function paintActivityDot() {
-  all('[data-act="header-sheet"][data-sheet="activity"]').forEach(button => {
-    const fresh = inApp && (hasNewDuties() || whatsNewUnread());
-    button.classList.toggle('has-dot', fresh);
-    button.setAttribute('aria-label', fresh ? 'Recent activity, new' : 'Recent activity');
-  });
 }
 
 /* Called with every header paint (ui/header.js). */
 export function paintHeaderTools(appShown) {
   inApp = appShown && !!ui.me;
   drawIcons();
-  all('[data-slot="header-tool"]:not([data-sheet="options"])').forEach(button => { button.hidden = !inApp; });
-  paintActivityDot();
+  all('[data-slot="header-settings"]').forEach(button => { button.hidden = !inApp || draftOnly; });
   if (!inApp && dialog && dialog.open) dialog.close();
   queueSync();
 }
 
-/* The View options button follows the screen: after each redraw of #view,
-   it shows only when the screen has filters, and an open sheet is redrawn. */
+/* An open sheet follows the screen: after each redraw of #view it is
+   redrawn, and the Filters sheet closes once the screen has no phone
+   filters (a wider window, another page). */
 let queued = 0;
 function queueSync() {
   if (queued) return;
   queued = requestAnimationFrame(() => {
     queued = 0;
-    const has = inApp && (!!provided() || filterControls().length > 0);
     if (!inApp) document.documentElement.removeAttribute('data-header-compact');
-    all('[data-act="header-sheet"][data-sheet="options"]').forEach(button => { button.hidden = !has; });
-    document.documentElement.toggleAttribute('data-view-options', has);
-    if (openSheet === 'options' && !has && dialog) dialog.close();
+    if (openSheet === 'filters' && !provided() && dialog) dialog.close();
     else fill();
   });
 }
@@ -221,17 +187,18 @@ if (view && 'MutationObserver' in window) {
 }
 
 defineActions({
-  // ui/header.js opens the side menu for More, as for the menu button.
-  'header-more': { public: true, run: () => {} },
-  'header-sheet': { public: true, run: el => { if (inApp) show(el.dataset.sheet === 'options' ? 'options' : 'activity'); } },
   'header-sheet-close': { public: true, run: () => { if (dialog && dialog.open) dialog.close(); } }
 });
 
-/* The sheet's own copies run the screen's actions; going to another tab
-   closes it. */
+/* A row that goes to another page closes the sheet, and the assistant
+   behind it; "Try it" on the assistant only closes the sheet. */
 document.addEventListener('click', event => {
   if (!dialog || !dialog.open) return;
-  if (event.target.closest && event.target.closest('.ux-sheet :is([data-act="tab"], [data-act="whats-new-try"])')) dialog.close();
+  const target = event.target.closest && event.target.closest('.ux-sheet :is([data-act="tab"], [data-act="whats-new-try"])');
+  if (!target) return;
+  const leave = onLeave;
+  dialog.close();
+  if (leave && target.dataset.item !== 'assistant') leave();
 });
 
 /* ---- compact header on scroll ----

@@ -100,7 +100,7 @@ export async function tab(page, name) {
 
 /* Open the Schedule's filters (search, department, past services) behind
    the Filter chip, unless they are open already. They open in place on a
-   wide screen; on a phone the chip opens the View options sheet instead
+   wide screen; on a phone the chip opens the Filters sheet instead
    (chrome.test.mjs covers that). Tests that work the filters in place
    alongside the page widen it to a tablet first. */
 export async function scheduleFilters(page) {
@@ -116,11 +116,11 @@ export async function scheduleFilters(page) {
 }
 
 /* Open the Little Assistant chat. A coloured sheep shows Little's card of
-   waiting items first; its "Ask Little" opens the chat. */
+   waiting items first; its "Ask Little Assistant" opens the chat. */
 export async function openAssistant(page) {
   await page.locator('.assistant-launch').click();
   const card = page.locator('#little-card');
-  if (await card.isVisible()) await card.getByRole('button', { name: 'Ask Little', exact: true }).click();
+  if (await card.isVisible()) await card.getByRole('button', { name: 'Ask Little Assistant', exact: true }).click();
   await page.locator('#schedule-assistant-dialog[open]').waitFor();
 }
 

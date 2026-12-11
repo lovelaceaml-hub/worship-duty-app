@@ -373,7 +373,7 @@ defineActions({
     const service = serviceById(el.dataset.service);
     if (!service) return;
     openPlanAssistant();
-    const box = document.querySelector('#schedule-assistant-dialog .assistant-form textarea');
+    const box = document.getElementById('assistant-question');
     if (box && !box.value) {
       box.value = 'Who can take ' + dutyName(el.dataset.duty) + ' on ' + weekdayShort(service.date) + ' ' + monthShort(service.date) + ' ' + dayOfMonth(service.date) + ' ' + service.service + '?';
       box.dispatchEvent(new Event('input', { bubbles: true }));

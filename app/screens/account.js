@@ -287,7 +287,7 @@ function calendarGroup() {
       </div>` : ''}`);
   }
   if (calendar === false) rows.push(html`<p class="settings-note">The calendar link is turned off for everyone right now.</p>`);
-  if (planAssistantAvailable()) rows.push(linkRow('chat', 'Ask the assistant', 'Questions, changes and feedback', 'data-act="ask-little"'));
+  if (planAssistantAvailable()) rows.push(linkRow('chat', 'Little Assistant', 'Questions, changes and feedback', 'data-act="ask-little"'));
   rows.push(linkRow('guide', 'How the app works', 'Short guide with pictures', 'data-act="account" data-view="help"'));
   return group('Calendar and help', html`<div class="settings-card">${rows}</div>`);
 }

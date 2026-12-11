@@ -1,7 +1,7 @@
 /* Phone screenshots for the header, icons, spacing and scroll work:
    My Duties, Schedule and Manage at the top and after scrolling.
    node tests/browser/shoot-chrome.mjs <out-dir> [label] */
-import { startServer, launch, openPage, unlock, signIn, tab } from './harness.mjs';
+import { startServer, launch, openPage, unlock, signIn, tab, openAssistant } from './harness.mjs';
 
 const out = process.argv[2] || '.';
 const label = process.argv[3] || 'shot';
@@ -24,11 +24,12 @@ try {
   if (process.env.SHEETS) {
     await tab(page, 'schedule');
     await page.evaluate(() => window.scrollTo(0, 0));
-    await page.locator('[data-act="header-sheet"][data-sheet="options"]').click();
+    await page.locator('#view [data-act="schedule-filters"]').click();
     await page.waitForTimeout(500);
-    await page.screenshot({ path: `${out}/${label}-sheet-options.png` });
+    await page.screenshot({ path: `${out}/${label}-sheet-filters.png` });
     await page.keyboard.press('Escape');
-    await page.locator('[data-act="header-sheet"][data-sheet="activity"]').click();
+    await openAssistant(page);
+    await page.locator('#schedule-assistant-dialog [data-act="assistant-activity"]').click();
     await page.waitForTimeout(500);
     await page.screenshot({ path: `${out}/${label}-sheet-activity.png` });
     await page.keyboard.press('Escape');

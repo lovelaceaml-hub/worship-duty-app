@@ -3,8 +3,8 @@
    color of the most important waiting item (see services/alerts.js), bobbing
    with a soft ring in that color. When something is waiting, a tap shows
    Little's card above the bar first: everything waiting, each with a button
-   to where it is handled, and "Ask Little" for the chat. The white sheep
-   opens the chat straight away. Both live outside #view so live redraws
+   to where it is handled, and "Ask Little Assistant" for the chat. The
+   white sheep opens the chat straight away. Both live outside #view so live redraws
    leave them alone.
    The sheep floats on its own (ui/little-spot.js): at the bottom right by
    default, above the bottom bar on a phone, and can be dragged anywhere.
@@ -38,7 +38,7 @@ function cardMarkup() {
       <button type="button" class="little-close" data-act="little-close" aria-label="Close">${closeIcon}</button>
     </div>
     ${waiting.length ? alertItems(waiting) : ''}
-    <button type="button" class="little-ask" data-act="little-ask">Ask Little</button>
+    <button type="button" class="little-ask" data-act="little-ask">Ask Little Assistant</button>
     <div class="little-place">
       <button type="button" data-act="little-move">Move Little</button>
       ${moved ? html`<button type="button" data-act="little-reset">Reset position</button>` : ''}
@@ -148,10 +148,10 @@ export function syncFeedbackButton(show, assistant = null, alert = { kind: 'none
   if (button.hidden || (!waiting.length && !menu)) hideCard();
   else if (cardOpen() && !card.contains(document.activeElement)) renderCard();
   sheep.place();
-  // The name stays "Ask Little"; what is waiting is its description.
-  if (button.getAttribute('aria-label') !== 'Ask Little') button.setAttribute('aria-label', 'Ask Little');
+  // The name stays "Little Assistant"; what is waiting is its description.
+  if (button.getAttribute('aria-label') !== 'Little Assistant') button.setAttribute('aria-label', 'Little Assistant');
   if (alert.text) button.setAttribute('aria-description', alert.text); else button.removeAttribute('aria-description');
-  const title = 'Ask Little' + (alert.text ? ': ' + alert.text : '');
+  const title = 'Little Assistant' + (alert.text ? ': ' + alert.text : '');
   if (button.title !== title) button.title = title;
 }
 

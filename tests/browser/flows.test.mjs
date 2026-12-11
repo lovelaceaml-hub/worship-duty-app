@@ -301,7 +301,7 @@ test('a member sends feedback through Little Assistant after confirming, and an 
   });
   await openAssistant(page);
   const dialog = page.getByRole('dialog', { name: 'Little Assistant' });
-  await dialog.getByRole('textbox', { name: 'Ask Little' }).fill('Suggestion: the schedule is easy to read');
+  await dialog.getByRole('textbox', { name: 'Ask Little Assistant' }).fill('Suggestion: the schedule is easy to read');
   await dialog.getByRole('button', { name: 'Send message' }).click();
   await dialog.getByRole('button', { name: 'Yes', exact: true }).click();
   await dialog.getByText(/Sent to the app administrators/).waitFor();

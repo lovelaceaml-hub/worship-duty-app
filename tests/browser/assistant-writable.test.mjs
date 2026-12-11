@@ -14,7 +14,7 @@ test('leader can open Little Assistant; imported assignments stay proposals unti
   await unlock(page);
   await signIn(page, 'S. Grace');
 
-  const assistantButton = page.getByRole('button', { name: 'Ask Little', exact: true });
+  const assistantButton = page.getByRole('button', { name: 'Little Assistant', exact: true });
   await assistantButton.waitFor({ state: 'visible' });
   await openAssistant(page);
   const dialog = page.getByRole('dialog', { name: 'Little Assistant' });
@@ -68,7 +68,7 @@ test('a member opens Little Assistant in their own view; feedback goes through i
   const { page, errors } = await openPage(browser, server.url);
   await unlock(page);
   await signIn(page, 'S. Leah');
-  assert.equal(await page.getByRole('button', { name: 'Ask Little', exact: true }).count(), 1);
+  assert.equal(await page.getByRole('button', { name: 'Little Assistant', exact: true }).count(), 1);
   assert.equal(await page.locator('[data-slot="menu"] [data-act="feedback-open"]').count(), 0);
   assert.deepEqual(errors, []);
 });

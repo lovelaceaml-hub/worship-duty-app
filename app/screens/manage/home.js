@@ -24,7 +24,6 @@ import { worshipControl } from './service-details.js';
 import { sheetLine } from './data.js';
 import { answerForm } from './requests.js';
 import { draftEmptyDuties } from './plan-fill.js';
-import { viewOptions } from '../../ui/header-tools.js';
 
 /* ---- icons ---- */
 
@@ -360,10 +359,6 @@ function scopeSwitch() {
     </div>` : '';
 }
 
-/* On a phone the departments switch lives in the header's View options
-   sheet, the one place for a screen's filters (ui/header-tools.js). */
-viewOptions(() => ui.tab === 'manage' && ui.manage === 'home' && isPhone() && document.querySelector('#view .manage-home-head') ? scopeSwitch() : '');
-
 export function render({ tools = [] } = {}) {
   const names = shownNames();
   names.forEach(name => loadRoster(name));
@@ -389,7 +384,7 @@ export function render({ tools = [] } = {}) {
     <header class="manage-home-head">
       <h1 class="manage-title">Manage</h1>
       ${adding ? html`<button type="button" class="primary manage-new" data-act="manage-new-service" aria-expanded="${!!ui.plan.adding}">+ New service</button>` : ''}
-      ${isPhone() ? '' : switcher}
+      ${switcher}
     </header>
     ${adding ? addForm() : ''}
     ${isPhone() ? html`${phoneSummary({ items, slides: weekly ? week : items, when: weekly ? 'this week' : 'this month', names })}

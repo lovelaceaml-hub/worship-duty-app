@@ -1,11 +1,11 @@
 import { draftOnly } from '../preview.js';
 /* The header: the menu button (two lines) on the left, the name of the
-   current screen and the sync status, and on the right search and the icon
-   group (ui/header-tools.js: History, View options, More). The menu button
-   and More open the side menu from the left: the member's name and role at
-   its top, then You (My availability, Settings), Help (Ask Little, How the
-   app works), Manage (one row per department the member leads, with what
-   waits there), Admin (View as) and Sign out. Text is only written when it
+   current screen and the sync status, and on the right only search and a
+   Settings gear (ui/header-tools.js). The menu button opens the side menu
+   from the left: the member's name and role at its top, then You (My
+   availability, Settings), Help (Little Assistant, How the app works),
+   Manage (one row per department the member leads, with what waits
+   there), Admin (View as) and Sign out. Text is only written when it
    changes, so a screen reader does not hear it again on every redraw. */
 import { html } from '../html.js';
 import { icon } from './icons.js';
@@ -138,7 +138,7 @@ function setMenu(open, focus) {
   all('[data-slot="menu"]').forEach(menu => { menu.hidden = !open; });
   all('[data-slot="scrim"]').forEach(scrim => { scrim.hidden = !open; });
   document.documentElement.toggleAttribute('data-side-open', open);
-  all('.header :is([data-act="open-side-menu"], [data-act="header-more"])').forEach(button => button.setAttribute('aria-expanded', open ? 'true' : 'false'));
+  all('.header [data-act="open-side-menu"]').forEach(button => button.setAttribute('aria-expanded', open ? 'true' : 'false'));
   if (!focus) return;
   const items = Array.from(all(focus === 'brand' ? '.header [data-act="open-side-menu"]' : '[data-slot="menu"] [role="menuitem"]'))
     .filter(el => el.offsetParent !== null);
@@ -147,7 +147,7 @@ function setMenu(open, focus) {
 }
 
 document.addEventListener('click', event => {
-  if (event.target.closest('.header :is([data-act="open-side-menu"], [data-act="header-more"])')) {
+  if (event.target.closest('.header [data-act="open-side-menu"]')) {
     if (!ui.me) return;
     setMenu(!menuOpen(), 'first');
   } else if (menuOpen() && !event.target.closest('[data-slot="menu"] .side-who')) setMenu(false);
@@ -174,10 +174,10 @@ document.addEventListener('keydown', event => {
 });
 
 defineActions({
-  /* Ask Little from the menu or Settings: the same assistant as the round
-     sheep button. */
+  /* Little Assistant from the menu, Settings or Help: the same assistant as
+     the round sheep button. */
   'ask-little': {
-    allowed: () => planAssistantAvailable() || 'Little is not available while you view as someone.',
+    allowed: () => planAssistantAvailable() || 'Little Assistant is not available while you view as someone.',
     run: () => { setMenu(false); openPlanAssistant(); }
   },
   /* A department row in the side menu opens its duties in Manage; the

@@ -26,6 +26,8 @@ import { sendFeedback } from '../../services/feedback.js';
 import { openRequestFor } from '../../lib/requests.js';
 import { SHEEP as SHEEPS, allAlerts } from '../../services/alerts.js';
 import { alertItems } from '../../ui/feedback-button.js';
+import { openRecentActivity, activityUnseen } from '../../ui/header-tools.js';
+import { icon } from '../../ui/icons.js';
 
 const SHEEP = SHEEPS.none;
 const TAGLINE = 'Always here to lend a little help.';
@@ -34,7 +36,7 @@ const dialog = () => document.getElementById('schedule-assistant-dialog');
 const footerCopy = draftOnly
   ? 'Draft preview · Changes last until reload'
   : 'Suggestions stay in review until you add them to the schedule.';
-const emptyState = scope => ({ scope, busy: '', error: '', announcement: '', question: '', table: '', xlsxChoice: null, messages: [], loaded: false, topics: false });
+const emptyState = scope => ({ scope, busy: '', error: '', announcement: '', question: '', xlsxChoice: null, messages: [], loaded: false, topics: false });
 let state = null;
 let previous = null;
 
@@ -197,9 +199,9 @@ function askPanel() {
   return html`<div class="assistant-dock">
     <div class="assistant-composer">
       <button class="assistant-add" type="button" data-act="assistant-attachments" aria-label="Add attachment" aria-controls="assistant-attachments" aria-expanded="false"${disabled}${state.scope.department === 'Mine' ? ' hidden' : ''}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
-      ${attachmentPanel(state, !!data.settings.sheetId)}
+      ${attachmentPanel()}
       <form class="assistant-entry" data-act="assistant-ask">
-        <textarea id="assistant-question" name="question" aria-label="Ask Little" data-input="assistant-edit" rows="1" maxlength="500" placeholder="Ask Little"${disabled}>${state.question}</textarea>
+        <textarea id="assistant-question" name="question" aria-label="Ask Little Assistant" data-input="assistant-edit" rows="1" maxlength="500" placeholder="Ask Little Assistant"${disabled}>${state.question}</textarea>
         <button class="assistant-send" aria-label="Send message" type="submit"${state.busy || !state.question.trim() ? ' disabled' : ''}>${upIcon}</button>
       </form>
     </div>
@@ -255,9 +257,19 @@ function noticed() {
         ${alertItems(alerts)}</section>`;
 }
 
+/* Recent activity: the member's duty changes, their requests, What's new
+   and, for leaders, requests waiting for them (ui/header-tools.js). A dot
+   shows while something there is unseen. */
+function activityEntry() {
+  const fresh = activityUnseen();
+  return html`<button type="button" class="assistant-activity${fresh ? ' has-dot' : ''}" data-act="assistant-activity" aria-haspopup="dialog"${fresh ? html` aria-description="New"` : ''}>
+        ${icon('history')}<span>Recent activity</span>${fresh ? html`<span class="assistant-activity-dot" aria-hidden="true"></span>` : ''}${chevron}</button>`;
+}
+
 function conversation() {
   if (!state.messages.length && !state.busy) {
     return [html`<section class="assistant-welcome">
+      ${activityEntry()}
       ${noticed()}
       <p class="assistant-intro" aria-hidden="true">Hi, ${session.member?.memberName}. I’m Little.</p>
       <h3 class="assistant-hello" aria-label="Hi, ${session.member?.memberName}. I’m Little. What can I help with?">${'What can I help with?'.split(' ').map((word, at) => html`<span aria-hidden="true" style="animation-delay:${at * 60}ms">${word}</span> `)}</h3>
@@ -367,13 +379,6 @@ function importDetails(result) {
   </details>`;
 }
 
-const editableIssues = new Set(['service-unmatched', 'duty-unmatched', 'member-unmatched', 'member-unreadable', 'date-unreadable', 'duplicate-conflict', 'no unique roster match']);
-const repairableRows = result => (result.skippedDetails || []).filter(row => editableIssues.has(row.reason));
-const quoteCell = value => {
-  const text = String(value || '');
-  return /[\t\r\n"]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
-};
-
 function songGroups(items = []) {
   const groups = new Map();
   for (const item of items) {
@@ -419,7 +424,6 @@ function results(result, index) {
         return html`<li><span><strong>${dutyName(row.duty)}</strong><small>${row.when || [source.date, source.service].filter(Boolean).join(' · ')}</small></span><b>${row.memberName}</b></li>`;
       })}</ol>` : ''}
       ${importDetails(result)}
-      ${repairableRows(result).length ? html`<button class="assistant-retry" type="button" data-act="assistant-correct-rows" data-index="${index}">Correct ${plural(repairableRows(result).length, 'row', 'rows')} with unclear matches</button>` : ''}
       ${rows.length ? draftAction('stage', index, 'Review in month plan') : ''}
     </section>`;
   }
@@ -812,6 +816,16 @@ defineActions({
     showMonthPlan();
   } },
   'assistant-close': () => close(),
+  'assistant-activity': { allowed: () => active(state), run: el => {
+    openRecentActivity({ leave: () => close(false) });
+    // The dot clears once What's new has been seen; the button stays, so
+    // focus comes back to it when the sheet closes.
+    if (!activityUnseen()) {
+      el.classList.remove('has-dot');
+      el.removeAttribute('aria-description');
+      el.querySelector('.assistant-activity-dot')?.remove();
+    }
+  } },
   'assistant-topics': { allowed: () => active(state), run: () => setTopics(!state.topics, true) },
   'assistant-jump': { allowed: () => active(state), run: el => {
     const message = dialog().querySelector('.assistant-message[data-turn="' + Number(el.dataset.index) + '"]');
@@ -822,19 +836,6 @@ defineActions({
     message.querySelector('.assistant-question')?.focus({ preventScroll: true });
   } },
   'assistant-edit': { allowed: ready, run: el => { state.question = el.value; el.form.querySelector('.assistant-send').disabled = !el.value.trim(); } },
-  'assistant-table-edit': { allowed: ready, run: el => { state.table = el.value; } },
-  'assistant-correct-rows': { allowed: el => ready() && repairableRows(selected(el)).length > 0, run: el => {
-    const issues = repairableRows(selected(el));
-    const records = [['Date', 'Service', 'Duty', 'Member Name'], ...issues.map(row => {
-      const source = importRowLabel(row);
-      return [source.date, source.service, source.duty === 'Duty unclear' ? '' : source.duty, source.person === 'Name unclear' ? '' : source.person];
-    })];
-    state.table = records.map(record => record.map(quoteCell).join('\t')).join('\n');
-    state.error = '';
-    paint();
-    setAttachments(true);
-    dialog().querySelector('.assistant-form textarea')?.focus({ preventScroll: true });
-  } },
   'assistant-ask': { allowed: ready, run: form => {
     const question = formValue(form, 'question');
     if (!question) { form.elements.question.focus(); return; }
@@ -898,16 +899,6 @@ defineActions({
       }
     }
   } },
-  'assistant-table': { allowed: ready, run: form => {
-    const table = formValue(form, 'table');
-    if (!table) { form.elements.table.focus(); return; }
-    if (googleSheetFromUrl(table)) state.table = '';
-    const link = readSheetLink(table);
-    if (link !== null) return link;
-    state.table = table;
-    return request('table', async () => ({ source: table }), 'Matching sheet rows…', 'Pasted sheet range');
-  } },
-  'assistant-sheet': { allowed: ready, run: () => request('sheet', async () => ({}), 'Reading the linked Sheet…', 'Linked Google Sheet') },
   'assistant-stage': { allowed: el => ready() && selected(el)?.kind === 'import', run: el => {
     if (stageBlocked()) return;
     const existing = selected(el);

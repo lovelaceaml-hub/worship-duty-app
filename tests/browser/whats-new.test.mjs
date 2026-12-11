@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { startServer, launch, openPage, unlock, signIn } from './harness.mjs';
+import { startServer, launch, openPage, unlock, signIn, openAssistant } from './harness.mjs';
 
-const historyButton = page => page.locator('.header [data-act="header-sheet"][data-sheet="activity"]');
+const activityEntry = page => page.locator('#schedule-assistant-dialog [data-act="assistant-activity"]');
 const sheet = page => page.locator('dialog.ux-sheet[open]');
 
-/* What's new lives in the header's Recent activity sheet. The History
-   button carries a dot until the sheet has been opened once for the
-   current list, and the dot stays gone after a reload. */
+/* What's new lives in Recent activity, opened from inside Little
+   Assistant. Its entry carries a dot until the sheet has been opened once
+   for the current list, and the dot stays gone after a reload. */
 test('What\'s new sits in Recent activity, and its unread dot clears once seen', async t => {
   const server = await startServer('.');
   t.after(server.stop);
@@ -16,13 +16,14 @@ test('What\'s new sits in Recent activity, and its unread dot clears once seen',
   const { page, errors } = await openPage(browser, server.url);
   await unlock(page);
   await signIn(page, 'S. Leah');
+  assert.equal(await page.locator('.header [aria-label^="Recent activity"]').count(), 0, 'not in the header');
 
-  const button = historyButton(page);
+  await openAssistant(page);
+  const button = activityEntry(page);
   await button.waitFor();
   assert.equal(await button.evaluate(el => el.classList.contains('has-dot')), true, 'unread dot before it is seen');
-  assert.equal(await button.getAttribute('aria-label'), 'Recent activity, new');
-  assert.equal(await button.evaluate(el => getComputedStyle(el, '::before').width), '7px', 'a small dot, not the touch layer');
-  assert.equal(await page.locator('.whats-new-bell').count(), 0, 'no separate bell any more');
+  assert.equal(await button.getAttribute('aria-description'), 'New');
+  assert.equal(await button.locator('.assistant-activity-dot').evaluate(el => getComputedStyle(el).width), '7px', 'a small dot');
 
   await button.click();
   const open = sheet(page);
@@ -30,11 +31,11 @@ test('What\'s new sits in Recent activity, and its unread dot clears once seen',
   assert.equal(await open.locator('#ux-sheet-title').innerText(), 'Recent activity');
   const news = open.locator('.ux-whats-new');
   assert.deepEqual(await news.locator('.whats-new-copy strong').allInnerTexts(),
-    ['Ask Little anything', 'Request a change in one tap', 'Dark mode follows your phone']);
+    ['Ask Little Assistant anything', 'Request a change in one tap', 'Dark mode follows your phone']);
   assert.deepEqual((await news.locator('.try-pill').allInnerTexts()).map(text => text.trim()), ['Try it →', 'Show me →', 'Got it →']);
   assert.equal(await page.evaluate(() => localStorage.getItem('wds-whats-new-seen')), '2026-12');
 
-  // "Show me" goes to My Duties and closes the sheet.
+  // "Show me" goes to My Duties and closes the sheet and the assistant.
   await news.getByRole('button', { name: 'Show me' }).click();
   await page.locator('#view h2.screen-title', { hasText: 'My Duties' }).waitFor();
   await page.locator('dialog.ux-sheet[open]').waitFor({ state: 'detached' }).catch(() => {});
@@ -42,12 +43,13 @@ test('What\'s new sits in Recent activity, and its unread dot clears once seen',
 
   await page.reload();
   await page.locator('nav.tabs:not([hidden])').waitFor();
-  await historyButton(page).waitFor();
-  assert.equal(await historyButton(page).evaluate(el => el.classList.contains('has-dot')), false, 'still read after a reload');
+  await openAssistant(page);
+  await activityEntry(page).waitFor();
+  assert.equal(await activityEntry(page).evaluate(el => el.classList.contains('has-dot')), false, 'still read after a reload');
   assert.deepEqual(errors, []);
 });
 
-test('"Try it" in What\'s new opens the assistant', async t => {
+test('"Try it" in What\'s new goes back to the assistant', async t => {
   const server = await startServer('.');
   t.after(server.stop);
   const browser = await launch();
@@ -55,8 +57,11 @@ test('"Try it" in What\'s new opens the assistant', async t => {
   const { page, errors } = await openPage(browser, server.url);
   await unlock(page);
   await signIn(page, 'S. Leah');
-  await historyButton(page).click();
+  await openAssistant(page);
+  await activityEntry(page).click();
   await sheet(page).locator('.ux-whats-new').getByRole('button', { name: 'Try it' }).click();
+  await page.locator('dialog.ux-sheet[open]').waitFor({ state: 'detached' }).catch(() => {});
+  assert.equal(await page.locator('dialog.ux-sheet[open]').count(), 0);
   await page.locator('#schedule-assistant-dialog[open]').waitFor();
   assert.deepEqual(errors, []);
 });

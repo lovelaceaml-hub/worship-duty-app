@@ -118,7 +118,7 @@ function askCard() {
   if (!planAssistantAvailable()) return '';
   return html`<button type="button" class="help-ask" data-act="ask-little">
     <img src="${SHEEP.none}" alt="" width="40" height="40">
-    <span class="row-text"><span class="row-name">Still stuck? Ask Little</span><span class="row-detail">Questions, changes and feedback</span></span>
+    <span class="row-text"><span class="row-name">Still stuck? Ask Little Assistant</span><span class="row-detail">Questions, changes and feedback</span></span>
   </button>`;
 }
 

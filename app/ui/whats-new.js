@@ -1,7 +1,7 @@
-/* What's new: a section of the header's Recent activity sheet
-   (ui/header-tools.js). Until the member has opened that sheet once for the
-   current list, the History button carries a dot; that is kept on the
-   device under wds-whats-new-seen. Each item has one button that takes the
+/* What's new: a section of the Recent activity sheet (ui/header-tools.js),
+   opened from inside Little Assistant. Until the member has opened that
+   sheet once for the current list, the Recent activity entry carries a
+   dot; that is kept on the device under wds-whats-new-seen. Each item has one button that takes the
    member there; the sheet closes behind it. */
 import { html } from '../html.js';
 import { defineActions } from '../actions.js';
@@ -15,7 +15,7 @@ const WHATS_NEW_VERSION = '2026-12';
 const SEEN_KEY = 'wds-whats-new-seen';
 
 const ITEMS = [
-  { id: 'assistant', icon: 'chat', title: 'Ask Little anything', action: 'Try it',
+  { id: 'assistant', icon: 'chat', title: 'Ask Little Assistant anything', action: 'Try it',
     detail: 'Little, the sheep floating above the tabs, answers questions, sends change requests and takes feedback.' },
   { id: 'request', icon: 'swap', title: 'Request a change in one tap', action: 'Show me',
     detail: 'Open any of your duties and choose Can\'t make it. Your leader sees it in Manage.' },

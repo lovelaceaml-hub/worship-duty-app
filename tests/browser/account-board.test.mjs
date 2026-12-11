@@ -25,7 +25,7 @@ test('a member\'s menu has You and Help, with their departments and role under t
   assert.deepEqual(await labels(page), ['You', 'Help']);
   assert.equal(await menu(page).locator('[data-slot="member-line"]').innerText(), 'Usher Sisters · Member');
   assert.deepEqual((await menu(page).locator('[role="menuitem"]:visible').allInnerTexts()).map(text => text.trim()),
-    ['My availability', 'Settings', 'Ask Little', 'How the app works', 'Sign out']);
+    ['My availability', 'Settings', 'Little Assistant', 'How the app works', 'Sign out']);
   await menu(page).locator('[data-act="ask-little"]').click();
   await page.locator('#schedule-assistant-dialog[open]').waitFor();
   assert.equal(await menu(page).isHidden(), true, 'the menu closes behind the assistant');
@@ -57,7 +57,7 @@ test('How the app works pages through four cards, opens its questions, and is re
   const { context, page, errors } = await as('S. Leah');
   await page.locator('.header [data-act="open-side-menu"]').click();
   await page.locator('[data-slot="menu"] [data-view="settings"]').click();
-  await page.locator('#view .settings-row', { hasText: 'Ask the assistant' }).waitFor();
+  await page.locator('#view .settings-row', { hasText: 'Little Assistant' }).waitFor();
   assert.equal(await page.locator('.header [data-act="open-side-menu"]').isVisible(), true, 'the header keeps the menu button on Settings');
   await page.locator('#view [data-act="account"][data-view="help"]').click();
   await page.locator('#view .screen-title', { hasText: 'How the app works' }).waitFor();
