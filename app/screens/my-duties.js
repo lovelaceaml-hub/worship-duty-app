@@ -342,9 +342,10 @@ function whenLine(service) {
   return service.service + ' · ' + serviceClock(service);
 }
 
+/* The label holds the visible text whole, so voice control can name it. */
 function serviceLink(service, text) {
   return html`<button type="button" class="duty-service-link" data-act="duty-change-service" data-service="${serviceId(service)}"
-    aria-label="View ${longDate(service.date)}, ${serviceClock(service)} ${service.worship || service.service} on Schedule">${text}</button>`;
+    aria-label="View ${longDate(service.date)}: ${text}, ${service.worship || service.service}, on Schedule">${text}</button>`;
 }
 
 function untilText(service) {

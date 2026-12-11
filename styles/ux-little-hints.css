@@ -22,7 +22,7 @@ html[data-appearance="prism"] .little-hint.is-new { animation: little-hint-in .4
 html[data-appearance="prism"] .little-hint.is-leaving { opacity: 0; transform: translateY(-4px) scale(.98); pointer-events: none; }
 
 html[data-appearance="prism"] .little-hint-sheep { width: 22px; height: 22px; display: block; object-fit: contain; }
-html[data-appearance="prism"] .little-hint-text { margin: 0; font-size: 14px; line-height: 1.35; color: var(--ink); overflow-wrap: anywhere; }
+html[data-appearance="prism"] .little-hint-text { margin: 0; font-size: 0.875rem; line-height: 1.35; color: var(--ink); overflow-wrap: anywhere; }
 
 html[data-appearance="prism"] .little-hint-go {
   min-height: 30px;
@@ -32,7 +32,7 @@ html[data-appearance="prism"] .little-hint-go {
   background: var(--hairline);
   color: var(--ink);
   font: inherit;
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
@@ -49,7 +49,7 @@ html[data-appearance="prism"] .little-hint-x {
   background: transparent;
   color: var(--muted);
   font: inherit;
-  font-size: 18px;
+  font-size: 1.125rem;
   line-height: 1;
   cursor: pointer;
 }

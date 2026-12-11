@@ -11,7 +11,7 @@ html[data-appearance="prism"] .skip-link:focus-visible { transform: none; opacit
 html[data-appearance="prism"] .schedule-calendar { display: flex; flex-direction: column; gap: 14px; }
 html[data-appearance="prism"] .sch-top { display: flex; flex-direction: column; gap: 14px; }
 html[data-appearance="prism"] .sch-title-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-html[data-appearance="prism"] .sch-title { margin: 4px 0 0; color: var(--ink); font-size: 30px; font-weight: 650; letter-spacing: -.03em; line-height: 1.15; font-variant-numeric: tabular-nums; }
+html[data-appearance="prism"] .sch-title { margin: 4px 0 0; color: var(--ink); font-size: 1.875rem; font-weight: 650; letter-spacing: -.03em; line-height: 1.15; font-variant-numeric: tabular-nums; }
 html[data-appearance="prism"] .sch-arrows { display: flex; gap: 8px; }
 html[data-appearance="prism"] .sch-circle {
   display: inline-grid; place-items: center; flex: none; width: 44px; height: 44px; min-height: 0; padding: 0;
@@ -26,7 +26,7 @@ html[data-appearance="prism"] .sch-controls { display: flex; align-items: center
 html[data-appearance="prism"] .sch-switch { position: relative; display: inline-flex; padding: 4px; border-radius: 22px; background: var(--pill); }
 html[data-appearance="prism"] .sch-switch button {
   position: relative; z-index: 1; width: 76px; height: 36px; min-height: 0; padding: 0; border: 0; border-radius: 18px;
-  background: none; color: var(--muted); font-size: 13px; font-weight: 600; transition: color .3s cubic-bezier(.165, .84, .44, 1);
+  background: none; color: var(--muted); font-size: 0.8125rem; font-weight: 600; transition: color .3s cubic-bezier(.165, .84, .44, 1);
 }
 html[data-appearance="prism"] .sch-switch button[aria-pressed="true"] { color: var(--ink); }
 html[data-appearance="prism"] .sch-thumb {
@@ -39,11 +39,11 @@ html[data-appearance="prism"] .sch-switch.is-moving .sch-thumb { animation: sch-
 /* The Filter chip, and the filters it opens. */
 html[data-appearance="prism"] .sch-filter-chip {
   display: inline-flex; align-items: center; gap: 6px; height: 40px; min-height: 0; padding: 0 14px 0 12px;
-  border: 1px solid var(--line); border-radius: 20px; background: var(--surface); color: var(--ink); font-size: 13px; font-weight: 600;
+  border: 1px solid var(--line); border-radius: 20px; background: var(--surface); color: var(--ink); font-size: 0.8125rem; font-weight: 600;
 }
 html[data-appearance="prism"] .sch-filter-chip svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
 html[data-appearance="prism"] .sch-filter-chip[aria-expanded="true"] { border-color: var(--ink); }
-html[data-appearance="prism"] .sch-filter-count { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--ink); color: var(--canvas); font-size: 11px; font-weight: 650; }
+html[data-appearance="prism"] .sch-filter-count { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--ink); color: var(--canvas); font-size: 0.6875rem; font-weight: 650; }
 html[data-appearance="prism"] .sch-filters {
   display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px;
   border: 1px solid var(--line); border-radius: 20px; background: var(--surface); animation: sch-rise .35s cubic-bezier(.16, 1, .3, 1) both;
@@ -63,55 +63,55 @@ html[data-appearance="prism"] .sch-card-head {
   display: flex; align-items: baseline; justify-content: space-between; gap: 12px; width: 100%; min-height: 0;
   padding: 0; border: 0; background: none; color: var(--ink); text-align: left;
 }
-html[data-appearance="prism"] .sch-card-title { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0; font-size: 16px; font-weight: 600; letter-spacing: -.01em; }
-html[data-appearance="prism"] .sch-card-time { flex: none; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
-html[data-appearance="prism"] .sch-song { display: flex; align-items: center; gap: 6px; min-width: 0; margin: 6px 0 0; color: var(--muted); font-size: 13px; }
+html[data-appearance="prism"] .sch-card-title { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0; font-size: 1rem; font-weight: 600; letter-spacing: -.01em; }
+html[data-appearance="prism"] .sch-card-time { flex: none; color: var(--muted); font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
+html[data-appearance="prism"] .sch-song { display: flex; align-items: center; gap: 6px; min-width: 0; margin: 6px 0 0; color: var(--muted); font-size: 0.8125rem; }
 html[data-appearance="prism"] .sch-song span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 html[data-appearance="prism"] .sch-note { flex: none; width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 html[data-appearance="prism"] .sch-rows { display: flex; flex-direction: column; gap: 8px; margin: 12px 0 0; }
-html[data-appearance="prism"] .sch-rows > div { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
+html[data-appearance="prism"] .sch-rows > div { display: flex; justify-content: space-between; gap: 12px; font-size: 0.875rem; }
 html[data-appearance="prism"] .sch-rows > div[hidden] { display: none; }
 html[data-appearance="prism"] .sch-rows dt { min-width: 0; color: var(--muted); }
 html[data-appearance="prism"] .sch-rows dd { margin: 0; color: var(--ink); text-align: right; }
 html[data-appearance="prism"] .sch-rows .is-mine dd { font-weight: 650; }
 html[data-appearance="prism"] .sch-rows .is-extra:not([hidden]) { animation: sch-rise .35s cubic-bezier(.16, 1, .3, 1) both; }
-html[data-appearance="prism"] .sch-card-empty { margin: 10px 0 0; color: var(--muted); font-size: 14px; }
+html[data-appearance="prism"] .sch-card-empty { margin: 10px 0 0; color: var(--muted); font-size: 0.875rem; }
 html[data-appearance="prism"] .sch-more {
   display: inline-flex; align-items: center; gap: 4px; min-height: 32px; margin: 8px 0 0; padding: 0;
-  border: 0; background: none; color: var(--muted); font-size: 13px; font-weight: 500;
+  border: 0; background: none; color: var(--muted); font-size: 0.8125rem; font-weight: 500;
 }
 html[data-appearance="prism"] .sch-chevron { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transition: transform .3s cubic-bezier(.165, .84, .44, 1); }
 html[data-appearance="prism"] .sch-card.is-open .sch-chevron { transform: rotate(180deg); }
 html[data-appearance="prism"] .sch-details {
   display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; height: 40px; min-height: 0; margin-top: 10px; padding: 0 16px;
-  border: 0; border-radius: 20px; background: var(--pill); color: var(--ink); font-size: 14px; font-weight: 600;
+  border: 0; border-radius: 20px; background: var(--pill); color: var(--ink); font-size: 0.875rem; font-weight: 600;
   animation: sch-rise .35s cubic-bezier(.16, 1, .3, 1) both;
 }
 html[data-appearance="prism"] .sch-details[hidden] { display: none; }
-html[data-appearance="prism"] .sch-details span { font-size: 18px; line-height: 1; }
+html[data-appearance="prism"] .sch-details span { font-size: 1.125rem; line-height: 1; }
 html[data-appearance="prism"] .sch-details:hover { background: var(--pill-hover); }
 
 /* Empty days and weeks: one dashed card. */
-html[data-appearance="prism"] .sch-empty { margin: 0; padding: 22px 16px; border: 1px dashed var(--field-line); border-radius: 20px; background: none; color: var(--muted); font-size: 14px; text-align: center; }
+html[data-appearance="prism"] .sch-empty { margin: 0; padding: 22px 16px; border: 1px dashed var(--field-line); border-radius: 20px; background: none; color: var(--muted); font-size: 0.875rem; text-align: center; }
 html[data-appearance="prism"] .sch-empty p { margin: 0; }
 
 /* ---- S3: the month grid ---- */
 html[data-appearance="prism"] .sch-month { padding: 12px 10px 10px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); }
 html[data-appearance="prism"] .sch-weekdays,
 html[data-appearance="prism"] .sch-grid { display: grid; grid-template-columns: repeat(7, 1fr); justify-items: center; }
-html[data-appearance="prism"] .sch-weekdays { margin-bottom: 4px; color: var(--muted); font-size: 12px; font-weight: 500; }
+html[data-appearance="prism"] .sch-weekdays { margin-bottom: 4px; color: var(--muted); font-size: 0.75rem; font-weight: 500; }
 html[data-appearance="prism"] .sch-weekdays span { display: grid; place-items: center; height: 24px; }
 html[data-appearance="prism"] .sch-grid { row-gap: 2px; }
 html[data-appearance="prism"] .sch-day {
   position: relative; display: grid; place-items: center; width: 40px; height: 44px; min-height: 0; padding: 0;
-  border: 0; border-radius: 14px; background: none; color: var(--ink); font-size: 15px; font-variant-numeric: tabular-nums;
+  border: 0; border-radius: 14px; background: none; color: var(--ink); font-size: 0.9375rem; font-variant-numeric: tabular-nums;
   transition: background-color .2s, color .2s;
 }
 html[data-appearance="prism"] .sch-day span { transform: translateY(-3px); }
 html[data-appearance="prism"] .sch-day::after { content: ""; position: absolute; left: 50%; bottom: 7px; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: transparent; }
 html[data-appearance="prism"] .sch-day.has-services::after { background: var(--muted); }
 html[data-appearance="prism"] .sch-day.is-mine::after { background: var(--ink); }
-html[data-appearance="prism"] .sch-day.is-outside { color: var(--faint); opacity: .55; }
+html[data-appearance="prism"] .sch-day.is-outside { color: var(--muted); font-weight: 400; } /* still AA: next month reads lighter, not fainter */
 html[data-appearance="prism"] .sch-day.is-today { box-shadow: inset 0 0 0 1px var(--ink); }
 html[data-appearance="prism"] .sch-day:hover { background: var(--pill); }
 html[data-appearance="prism"] .sch-day.is-selected { background: var(--ink); color: var(--canvas); box-shadow: none; opacity: 1; }
@@ -120,51 +120,51 @@ html[data-appearance="prism"] .sch-day.is-selected:not(.has-services, .is-mine):
 
 html[data-appearance="prism"] .sch-day-panel { display: flex; flex-direction: column; gap: 12px; }
 html[data-appearance="prism"] .sch-day-panel .day-panel-title.sch-day-label {
-  margin: 4px 0 0; padding: 0; border-radius: 0; background: none; color: var(--muted); font-size: 13px; font-weight: 500; letter-spacing: 0;
+  margin: 4px 0 0; padding: 0; border-radius: 0; background: none; color: var(--muted); font-size: 0.8125rem; font-weight: 500; letter-spacing: 0;
 }
 
 /* ---- S4: a service's page ---- */
 html[data-appearance="prism"] .sch-detail { display: flex; flex-direction: column; gap: 12px; max-width: 640px; animation: sch-rise .45s cubic-bezier(.16, 1, .3, 1) both; }
 html[data-appearance="prism"] .sch-detail-bar { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; }
-html[data-appearance="prism"] .sch-detail-kind { color: var(--ink); font-size: 15px; font-weight: 600; text-align: center; }
+html[data-appearance="prism"] .sch-detail-kind { color: var(--ink); font-size: 0.9375rem; font-weight: 600; text-align: center; }
 html[data-appearance="prism"] .sch-circle-space { width: 44px; }
-html[data-appearance="prism"] .sch-detail-title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0 0; color: var(--ink); font-size: 30px; font-weight: 650; letter-spacing: -.03em; line-height: 1.15; }
+html[data-appearance="prism"] .sch-detail-title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0 0; color: var(--ink); font-size: 1.875rem; font-weight: 650; letter-spacing: -.03em; line-height: 1.15; }
 html[data-appearance="prism"] .sch-detail-title:focus { outline: none; }
-html[data-appearance="prism"] .sch-detail-sub { margin: -6px 0 4px; color: var(--muted); font-size: 15px; }
-html[data-appearance="prism"] .sch-detail-choir { margin: -8px 0 4px; color: var(--muted); font-size: 13px; }
+html[data-appearance="prism"] .sch-detail-sub { margin: -6px 0 4px; color: var(--muted); font-size: 0.9375rem; }
+html[data-appearance="prism"] .sch-detail-choir { margin: -8px 0 4px; color: var(--muted); font-size: 0.8125rem; }
 
 html[data-appearance="prism"] .sch-songs { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); }
 html[data-appearance="prism"] .sch-songs-tile { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 22px; background: var(--pill); color: var(--ink); }
 html[data-appearance="prism"] .sch-songs-tile .sch-note { width: 18px; height: 18px; }
 html[data-appearance="prism"] .sch-songs-text { flex: 1; min-width: 0; }
 html[data-appearance="prism"] .sch-songs-text p { margin: 0; }
-html[data-appearance="prism"] .sch-songs-label { color: var(--muted); font-size: 13px; }
-html[data-appearance="prism"] .sch-songs-title { overflow: hidden; color: var(--ink); font-size: 16px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
-html[data-appearance="prism"] .sch-chip { flex: none; padding: 4px 10px; border-radius: 12px; background: var(--ok-soft); color: var(--ok); font-size: 12px; font-weight: 600; }
+html[data-appearance="prism"] .sch-songs-label { color: var(--muted); font-size: 0.8125rem; }
+html[data-appearance="prism"] .sch-songs-title { overflow: hidden; color: var(--ink); font-size: 1rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+html[data-appearance="prism"] .sch-chip { flex: none; padding: 4px 10px; border-radius: 12px; background: var(--ok-soft); color: var(--ok); font-size: 0.75rem; font-weight: 600; }
 
 html[data-appearance="prism"] .sch-yours { display: flex; flex-direction: column; gap: 4px; padding: 16px; border-radius: 20px; background: var(--ink); color: var(--canvas); }
 html[data-appearance="prism"] .sch-yours p { margin: 0; }
-html[data-appearance="prism"] .sch-yours-label { font-size: 13px; opacity: .7; }
-html[data-appearance="prism"] .sch-yours-duty { margin-bottom: 8px !important; font-size: 22px; font-weight: 650; letter-spacing: -.02em; }
-html[data-appearance="prism"] .sch-yours-note { font-size: 14px; opacity: .8; }
+html[data-appearance="prism"] .sch-yours-label { font-size: 0.8125rem; opacity: .7; }
+html[data-appearance="prism"] .sch-yours-duty { margin-bottom: 8px !important; font-size: 1.375rem; font-weight: 650; letter-spacing: -.02em; }
+html[data-appearance="prism"] .sch-yours-note { font-size: 0.875rem; opacity: .8; }
 html[data-appearance="prism"] .sch-cant {
   height: 44px; min-height: 0; margin-top: 4px; padding: 0 16px; border: 1px solid color-mix(in srgb, var(--canvas) 45%, transparent);
-  border-radius: 22px; background: none; color: var(--canvas); font-size: 14px; font-weight: 600;
+  border-radius: 22px; background: none; color: var(--canvas); font-size: 0.875rem; font-weight: 600;
 }
 html[data-appearance="prism"] .sch-cant:hover { background: color-mix(in srgb, var(--canvas) 12%, transparent); }
 html[data-appearance="prism"] .sch-cant-which { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; }
 html[data-appearance="prism"] .sch-cant-which .sch-yours-note { flex-basis: 100%; }
 html[data-appearance="prism"] .sch-cant-duty {
   min-height: 40px; padding: 0 16px; border: 0; border-radius: 20px;
-  background: var(--canvas); color: var(--ink); font-size: 14px; font-weight: 600;
+  background: var(--canvas); color: var(--ink); font-size: 0.875rem; font-weight: 600;
 }
 html[data-appearance="prism"] .sch-cant-duty:hover { background: color-mix(in srgb, var(--canvas) 85%, var(--ink)); }
 
 html[data-appearance="prism"] .sch-group { padding: 12px 16px 4px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); }
-html[data-appearance="prism"] .sch-group-name { margin: 0 0 2px; color: var(--muted); font-size: 13px; font-weight: 500; letter-spacing: 0; text-transform: none; }
+html[data-appearance="prism"] .sch-group-name { margin: 0 0 2px; color: var(--muted); font-size: 0.8125rem; font-weight: 500; letter-spacing: 0; text-transform: none; }
 html[data-appearance="prism"] .sch-group-name::before { content: none; }
 html[data-appearance="prism"] .sch-group-rows { margin: 0; padding: 0; list-style: none; }
-html[data-appearance="prism"] .sch-group-rows li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; font-size: 14px; }
+html[data-appearance="prism"] .sch-group-rows li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; font-size: 0.875rem; }
 html[data-appearance="prism"] .sch-group-rows li + li { border-top: 1px solid var(--line); }
 html[data-appearance="prism"] .sch-group-duty { min-width: 0; color: var(--muted); }
 html[data-appearance="prism"] .sch-person { display: inline-flex; align-items: center; gap: 6px; color: var(--ink); text-align: right; }
@@ -173,7 +173,7 @@ html[data-appearance="prism"] .sch-person i { width: 6px; height: 6px; border-ra
 html[data-appearance="prism"] .sch-group-rows .is-mine .sch-person { font-weight: 650; }
 html[data-appearance="prism"] .sch-calendar {
   display: flex; align-items: center; justify-content: center; gap: 8px; height: 48px; min-height: 0; margin-top: 4px;
-  border: 1px solid var(--line); border-radius: 24px; background: var(--surface); color: var(--ink); font-size: 15px; font-weight: 600;
+  border: 1px solid var(--line); border-radius: 24px; background: var(--surface); color: var(--ink); font-size: 0.9375rem; font-weight: 600;
 }
 html[data-appearance="prism"] .sch-calendar svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
 html[data-appearance="prism"] .sch-detail .edit-link { align-self: flex-start; min-height: 44px; }
@@ -202,11 +202,11 @@ html[data-appearance="prism"] .scroll-end svg { width: 18px; height: 18px; fill:
 
 /* ---- phones ---- */
 @media (max-width: 640px) {
-  html[data-appearance="prism"] .sch-title { font-size: 30px; }
+  html[data-appearance="prism"] .sch-title { font-size: 1.875rem; }
   html[data-appearance="prism"] .sch-filters { padding: 10px; }
   html[data-appearance="prism"] .sch-filters .search,
   html[data-appearance="prism"] .sch-filters select { flex-basis: 100%; }
-  html[data-appearance="prism"] .sch-detail-title { font-size: 28px; }
+  html[data-appearance="prism"] .sch-detail-title { font-size: 1.75rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {

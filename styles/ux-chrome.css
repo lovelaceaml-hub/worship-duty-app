@@ -61,24 +61,24 @@ html[data-appearance] dialog[open].ux-sheet { animation: ux-sheet-up .4s var(--e
   @keyframes ux-sheet-in { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: none; } }
 }
 .ux-sheet-head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); padding: var(--s-3) var(--s-3) var(--s-2) var(--s-5); background: var(--surface); }
-.ux-sheet-head h2 { margin: 0; color: var(--ink); font-size: 17px; font-weight: 650; letter-spacing: -.01em; }
+.ux-sheet-head h2 { margin: 0; color: var(--ink); font-size: 1.0625rem; font-weight: 650; letter-spacing: -.01em; }
 .ux-sheet-body { padding: 0 var(--s-5) var(--s-2); }
 .ux-group + .ux-group { margin-top: var(--s-4); }
-.ux-label { margin: var(--s-2) 0 var(--s-2); color: var(--muted); font-size: 12.5px; font-weight: 600; letter-spacing: 0; }
+.ux-label { margin: var(--s-2) 0 var(--s-2); color: var(--muted); font-size: 0.7812rem; font-weight: 600; letter-spacing: 0; }
 .ux-list { margin: 0; padding: 0; list-style: none; border: 1px solid var(--line); border-radius: var(--r-2); }
 .ux-row { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); padding: var(--s-3) var(--s-4); }
 .ux-row + .ux-row { border-top: 1px solid var(--line); }
 .ux-row-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.ux-row-copy strong { font-size: 14px; font-weight: 550; line-height: 1.35; }
-.ux-row-copy small { color: var(--muted); font-size: 12.5px; }
-.ux-empty { margin: var(--s-2) 0 var(--s-4); color: var(--muted); font-size: 14px; line-height: 1.45; }
-.ux-sheet-link { display: inline-flex; align-items: center; min-height: 36px; margin-top: var(--s-3); padding: 0 var(--s-4); border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--surface); color: var(--ink); font-size: 13.5px; font-weight: 550; }
+.ux-row-copy strong { font-size: 0.875rem; font-weight: 550; line-height: 1.35; }
+.ux-row-copy small { color: var(--muted); font-size: 0.7812rem; }
+.ux-empty { margin: var(--s-2) 0 var(--s-4); color: var(--muted); font-size: 0.875rem; line-height: 1.45; }
+.ux-sheet-link { display: inline-flex; align-items: center; min-height: 36px; margin-top: var(--s-3); padding: 0 var(--s-4); border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--surface); color: var(--ink); font-size: 0.8438rem; font-weight: 550; }
 .ux-options { display: flex; flex-direction: column; gap: var(--s-3); padding: var(--s-2) 0 var(--s-2); }
-.ux-option-row > select.ux-option { box-sizing: border-box; width: 100%; max-width: none; min-height: 44px; margin: 0; padding: 0 var(--s-4); border: 1px solid var(--line); border-radius: var(--r-2); background-color: var(--surface); color: var(--ink); font: inherit; font-size: 15px; }
-.ux-option-row > button.ux-option { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; margin: 0; padding: 0 var(--s-4); border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--surface); color: var(--ink); font-size: 14px; font-weight: 550; text-decoration: none; }
+.ux-option-row > select.ux-option { box-sizing: border-box; width: 100%; max-width: none; min-height: 44px; margin: 0; padding: 0 var(--s-4); border: 1px solid var(--line); border-radius: var(--r-2); background-color: var(--surface); color: var(--ink); font: inherit; font-size: 0.9375rem; }
+.ux-option-row > button.ux-option { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; margin: 0; padding: 0 var(--s-4); border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--surface); color: var(--ink); font-size: 0.875rem; font-weight: 550; text-decoration: none; }
 .ux-option-row > button.ux-option::before { content: none; }
 .ux-option-row > .manage-switch.ux-option { display: flex; gap: var(--s-1); margin: 0; padding: var(--s-1); border-radius: var(--r-pill); background: var(--pill); }
-.ux-option-row > .manage-switch.ux-option button { flex: 1; min-height: 36px; border: 0; border-radius: var(--r-pill); background: none; color: var(--muted); font-size: 13.5px; font-weight: 600; }
+.ux-option-row > .manage-switch.ux-option button { flex: 1; min-height: 36px; border: 0; border-radius: var(--r-pill); background: none; color: var(--muted); font-size: 0.8438rem; font-weight: 600; }
 .ux-option-row > .manage-switch.ux-option button[aria-pressed="true"] { background: var(--seg-on, var(--surface)); color: var(--ink); box-shadow: 0 1px 3px rgba(0, 0, 0, .1); }
 
 /* ---- compact header on scroll (phones) ----
@@ -99,7 +99,7 @@ html[data-appearance] dialog[open].ux-sheet { animation: ux-sheet-up .4s var(--e
   /* The screen's name joins the header once its big title has scrolled away. */
   html[data-appearance="prism"] .header .header-title .brand-screen {
     position: static; width: auto; height: auto; overflow: hidden; clip-path: none;
-    font-size: 15px; font-weight: 600; opacity: 0; transition: opacity .3s var(--ease-out, ease), transform .4s var(--ease-rise, ease);
+    font-size: 0.9375rem; font-weight: 600; opacity: 0; transition: opacity .3s var(--ease-out, ease), transform .4s var(--ease-rise, ease);
   }
   html[data-appearance="prism"][data-scrolled] .header .header-title .brand-screen { opacity: 1; }
   html[data-appearance="prism"] .header .header-title .sync-status { display: none; }

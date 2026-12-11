@@ -101,12 +101,12 @@ html[data-appearance="prism"] .sheep-loading {
 }
 .sheep-empty p, .sheep-loading p { margin: 0; }
 .sheep-empty .sheep-art { margin-bottom: 4px; }
-.sheep-empty-title { max-width: 32ch; color: var(--ink, var(--heading)); font-size: 16px; font-weight: 600; line-height: 1.35; letter-spacing: -.01em; }
-.sheep-empty-body { display: -webkit-box; max-width: 36ch; overflow: hidden; color: var(--muted); font-size: 14px; line-height: 1.45; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.sheep-empty-title { max-width: 32ch; color: var(--ink, var(--heading)); font-size: 1rem; font-weight: 600; line-height: 1.35; letter-spacing: -.01em; }
+.sheep-empty-body { display: -webkit-box; max-width: 36ch; overflow: hidden; color: var(--muted); font-size: 0.875rem; line-height: 1.45; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .sheep-empty-action { margin-top: 6px; }
 .sheep-empty-action .link { margin: 0; }
-.sheep-pill { min-height: 36px; padding: 0 16px; border: 1px solid var(--line); border-radius: 999px; background: var(--pill, var(--surface)); color: var(--ink, var(--heading)); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.sheep-pill { min-height: 36px; padding: 0 16px; border: 1px solid var(--line); border-radius: 999px; background: var(--pill, var(--surface)); color: var(--ink, var(--heading)); font: inherit; font-size: 0.8125rem; font-weight: 600; cursor: pointer; }
 .sheep-pill:hover { border-color: var(--muted); }
 
 .sheep-loading,
-html[data-appearance="prism"] .sheep-loading { grid-auto-flow: column; justify-content: center; align-items: center; gap: 10px; padding: 16px 20px; font-size: 14px; }
+html[data-appearance="prism"] .sheep-loading { grid-auto-flow: column; justify-content: center; align-items: center; gap: 10px; padding: 16px 20px; font-size: 0.875rem; }

@@ -5,12 +5,12 @@
    cards, 13px muted details, 15px body, black pills. */
 
 /* ---- title and date ---- */
-html[data-appearance="prism"] #song-root p.planner-head.guide-date { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 0 16px; color: var(--muted); font-size: 15px; }
-html[data-appearance="prism"] #song-root .guide-runsheet { flex: none; min-height: 32px; padding: 0; font-size: 13px; }
+html[data-appearance="prism"] #song-root p.planner-head.guide-date { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 0 16px; color: var(--muted); font-size: 0.9375rem; }
+html[data-appearance="prism"] #song-root .guide-runsheet { flex: none; min-height: 32px; padding: 0; font-size: 0.8125rem; }
 
 /* ---- the three steps: a 4px bar each, ink up to the current one ---- */
 html[data-appearance="prism"] #song-root .guide-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 2px 0 16px; padding: 0; list-style: none; }
-html[data-appearance="prism"] #song-root .guide-steps li { display: grid; gap: 8px; color: var(--muted); font-size: 13px; font-weight: 500; }
+html[data-appearance="prism"] #song-root .guide-steps li { display: grid; gap: 8px; color: var(--muted); font-size: 0.8125rem; font-weight: 500; }
 html[data-appearance="prism"] #song-root .guide-steps li.is-current { color: var(--ink); font-weight: 600; }
 html[data-appearance="prism"] #song-root .guide-bar { position: relative; display: block; height: 4px; overflow: hidden; border-radius: 2px; background: var(--line); }
 html[data-appearance="prism"] #song-root .guide-steps li.is-done .guide-bar::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--ink); transform-origin: left; }
@@ -31,66 +31,66 @@ html[data-appearance="prism"] #song-root .guide-slots { display: grid; gap: 2px;
 html[data-appearance="prism"] #song-root .guide-slot { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; min-height: 56px; padding: 8px 10px; border-radius: 14px; transition: background-color .2s; }
 html[data-appearance="prism"] #song-root .guide-slot.is-active { background: var(--pill); }
 html[data-appearance="prism"] #song-root .guide-slot-text { display: grid; gap: 2px; min-width: 0; }
-html[data-appearance="prism"] #song-root .guide-label { color: var(--muted); font-size: 13px; }
-html[data-appearance="prism"] #song-root .guide-song { color: var(--ink); font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+html[data-appearance="prism"] #song-root .guide-label { color: var(--muted); font-size: 0.8125rem; }
+html[data-appearance="prism"] #song-root .guide-song { color: var(--ink); font-size: 0.9375rem; font-weight: 600; overflow-wrap: anywhere; }
 html[data-appearance="prism"] #song-root .guide-song.is-empty { color: var(--muted); font-weight: 500; }
 html[data-appearance="prism"] #song-root .guide-prep { display: grid; grid-column: 1 / -1; margin: 0; padding: 0; list-style: none; }
 html[data-appearance="prism"] #song-root .guide-prep li { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: 6px; min-height: 36px; }
-html[data-appearance="prism"] #song-root .guide-prep .num { color: var(--muted); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
-html[data-appearance="prism"] #song-root .guide-prep .icon-button { flex: none; width: 32px; min-width: 32px; height: 32px; min-height: 32px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--muted); font-size: 18px; }
-html[data-appearance="prism"] #song-root .guide-pick { min-width: 84px; height: 36px; padding: 0 14px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); color: var(--ink); font-size: 13px; font-weight: 600; transition: background-color .2s, border-color .2s, color .2s; }
+html[data-appearance="prism"] #song-root .guide-prep .num { color: var(--muted); font-size: 0.8125rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+html[data-appearance="prism"] #song-root .guide-prep .icon-button { flex: none; width: 32px; min-width: 32px; height: 32px; min-height: 32px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--muted); font-size: 1.125rem; }
+html[data-appearance="prism"] #song-root .guide-pick { min-width: 84px; height: 36px; padding: 0 14px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); color: var(--ink); font-size: 0.8125rem; font-weight: 600; transition: background-color .2s, border-color .2s, color .2s; }
 html[data-appearance="prism"] #song-root .guide-pick[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--surface); }
 
-html[data-appearance="prism"] #song-root input.guide-search { width: 100%; height: 44px; min-height: 44px; margin: 14px 0 4px; padding: 0 18px; border: 1px solid transparent; border-radius: 22px; background: var(--pill); box-shadow: none; color: var(--ink); font-size: 15px; }
+html[data-appearance="prism"] #song-root input.guide-search { width: 100%; height: 44px; min-height: 44px; margin: 14px 0 4px; padding: 0 18px; border: 1px solid transparent; border-radius: 22px; background: var(--pill); box-shadow: none; color: var(--ink); font-size: 0.9375rem; }
 html[data-appearance="prism"] #song-root input.guide-search:focus { border-color: var(--muted); }
 html[data-appearance="prism"] #song-root .guide-results { display: grid; margin: 0 0 14px; }
 html[data-appearance="prism"] #song-root .guide-result { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 0 6px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; color: var(--ink); text-align: left; }
 html[data-appearance="prism"] #song-root .guide-result:last-child { border-bottom: 0; }
-html[data-appearance="prism"] #song-root .guide-result .num { color: var(--muted); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
-html[data-appearance="prism"] #song-root .guide-result .title { overflow: hidden; font-size: 15px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
-html[data-appearance="prism"] #song-root .guide-tag { padding: 3px 8px; border-radius: 999px; background: var(--pill); color: var(--muted); font-size: 12px; font-weight: 600; white-space: nowrap; }
+html[data-appearance="prism"] #song-root .guide-result .num { color: var(--muted); font-size: 0.8125rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+html[data-appearance="prism"] #song-root .guide-result .title { overflow: hidden; font-size: 0.9375rem; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+html[data-appearance="prism"] #song-root .guide-tag { padding: 3px 8px; border-radius: 999px; background: var(--pill); color: var(--muted); font-size: 0.75rem; font-weight: 600; white-space: nowrap; }
 html[data-appearance="prism"] #song-root .guide-tag.is-recent { background: var(--warn-soft); color: var(--warn); }
-html[data-appearance="prism"] #song-root .guide-hint { margin: 6px 6px 4px; font-size: 13px; }
+html[data-appearance="prism"] #song-root .guide-hint { margin: 6px 6px 4px; font-size: 0.8125rem; }
 
 /* The step's main button: 50px, full width. */
-html[data-appearance="prism"] #song-root .primary:is(.guide-next, .guide-copy) { width: 100%; min-height: 50px; border-radius: 25px; font-size: 15px; }
+html[data-appearance="prism"] #song-root .primary:is(.guide-next, .guide-copy) { width: 100%; min-height: 50px; border-radius: 25px; font-size: 0.9375rem; }
 html[data-appearance="prism"] #song-root .primary.guide-next:disabled { opacity: .35; }
 html[data-appearance="prism"] #song-root .primary.guide-copy { transition: background-color .25s, border-color .25s, transform .15s; }
 html[data-appearance="prism"] #song-root .primary.guide-copy.is-copied { border-color: var(--ok); background: var(--ok); color: #fff; }
 
 /* ---- Confirm ---- */
-html[data-appearance="prism"] #song-root .guide-total { margin: 12px 0 0; font-size: 13px; }
-html[data-appearance="prism"] #song-root .guide-missing { margin: 10px 0 0; padding: 10px 12px; border-radius: 12px; background: var(--warn-soft); color: var(--warn); font-size: 13px; font-weight: 600; }
+html[data-appearance="prism"] #song-root .guide-total { margin: 12px 0 0; font-size: 0.8125rem; }
+html[data-appearance="prism"] #song-root .guide-missing { margin: 10px 0 0; padding: 10px 12px; border-radius: 12px; background: var(--warn-soft); color: var(--warn); font-size: 0.8125rem; font-weight: 600; }
 html[data-appearance="prism"] #song-root .guide-actions { display: flex; gap: 10px; }
-html[data-appearance="prism"] #song-root .guide-actions > :is(.ghost, .primary) { min-height: 50px; border-radius: 25px; font-size: 15px; }
+html[data-appearance="prism"] #song-root .guide-actions > :is(.ghost, .primary) { min-height: 50px; border-radius: 25px; font-size: 0.9375rem; }
 html[data-appearance="prism"] #song-root .guide-actions > .ghost { flex: 1; }
 html[data-appearance="prism"] #song-root .guide-actions > .primary { flex: 2; }
 
 /* ---- Share ---- */
-html[data-appearance="prism"] #song-root .guide-confirmed { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; color: var(--ok); font-size: 15px; font-weight: 600; }
+html[data-appearance="prism"] #song-root .guide-confirmed { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; color: var(--ok); font-size: 0.9375rem; font-weight: 600; }
 html[data-appearance="prism"] #song-root .guide-confirmed .song-check { width: 22px; height: 22px; }
-html[data-appearance="prism"] #song-root .guide-preview { padding: 14px 16px; border-radius: 16px; background: var(--pill); color: var(--ink); font-size: 14px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+html[data-appearance="prism"] #song-root .guide-preview { padding: 14px 16px; border-radius: 16px; background: var(--pill); color: var(--ink); font-size: 0.875rem; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
 html[data-appearance="prism"] #song-root .guide-edit { min-height: 44px; margin-top: 4px; }
 
 /* ---- Upcoming as presider ---- */
 html[data-appearance="prism"] #song-root .guide-upcoming { margin-top: 26px; }
 html[data-appearance="prism"] #song-root .guide-rows { padding: 0 16px; }
-html[data-appearance="prism"] #song-root .guide-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 56px; padding: 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; color: var(--ink); font-size: 15px; font-weight: 500; text-align: left; }
+html[data-appearance="prism"] #song-root .guide-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 56px; padding: 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; color: var(--ink); font-size: 0.9375rem; font-weight: 500; text-align: left; }
 html[data-appearance="prism"] #song-root .guide-row:last-child { border-bottom: 0; }
 html[data-appearance="prism"] #song-root .guide-row.is-current .guide-when::before { content: ""; display: inline-block; width: 6px; height: 6px; margin: 0 8px 2px 0; border-radius: 50%; background: var(--ink); vertical-align: middle; }
-html[data-appearance="prism"] #song-root .guide-clock { margin-left: 8px; color: var(--muted); font-size: 13px; font-weight: 400; }
-html[data-appearance="prism"] #song-root .guide-status { flex: none; color: var(--muted); font-size: 13px; }
+html[data-appearance="prism"] #song-root .guide-clock { margin-left: 8px; color: var(--muted); font-size: 0.8125rem; font-weight: 400; }
+html[data-appearance="prism"] #song-root .guide-status { flex: none; color: var(--muted); font-size: 0.8125rem; }
 
 /* ---- No Presider duty coming up ---- */
 html[data-appearance="prism"] #song-root .guide-empty { display: grid; justify-items: start; gap: 10px; padding: 20px; }
-html[data-appearance="prism"] #song-root .guide-empty h3 { margin: 4px 0 0; color: var(--ink); font-size: 16px; font-weight: 600; }
-html[data-appearance="prism"] #song-root .guide-empty .hint { margin: 0 0 6px; color: var(--muted); font-size: 15px; line-height: 1.45; }
-html[data-appearance="prism"] #song-root .guide-empty > :is(.primary, .ghost) { width: 100%; min-height: 50px; border-radius: 25px; font-size: 15px; }
+html[data-appearance="prism"] #song-root .guide-empty h3 { margin: 4px 0 0; color: var(--ink); font-size: 1rem; font-weight: 600; }
+html[data-appearance="prism"] #song-root .guide-empty .hint { margin: 0 0 6px; color: var(--muted); font-size: 0.9375rem; line-height: 1.45; }
+html[data-appearance="prism"] #song-root .guide-empty > :is(.primary, .ghost) { width: 100%; min-height: 50px; border-radius: 25px; font-size: 0.9375rem; }
 
 /* ---- service cards: one full-width action, then chips ---- */
 html[data-appearance="prism"] #song-root .svc-card > .primary.svc-main { width: 100%; min-height: 48px; margin-top: 2px; border-radius: 24px; }
 html[data-appearance="prism"] #song-root .svc-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-html[data-appearance="prism"] #song-root .svc-chip { display: inline-flex; align-items: center; min-height: 34px; padding: 0 12px; border: 0; border-radius: 17px; background: var(--pill); color: var(--ink); font-size: 13px; font-weight: 600; transition: background-color .15s, transform .15s; }
+html[data-appearance="prism"] #song-root .svc-chip { display: inline-flex; align-items: center; min-height: 34px; padding: 0 12px; border: 0; border-radius: 17px; background: var(--pill); color: var(--ink); font-size: 0.8125rem; font-weight: 600; transition: background-color .15s, transform .15s; }
 html[data-appearance="prism"] #song-root button.svc-chip:hover { background: var(--pill-hover); }
 html[data-appearance="prism"] #song-root button.svc-chip:active { transform: scale(.96); }
 html[data-appearance="prism"] #song-root .svc-chip.is-danger { color: var(--danger); }

@@ -332,7 +332,7 @@ test('a member opens the exact personal service from My Duties on phone and desk
     }, { service, member });
     assert.match(label, /^View .* on Schedule$/);
     assert.ok(departments[0]);
-    const expectedDate = label.match(/^View (.*), \d{1,2}:\d{2} (?:AM|PM) /)?.[1];
+    const expectedDate = label.match(/^View (.*?): /)?.[1];
     assert.ok(expectedDate);
 
     await tab(page, 'schedule');

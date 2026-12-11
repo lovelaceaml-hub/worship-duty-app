@@ -30,16 +30,16 @@ html[data-appearance="prism"] {
 
 html[data-appearance="prism"] .duty-chip {
   display: inline-flex; align-items: center; flex: none; width: fit-content; min-height: 22px; padding: 2px 9px;
-  border-radius: 999px; background: var(--pill); color: var(--ink); font-size: 12px; font-weight: 600; line-height: 1.3; white-space: nowrap;
+  border-radius: 999px; background: var(--pill); color: var(--ink); font-size: 0.75rem; font-weight: 600; line-height: 1.3; white-space: nowrap;
 }
 html[data-appearance="prism"] .duty-chip.is-waiting { background: var(--duty-wait-bg); color: var(--duty-wait-ink); }
 html[data-appearance="prism"] #view .duty-link {
   min-height: 32px; padding: 4px 0; border: 0; background: transparent; color: var(--ink);
-  font: inherit; font-size: 13px; font-weight: 600; text-decoration: underline; text-decoration-color: var(--duty-hair); text-underline-offset: 3px; cursor: pointer;
+  font: inherit; font-size: 0.8125rem; font-weight: 600; text-decoration: underline; text-decoration-color: var(--duty-hair); text-underline-offset: 3px; cursor: pointer;
 }
 html[data-appearance="prism"] #view .duty-link:hover { text-decoration-color: currentColor; }
 html[data-appearance="prism"] .duty-song {
-  display: flex; align-items: center; gap: 6px; min-width: 0; margin: 0; color: var(--muted); font-size: 13px;
+  display: flex; align-items: center; gap: 6px; min-width: 0; margin: 0; color: var(--muted); font-size: 0.8125rem;
 }
 html[data-appearance="prism"] .duty-song svg { flex: none; }
 html[data-appearance="prism"] .duty-song span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -48,38 +48,38 @@ html[data-appearance="prism"] .duty-song span { overflow: hidden; text-overflow:
 
 html[data-appearance="prism"] #view .duty-next { display: flex; flex-direction: column; align-items: stretch; gap: 6px; margin: 0 0 12px; padding: 14px 16px; }
 html[data-appearance="prism"] .duty-next > * { margin: 0; }
-html[data-appearance="prism"] .duty-next-status { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; font-weight: 500; }
+html[data-appearance="prism"] .duty-next-status { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 0.8125rem; font-weight: 500; }
 html[data-appearance="prism"] .duty-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--duty-go); }
 html[data-appearance="prism"] .duty-dot.is-waiting { background: var(--duty-wait); animation: duty-pulse 2s ease-in-out infinite; }
 @keyframes duty-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(240, 180, 41, .45); } 50% { box-shadow: 0 0 0 6px rgba(240, 180, 41, 0); } }
 html[data-appearance="prism"] .duty-next-status .service-now { color: var(--ink); font-weight: 600; }
-html[data-appearance="prism"] .duty-next .duty-next-title { margin-top: 0; color: var(--ink); font-size: 26px; font-weight: 650; letter-spacing: -.03em; line-height: 1.15; }
+html[data-appearance="prism"] .duty-next .duty-next-title { margin-top: 0; color: var(--ink); font-size: 1.625rem; font-weight: 650; letter-spacing: -.03em; line-height: 1.15; }
 html[data-appearance="prism"] #view .duty-next .duty-service-link {
   display: block; width: fit-content; max-width: 100%; min-height: 0; margin-top: -6px; padding: 2px 0; border: 0; border-radius: 6px;
-  background: transparent; color: var(--muted); font-size: 15px; font-weight: 400; text-align: left;
+  background: transparent; color: var(--muted); font-size: 0.9375rem; font-weight: 400; text-align: left;
 }
 html[data-appearance="prism"] #view .duty-next .duty-service-link::after { content: none; }
 html[data-appearance="prism"] #view .duty-next .duty-service-link:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 html[data-appearance="prism"] .duty-next .duty-song { margin-top: -4px; }
 html[data-appearance="prism"] .duty-songs-state { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
-html[data-appearance="prism"] .duty-with { display: flex; align-items: center; gap: 10px; color: var(--ink); font-size: 14px; }
+html[data-appearance="prism"] .duty-with { display: flex; align-items: center; gap: 10px; color: var(--ink); font-size: 0.875rem; }
 html[data-appearance="prism"] .duty-faces { display: flex; padding-left: 6px; }
 html[data-appearance="prism"] .duty-face {
   display: grid; place-items: center; width: 26px; height: 26px; margin-left: -6px; border-radius: 50%;
-  background: var(--duty-tint-1); box-shadow: 0 0 0 2px var(--surface); color: var(--ink); font-size: 12px; font-weight: 600;
+  background: var(--duty-tint-1); box-shadow: 0 0 0 2px var(--surface); color: var(--ink); font-size: 0.75rem; font-weight: 600;
 }
 html[data-appearance="prism"] .duty-face[data-tint="2"] { background: var(--duty-tint-2); }
 html[data-appearance="prism"] .duty-face[data-tint="3"] { background: var(--duty-tint-3); }
 html[data-appearance="prism"] .duty-face[data-tint="4"] { background: var(--duty-tint-4); }
-html[data-appearance="prism"] .duty-also { color: var(--muted); font-size: 13px; line-height: 1.4; }
+html[data-appearance="prism"] .duty-also { color: var(--muted); font-size: 0.8125rem; line-height: 1.4; }
 html[data-appearance="prism"] .duty-also > span { white-space: nowrap; }
 html[data-appearance="prism"] .duty-also strong { color: var(--ink); font-weight: 600; }
-html[data-appearance="prism"] .duty-next .duty-state { color: var(--muted); font-size: 13px; line-height: 1.45; }
-html[data-appearance="prism"] .duty-next .duty-state .link { min-height: 32px; padding: 4px 2px; font-size: 13px; }
+html[data-appearance="prism"] .duty-next .duty-state { color: var(--muted); font-size: 0.8125rem; line-height: 1.45; }
+html[data-appearance="prism"] .duty-next .duty-state .link { min-height: 32px; padding: 4px 2px; font-size: 0.8125rem; }
 html[data-appearance="prism"] .duty-actions { display: flex; gap: 8px; margin-top: 4px; }
 html[data-appearance="prism"] #view .duty-button {
   flex: 1; min-width: 0; min-height: 44px; padding: 0 14px; border: 0; border-radius: 22px;
-  background: var(--pill); color: var(--ink); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer;
+  background: var(--pill); color: var(--ink); font: inherit; font-size: 0.9375rem; font-weight: 600; cursor: pointer;
   transition: background-color .2s var(--ease-out), transform .18s var(--ease-rise);
 }
 html[data-appearance="prism"] #view .duty-button:hover { background: var(--pill-hover); }
@@ -92,13 +92,13 @@ html[data-appearance="prism"] .duty-tiles { display: grid; grid-template-columns
 html[data-appearance="prism"] .duty-tile {
   display: grid; gap: 2px; min-width: 0; margin: 0; padding: 12px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface);
 }
-html[data-appearance="prism"] .duty-tile b { color: var(--ink); font-size: 22px; font-weight: 650; letter-spacing: -.02em; line-height: 1.1; }
-html[data-appearance="prism"] .duty-tile span { display: -webkit-box; overflow: hidden; color: var(--muted); font-size: 12.5px; line-height: 1.3; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+html[data-appearance="prism"] .duty-tile b { color: var(--ink); font-size: 1.375rem; font-weight: 650; letter-spacing: -.02em; line-height: 1.1; }
+html[data-appearance="prism"] .duty-tile span { display: -webkit-box; overflow: hidden; color: var(--muted); font-size: 0.7812rem; line-height: 1.3; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
 
 /* ---- M3 Upcoming / Past and the duty rows ---- */
 
 html[data-appearance="prism"] .duty-lists { margin: 0 0 18px; }
-html[data-appearance="prism"] .duty-list-title { margin: 0 4px 4px; color: var(--muted); font-size: 13px; font-weight: 500; }
+html[data-appearance="prism"] .duty-list-title { margin: 0 4px 4px; color: var(--muted); font-size: 0.8125rem; font-weight: 500; }
 html[data-appearance="prism"] #view .duty-switch {
   position: relative; display: inline-grid; grid-template-columns: 96px 96px; gap: 4px; margin: 0 0 4px; padding: 4px; border-radius: 22px; background: var(--pill);
 }
@@ -113,13 +113,13 @@ html[data-appearance="prism"] #view .duty-switch.is-past.is-sliding::before { an
 @keyframes duty-thumb-back { from { transform: translateX(100px); } to { transform: translateX(0); } }
 html[data-appearance="prism"] #view .duty-switch button {
   position: relative; z-index: 1; width: 96px; min-height: 36px; padding: 0; border-radius: 18px;
-  background: transparent; box-shadow: none; color: var(--muted); font-size: 13px; font-weight: 600;
+  background: transparent; box-shadow: none; color: var(--muted); font-size: 0.8125rem; font-weight: 600;
 }
 html[data-appearance="prism"] #view .duty-switch button[aria-pressed="true"] { background: transparent; box-shadow: none; color: var(--ink); }
 html[data-appearance="prism"] .duty-switch button span, html[data-appearance="prism"] .duty-list-title span { color: var(--muted); font-weight: 500; }
 
 html[data-appearance="prism"] .duty-group { margin: 0; }
-html[data-appearance="prism"] .duty-group-head { margin: 18px 4px 8px; color: var(--muted); font-size: 13px; font-weight: 500; letter-spacing: 0; }
+html[data-appearance="prism"] .duty-group-head { margin: 18px 4px 8px; color: var(--muted); font-size: 0.8125rem; font-weight: 500; letter-spacing: 0; }
 
 html[data-appearance="prism"] #view .duty-item { margin: 0 0 8px; padding: 0; overflow: hidden; border-radius: 20px; }
 html[data-appearance="prism"] #view .duty-item-head {
@@ -130,12 +130,12 @@ html[data-appearance="prism"] #view .duty-item-head:focus-visible { outline-offs
 html[data-appearance="prism"] .duty-day {
   display: grid; place-content: center; justify-items: center; width: 46px; height: 50px; border-radius: 14px; background: var(--pill); color: var(--ink);
 }
-html[data-appearance="prism"] .duty-day small { font-size: 11px; font-weight: 600; letter-spacing: .02em; opacity: .7; }
-html[data-appearance="prism"] .duty-day b { font-size: 19px; font-weight: 650; letter-spacing: -.02em; line-height: 1.1; }
+html[data-appearance="prism"] .duty-day small { font-size: 0.6875rem; font-weight: 600; letter-spacing: .02em; opacity: .7; }
+html[data-appearance="prism"] .duty-day b { font-size: 1.1875rem; font-weight: 650; letter-spacing: -.02em; line-height: 1.1; }
 html[data-appearance="prism"] .duty-item.is-soon .duty-day { background: var(--ink); color: var(--canvas); }
 html[data-appearance="prism"] .duty-item-text { display: grid; gap: 2px; min-width: 0; }
-html[data-appearance="prism"] .duty-item .duty-title { overflow: hidden; color: var(--ink); font-size: 16px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
-html[data-appearance="prism"] #view .duty-item .duty-time { order: 0; justify-self: start; margin: 0; overflow: hidden; color: var(--muted); font-size: 13px; font-weight: 400; text-align: left; text-overflow: ellipsis; white-space: nowrap; }
+html[data-appearance="prism"] .duty-item .duty-title { overflow: hidden; color: var(--ink); font-size: 1rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+html[data-appearance="prism"] #view .duty-item .duty-time { order: 0; justify-self: start; margin: 0; overflow: hidden; color: var(--muted); font-size: 0.8125rem; font-weight: 400; text-align: left; text-overflow: ellipsis; white-space: nowrap; }
 html[data-appearance="prism"] .duty-item-head .service-now { flex: none; }
 html[data-appearance="prism"] .duty-chevron { color: var(--muted); transition: transform .3s var(--ease-out); }
 html[data-appearance="prism"] .duty-item.is-open .duty-chevron { transform: rotate(180deg); }
@@ -151,26 +151,26 @@ html[data-appearance="prism"] #view .duty-item .duty-team { display: block; marg
 html[data-appearance="prism"] #view .duty-team .duty-group { margin: 0; }
 html[data-appearance="prism"] #view .duty-team .person.is-me { padding: 0; border-radius: 0; background: transparent; color: var(--ink); }
 html[data-appearance="prism"] #view .duty-team .duty-group-name {
-  display: block; margin: 0 0 4px; padding: 0; border: 0; color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: 0; text-transform: none;
+  display: block; margin: 0 0 4px; padding: 0; border: 0; color: var(--muted); font-size: 0.75rem; font-weight: 600; letter-spacing: 0; text-transform: none;
 }
 html[data-appearance="prism"] #view .duty-team .duty-group-name::before { content: none; }
 html[data-appearance="prism"] #view .duty-team .duty-group-name::after { content: " team"; }
 html[data-appearance="prism"] #view .duty-team .duty-row {
-  display: flex; align-items: baseline; justify-content: space-between; gap: 10px; min-height: 30px; padding: 5px 0; border-top: 1px solid var(--hairline); font-size: 14px;
+  display: flex; align-items: baseline; justify-content: space-between; gap: 10px; min-height: 30px; padding: 5px 0; border-top: 1px solid var(--hairline); font-size: 0.875rem;
 }
 html[data-appearance="prism"] #view .duty-team .duty-row:first-of-type { border-top: 0; }
-html[data-appearance="prism"] #view .duty-team .duty-name { flex: 1 1 auto; color: var(--muted); font-size: 14px; }
+html[data-appearance="prism"] #view .duty-team .duty-name { flex: 1 1 auto; color: var(--muted); font-size: 0.875rem; }
 html[data-appearance="prism"] #view .duty-team .person { color: var(--ink); text-align: right; }
 html[data-appearance="prism"] #view .duty-team .person.is-me { font-weight: 650; }
-html[data-appearance="prism"] .duty-note { color: var(--muted); font-size: 13px; line-height: 1.45; }
+html[data-appearance="prism"] .duty-note { color: var(--muted); font-size: 0.8125rem; line-height: 1.45; }
 html[data-appearance="prism"] .duty-row-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 html[data-appearance="prism"] #view .duty-pill {
   display: inline-flex; align-items: center; min-height: 38px; padding: 0 16px; border: 1px solid var(--line); border-radius: 19px;
-  background: var(--surface); color: var(--ink); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+  background: var(--surface); color: var(--ink); font: inherit; font-size: 0.8125rem; font-weight: 600; cursor: pointer;
 }
 html[data-appearance="prism"] #view button.duty-pill:hover { border-color: var(--duty-hair); background: var(--subtle); }
 html[data-appearance="prism"] #view .duty-pill.is-done { border-color: transparent; background: var(--pill); color: var(--muted); cursor: default; }
-html[data-appearance="prism"] .duty-empty { margin: 8px 0 0; padding: 22px 16px; border: 1px dashed var(--duty-hair); border-radius: 20px; color: var(--muted); font-size: 14px; text-align: center; }
+html[data-appearance="prism"] .duty-empty { margin: 8px 0 0; padding: 22px 16px; border: 1px dashed var(--duty-hair); border-radius: 20px; color: var(--muted); font-size: 0.875rem; text-align: center; }
 
 /* ---- M5 what follows the list ---- */
 
@@ -209,30 +209,30 @@ html[data-appearance="prism"] dialog.sheet.is-closing .sheet-panel { animation: 
 html[data-appearance="prism"] .request-sheet { display: flex; flex-direction: column; margin: 0; }
 html[data-appearance="prism"] .request-sheet > * { margin: 0; }
 html[data-appearance="prism"] .sheet-grabber { display: none; align-self: center; width: 40px; height: 5px; margin-bottom: 16px; border-radius: 3px; background: var(--duty-hair); }
-html[data-appearance="prism"] .request-sheet .sheet-title { color: var(--ink); font-size: 22px; font-weight: 650; letter-spacing: -.02em; line-height: 1.2; }
-html[data-appearance="prism"] .sheet-sub { margin-top: 4px; color: var(--muted); font-size: 14px; }
-html[data-appearance="prism"] .sheet-label { margin-top: 20px; color: var(--muted); font-size: 13px; font-weight: 500; }
+html[data-appearance="prism"] .request-sheet .sheet-title { color: var(--ink); font-size: 1.375rem; font-weight: 650; letter-spacing: -.02em; line-height: 1.2; }
+html[data-appearance="prism"] .sheet-sub { margin-top: 4px; color: var(--muted); font-size: 0.875rem; }
+html[data-appearance="prism"] .sheet-label { margin-top: 20px; color: var(--muted); font-size: 0.8125rem; font-weight: 500; }
 html[data-appearance="prism"] .reason-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 html[data-appearance="prism"] .reason-chip {
   min-height: 38px; padding: 0 15px; border: 1px solid var(--line); border-radius: 19px; background: var(--surface);
-  color: var(--ink); font: inherit; font-size: 14px; font-weight: 500; cursor: pointer;
+  color: var(--ink); font: inherit; font-size: 0.875rem; font-weight: 500; cursor: pointer;
   transition: background-color .2s var(--ease-out), color .2s var(--ease-out), border-color .2s var(--ease-out), transform .18s var(--ease-rise);
 }
 html[data-appearance="prism"] .reason-chip:active { transform: scale(.96); }
 html[data-appearance="prism"] .reason-chip[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--canvas); }
 html[data-appearance="prism"] .request-sheet .sheet-note {
   width: 100%; min-height: 74px; margin-top: 14px; padding: 12px 14px; border: 0; border-radius: 16px;
-  background: var(--pill); color: var(--ink); font: inherit; font-size: 15px; line-height: 1.45; resize: vertical;
+  background: var(--pill); color: var(--ink); font: inherit; font-size: 0.9375rem; line-height: 1.45; resize: vertical;
 }
 html[data-appearance="prism"] .request-sheet .sheet-note::placeholder { color: var(--muted); }
-html[data-appearance="prism"] .sheet-hint { margin-top: 8px; color: var(--muted); font-size: 12.5px; line-height: 1.45; }
+html[data-appearance="prism"] .sheet-hint { margin-top: 8px; color: var(--muted); font-size: 0.7812rem; line-height: 1.45; }
 html[data-appearance="prism"] .request-sheet .sheet-send {
   min-height: 50px; margin-top: 16px; border: 0; border-radius: 25px; background: var(--ink); color: var(--canvas);
-  font: inherit; font-size: 16px; font-weight: 600; cursor: pointer;
+  font: inherit; font-size: 1rem; font-weight: 600; cursor: pointer;
 }
 html[data-appearance="prism"] .request-sheet .sheet-send:disabled { opacity: .6; cursor: default; }
 html[data-appearance="prism"] .request-sheet .sheet-cancel {
-  min-height: 44px; margin-top: 4px; border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 15px; font-weight: 500; cursor: pointer;
+  min-height: 44px; margin-top: 4px; border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 0.9375rem; font-weight: 500; cursor: pointer;
 }
 
 /* ---- phone ---- */

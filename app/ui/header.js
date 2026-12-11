@@ -67,7 +67,7 @@ export function paintHeader(inApp, link) {
   const person = inApp ? nameOf(ui.me) : '';
   all('[data-slot="member"]').forEach(button => {
     button.hidden = !person;
-    button.setAttribute('aria-label', person ? 'Account menu for ' + person : 'Account menu');
+    button.setAttribute('aria-label', person ? initials(person) + ', account menu for ' + person : 'Account menu');
   });
   all('[data-slot="menu"] [data-view="availability"], [data-slot="menu"] [data-view="settings"], [data-slot="you-label"]').forEach(item => { item.hidden = draftOnly; });
   all('[data-slot="view-as"]').forEach(item => {
