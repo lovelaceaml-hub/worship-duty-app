@@ -125,17 +125,20 @@ dialog.assistant-sheet[open]::backdrop { background: rgba(17, 17, 19, 0.08); }
 .assistant-drop-hint { display: none; }
 .assistant-drop .assistant-drop-hint { position: absolute; inset: 8px; z-index: 3; display: grid; place-content: center; justify-items: center; gap: 12px; pointer-events: none; background: var(--as-bg); color: var(--as-ink); border: 2px dashed var(--as-muted); border-radius: 20px; }
 .assistant-drop-hint svg { width: 32px; height: 32px; }
-/* On a phone the sheet fills the space between the app header and the tab
-   bar, at the page's own side margins. */
+/* On a phone the sheet fills the screen. */
 @media (max-width: 640px) {
   dialog.assistant-sheet[open] {
-    top: calc(env(safe-area-inset-top) + 66px);
-    right: var(--gutter, 16px);
-    bottom: var(--above-tabs, calc(84px + env(safe-area-inset-bottom)));
-    left: var(--gutter, 16px);
+    /* Full screen, like the Assistant board: the sheet covers the app,
+       with room for the phone's own status bar and home bar. */
+    inset: 0;
     width: auto;
     height: auto;
-    border-radius: 24px;
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    transform-origin: bottom center;
   }
   dialog.assistant-sheet.assistant-keyboard[open] { top: var(--assistant-top); bottom: var(--assistant-bottom); }
   dialog.assistant-sheet.assistant-keyboard[open] .assistant-sheep { display: none; }

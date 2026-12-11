@@ -63,12 +63,12 @@ export function render({ attention } = {}) {
     </label>` : current[0] === 'departments' ? html`<h1 class="manage-title">Manage</h1>` : html`<h1 class="manage-title picker-single">${department}</h1>`;
   return html`
     <header class="manage-head">${title}</header>
-    ${draftOnly || current[0] === 'data' ? '' : dataSection.sheetBar()}
     <nav class="sections manage-tabs scroll-x" aria-label="Manage sections" data-subnav>
       ${list.map(([id, label, , count]) => html`<button type="button" class="${id === current[0] ? 'is-active' : ''}" data-act="manage-section" data-section="${id}"
         ${id === current[0] ? html`aria-current="page"` : ''}>${label}${count ? html` <span class="count">${count}</span>` : ''}</button>`)}
     </nav>
-    <div class="manage-section" data-section="${current[0]}">${current[2].render()}</div>`;
+    <div class="manage-section" data-section="${current[0]}">${current[2].render()}</div>
+    ${draftOnly || current[0] === 'data' ? '' : dataSection.sheetBar()}`;
 }
 
 export function mounted(view) {

@@ -82,13 +82,16 @@ if (window.matchMedia) window.matchMedia('(min-width: 900px)').addEventListener(
 
 /* ---- notes above the month ---- */
 
-function notes() {
+/* Warnings come before the month; quiet notes go after it, so the month
+   list is the first thing on the page. */
+function notes(kind = 'warning') {
   const settings = data.settings || {};
   const out = [];
+  const info = [];
   // While the app does not write to the Sheet, the two can differ: the app
   // keeps its changes until the Sheet changes that duty (see sheet-lib.js).
   if (!draftOnly && feature('sheetSync') && !feature('sheetWrite')) {
-    out.push(html`<p class="card-note">Changes made here stay in the app, but the Google Sheet is not updated. Change the Sheet too if people use it. A later change to the same duty in the Sheet replaces the app's.</p>`);
+    info.push(html`<p class="card-note">Changes made here stay in the app, but the Google Sheet is not updated. Change the Sheet too if people use it. A later change to the same duty in the Sheet replaces the app's.</p>`);
   }
   if (!draftOnly && settings.sheetStatus && settings.sheetStatus.ok === false) {
     out.push(html`<p class="card-note is-warning">Changes are not reaching the Google Sheet: ${settings.sheetStatus.message}${isAdmin() ? ' See Manage, Data.' : ''}</p>`);
@@ -100,10 +103,10 @@ function notes() {
     .forEach(({ service, duty, marker }) => out.push(html`<p class="card-note is-warning">${nameOf(canonical(marker.memberName))} can no longer make ${dutyName(duty)} on ${shortDate(service.date)} ${service.service}.
       <button type="button" class="link" data-act="planning-open" data-service="${serviceId(service)}">Open</button></p>`));
   if (!draftOnly && isAdmin() && settings.feastNotice && settings.feastNotice.year) {
-    out.push(html`<p class="card-note">The regular services for ${settings.feastNotice.year} are in. Add that year's feast services.
+    info.push(html`<p class="card-note">The regular services for ${settings.feastNotice.year} are in. Add that year's feast services.
       <button type="button" class="link" data-act="feast-done">Done</button></p>`);
   }
-  return out;
+  return kind === 'info' ? info : out;
 }
 
 function addForm() {
@@ -158,6 +161,7 @@ export function render() {
     ${open && isWide ? html`<section class="card plan-open-card">${details(open, context)}</section>` : ''}
     ${visibleServices.length ? (isWide ? grid(visibleServices, context) : list(visibleServices, context))
       : empty('No services in ' + monthName(current) + '.' + (!draftOnly && isAdmin() ? ' Add a year of services in Manage, Data, or add one above.' : ''))}
+    ${notes('info')}
     ${fillBar()}`;
 }
 
