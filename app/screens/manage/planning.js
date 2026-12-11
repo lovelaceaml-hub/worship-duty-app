@@ -6,7 +6,6 @@ import { html } from '../../html.js';
 import { defineActions } from '../../actions.js';
 import { data, ui, nameOf } from '../../store.js';
 import { empty } from '../../ui/components.js';
-import { notice } from '../../ui/banners.js';
 import { departmentOf, dutyName } from '../../config/duties.js';
 import { upcoming, serviceId } from '../../lib/services.js';
 import { shortDate, todayISO, addDays } from '../../lib/dates.js';
@@ -15,13 +14,13 @@ import { fillDuties } from '../../lib/fill.js';
 import { byTitle } from '../../lib/names.js';
 import { roster, profileOf, loadRoster, refreshRosters } from '../../services/rosters.js';
 import { legacyRoster } from '../../services/departments.js';
-import { saveDuty } from '../../services/planner.js';
 import { openConflicts } from '../../services/attention.js';
 import { canEditDuty } from '../../services/access.js';
 import { canSetOkPair } from '../../services/schedule.js';
 import { managedDepartment, shownFor, departmentsShown, serviceById } from './scope.js';
 import { openServiceFromChecks } from './services.js';
 import { planContext, needsLook } from './plan-cell.js';
+import { saveDutyWithUndo } from '../../ui/undo-duty.js';
 
 function conflicts(stats) {
   const list = openConflicts().filter(item => shownFor(managedDepartment())(item.service));
@@ -155,12 +154,7 @@ defineActions({
       const service = serviceById(el.dataset.service);
       const profile = profileOf(departmentOf(el.dataset.duty).name, el.dataset.uid);
       if (!service || !profile) return;
-      const holder = (service.assignments || {})[el.dataset.duty] || '';
-      if (!confirm('Give ' + dutyName(el.dataset.duty) + ' on ' + shortDate(service.date) + ' ' + service.service + ' to ' + nameOf(profile.memberName) + '?' +
-        (holder ? ' ' + nameOf(holder) + ' comes off it.' : ''))) return;
-      saveDuty(service, el.dataset.duty, profile).then(saved => {
-        if (saved) notice(nameOf(profile.memberName) + ' has ' + dutyName(el.dataset.duty) + ' on ' + shortDate(service.date) + ' now.');
-      });
+      saveDutyWithUndo(service, el.dataset.duty, profile);
     }
   }
 });

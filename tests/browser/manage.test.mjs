@@ -559,10 +559,9 @@ test('Requests: a past request leaves the count, and one for a deleted service c
   await page.locator('#view .manage-tool[data-section="requests"]').click();
   const gone = page.locator('#view .request', { hasText: 'This service was moved or deleted' });
   await gone.waitFor();
-  accept(page);
   await gone.locator('[data-act="request-close"]').click();
   await banner(page, 'Request closed.');
-  assert.equal((await fakeDoc(page, 'requests/gone')).status, 'declined');
+  await page.waitForFunction(() => window.__fake.get('requests/gone').status === 'declined');
   await page.locator('#view [data-act="expand"][data-key="requests-done"]').click();
   await page.locator('#view .list-item', { hasText: 'Sat, Jul 4' }).locator('.status', { hasText: /past/i }).waitFor();
   assert.deepEqual(errors, []);
@@ -602,9 +601,9 @@ test('when Approve can no longer work, the request card offers to close it', asy
   await card.locator('button[type="submit"]', { hasText: 'Approve, leave it open' }).click();
   await card.locator('.card-note', { hasText: 'That member is no longer on that duty. Decline the request to close it' }).waitFor();
   await page.evaluate(() => { window.__fakeFail = {}; });
-  accept(page);
   await card.locator('[data-act="request-close"]').click();
   await banner(page, 'Request closed.');
+  await page.waitForFunction(() => window.__fake.paths('requests/').map(item => window.__fake.get(item)).some(item => item.name === 'S. Leah' && item.status === 'declined'));
   const request = await page.evaluate(() => window.__fake.paths('requests/').map(item => window.__fake.get(item)).find(item => item.name === 'S. Leah'));
   assert.equal(request.status, 'declined');
   assert.deepEqual(errors, []);

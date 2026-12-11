@@ -48,17 +48,20 @@ export async function loadFeedback(force = false) {
   renderSoon();
 }
 
-export async function markDone(id) {
+export async function markDone(id, { quiet = false } = {}) {
   try {
     await write(() => fb.updateDoc(fb.doc(fb.db, 'feedback', id), { status: 'done' }));
     const entry = (feedback.list || []).find(item => item.id === id);
     if (entry) entry.status = 'done';
     // The server sends the member a notification (functions onFeedbackDone).
-    notice('Marked done. ' + (entry && entry.name ? nameOf(entry.name) : 'The sender') + ' gets a notification if their alerts are on.');
+    if (!quiet) notice('Marked done. ' + (entry && entry.name ? nameOf(entry.name) : 'The sender') + ' gets a notification if their alerts are on.');
+    return true;
   } catch (_error) {
     notice('That change was not saved. Try again.', true);
+    return false;
+  } finally {
+    renderSoon();
   }
-  renderSoon();
 }
 
 export async function deleteFeedback(id) {

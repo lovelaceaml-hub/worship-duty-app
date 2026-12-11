@@ -29,8 +29,9 @@ import { reasonText, reasonNote, holderNote } from '../../lib/reasons.js';
 import { isOpen } from '../../lib/requests.js';
 import { canEditDuty, canResolveRequest } from '../../services/access.js';
 import { roster, rosterLoaded, profileOf } from '../../services/rosters.js';
-import { keyOf, proposalsIn, changeProposal, savingName, saveDuty } from '../../services/planner.js';
+import { keyOf, proposalsIn, changeProposal, savingName } from '../../services/planner.js';
 import { serviceById, currentScope, departmentsShown } from './scope.js';
+import { saveDutyWithUndo } from '../../ui/undo-duty.js';
 
 const KEEP = '__current';
 
@@ -234,7 +235,7 @@ function changeDuty(el) {
     redraw();
     return;
   }
-  saveDuty(service, duty, profile);
+  saveDutyWithUndo(service, duty, profile);
 }
 
 defineActions({

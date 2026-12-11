@@ -20,6 +20,7 @@ import { roster, rosterLoaded, loadRoster, refreshRosters, departments as state 
 import { answerRequest } from '../../services/requests.js';
 import { canResolveRequest, managedDepartments } from '../../services/access.js';
 import { managedDepartment, setManagedDepartment } from './scope.js';
+import { undoLater } from '../../ui/undo.js';
 
 const OPEN = '__open';
 const departmentOfRequest = request => request.department || (departmentOf(request.duty) || {}).name || '';
@@ -139,9 +140,10 @@ export function opened() {
   refreshRosters(Array.from(new Set(visible().filter(request => isOpen(request, data.services, canonical)).map(departmentOfRequest).filter(Boolean))));
 }
 
-async function answer(id, decision, choice, { closing = false } = {}) {
+async function answer(id, decision, choice, { closing = false, quiet = false } = {}) {
   const request = data.requests.find(item => item.id === id);
-  if (!request || state.busy[choiceKey(id)]) return;
+  if (!request || state.busy[choiceKey(id)]) return false;
+  let ok = false;
   const uid = choice && choice !== OPEN ? choice : '';
   const profile = uid && roster(departmentOfRequest(request)).find(item => item.memberUid === uid);
   state.busy[choiceKey(id)] = true;
@@ -149,7 +151,8 @@ async function answer(id, decision, choice, { closing = false } = {}) {
   try {
     await answerRequest(request, decision, uid);
     delete state.choices[choiceKey(id)];
-    notice(closing ? 'Request closed.' : decision === 'declined' ? 'Request declined. ' + nameOf(request.name) + ' stays on ' + dutyName(request.duty) + '.'
+    ok = true;
+    if (!quiet) notice(closing ? 'Request closed.' : decision === 'declined' ? 'Request declined. ' + nameOf(request.name) + ' stays on ' + dutyName(request.duty) + '.'
       : profile ? 'Approved. ' + nameOf(profile.memberName) + ' has ' + dutyName(request.duty) + ' now.'
         : 'Approved. ' + dutyName(request.duty) + ' is open now; fill it in the month plan.');
   } catch (error) {
@@ -160,6 +163,22 @@ async function answer(id, decision, choice, { closing = false } = {}) {
   }
   delete state.busy[choiceKey(id)];
   renderSoon();
+  return ok;
+}
+
+/* Decline or close at once, with Undo: the request leaves the list on this
+   device now, and the answer (which tells the member) goes when the toast
+   does (ui/undo.js undoLater). */
+function answerLater(id, closing) {
+  const request = data.requests.find(item => item.id === id);
+  if (!request || state.busy[choiceKey(id)]) return;
+  const before = request.status;
+  const find = () => data.requests.find(item => item.id === id);
+  undoLater(closing ? 'Request closed.' : 'Request declined. ' + nameOf(request.name) + ' stays on ' + dutyName(request.duty) + '.', {
+    apply: () => { request.status = 'declined'; renderSoon(); },
+    revert: () => { const item = find(); if (item && item.status === 'declined') item.status = before; renderSoon(); },
+    commit: () => answer(id, 'declined', '', { closing, quiet: true })
+  });
 }
 
 const resolvable = el => canResolveRequest(data.requests.find(item => item.id === el.dataset.id));
@@ -178,10 +197,10 @@ defineActions({
   },
   'request-decline': {
     allowed: resolvable,
-    run: el => { if (confirm('Decline this request? The member stays on the duty.')) answer(el.dataset.id, 'declined', ''); }
+    run: el => answerLater(el.dataset.id, false)
   },
   'request-close': {
     allowed: resolvable,
-    run: el => { if (confirm('Close this request? The member is told it was answered.')) answer(el.dataset.id, 'declined', '', { closing: true }); }
+    run: el => answerLater(el.dataset.id, true)
   }
 });

@@ -10,6 +10,7 @@ import { defineActions } from '../../actions.js';
 import { data, ui, nameOf, canonical } from '../../store.js';
 import { render as redraw, renderSoon } from '../../render.js';
 import { notice } from '../../ui/banners.js';
+import { withUndo } from '../../ui/undo.js';
 import { WORSHIP_TYPES, departmentOf, dutyName } from '../../config/duties.js';
 import { serviceId, isUpcoming, serviceClock } from '../../lib/services.js';
 import { hasChoir } from '../../lib/worship.js';
@@ -215,8 +216,9 @@ defineActions({
     run: el => {
       const duties = String(el.dataset.duties || '').split('|');
       const words = duties.map(dutyName).join(' and ');
-      if (el.dataset.ok === 'true' && !confirm('Allow ' + words + ' together for anyone, from now on? Fill may then propose them together too.')) return;
-      setOkPair(duties, el.dataset.ok === 'true');
+      const ok = el.dataset.ok === 'true';
+      withUndo(ok ? words + ' are OK together for anyone now.' : words + ' together are a double duty again.',
+        () => setOkPair(duties, ok, { quiet: true }), () => setOkPair(duties, !ok, { quiet: true }));
     }
   },
   'replace-choice': el => { departmentState.choices[el.dataset.key] = el.value; redraw(); },

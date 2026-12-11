@@ -7,6 +7,7 @@ import { defineActions } from '../../actions.js';
 import { data, ui, nameOf } from '../../store.js';
 import { render as redraw } from '../../render.js';
 import { notice, banner } from '../../ui/banners.js';
+import { withUndo } from '../../ui/undo.js';
 import { empty } from '../../ui/components.js';
 import { DUTY_DEFAULTS, departmentNamed, departmentOf, dutyName, dutyDefault } from '../../config/duties.js';
 import { normalizeAvailability, takesDuty, timeLabel, dutiesFor, WEEKLY_TIMES, SPECIAL_TIMES } from '../../lib/availability.js';
@@ -334,9 +335,10 @@ defineActions({
       const { department, uid } = current();
       const profile = draftOf(department, uid);
       if (!profile) return;
-      if (el.dataset.status === 'inactive' &&
-        !confirm('Make ' + nameOf(profile.memberName) + ' inactive in ' + department + '? Fill and the planner stop offering them. They keep the duties they already have.')) return;
-      setStatus(department, uid, el.dataset.status);
+      const status = el.dataset.status, before = profile.status || 'active';
+      if (status === before) return;
+      withUndo(nameOf(profile.memberName) + (status === 'inactive' ? ' is inactive in ' + department + ' now.' : ' is active again.'),
+        () => setStatus(department, uid, status, { quiet: true }), () => setStatus(department, uid, before, { quiet: true }));
     }
   },
   'department-reset-pin': {
