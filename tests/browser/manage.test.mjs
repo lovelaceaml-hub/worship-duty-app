@@ -993,8 +993,12 @@ test('on a phone Manage home is a summary: numbers, what needs the leader, the d
   const { context, page, errors } = await as('B. Adam');
   await tab(page, 'manage');
   assert.equal(await page.locator('#view .manage-feature').count(), 0, 'the featured card is for wider screens');
-  assert.match(await page.locator('#view .manage-lede').innerText(), /need you this week\.$|needs you this week\.$/);
-  assert.deepEqual(await page.locator('#view .manage-stat span').allInnerTexts(), ['Services left', 'Members', 'Open items']);
+  const lede = await page.locator('#view .manage-lede').innerText();
+  assert.match(lede, /^(\d+ open items need|One open item needs) you this week\.$/);
+  assert.deepEqual(await page.locator('#view .manage-stat span').allInnerTexts(), ['Services left', 'Members', 'Open this week']);
+  // The lede and the tile count the same items.
+  const open = await page.locator('#view .manage-stat strong').nth(2).innerText();
+  assert.equal(lede.startsWith('One ') ? '1' : lede.split(' ')[0], open);
   const queue = await page.locator('#view .manage-queue').boundingBox();
   const grid = await page.locator('#view .manage-grid').boundingBox();
   const tools = await page.locator('#view .manage-tools').boundingBox();
@@ -1003,6 +1007,21 @@ test('on a phone Manage home is a summary: numbers, what needs the leader, the d
   const request = page.locator('#view .manage-queue-card.is-request', { hasText: 'S. Leah asked off' });
   await request.locator('[data-act="request-give"]', { hasText: /^Approve and give to / }).waitFor();
   await request.locator('[data-act="request-decline"]').waitFor();
+  // Double duties held by several people say how many; once only one
+  // person's is left (the others marked OK), the card names them.
+  await page.locator('#view .manage-queue-card.is-double', { hasText: /\d+ people have two duties in one service this week\./ }).first().waitFor();
+  await page.evaluate(async () => {
+    const { doubleDuties } = await import('/app/lib/conflicts.js');
+    window.__fake.paths('schedule/').forEach(path => {
+      const service = window.__fake.get(path);
+      const others = doubleDuties(service).filter(item => item.name !== 'B. Adam');
+      if (!others.length) return;
+      const conflictOk = Object.assign({}, service.conflictOk);
+      others.forEach(item => { conflictOk[item.name] = item.duties; });
+      window.__fake.set(path, Object.assign(service, { conflictOk }));
+    });
+  });
+  await page.locator('#view .manage-queue-card.is-double', { hasText: 'B. Adam has two duties in one service this week.' }).first().waitFor();
   // Two columns of departments, each with a status line.
   const cards = page.locator('#view .manage-grid .department-open');
   const [first, second] = [await cards.nth(0).boundingBox(), await cards.nth(1).boundingBox()];

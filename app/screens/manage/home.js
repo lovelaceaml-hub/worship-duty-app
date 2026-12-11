@@ -62,13 +62,16 @@ function attentionOf(name, services, context) {
   const duties = (departmentNamed(name) || { duties: [] }).duties;
   const coming = services.filter(isUpcoming);
   let empty = 0, doubles = 0;
+  const doubled = new Set();
   coming.forEach(service => {
     duties.forEach(duty => { if (atService(service, duty) && notFilled(service, duty, context)) empty += 1; });
-    doubles += doubleDuties(service).filter(item => !isMarkedOk(service, item) && item.duties.some(duty => duties.includes(duty))).length;
+    const open = doubleDuties(service).filter(item => !isMarkedOk(service, item) && item.duties.some(duty => duties.includes(duty)));
+    doubles += open.length;
+    open.forEach(item => doubled.add(item.name));
   });
   const ids = new Set(coming.map(serviceId));
   const asked = Object.values(context.asked).filter(request => duties.includes(request.duty) && ids.has(request.svcId));
-  return { empty, doubles, asked, services: services.filter(shownFor(name)).length };
+  return { empty, doubles, doubled: [...doubled], asked, services: services.filter(shownFor(name)).length };
 }
 
 const needsYou = item => item.empty + item.doubles + item.asked.length;
@@ -218,10 +221,20 @@ const PHONE = '(max-width: 640px)';
 const isPhone = () => !!window.matchMedia && window.matchMedia(PHONE).matches;
 if (window.matchMedia) window.matchMedia(PHONE).addEventListener('change', () => { if (ui.tab === 'manage' && ui.manage === 'home') renderSoon(); });
 
-/* "3 things need you this week." */
+/* "3 open items need you this week." The same count, for the same days,
+   as the "Open this week" tile beside it. */
 function lede(count, when) {
   if (!count) return 'Nothing needs you ' + when + '.';
-  return (count === 1 ? 'One thing needs' : count + ' things need') + ' you ' + when + '.';
+  return (count === 1 ? 'One open item needs' : count + ' open items need') + ' you ' + when + '.';
+}
+
+/* Who holds the double duties: named when it is one person. */
+function doublesBody(item, when) {
+  const [name] = item.doubled;
+  if (item.doubled.length === 1) {
+    return nameOf(name) + ' has two duties in ' + (item.doubles === 1 ? 'one service' : item.doubles + ' services') + ' ' + when + '.';
+  }
+  return item.doubled.length + ' people have two duties in one service ' + when + '.';
 }
 
 function statTiles(tiles) {
@@ -259,7 +272,7 @@ function queueOf(slides, when) {
     if (item.doubles) cards.push({
       kind: 'Double', tone: 'double', department: item.name,
       title: plural(item.doubles, 'double duty', 'double duties'),
-      body: 'Someone has two duties in one service ' + when + '.',
+      body: doublesBody(item, when),
       actions: html`<div class="button-row"><button type="button" class="primary" data-act="department-plan" data-department="${item.name}" data-filter="look">Review</button></div>`
     });
   });
@@ -309,9 +322,10 @@ function phoneSummary({ items, slides, when, names }) {
   const people = new Set(names.flatMap(name => (state.rosters[name] || []).map(profile => profile.memberName)));
   const cards = queueOf(slides, when);
   const build = buildTarget(names);
+  const open = slides.reduce((sum, item) => sum + needsYou(item), 0);
   return html`
-    <p class="manage-lede">${lede(slides.reduce((sum, item) => sum + needsYou(item), 0), when)}</p>
-    ${statTiles([[services.length, 'Services left'], [people.size, 'Members'], [items.reduce((sum, item) => sum + needsYou(item), 0), 'Open items']])}
+    <p class="manage-lede">${lede(open, when)}</p>
+    ${statTiles([[services.length, 'Services left'], [people.size, 'Members'], [open, 'Open ' + when]])}
     ${cards.length ? html`<section class="manage-queue" aria-label="Needs you">
       <h2 class="section-heading">Needs you</h2>
       ${cards.map(queueCard)}
