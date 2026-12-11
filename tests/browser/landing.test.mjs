@@ -107,6 +107,24 @@ test('no service today and no last tab: My Duties; the last tab is kept per devi
   } finally { await context.close(); }
 });
 
+test('a returning member never sees the Schedule before their opening tab', async () => {
+  const { context, page, errors } = await open('S. Joanna', { now: WED });
+  try {
+    assert.equal(await activeTab(page), 'my');
+    // Open again with the sign-in held back: the screen waits, quietly.
+    let release;
+    const held = new Promise(resolve => { release = resolve; });
+    await context.route('**/tests/fake/firebase-auth.js', async route => { await held; await route.continue(); });
+    await page.goto(server.url + '/');
+    await page.locator('#view .landing-hold').waitFor();
+    assert.equal(await page.locator('#view .sch-top').count(), 0, 'no Schedule while the sign-in resolves');
+    release();
+    await page.locator('#view h2.screen-title', { hasText: 'My Duties' }).waitFor();
+    assert.equal(await activeTab(page), 'my');
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
 test('a Presider within three days with songs to confirm opens that service in the planner', async () => {
   const { context, page, errors } = await open('B. Caleb', { now: WED, lastTab: 'schedule' });
   try {
