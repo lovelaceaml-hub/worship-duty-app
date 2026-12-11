@@ -1,4 +1,4 @@
-/* Prism: an indigo accent, clean white cards on a very light canvas, the
+/* Prism (minimal, Dec 2026): near-black ink and buttons, greys, color only for meaning. Was: an indigo accent, clean white cards on a very light canvas, the
    round LV badge, the main tabs as a pill group in the header (a floating bar
    on phones), and a month calendar beside the chosen day. It follows the
    device's dark mode. Loaded after base.css; every rule here is scoped to
@@ -8,34 +8,34 @@
 
 html[data-appearance="prism"] {
   color-scheme: light;
-  --brand: #3153ed;
-  --brand-deep: #3153ed;
-  --brand-dark: #172544;
-  --brand-rose: #c23a5e;
-  --ink: #172544;
-  --muted: #596780;
-  --faint: #64718a;
-  --canvas: #f8f9fd;
+  --brand: #111113;
+  --brand-deep: #111113;
+  --brand-dark: #111113;
+  --brand-rose: #c2332d;
+  --ink: #111113;
+  --muted: #6e6e73;
+  --faint: #76767c;
+  --canvas: #f7f7f8;
   --surface: #ffffff;
-  --line: #e3e8f1;
-  --hairline: #edf0f6;
-  --field-line: #d3dbe9;
-  --accent: #3153ed;
-  --accent-2: #5268f2;
-  --accent-soft: #eff3ff;
-  --accent-grad: linear-gradient(120deg, #3254f0, #5268f2);
-  --heading: #172544;
+  --line: #e7e7ea;
+  --hairline: #efeff1;
+  --field-line: #d9d9de;
+  --accent: #111113;
+  --accent-2: #3a3a3f;
+  --accent-soft: #f1f1f3;
+  --accent-grad: linear-gradient(120deg, #111113, #2a2a2e);
+  --heading: #111113;
   --on-accent: #ffffff;
-  --danger: #ab3450;
-  --danger-soft: #fff0f3;
-  --ok: #246b53;
-  --ok-soft: #edf7f1;
-  --warn: #805218;
-  --warn-soft: #fff5e5;
-  --shadow: 0 5px 22px rgba(29, 56, 96, 0.04);
-  --shadow-soft: 0 3px 10px rgba(29, 56, 96, 0.05);
-  --shadow-bar: 0 14px 34px rgba(24, 52, 102, 0.22), 0 3px 10px rgba(24, 52, 102, 0.12);
-  --focus: #6a82ff;
+  --danger: #b3261e;
+  --danger-soft: #fdeeed;
+  --ok: #1f7a3d;
+  --ok-soft: #ecf6ef;
+  --warn: #8a5a00;
+  --warn-soft: #fdf5e1;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+  --shadow-soft: 0 1px 3px rgba(0, 0, 0, 0.05);
+  --shadow-bar: 0 10px 30px rgba(0, 0, 0, 0.10), 0 2px 6px rgba(0, 0, 0, 0.06);
+  --focus: #6e6e73;
   --radius: 18px;
   --radius-small: 9px;
   --field-radius: 10px;
@@ -43,35 +43,35 @@ html[data-appearance="prism"] {
   --gutter: 44px;
   --page: 1638px;
   /* Prism's own */
-  --accent-fill: #3153ed;      /* solid selections and primary buttons, always with white text */
-  --accent-hover: #2842d6;
-  --subtle: #f6f8fd;           /* quiet inner panels */
-  --pill: #f3f5fb;             /* the tab group, the view switch and round buttons */
-  --pill-hover: #e7ecfb;
+  --accent-fill: #111113;      /* solid selections and primary buttons, always with white text */
+  --accent-hover: #2a2a2e;
+  --subtle: #f7f7f8;           /* quiet inner panels */
+  --pill: #efeff1;             /* the tab group, the view switch and round buttons */
+  --pill-hover: #e6e6e9;
   --seg-on: #ffffff;
-  --panel-top: linear-gradient(120deg, #edf3ff, #f2f1fb);
-  --note-bg: #edf4ff;
-  --note-ink: #2c4fc4;
-  --sand: #f3e9d9;
-  --sand-ink: #6f5a3d;
-  --badge-dot: #b1e3ea;
-  --attention: #c56630;
-  --flag-ok: #9a6210;
-  --switch-off: #b3bfd6;
-  --cal-hover: #f4f7ff;
-  --cal-outside: #f7f8fc;
-  --morning-bg: #f0f4fe;
-  --morning-ink: #4a5f82;
-  --morning-dot: #7391d2;
-  --afternoon-bg: #fcf4e9;
-  --afternoon-ink: #7d5c2f;
-  --afternoon-dot: #c69b60;
-  --evening-bg: #efedf9;
-  --evening-ink: #685683;
-  --evening-dot: #9283b0;
-  --menu-shadow: 0 18px 44px rgba(24, 52, 102, 0.16);
-  --dialog-shadow: 0 26px 80px rgba(24, 37, 79, 0.24);
-  --backdrop: rgba(16, 32, 66, 0.42);
+  --panel-top: linear-gradient(120deg, #f4f4f6, #f7f7f8);
+  --note-bg: #f4f4f6;
+  --note-ink: #3a3a3f;
+  --sand: #f4f4f6;
+  --sand-ink: #55555b;
+  --badge-dot: #c4c4ca;
+  --attention: #b3261e;
+  --flag-ok: #8a5a00;
+  --switch-off: #d4d4d8;
+  --cal-hover: #f4f4f6;
+  --cal-outside: #fafafb;
+  --morning-bg: #f4f4f6;
+  --morning-ink: #55555b;
+  --morning-dot: #9a9aa0;
+  --afternoon-bg: #f4f4f6;
+  --afternoon-ink: #55555b;
+  --afternoon-dot: #9a9aa0;
+  --evening-bg: #f4f4f6;
+  --evening-ink: #55555b;
+  --evening-dot: #9a9aa0;
+  --menu-shadow: 0 14px 40px rgba(0, 0, 0, 0.12);
+  --dialog-shadow: 0 24px 70px rgba(0, 0, 0, 0.18);
+  --backdrop: rgba(17, 17, 19, 0.28);
   --head-h: 82px;
   --nav-h: 49px;
   --sticky-top: 18px;
@@ -88,60 +88,61 @@ html[data-appearance="prism"] {
 @media (prefers-color-scheme: dark) {
   html[data-appearance="prism"] {
     color-scheme: dark;
-    --brand: #a7bcff;
-    --brand-deep: #4467ef;
-    --brand-dark: #edf2ff;
-    --ink: #edf2ff;
-    --muted: #b9c4dc;
-    --faint: #aebbd3;
-    --canvas: #141d30;
-    --surface: #1e2a42;
-    --line: #36435e;
-    --hairline: #303d56;
-    --field-line: #4b5a78;
-    --accent: #a7bcff;
-    --accent-2: #829bff;
-    --accent-soft: #2d3e68;
-    --accent-grad: linear-gradient(110deg, #4467f1, #6778ee);
-    --heading: #edf2ff;
-    --danger: #ffb5c5;
-    --danger-soft: #4b3042;
-    --ok: #9bddba;
-    --ok-soft: #243e3d;
-    --warn: #f0cc96;
-    --warn-soft: #453c2e;
-    --shadow: 0 5px 22px rgba(0, 0, 0, 0.2);
-    --shadow-soft: 0 3px 10px rgba(0, 0, 0, 0.2);
-    --shadow-bar: 0 14px 34px rgba(0, 0, 0, 0.5), 0 3px 10px rgba(0, 0, 0, 0.32);
-    --focus: #8ba5ff;
-    --accent-fill: #4467ef;
-    --accent-hover: #5577f2;
-    --subtle: #23314b;
-    --pill: #26334e;
-    --pill-hover: #30405f;
-    --seg-on: #34456d;
-    --panel-top: linear-gradient(110deg, #283c67, #36335c);
-    --note-bg: #2c3c61;
-    --note-ink: #c5d3ff;
-    --sand: #4e4437;
-    --sand-ink: #efdab6;
-    --badge-dot: #7fc4cf;
-    --attention: #e08a55;
-    --switch-off: #50617f;
-    --cal-hover: #263659;
-    --cal-outside: #1a2439;
-    --morning-bg: #283a60;
-    --morning-ink: #c3d4f7;
-    --morning-dot: #8fa9e6;
-    --afternoon-bg: #40382d;
-    --afternoon-ink: #ecd0aa;
-    --afternoon-dot: #d8ab70;
-    --evening-bg: #35304c;
-    --evening-ink: #d4c7f0;
-    --evening-dot: #a896d0;
-    --menu-shadow: 0 18px 44px rgba(0, 0, 0, 0.55);
-    --dialog-shadow: 0 26px 80px rgba(0, 0, 0, 0.55);
-    --backdrop: rgba(5, 9, 20, 0.62);
+    --on-accent: #111113;
+    --brand: #f2f2f3;
+    --brand-deep: #f2f2f3;
+    --brand-dark: #f2f2f3;
+    --ink: #f2f2f3;
+    --muted: #a1a1a8;
+    --faint: #9a9aa0;
+    --canvas: #0e0e10;
+    --surface: #18181b;
+    --line: #2a2a2f;
+    --hairline: #232327;
+    --field-line: #3a3a40;
+    --accent: #f2f2f3;
+    --accent-2: #d4d4d8;
+    --accent-soft: #26262b;
+    --accent-grad: linear-gradient(110deg, #f2f2f3, #d4d4d8);
+    --heading: #f2f2f3;
+    --danger: #ffb4ab;
+    --danger-soft: #3a1f1d;
+    --ok: #8fd6a5;
+    --ok-soft: #1c2d22;
+    --warn: #f0c97a;
+    --warn-soft: #33291a;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+    --shadow-soft: 0 1px 3px rgba(0, 0, 0, 0.3);
+    --shadow-bar: 0 10px 30px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.3);
+    --focus: #a1a1a8;
+    --accent-fill: #f2f2f3;
+    --accent-hover: #ffffff;
+    --subtle: #1d1d21;
+    --pill: #26262b;
+    --pill-hover: #2f2f35;
+    --seg-on: #3a3a40;
+    --panel-top: linear-gradient(110deg, #1d1d21, #18181b);
+    --note-bg: #232327;
+    --note-ink: #d4d4d8;
+    --sand: #26262b;
+    --sand-ink: #d4d4d8;
+    --badge-dot: #6e6e73;
+    --attention: #ffb4ab;
+    --switch-off: #3a3a40;
+    --cal-hover: #232327;
+    --cal-outside: #141416;
+    --morning-bg: #232327;
+    --morning-ink: #d4d4d8;
+    --morning-dot: #8c8c92;
+    --afternoon-bg: #232327;
+    --afternoon-ink: #d4d4d8;
+    --afternoon-dot: #8c8c92;
+    --evening-bg: #232327;
+    --evening-ink: #d4d4d8;
+    --evening-dot: #8c8c92;
+    --menu-shadow: 0 14px 40px rgba(0, 0, 0, 0.55);
+    --dialog-shadow: 0 24px 70px rgba(0, 0, 0, 0.6);
+    --backdrop: rgba(0, 0, 0, 0.55);
   }
 }
 
@@ -172,7 +173,7 @@ html[data-appearance="prism"] .header {
   border-image: linear-gradient(var(--surface) calc(100% - 1px), var(--line) calc(100% - 1px)) fill 0 / 0 / 0 100vmax;
 }
 html[data-appearance="prism"] .brand { gap: 12px; }
-html[data-appearance="prism"] .brand-mark { position: relative; width: 41px; height: 41px; background: var(--accent-fill); color: #fff; font-size: 15px; font-weight: 720; letter-spacing: -0.04em; }
+html[data-appearance="prism"] .brand-mark { position: relative; width: 41px; height: 41px; background: var(--accent-fill); color: var(--on-accent); font-size: 15px; font-weight: 720; letter-spacing: -0.04em; }
 html[data-appearance="prism"] .brand-mark::after { content: ""; position: absolute; right: -2px; bottom: -2px; box-sizing: border-box; width: 13px; height: 13px; border: 3px solid var(--surface); border-radius: 50%; background: var(--badge-dot); }
 html[data-appearance="prism"] .brand-name { color: var(--ink); font-size: 14px; font-weight: 800; letter-spacing: 0.045em; line-height: 1.2; }
 html[data-appearance="prism"] .brand-screen { margin-top: 4px; color: var(--muted); font-size: 11px; font-weight: 650; letter-spacing: 0.15em; line-height: 1.3; }
@@ -216,7 +217,8 @@ html[data-appearance="prism"] .account-who { color: var(--muted); font-size: 11p
   html[data-appearance="prism"] .tab { flex: none; gap: 8px; min-height: 39px; padding: 9px 18px; border: 0; border-radius: 24px; background: none; color: var(--muted); font-size: 13px; font-weight: 650; white-space: nowrap; transition: background-color 0.15s, color 0.15s; }
   html[data-appearance="prism"] .tab svg { display: block; width: 17px; height: 17px; }
   html[data-appearance="prism"] .tab:hover { background: var(--pill-hover); color: var(--accent); }
-  html[data-appearance="prism"] .tab.is-active { background: var(--accent-fill); color: #fff; box-shadow: 0 3px 8px rgba(49, 83, 237, 0.2); }
+  html[data-appearance="prism"] .tab.is-active { background: var(--seg-on); color: var(--ink); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1); }
+  html[data-appearance="prism"] .tab-pill { display: none; }
   html[data-appearance="prism"] .tab-dot { top: 6px; right: 8px; width: 7px; height: 7px; background: var(--attention); box-shadow: 0 0 0 2px var(--pill); }
   html[data-appearance="prism"] .tab-dot.is-new { background: var(--ok); }
   html[data-appearance="prism"] .feedback-button { right: max(24px, env(safe-area-inset-right)); bottom: calc(24px + env(safe-area-inset-bottom)); }
@@ -281,7 +283,7 @@ html[data-appearance="prism"] .card-note.is-warning { border-color: color-mix(in
 
 html[data-appearance="prism"] .primary,
 html[data-appearance="prism"] .ghost { min-height: 42px; padding: 10px 16px; border-radius: 10px; font-size: 13.5px; font-weight: 700; }
-html[data-appearance="prism"] .primary { border-color: var(--accent-fill); background: var(--accent-fill); color: #fff; box-shadow: none; }
+html[data-appearance="prism"] .primary { border-color: var(--accent-fill); background: var(--accent-fill); color: var(--on-accent); box-shadow: none; }
 html[data-appearance="prism"] .primary:hover:not(:disabled) { border-color: var(--accent-hover); background: var(--accent-hover); }
 html[data-appearance="prism"] .ghost { border-color: var(--line); background: var(--surface); color: var(--accent); }
 html[data-appearance="prism"] .ghost:hover:not(:disabled) { border-color: color-mix(in srgb, var(--accent) 35%, var(--line)); background: var(--accent-soft); }
@@ -345,7 +347,7 @@ html[data-appearance="prism"] .segmented button[aria-pressed="true"] { backgroun
 html[data-appearance="prism"] .sections { gap: 6px; margin: -6px -6px 22px; padding: 6px 6px 12px; border-bottom: 0; background: linear-gradient(var(--line), var(--line)) 6px 100% / calc(100% - 12px) 1px no-repeat; }
 html[data-appearance="prism"] .sections button { min-height: 40px; padding: 9px 15px; border: 0; border-radius: 10px; background: none; color: var(--muted); font-size: 13.5px; font-weight: 650; }
 html[data-appearance="prism"] .sections button:hover { background: var(--pill); color: var(--accent); }
-html[data-appearance="prism"] .sections button.is-active { background: var(--accent-fill); color: #fff; }
+html[data-appearance="prism"] .sections button.is-active { background: var(--accent-fill); color: var(--on-accent); }
 
 /* ---- services and duties ---- */
 
@@ -426,13 +428,13 @@ html[data-appearance="prism"] .calendar-day:hover { background: var(--cal-hover)
 html[data-appearance="prism"] .calendar-day:focus-visible { outline-offset: -3px; }
 html[data-appearance="prism"] .calendar-day.is-outside { opacity: 1; background: var(--cal-outside); color: var(--faint); }
 html[data-appearance="prism"] .calendar-day.is-outside .calendar-date { font-weight: 500; }
-html[data-appearance="prism"] .calendar-day.is-selected { background: var(--accent-fill); color: #fff; }
-html[data-appearance="prism"] .calendar-day.is-selected:focus-visible { outline-color: #fff; }
+html[data-appearance="prism"] .calendar-day.is-selected { background: var(--accent-fill); color: var(--on-accent); }
+html[data-appearance="prism"] .calendar-day.is-selected:focus-visible { outline-color: var(--on-accent); }
 /* A faint ring in the corner of the chosen day, as Prism drew it. */
 html[data-appearance="prism"] .calendar-day.is-selected::after { content: ""; position: absolute; right: -70px; bottom: -75px; z-index: -1; width: 130px; height: 130px; border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 50%; }
 html[data-appearance="prism"] .calendar-date { gap: 4px; font-size: 13.5px; font-weight: 600; line-height: 1.2; }
 html[data-appearance="prism"] .calendar-you { padding: 1px 5px; border-radius: 4px; background: var(--accent-soft); color: var(--accent); font-size: 11px; font-weight: 750; line-height: 1.5; }
-html[data-appearance="prism"] .calendar-day.is-selected .calendar-you { background: #fff; color: var(--accent-fill); }
+html[data-appearance="prism"] .calendar-day.is-selected .calendar-you { background: var(--on-accent); color: var(--accent-fill); }
 html[data-appearance="prism"] .calendar-services { gap: 4px; margin-top: 4px; }
 html[data-appearance="prism"] .calendar-service { display: flex; align-items: center; gap: 5px; padding: 3px 6px; border-radius: 5px; background: var(--morning-bg); color: var(--morning-ink); font-size: 11px; font-weight: 650; line-height: 1.4; }
 html[data-appearance="prism"] .calendar-service::before { content: ""; flex: none; width: 4px; height: 4px; border-radius: 50%; background: var(--morning-dot); }
@@ -442,9 +444,9 @@ html[data-appearance="prism"] .calendar-service.is-evening { background: var(--e
 html[data-appearance="prism"] .calendar-service.is-evening::before { background: var(--evening-dot); }
 html[data-appearance="prism"] .calendar-service.is-mine { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent); }
 html[data-appearance="prism"] .calendar-service.is-mine::before { width: 6px; height: 6px; background: var(--accent-fill); }
-html[data-appearance="prism"] .calendar-day.is-selected .calendar-service { background: rgba(255, 255, 255, 0.1); color: #fff; box-shadow: none; }
+html[data-appearance="prism"] .calendar-day.is-selected .calendar-service { background: rgba(255, 255, 255, 0.1); color: var(--on-accent); box-shadow: none; }
 html[data-appearance="prism"] .calendar-day.is-selected .calendar-service::before { background: rgba(255, 255, 255, 0.8); }
-html[data-appearance="prism"] .calendar-day.is-selected .calendar-service.is-mine::before { background: #fff; }
+html[data-appearance="prism"] .calendar-day.is-selected .calendar-service.is-mine::before { background: var(--on-accent); }
 
 /* ---- Schedule: the chosen day ---- */
 
@@ -459,8 +461,8 @@ html[data-appearance="prism"] .day-panel .time-buttons button[data-service$="_ea
 html[data-appearance="prism"] .day-panel .time-buttons button[data-service$="_evening"]::before { -webkit-mask-image: var(--icon-moon); mask-image: var(--icon-moon); }
 html[data-appearance="prism"] .day-panel .time-buttons button[data-service$="_commemoration"]::before { -webkit-mask-image: var(--icon-star); mask-image: var(--icon-star); }
 html[data-appearance="prism"] .day-panel .time-buttons button:hover { border-color: color-mix(in srgb, var(--accent) 35%, var(--line)); }
-html[data-appearance="prism"] .day-panel .time-buttons button[aria-pressed="true"] { border-color: var(--accent-fill); background: var(--accent-fill); color: #fff; box-shadow: 0 5px 12px rgba(49, 83, 237, 0.16); }
-html[data-appearance="prism"] .day-panel .time-buttons button[aria-pressed="true"] span { color: #fff; }
+html[data-appearance="prism"] .day-panel .time-buttons button[aria-pressed="true"] { border-color: var(--accent-fill); background: var(--accent-fill); color: var(--on-accent); box-shadow: 0 5px 12px rgba(0, 0, 0, 0.1); }
+html[data-appearance="prism"] .day-panel .time-buttons button[aria-pressed="true"] span { color: var(--on-accent); }
 html[data-appearance="prism"] .my-duties-note { position: relative; padding: 10px 12px 10px 34px; border-radius: 10px; background: var(--note-bg); color: var(--note-ink); font-size: 13px; }
 html[data-appearance="prism"] .my-duties-note::before { content: ""; position: absolute; top: 12px; left: 12px; width: 15px; height: 15px; background: currentColor; -webkit-mask: var(--icon-check) center / contain no-repeat; mask: var(--icon-check) center / contain no-repeat; }
 html[data-appearance="prism"] .day-panel .my-duties-note { margin: 14px 17px 0; }
@@ -471,7 +473,7 @@ html[data-appearance="prism"] .day-panel .duty-row { padding: 7px 0; border-bott
 html[data-appearance="prism"] .day-panel .duty-row:last-child { border-bottom: 0; }
 html[data-appearance="prism"] .day-panel .duty-name { flex: 0 1 48%; min-width: 0; margin-right: auto; font-size: 12.5px; }
 html[data-appearance="prism"] .day-panel .duty-row > .person { text-align: right; }
-html[data-appearance="prism"] .day-panel .edit-link { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: calc(100% - 36px); min-height: 44px; margin: 16px 18px 18px; padding: 10px 14px 10px 16px; border-radius: 10px; background: var(--accent-fill); color: #fff; font-size: 13.5px; font-weight: 700; }
+html[data-appearance="prism"] .day-panel .edit-link { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: calc(100% - 36px); min-height: 44px; margin: 16px 18px 18px; padding: 10px 14px 10px 16px; border-radius: 10px; background: var(--accent-fill); color: var(--on-accent); font-size: 13.5px; font-weight: 700; }
 html[data-appearance="prism"] .month-list .edit-link { min-height: 44px; margin: 8px 0 0 auto; }
 html[data-appearance="prism"] .day-panel .edit-link:hover { background: var(--accent-hover); text-decoration: none; }
 html[data-appearance="prism"] .day-panel .edit-link::after { content: ""; flex: none; width: 16px; height: 16px; background: currentColor; -webkit-mask: var(--icon-arrow) center / contain no-repeat; mask: var(--icon-arrow) center / contain no-repeat; }
@@ -568,12 +570,11 @@ html[data-appearance="prism"] .maintenance-service .duty-row { padding-left: 0; 
 
 /* ---- feedback button and dialogs ---- */
 
-html[data-appearance="prism"] .feedback-button { border-color: rgba(255, 255, 255, 0.55); background: var(--accent-grad); box-shadow: 0 8px 22px rgba(49, 83, 237, 0.3); }
 html[data-appearance="prism"] dialog { padding: 24px; border-color: var(--line); border-radius: 18px; box-shadow: var(--dialog-shadow); }
 html[data-appearance="prism"] dialog::backdrop { background: var(--backdrop); }
 html[data-appearance="prism"] dialog h2 { font-size: 20px; font-weight: 750; letter-spacing: -0.02em; }
 html[data-appearance="prism"] .choice-row span { min-height: 44px; border-color: var(--line); border-radius: 10px; font-size: 13px; }
-html[data-appearance="prism"] .choice-row input:checked + span { border-color: var(--accent-fill); background: var(--accent-fill); color: #fff; }
+html[data-appearance="prism"] .choice-row input:checked + span { border-color: var(--accent-fill); background: var(--accent-fill); color: var(--on-accent); }
 
 /* ---- Presider: the song planner ---- */
 
@@ -584,7 +585,7 @@ html[data-appearance="prism"] #song-root .planner-next { margin-left: auto; colo
 html[data-appearance="prism"] #song-root .planner-sections { justify-content: flex-start; gap: 8px; margin: 0 0 22px; padding: 0 0 12px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; }
 html[data-appearance="prism"] #song-root .planner-sections button { flex: 0 0 auto; min-width: 92px; min-height: 40px; padding: 9px 20px; border-radius: 999px; font-size: 13.5px; }
 html[data-appearance="prism"] #song-root .planner-sections button:hover { background: var(--pill); color: var(--accent); }
-html[data-appearance="prism"] #song-root .planner-sections button.is-active { background: var(--accent-fill); color: #fff; }
+html[data-appearance="prism"] #song-root .planner-sections button.is-active { background: var(--accent-fill); color: var(--on-accent); }
 html[data-appearance="prism"] #song-root .svc-head { border-bottom-color: var(--line); }
 html[data-appearance="prism"] #song-root .svc-title { font-size: 16px; letter-spacing: -0.015em; }
 html[data-appearance="prism"] #song-root .presider { border-radius: 6px; }
@@ -619,7 +620,7 @@ html[data-appearance="prism"] #song-root .song:last-child > .song-row { border-r
 html[data-appearance="prism"] #song-root .song-row .num { padding: 5px 2px; border: 1px solid color-mix(in srgb, var(--accent) 12%, var(--line)); border-radius: 8px; background: var(--accent-soft); color: var(--accent); font-size: 11.5px; font-weight: 700; text-align: center; }
 html[data-appearance="prism"] #song-root .song-row .title { font-weight: 600; }
 html[data-appearance="prism"] #song-root .add { top: 10px; border-color: color-mix(in srgb, var(--accent) 22%, var(--line)); background: var(--accent-soft); color: var(--accent); }
-html[data-appearance="prism"] #song-root .add.is-in { border-color: var(--accent-fill); background: var(--accent-fill); color: #fff; }
+html[data-appearance="prism"] #song-root .add.is-in { border-color: var(--accent-fill); background: var(--accent-fill); color: var(--on-accent); }
 html[data-appearance="prism"] #song-root .add.is-recent { border-color: var(--warn); }
 html[data-appearance="prism"] #song-root .song-detail { padding: 12px 16px 14px 68px; background: var(--subtle); }
 html[data-appearance="prism"] #song-root .song:last-child .song-detail { border-radius: 0 0 13px 13px; }
@@ -652,19 +653,24 @@ html[data-appearance="prism"] #song-root .pager { padding: 6px; border: 1px soli
   html[data-appearance="prism"] .account-name { max-width: 92px; }
 
   /* The floating tab bar. */
-  html[data-appearance="prism"] .tabs { gap: 4px; padding: 5px; border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--surface)); border-radius: 22px; background: var(--surface); box-shadow: var(--shadow-bar); }
-  html[data-appearance="prism"] .tab { min-height: 52px; padding: 7px 3px 6px; border-radius: 17px; color: var(--ink); font-size: 11.5px; font-weight: 650; }
-  html[data-appearance="prism"] .tab svg { width: 19px; height: 19px; }
-  html[data-appearance="prism"] .tab.is-active { background: var(--accent-grad); color: #fff; box-shadow: 0 6px 14px rgba(49, 83, 237, 0.3); }
+  /* Icons only; a grey pill slides to the tapped tab. Names stay for screen readers. */
+  html[data-appearance="prism"] .tabs { position: fixed; gap: 0; padding: 6px; border: 1px solid var(--line); border-radius: 30px; background: color-mix(in srgb, var(--surface) 82%, transparent); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); box-shadow: var(--shadow-bar); }
+  html[data-appearance="prism"] .tab-pill { position: absolute; top: 6px; bottom: 6px; left: 6px; width: calc((100% - 12px) / var(--tab-count, 4)); border-radius: 24px; background: var(--pill); transform: translateX(calc(var(--tab-index, 0) * 100%)); transition: transform .32s cubic-bezier(.165, .84, .44, 1); pointer-events: none; }
+  html[data-appearance="prism"] .tab { position: relative; z-index: 1; min-height: 52px; padding: 0; border-radius: 24px; background: none; color: var(--muted); transition: color .2s; }
+  html[data-appearance="prism"] .tab .tab-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  html[data-appearance="prism"] .tab svg { width: 24px; height: 24px; stroke-width: 1.8; transition: transform .25s cubic-bezier(.16, 1, .3, 1), stroke-width .2s; }
+  html[data-appearance="prism"] .tab.is-active { background: none; color: var(--ink); box-shadow: none; transform: none; }
+  html[data-appearance="prism"] .tab.is-active svg { transform: scale(1.08); stroke-width: 2.3; }
+  html[data-appearance="prism"] .tab:active svg { transform: scale(.9); }
   html[data-appearance="prism"] .tab-dot { top: 6px; right: calc(50% - 19px); width: 8px; height: 8px; background: var(--attention); box-shadow: 0 0 0 2px var(--surface); }
   html[data-appearance="prism"] .tab-dot.is-new { background: var(--ok); }
-  html[data-appearance="prism"] .feedback-button { right: 16px; width: 46px; height: 46px; }
+  html[data-appearance="prism"] .feedback-button { right: 12px; width: 62px; height: 62px; }
 
   /* A screen's section menu, right under the header. */
   html[data-appearance="prism"][data-subnav="on"] .header { margin-bottom: 0; }
   html[data-appearance="prism"][data-subnav="on"] .subnav-top:not([hidden]) { gap: 6px; margin: 0 calc(-1 * var(--gutter)) 18px; padding: 10px var(--gutter); border-bottom: 1px solid var(--line); }
   html[data-appearance="prism"] .subnav-top button { flex: 1 0 auto; min-height: 42px; padding: 9px 14px; border: 0; border-radius: 10px; background: none; color: var(--muted); font-size: 13.5px; font-weight: 650; }
-  html[data-appearance="prism"] .subnav-top button.is-active { background: var(--accent-fill); color: #fff; }
+  html[data-appearance="prism"] .subnav-top button.is-active { background: var(--accent-fill); color: var(--on-accent); }
 
   html[data-appearance="prism"] .card { padding: 20px 16px; }
   html[data-appearance="prism"] .screen-title { font-size: clamp(26px, 7vw, 30px); line-height: 1.15; }
@@ -715,7 +721,7 @@ html[data-appearance="prism"] #song-root .pager { padding: 6px; border: 1px soli
   html[data-appearance="prism"] .calendar-service::before { display: none; }
   html[data-appearance="prism"] .calendar-service.is-mine { width: 6px; height: 6px; background: var(--accent-fill); }
   html[data-appearance="prism"] .calendar-day.is-selected .calendar-service { background: rgba(255, 255, 255, 0.6); }
-  html[data-appearance="prism"] .calendar-day.is-selected .calendar-service.is-mine { background: #fff; }
+  html[data-appearance="prism"] .calendar-day.is-selected .calendar-service.is-mine { background: var(--on-accent); }
   html[data-appearance="prism"] .calendar-day.is-selected::after { display: none; }
   html[data-appearance="prism"] .day-panel { border-radius: 14px; }
   html[data-appearance="prism"] .day-panel-title { padding: 18px 18px 16px; border-radius: 13px 13px 0 0; font-size: 20px; }
@@ -752,7 +758,6 @@ html[data-appearance="prism"] #song-root .pager { padding: 6px; border: 1px soli
   html[data-appearance="prism"] .duty-line .dot { background: color-mix(in srgb, var(--dept, #aebbd3) 60%, #ffffff); }
   html[data-appearance="prism"] .calendar-day.is-selected::after { border-color: rgba(255, 255, 255, 0.12); }
   html[data-appearance="prism"] .tab.is-active { box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35); }
-  html[data-appearance="prism"] .feedback-button { border-color: rgba(255, 255, 255, 0.2); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45); }
   html[data-appearance="prism"] .day-panel { box-shadow: var(--shadow); }
   html[data-appearance="prism"] .segmented button[aria-pressed="true"] { box-shadow: 0 2px 7px rgba(0, 0, 0, 0.25); }
 }
@@ -771,4 +776,83 @@ html[data-appearance="prism"] #song-root .pager { padding: 6px; border: 1px soli
   html[data-appearance="prism"] .header { position: static; border-image: none; border-bottom: 1px solid var(--line); }
   html[data-appearance="prism"] .day-panel { position: static; }
   html[data-appearance="prism"] .calendar-day.is-selected { background: none; color: inherit; outline: 2px solid var(--accent); outline-offset: -2px; }
+}
+
+/* ---- Header and side menu (December redesign) ----
+   LV mark on the left opens the side menu, the screen name sits in the
+   middle with a small sync dot, and the member's initials are on the right. */
+html[data-appearance="prism"] .header { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; gap: 8px; padding: 14px 0 10px; border-bottom: 0; border-image: none; background: transparent; box-shadow: none; }
+html[data-appearance="prism"] .brand { width: 44px; height: 44px; min-height: 0; padding: 0; margin: 0; }
+html[data-appearance="prism"] .brand-mark { width: 44px; height: 44px; font-size: 14px; font-weight: 700; letter-spacing: .02em; }
+html[data-appearance="prism"] .brand-mark::after { display: none; }
+html[data-appearance="prism"] .header-title { display: flex; align-items: center; justify-content: center; gap: 7px; min-width: 0; margin: 0; }
+html[data-appearance="prism"] .header-title .brand-screen { margin: 0; overflow: hidden; color: var(--ink); font-size: 15px; font-weight: 600; letter-spacing: 0; text-overflow: ellipsis; text-transform: none; white-space: nowrap; }
+html[data-appearance="prism"] .header-title .sync-status { width: 8px; height: 8px; min-height: 0; padding: 0; overflow: hidden; border: 0; background: none; color: transparent; font-size: 0; }
+html[data-appearance="prism"] .header-title .sync-status::before { width: 7px; height: 7px; }
+html[data-appearance="prism"] .header-tools { justify-self: end; }
+html[data-appearance="prism"] .account-chip { width: 44px; height: 44px; padding: 0; justify-content: center; border: 1px solid var(--line); border-radius: 50%; background: var(--surface); }
+html[data-appearance="prism"] .account-chip .account-initials { width: auto; height: auto; background: none; color: var(--ink); font-size: 13px; font-weight: 600; }
+html[data-appearance="prism"] .account-chip:hover { background: var(--surface); border-color: var(--muted); }
+
+html[data-appearance="prism"] .side-scrim { position: fixed; inset: 0; z-index: 190; background: rgba(0, 0, 0, .28); animation: side-fade .25s ease both; }
+html[data-appearance="prism"] .side-menu.account-menu { position: fixed; top: 0; bottom: 0; left: 0; right: auto; z-index: 200; display: flex; flex-direction: column; gap: 2px; box-sizing: border-box; width: min(320px, 84vw); min-width: 0; padding: max(18px, env(safe-area-inset-top)) 12px max(18px, env(safe-area-inset-bottom)); overflow-y: auto; border: 0; border-right: 1px solid var(--line); border-radius: 0 24px 24px 0; background: var(--surface); box-shadow: 12px 0 40px rgba(0, 0, 0, .12); animation: side-in .32s cubic-bezier(.165, .84, .44, 1) both; }
+html[data-appearance="prism"] .side-menu[hidden] { display: none; }
+html[data-appearance="prism"] .side-who { display: flex; align-items: center; gap: 12px; padding: 8px 8px 18px; }
+html[data-appearance="prism"] .side-who .account-initials { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--accent-fill); color: var(--on-accent); font-size: 14px; font-weight: 650; }
+html[data-appearance="prism"] .side-who strong { display: block; color: var(--ink); font-size: 16px; font-weight: 600; }
+html[data-appearance="prism"] .side-who small { display: block; color: var(--muted); font-size: 12.5px; }
+html[data-appearance="prism"] .side-label { margin: 6px 10px 4px; color: var(--muted); font-size: 12px; font-weight: 500; }
+html[data-appearance="prism"] .side-menu button { display: flex; align-items: center; gap: 14px; min-height: 48px; padding: 0 12px; border-radius: 14px; color: var(--ink); font-size: 15px; font-weight: 500; }
+html[data-appearance="prism"] .side-menu button svg { flex: none; width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+html[data-appearance="prism"] .side-menu button:hover,
+html[data-appearance="prism"] .side-menu button:focus-visible { background: var(--pill); color: var(--ink); }
+html[data-appearance="prism"] .side-menu .account-sign-out { margin-top: auto; border-top: 0; border-radius: 14px; color: var(--muted); }
+html[data-appearance="prism"] .side-menu .account-sign-out:hover { background: var(--pill); color: var(--ink); }
+html[data-side-open] body { overflow: hidden; }
+@keyframes side-in { from { transform: translateX(-100%); } to { transform: none; } }
+@keyframes side-fade { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { html[data-appearance="prism"] .side-menu.account-menu, html[data-appearance="prism"] .side-scrim { animation: none; } }
+
+/* ---- Schedule: Week view (design board "Main") ---- */
+html[data-appearance="prism"] .week-view { display: flex; flex-direction: column; gap: 14px; }
+html[data-appearance="prism"] .week-title { margin: 4px 0 0; color: var(--ink); font-size: 30px; font-weight: 650; letter-spacing: -.03em; line-height: 1.15; }
+html[data-appearance="prism"] .schedule-range { display: flex; gap: 4px; width: fit-content; padding: 4px; border: 0; border-radius: 22px; background: var(--pill); }
+html[data-appearance="prism"] .schedule-range button { min-height: 36px; padding: 0 16px; border: 0; border-radius: 18px; background: transparent; color: var(--muted); font-size: 13px; font-weight: 600; box-shadow: none; }
+html[data-appearance="prism"] .schedule-range button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(0, 0, 0, .08); }
+html[data-appearance="prism"] .week-list { display: flex; flex-direction: column; gap: 14px; }
+html[data-appearance="prism"] .week-card { padding: 16px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); animation: rise .55s cubic-bezier(.16, 1, .3, 1) both; animation-delay: calc(var(--i, 0) * 60ms + 50ms); transition: transform .2s cubic-bezier(.165, .84, .44, 1), box-shadow .2s; }
+html[data-appearance="prism"] .week-card:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(0, 0, 0, .06); }
+html[data-appearance="prism"] .week-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; width: 100%; min-height: 0; padding: 0; border: 0; background: none; color: var(--ink); text-align: left; }
+html[data-appearance="prism"] .week-card-head strong { font-size: 16px; font-weight: 600; }
+html[data-appearance="prism"] .week-card-head span { flex: none; color: var(--muted); font-size: 13px; font-weight: 450; }
+html[data-appearance="prism"] .week-rows { display: flex; flex-direction: column; gap: 6px; margin: 10px 0 0; }
+html[data-appearance="prism"] .week-rows div { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
+html[data-appearance="prism"] .week-rows dt { color: var(--muted); }
+html[data-appearance="prism"] .week-rows dd { margin: 0; color: var(--ink); font-weight: 450; text-align: right; }
+html[data-appearance="prism"] .week-rows .is-mine dd { font-weight: 650; }
+html[data-appearance="prism"] .week-empty { margin: 10px 0 0; color: var(--muted); font-size: 14px; }
+html[data-appearance="prism"] .week-more { margin-top: 10px; padding: 0; color: var(--muted); font-size: 13px; }
+html[data-appearance="prism"] .week-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 6px; }
+html[data-appearance="prism"] .week-tools .search { flex: 1 1 220px; }
+html[data-appearance="prism"] .schedule-all { color: var(--ink); font-weight: 600; }
+@media (min-width: 900px) {
+  html[data-appearance="prism"] .is-week .week-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); align-items: start; }
+}
+@keyframes rise { from { opacity: 0; transform: translateY(8px); filter: blur(3px); } to { opacity: 1; transform: none; filter: none; } }
+@media (prefers-reduced-motion: reduce) { html[data-appearance="prism"] .week-card { animation: none; transition: none; } }
+
+/* ---- Bottom bar (design board "Main"): full width, frosted, a 56px grey
+   pill behind the active tab, outline icons that turn solid when active. ---- */
+html[data-appearance="prism"] .tab .ic-fill { display: none; }
+html[data-appearance="prism"] .tab.is-active .ic-line { display: none; }
+html[data-appearance="prism"] .tab.is-active .ic-fill { display: block; fill: currentColor; stroke: none; }
+@media (max-width: 640px) {
+  html[data-appearance="prism"] .tabs { left: 0; right: 0; bottom: 0; height: calc(66px + max(14px, env(safe-area-inset-bottom))); box-sizing: border-box; padding: 10px 24px max(14px, env(safe-area-inset-bottom)); border: 0; border-top: 1px solid var(--line); border-radius: 0; background: color-mix(in srgb, var(--surface) 86%, transparent); box-shadow: none; animation: none; }
+  html[data-appearance="prism"] .tab-pill { top: 10px; bottom: auto; left: 24px; height: 56px; width: calc((100% - 48px) / var(--tab-count, 4)); border-radius: 28px; }
+  html[data-appearance="prism"] .tab { min-height: 56px; border-radius: 28px; }
+  html[data-appearance="prism"] .tab svg { width: 26px; height: 26px; }
+  html[data-appearance="prism"] .tab.is-active svg { transform: scale(1.06); stroke-width: 1.8; }
+  html[data-appearance="prism"] .tab-dot { top: 10px; right: calc(50% - 20px); }
+  html[data-appearance="prism"] { --above-tabs: calc(66px + max(14px, env(safe-area-inset-bottom))); }
+  html[data-appearance="prism"] .feedback-button.assistant-launch { right: 18px; bottom: calc(var(--above-tabs) + 14px); }
 }

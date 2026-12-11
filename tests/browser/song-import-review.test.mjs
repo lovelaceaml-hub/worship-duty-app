@@ -61,8 +61,8 @@ test('assistant renders catalog-verified song review in place without a Firestor
     } });
   });
   const writesBefore = await page.evaluate(() => window.__fake.writes.length);
-  await page.getByRole('button', { name: 'Open Duty Assistant', exact: true }).click();
-  const assistant = page.getByRole('dialog', { name: 'Duty Assistant' });
+  await page.getByRole('button', { name: 'Ask Little', exact: true }).click();
+  const assistant = page.getByRole('dialog', { name: 'Little Assistant' });
   await assistant.getByRole('button', { name: 'Add attachment' }).click();
   await assistant.locator('#assistant-file').setInputFiles({
     name: 'songs.png', mimeType: 'image/png',

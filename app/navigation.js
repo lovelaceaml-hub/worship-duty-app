@@ -19,7 +19,9 @@ defineActions({
     document.getElementById('view')?.focus();
   } },
   tab: { public: true, run: el => openTab(el.dataset.tab) },
-  home: { public: true, run: () => openTab('schedule') },
+  /* The LV mark opens the side menu (ui/header.js) once someone is signed in;
+     before that it goes to the schedule. */
+  'open-side-menu': { public: true, run: () => { if (!ui.me) openTab('schedule'); } },
   account: {
     allowed: el => !!ACCOUNT_VIEWS[el.dataset.view],
     run: el => {

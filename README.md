@@ -210,7 +210,7 @@ the app needs the new server code.
 node scripts/deploy-functions.mjs plannerAssistant
 ```
 
-This example deploys only Duty Assistant. Pass the names approved for the release to deploy those functions with `firebase-tools@15`. Never run a bare `firebase deploy`
+This example deploys only Little Assistant. Pass the names approved for the release to deploy those functions with `firebase-tools@15`. Never run a bare `firebase deploy`
 or `firebase deploy --only functions`: the Firebase project also holds another
 app's functions (`onVercelScheduleWrite` and `worshipVercelReconcile`), and
 those commands would offer to delete them.

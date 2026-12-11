@@ -150,10 +150,8 @@ test('a tab still opens while the search box has focus', async () => {
 
 test('a confirmation is a toast that goes by itself; a problem is a banner with a named 44px close button', async () => {
   const { context, page, errors } = await as('S. Naomi');
-  await fromMenu(page, 'feedback-open');
-  await page.locator('#feedback-text').fill('The schedule is easy to read.');
-  await page.locator('.feedback-dialog button[type="submit"]').click();
-  const toast = page.locator('#toasts .toast', { hasText: 'Thank you. Your feedback was sent.' });
+  await page.evaluate(() => import('/app/ui/banners.js').then(module => module.notice('Your request was sent to your leader.')));
+  const toast = page.locator('#toasts .toast', { hasText: 'Your request was sent to your leader.' });
   await toast.waitFor();
   assert.equal(await page.locator('#toasts').getAttribute('role'), 'status');
   assert.equal(await page.locator('#banners .banner', { hasText: 'feedback' }).count(), 0, 'a confirmation is not a banner');
@@ -464,7 +462,7 @@ test('a reminder for a service without a stored time uses its usual time', async
   await unlock(page);
   // Whoever has Usher Door at tonight's service.
   await signIn(page, await page.evaluate(() => window.__fake.get('schedule/2026-07-07_evening').assignments['Usher Door']));
-  const reminder = page.locator('#banners .banner', { hasText: 'Reminder:' });
+  const reminder = page.locator('#banners .banner', { hasText: 'A little reminder:' });
   await reminder.waitFor();
   assert.match(await reminder.innerText(), /Tue, Jul 7, 7:30 PM/);
   assert.equal(await reminder.evaluate(el => el.classList.contains('is-alert')), false);
@@ -485,13 +483,14 @@ test('a deleted service leaves the Schedule at the next update', async () => {
 
 /* ---- the shell's design ---- */
 
-test('on a phone, the round feedback button sits above the tabs, the account menu has feedback and no Appearance, and My Duties stays marked in Availability', async () => {
+test('on a phone, the round assistant button sits above the tabs, the account menu has no feedback form or Appearance, and My Duties stays marked in Availability', async () => {
   const { context, page, errors } = await as('S. Naomi');
   const button = await page.locator('.feedback-button').boundingBox();
   const tabs = await page.locator('nav.tabs').boundingBox();
-  assert.ok(button && button.y + button.height <= tabs.y, 'the feedback button shows and clears the tabs');
+  assert.ok(button && button.y + button.height <= tabs.y, 'the assistant button shows and clears the tabs');
   await page.locator('[data-slot="member"]').click();
-  await page.locator('[data-slot="menu"] [data-act="feedback-open"]', { hasText: 'Feedback about the app' }).waitFor();
+  await page.locator('[data-slot="menu"] [data-view="availability"]').waitFor();
+  assert.equal(await page.locator('[data-slot="menu"] [data-act="feedback-open"]').count(), 0);
   assert.equal(await page.locator('[data-slot="menu"] [data-act="appearance-open"]').count(), 0);
   await page.locator('[data-slot="menu"] [data-view="availability"]').click();
   await page.waitForTimeout(300);

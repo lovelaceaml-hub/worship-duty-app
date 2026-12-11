@@ -1,4 +1,3 @@
-import { draftOnly } from './preview.js';
 /* Draws the whole screen from the store. Call render() after something the
    member did, and renderSoon() after background changes (live data, the
    clock), which batches them into one redraw per frame. Every redraw keeps
@@ -16,6 +15,8 @@ import { siteUnlocked } from './services/session.js';
 import { canManageAnyDepartment, canEditSongsFor } from './services/access.js';
 import { hasNewDuties } from './services/notifications.js';
 import { attentionCounts } from './services/attention.js';
+import { currentAlert } from './services/alerts.js';
+import { enterView } from './ui/motion.js';
 import { countOnce } from './services/usage.js';
 import { dutiesOf, isUpcoming, isInProgress, nextChange } from './lib/services.js';
 import { pacificNow } from './lib/dates.js';
@@ -150,6 +151,7 @@ export function render({ live = false } = {}) {
     if (current.keep && current.keep(view)) current.refresh(view);
     else {
       replaceMarkup(view, String(current.render({ entering: !same, attention })), { keep: same });
+      if (!same) enterView(view);
       if (current.mounted) current.mounted(view);
       if (inApp) countOnce('tab_' + ui.tab);
     }
@@ -158,7 +160,7 @@ export function render({ live = false } = {}) {
   else dismiss('offline');
   paintBanners(inApp || front === lock.offline);
   const assistant = inApp && planAssistantAvailable() ? openPlanAssistant : null;
-  syncFeedbackButton(inApp && verified && (!draftOnly || !!assistant), assistant);
+  syncFeedbackButton(inApp && verified && !!assistant, assistant, inApp && verified ? currentAlert(attention) : undefined);
   syncPlanAssistant(inApp);
   armClock();
 }
@@ -185,7 +187,7 @@ export function goTo(tab, options = {}) {
   }
   ui.tab = tab;
   ui.account = options.account || '';
-  if (tab === 'songs') { ui.songService = options.service || null; ui.songNav = true; }
+  if (tab === 'songs') { ui.songService = options.service || null; ui.songSuggestion = options.songs || null; ui.songNav = true; }
   window.scrollTo({ top: 0 });
   render();
   return true;

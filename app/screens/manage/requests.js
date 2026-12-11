@@ -51,23 +51,20 @@ function goneCard(request, working) {
   </article>`;
 }
 
-function openCard(request, stats) {
+/* Who takes the duty, then Approve and Decline: on a request's card, and
+   under an asked-off duty in the month plan (`compact`, without Open service). */
+export function answerForm(request, stats, { compact = false } = {}) {
   const service = requestService(request, data.services);
   const working = state.busy[choiceKey(request.id)];
-  if (!service) return goneCard(request, working);
   const refused = state.choices['refused::' + request.id];
   const department = departmentOfRequest(request);
   loadRoster(department);
   const loaded = rosterLoaded(department);
   const people = roster(department);
-  const ranked = loaded ? suggestReplacements(service, request.duty, people, stats, { exclude: request.name, limit: Infinity }) : [];
+  const ranked = loaded ? suggestReplacements(service, request.duty, people, stats || workload(data.services, data.members, todayISO()), { exclude: request.name, limit: Infinity }) : [];
   const choice = state.choices[choiceKey(request.id)] || '';
   const option = profile => html`<option value="${profile.memberUid}"${choice === profile.memberUid ? ' selected' : ''}>${nameOf(profile.memberName)}</option>`;
-  return html`<article class="card request">
-    <div class="card-title-row"><h3 class="card-subtitle">${nameOf(request.name)} · ${dutyName(request.duty)}</h3>${statusChip('pending')}</div>
-    <p class="hint">${request.worship} ${request.service}, ${shortDate(request.date)} · asked ${shortStamp(request.createdAt)}</p>
-    ${request.note ? html`<blockquote class="note">${request.note}</blockquote>` : ''}
-    <form class="request-answer" data-act="request-approve" data-id="${request.id}">
+  return html`<form class="request-answer${compact ? ' is-compact' : ''}" data-act="request-approve" data-id="${request.id}">
       <label class="field"><span>Who takes ${dutyName(request.duty)}?</span>
         <select name="uid" data-change="request-choice" data-id="${request.id}"${working || !loaded ? ' disabled' : ''}>
           <option value=""${choice ? '' : ' selected'} disabled>${loaded ? 'Choose…' : 'Loading the ' + department + ' list…'}</option>
@@ -79,11 +76,22 @@ function openCard(request, stats) {
       ${refused ? html`<p class="card-note is-warning">${refused}
         <button type="button" class="link" data-act="request-close" data-id="${request.id}"${working ? ' disabled' : ''}>Close request</button></p>` : ''}
       <div class="button-row">
-        <button type="submit" class="primary"${working || !choice ? ' disabled' : ''}>${working ? 'Saving…' : approveLabel(choice, people)}</button>
-        <button type="button" class="link danger" data-act="request-decline" data-id="${request.id}"${working ? ' disabled' : ''}>Decline</button>
-        <button type="button" class="ghost small" data-act="planning-open" data-service="${request.svcId}">Open service</button>
+        <button type="submit" class="primary"${working || !choice ? ' disabled' : ''}>${working ? 'Saving…' : choice ? approveLabel(choice, people) : 'Approve and replace'}</button>
+        <button type="button" class="ghost" data-act="request-decline" data-id="${request.id}"${working ? ' disabled' : ''}>Decline</button>
+        ${compact ? '' : html`<button type="button" class="ghost" data-act="planning-open" data-service="${request.svcId}">Open service</button>`}
       </div>
-    </form>
+    </form>`;
+}
+
+function openCard(request, stats) {
+  const service = requestService(request, data.services);
+  const working = state.busy[choiceKey(request.id)];
+  if (!service) return goneCard(request, working);
+  return html`<article class="card request">
+    <div class="card-title-row"><h3 class="card-subtitle">${nameOf(request.name)} · ${dutyName(request.duty)}</h3>${statusChip('pending')}</div>
+    <p class="hint">${request.worship} ${request.service}, ${shortDate(request.date)} · asked ${shortStamp(request.createdAt)}</p>
+    ${request.note ? html`<blockquote class="note">${request.note}</blockquote>` : ''}
+    ${answerForm(request, stats)}
   </article>`;
 }
 
