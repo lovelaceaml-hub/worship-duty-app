@@ -302,6 +302,29 @@ service cloud.firestore {
         && (resource == null || resource.data.get('name', '') == request.auth.token.get('memberName', ''));
     }
 
+    // A member's own notification choices (Settings, Notifications;
+    // functions/notify-prefs.js), under their member id and in their own
+    // name. Only they read or write them; the server reads every one.
+    function notifyPrefsValid(memberId) {
+      let data = request.resource.data;
+      return data.keys().hasOnly(['name', 'newDuty', 'reminder', 'dutyChanges', 'requests', 'songs', 'reminderTime', 'updatedAt'])
+        && data.get('newDuty', true) is bool
+        && data.get('reminder', true) is bool
+        && data.get('dutyChanges', false) is bool
+        && data.get('requests', true) is bool
+        && data.get('songs', false) is bool
+        && data.get('reminderTime', 'dayBefore') in ['dayBefore', 'morningOf']
+        && data.get('updatedAt', 0) is number
+        && member()
+        && memberId == request.auth.token.memberId
+        && data.get('name', '') == myName();
+    }
+
+    match /notifyPrefs/{memberId} {
+      allow get: if member() && memberId == request.auth.token.memberId;
+      allow create, update: if notifyPrefsValid(memberId);
+    }
+
     // Feedback notes: any member sends one under their own uid; the name on
     // it is the one the app shows (app/services/feedback.js sends the short
     // display form), and the "marked done" alert goes to the member the uid

@@ -511,3 +511,10 @@ Sheet's own script copies them into "Raw Data".
   the service starts), a change request (to the scheduler and that
   department's leaders) and its answer, and feedback marked done (to the
   member who sent it). None for services that have started.
+- Each member's notification choices (Settings, Notifications) are in
+  `notifyPrefs/{memberId}` (`functions/notify-prefs.js`): new duties,
+  reminders, changes to their duties, requests and answers, and song
+  reminders for Presiders (a song list not confirmed 3 days before), plus
+  the reminder time, Day before or Morning of (7:00 AM Pacific; services
+  before 9:00 AM are reminded the day before). With nothing saved, alerts
+  work as before; changes to duties and song reminders start off.

@@ -7,9 +7,11 @@
    live, so a phone that was off does not show a stale alert later. Who asked
    for a change or sent feedback is taken from their verified account (the
    uid on the document), never from a name typed into it. Services that have
-   started send no alerts. */
+   started send no alerts. Each member's own choices (notify-prefs.js) say
+   which kinds they hear and when their reminder comes. */
 const { canonicalName, dutyName } = require('./names.js');
 const { longDate, clockTime, startClock, serviceStart, hasStarted, DAY_MS } = require('./time.js');
+const { loadPrefs, reminderDueAt } = require('./notify-prefs.js');
 const appDocs = require('./app-docs.js');
 const permissions = require('./permissions.js');
 const { readAccountForMemberUid } = require('./department-handlers.js');
@@ -18,6 +20,8 @@ const { alreadyExists } = require('./util.js');
 const HOUR_S = 3600;
 const MAX_BODY = 400; // far below the 4 KB a push may carry
 const MAX_NOTE = 200;
+// How long before a service its Presider hears that the songs are not chosen.
+const SONG_LEAD = 3 * DAY_MS;
 // Only an answer about the token itself means the device is gone; any other
 // error (a payload problem, a quota) leaves the token in place.
 const DEAD_TOKEN_CODES = new Set(['messaging/registration-token-not-registered', 'messaging/invalid-registration-token']);
@@ -108,7 +112,8 @@ function createNotifier({ db, messaging, logger, now = () => Date.now() }) {
       const name = canonicalName(item.memberName, nameMap);
       if (name) (byName[name] = byName[name] || []).push(item);
     });
-    const names = Object.keys(byName);
+    const prefs = await loadPrefs(db, nameMap);
+    const names = Object.keys(byName).filter(name => prefs.wants(name, 'newDuty'));
     if (!names.length) return;
     const targets = await loadTargets(nameMap);
     for (const name of names) {
@@ -126,7 +131,9 @@ function createNotifier({ db, messaging, logger, now = () => Date.now() }) {
      generated year would otherwise alert everyone at once; members still get
      the in-app badge and the day-before reminder), not for a write that
      carries a new planBatch (the planner, an import and a name fix alert in
-     their own way, or not at all), and not once the service has started. */
+     their own way, or not at all), and not once the service has started.
+     A member who chose "Changes to my duties" also hears when a duty of
+     theirs goes to someone else, or their service moves to another time. */
   async function alertScheduleWrite(before, after, existed) {
     if (!existed || !after) return;
     if (after.planBatch && after.planBatch !== before.planBatch) return;
@@ -139,15 +146,39 @@ function createNotifier({ db, messaging, logger, now = () => Date.now() }) {
       const name = canonicalName(afterA[duty], nameMap);
       if (name && name !== canonicalName(beforeA[duty], nameMap)) (perName[name] = perName[name] || []).push(duty);
     });
-    const names = Object.keys(perName);
-    if (!names.length) return;
+    // Duties taken off a member, and duties kept through a change of time.
+    const removed = {};
+    const moved = {};
+    const timeChanged = startClock(before) !== startClock(after) && before.date === after.date;
+    Object.keys(beforeA).forEach(duty => {
+      const name = canonicalName(beforeA[duty], nameMap);
+      if (!name) return;
+      if (name !== canonicalName(afterA[duty], nameMap)) (removed[name] = removed[name] || []).push(duty);
+      else if (timeChanged) (moved[name] = moved[name] || []).push(duty);
+    });
+    if (!Object.keys(perName).length && !Object.keys(removed).length && !Object.keys(moved).length) return;
     if (!appDocs.switchOn(await appDocs.loadSettings(db), 'notifications')) return;
+    const prefs = await loadPrefs(db, nameMap);
+    const added = Object.keys(perName).filter(name => prefs.wants(name, 'newDuty'));
+    const changed = Array.from(new Set(Object.keys(removed).concat(Object.keys(moved))))
+      .filter(name => prefs.wants(name, 'dutyChanges'));
+    if (!added.length && !changed.length) return;
     const ttlSeconds = Math.max(HOUR_S, (serviceStart(after) - now()) / 1000);
     const targets = await loadTargets(nameMap);
-    for (const name of names) {
+    for (const name of added) {
       try {
         await send(targets, [name], perName[name].length > 1 ? 'New duties for you' : 'New duty for you',
           () => bodyFor(perName[name], after), { ttlSeconds });
+      } catch (error) {
+        logger.error('alertScheduleWrite: send failed', { error: String(error && error.message || error) });
+      }
+    }
+    for (const name of changed) {
+      const lines = [];
+      if (removed[name]) lines.push('No longer on: ' + bodyFor(removed[name], before));
+      if (moved[name]) lines.push('New time: ' + bodyFor(moved[name], after));
+      try {
+        await send(targets, [name], 'Your duty changed', () => lines.join('; '), { ttlSeconds });
       } catch (error) {
         logger.error('alertScheduleWrite: send failed', { error: String(error && error.message || error) });
       }
@@ -167,11 +198,13 @@ function createNotifier({ db, messaging, logger, now = () => Date.now() }) {
      (the devices could not be read, or the whole send failed), is left to
      the next run. */
   async function sendReminders() {
-    if (!appDocs.switchOn(await appDocs.loadSettings(db), 'reminders')) return { sent: 0 };
+    const settings = await appDocs.loadSettings(db);
+    if (!appDocs.switchOn(settings, 'reminders')) return { sent: 0 };
     const at = now();
     const cutoff = new Date(at - DAY_MS).toISOString().slice(0, 10);
     const snapshot = await db.collection('schedule').where('date', '>=', cutoff).get();
     const nameMap = await appDocs.loadNameMap(db);
+    const prefs = await loadPrefs(db, nameMap);
     // The older spellings that are now each name (name map keys).
     const olderSpellings = {};
     Object.keys(nameMap).forEach(old => {
@@ -187,6 +220,9 @@ function createNotifier({ db, messaging, logger, now = () => Date.now() }) {
       for (const [duty, raw] of Object.entries(svc.assignments || {})) {
         const name = canonicalName(raw, nameMap);
         if (!name) continue;
+        // The member's own choice: no reminder, or not due yet ("Morning of").
+        const own = prefs.prefsOf(name);
+        if (!own.reminder || at < reminderDueAt(svc.date, start, own.reminderTime)) continue;
         const prefix = document.id + '_' + slug(duty) + '_';
         const marker = db.collection('sent').doc(prefix + slug(name));
         const others = Array.from(new Set([raw].concat(olderSpellings[name] || []).map(slug))).filter(id => id !== slug(name));
@@ -226,9 +262,56 @@ function createNotifier({ db, messaging, logger, now = () => Date.now() }) {
         await unmark(items);
       }
     }
+    let songs = 0;
+    if (appDocs.switchOn(settings, 'songPicker')) {
+      try {
+        songs = await sendSongReminders(snapshot.docs, nameMap, prefs, at);
+      } catch (error) {
+        logger.error('dutyReminders: song reminders failed', { error: String(error && error.message || error) });
+      }
+    }
     const old = await db.collection('sent').where('t', '<', at - 7 * DAY_MS).get();
     await Promise.all(old.docs.map(document => document.ref.delete().catch(error => logger.warn('dutyReminders: could not remove an old sent record', { error: String(error && error.message || error) }))));
-    return { sent: names.length };
+    return { sent: names.length, songs };
+  }
+
+  /* Song reminders, for Presiders who chose them: a service they preside in
+     the next SONG_LEAD whose song list (setlists/{service id}) is not
+     confirmed yet, once per service, marked as duty reminders are. A list
+     changed after it was confirmed counts as not confirmed. */
+  async function sendSongReminders(services, nameMap, prefs, at) {
+    const due = [];
+    for (const document of services) {
+      const svc = document.data() || {};
+      const start = serviceStart(svc);
+      if (!(start > at && start - at < SONG_LEAD)) continue;
+      const name = canonicalName((svc.assignments || {}).Presider, nameMap);
+      if (!name || !prefs.wants(name, 'songs')) continue;
+      const list = await db.collection('setlists').doc(document.id).get();
+      const setlist = list.exists ? list.data() || {} : {};
+      const confirmed = setlist.status === 'sung' || (Number(setlist.confirmedAt || 0) > 0 && Number(setlist.confirmedAt) >= Number(setlist.updatedAt || 0));
+      if (confirmed) continue;
+      const marker = db.collection('sent').doc('songs_' + document.id + '_' + slug(name));
+      try {
+        await marker.create({ t: at });
+      } catch (error) {
+        if (!alreadyExists(error)) logger.error('dutyReminders: could not mark a song reminder', { service: document.id, error: String(error && error.message || error) });
+        continue;
+      }
+      due.push({ name, svc, start, marker });
+    }
+    if (!due.length) return 0;
+    const targets = await loadTargets(nameMap);
+    for (const item of due) {
+      try {
+        await send(targets, [item.name], 'Choose your songs', () => 'Your song list is not confirmed yet · ' + bodyFor(['Presider'], item.svc),
+          { ttlSeconds: (item.start - at) / 1000 });
+      } catch (error) {
+        logger.error('dutyReminders: song reminder failed', { error: String(error && error.message || error) });
+        await item.marker.delete().catch(() => {});
+      }
+    }
+    return due.length;
   }
 
   /* ---- change requests and feedback ---- */
@@ -254,8 +337,9 @@ function createNotifier({ db, messaging, logger, now = () => Date.now() }) {
     if (hasStarted(svc, now())) return;
     const department = permissions.departmentForDuty(duty);
     const leaders = (config.departmentLeaders || {})[department] || [];
+    const prefs = await loadPrefs(db, nameMap);
     const recipients = Array.from(new Set([settings.schedulerName || ''].concat(leaders).map(name => canonicalName(name, nameMap))))
-      .filter(name => name && name !== requester);
+      .filter(name => name && name !== requester && prefs.wants(name, 'requests'));
     if (!recipients.length) return;
     const note = String(request.note || '').replace(/\s+/g, ' ').trim();
     const body = requester + ' asks to change ' + dutyName(duty) + ' · ' + longDate(svc.date) + ' ' + svc.service +
@@ -273,6 +357,7 @@ function createNotifier({ db, messaging, logger, now = () => Date.now() }) {
       logger.warn('answered request has no verified member; no alert', { request: id });
       return;
     }
+    if (!(await loadPrefs(db, nameMap)).wants(requester, 'requests')) return;
     const title = request.status === 'approved' ? 'Your change request was approved'
       : request.status === 'declined' ? 'Your change request was declined' : 'Your change request was answered';
     await send(await loadTargets(nameMap), [requester], title, () => dutyName(request.duty) + ' · ' + longDate(request.date) + ' ' + request.service);

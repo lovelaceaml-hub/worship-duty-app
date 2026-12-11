@@ -15,6 +15,7 @@ import { dutiesOf, upcoming, serviceId, startsAt, serviceClock, isUpcoming } fro
 import { shortDate, pacificNow } from '../lib/dates.js';
 import { dutyName } from '../config/duties.js';
 import { viewingAs } from './view-as.js';
+import { wantsNotification } from './notify-prefs.js';
 
 let scheduleConfirmed = false;
 let pushGeneration = 0;
@@ -100,7 +101,7 @@ function checkNewDuties() {
   fresh.forEach(id => {
     const text = describe(current[id].duty, current[id].service);
     updates.unshift({ t, serviceId: serviceId(current[id].service), dutyId: current[id].duty, change: 'added', txt: 'New duty: ' + text });
-    if (!pushActive()) showNotification('New duty for you', text);
+    if (!pushActive() && wantsNotification('newDuty')) showNotification('New duty for you', text);
   });
   gone.forEach(id => {
     const [svc, duty] = id.split('|');
@@ -130,7 +131,8 @@ export function checkReminders() {
     return true;
   });
   if (!due.length) { if (pruned) writeJSON('wds-reminded', reminded); return; }
-  due.forEach(item => { if (!pushActive()) showNotification('A little reminder', describe(item.duty, item.service)); });
+  // The member's own choice (Settings) also governs this device's own alerts.
+  if (wantsNotification('reminder')) due.forEach(item => { if (!pushActive()) showNotification('A little reminder', describe(item.duty, item.service)); });
   banner(due.length === 1 ? 'A little reminder: ' + describe(due[0].duty, due[0].service) : 'A little reminder: you have ' + due.length + ' duties in the next 24 hours.', { id: 'reminder' });
   writeJSON('wds-reminded', reminded);
 }
