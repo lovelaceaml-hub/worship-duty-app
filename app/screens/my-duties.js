@@ -20,6 +20,7 @@ import { canEditSongsFor, onlyDepartment } from '../services/access.js';
 import { dutyName, departmentOf } from '../config/duties.js';
 import { viewingAs } from '../services/view-as.js';
 import { getSetlist, isDraftSetlist } from '../presider/data.js';
+import { littleHint } from '../ui/little-hint.js'; // Little's inline hints above the duty list
 
 const phone = matchMedia('(max-width: 640px)');
 phone.addEventListener('change', renderSoon);
@@ -260,6 +261,7 @@ export function render({ entering = false } = {}) {
   return html`
     <h2 class="screen-title">My Duties</h2>
     ${dutyChanges(duties[0]?.service, entering)}
+    ${littleHint('duties')}
     ${first ? html`
       <p class="hint duty-count">You have ${plural(duties.length, 'upcoming duty', 'upcoming duties')}.</p>
       ${dayCard(first, duties, true)}

@@ -4,6 +4,7 @@
 import { html } from '../html.js';
 import { ui } from '../store.js';
 import { newerRelease } from '../release.js';
+import { littleHint } from '../ui/little-hint.js'; // Little's inline hint above the planner
 
 let planner = null, loading = null;
 
@@ -40,7 +41,7 @@ export function keep(view) {
 export function refresh() { planner.draw(); }
 
 export function render() {
-  return html`<div id="song-root"><p class="empty">Opening the song planner…</p></div>`;
+  return html`${littleHint('presider')}<div id="song-root"><p class="empty">Opening the song planner…</p></div>`;
 }
 
 export function mounted(view) {

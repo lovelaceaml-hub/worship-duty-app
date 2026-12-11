@@ -269,7 +269,8 @@ test('My Duties leads with the next duty, shows the month on each date, and ends
   assert.equal(await view.locator('h2.screen-title').innerText(), 'My Duties');
   await view.locator('.duty-count', { hasText: /You have \d+ upcoming duties\./ }).waitFor();
   // Title, count, the next duty, then the songs, then the other days.
-  const order = await view.evaluate(root => [...root.children].map(el => el.className.split(' ').filter(name => name !== 'card').join('.')));
+  // Little's inline hints (ui/little-hint.js) may sit above the list.
+  const order = await view.evaluate(root => [...root.children].filter(el => !el.classList.contains('little-hints')).map(el => el.className.split(' ').filter(name => name !== 'card').join('.')));
   assert.deepEqual(order.slice(0, 5), ['screen-title', 'hint.duty-count', 'duty-card.is-next', 'song-prompt', 'duty-card']);
   assert.equal(order[order.length - 1], 'duty-availability', 'notifications and calendar live in Settings, not here');
   assert.deepEqual(await view.locator('.duty-card.is-next .duty-date').innerText(), 'JUL\n11\nSAT');

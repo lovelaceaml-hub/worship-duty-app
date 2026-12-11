@@ -26,6 +26,7 @@ import { cell, atService, needsLook, notFilled, showsPrayers, prayers, dutyState
 import { openPlanAssistant, planAssistantAvailable } from './plan-assistant.js';
 import { answerForm } from './requests.js';
 import { details } from './service-details.js';
+import { littleHint } from '../../ui/little-hint.js'; // Little's inline hint under each service
 
 /* Duties of the departments shown that a service has. */
 const dutiesAt = service => departmentsShown().flatMap(department => department.duties).filter(duty => atService(service, duty));
@@ -325,6 +326,7 @@ export function list(services, context) {
       <div class="plan-step">
         ${serviceHeading(service, context, { filled: collapsed })}
         ${praying ? html`<p class="plan-praying">Praying: ${praying}</p>` : ''}
+        ${littleHint('manage-service', { service, context })}
         ${open ? details(service, context) : collapsed ? '' : html`<div class="plan-box"><table class="plan-lines"><tbody>${rows.map(([duty, state]) => {
           const expanded = ui.plan.row === state.key;
           return html`<tr class="plan-row${expanded ? ' is-open' : ''}" data-key="${state.key}"><th scope="row"><button type="button" class="plan-toggle" data-act="plan-row" data-key="${state.key}" aria-expanded="${expanded}">${chevron}<span>${dutyName(duty)}</span></button></th>${cell(service, duty, context)}</tr>
