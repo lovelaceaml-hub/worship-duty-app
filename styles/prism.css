@@ -777,3 +777,82 @@ html[data-appearance="prism"] #song-root .pager { padding: 6px; border: 1px soli
   html[data-appearance="prism"] .day-panel { position: static; }
   html[data-appearance="prism"] .calendar-day.is-selected { background: none; color: inherit; outline: 2px solid var(--accent); outline-offset: -2px; }
 }
+
+/* ---- Header and side menu (December redesign) ----
+   LV mark on the left opens the side menu, the screen name sits in the
+   middle with a small sync dot, and the member's initials are on the right. */
+html[data-appearance="prism"] .header { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; gap: 8px; padding: 14px 0 10px; border-bottom: 0; border-image: none; background: transparent; box-shadow: none; }
+html[data-appearance="prism"] .brand { width: 44px; height: 44px; min-height: 0; padding: 0; margin: 0; }
+html[data-appearance="prism"] .brand-mark { width: 44px; height: 44px; font-size: 14px; font-weight: 700; letter-spacing: .02em; }
+html[data-appearance="prism"] .brand-mark::after { display: none; }
+html[data-appearance="prism"] .header-title { display: flex; align-items: center; justify-content: center; gap: 7px; min-width: 0; margin: 0; }
+html[data-appearance="prism"] .header-title .brand-screen { margin: 0; overflow: hidden; color: var(--ink); font-size: 15px; font-weight: 600; letter-spacing: 0; text-overflow: ellipsis; text-transform: none; white-space: nowrap; }
+html[data-appearance="prism"] .header-title .sync-status { width: 8px; height: 8px; min-height: 0; padding: 0; overflow: hidden; border: 0; background: none; color: transparent; font-size: 0; }
+html[data-appearance="prism"] .header-title .sync-status::before { width: 7px; height: 7px; }
+html[data-appearance="prism"] .header-tools { justify-self: end; }
+html[data-appearance="prism"] .account-chip { width: 44px; height: 44px; padding: 0; justify-content: center; border: 1px solid var(--line); border-radius: 50%; background: var(--surface); }
+html[data-appearance="prism"] .account-chip .account-initials { width: auto; height: auto; background: none; color: var(--ink); font-size: 13px; font-weight: 600; }
+html[data-appearance="prism"] .account-chip:hover { background: var(--surface); border-color: var(--muted); }
+
+html[data-appearance="prism"] .side-scrim { position: fixed; inset: 0; z-index: 190; background: rgba(0, 0, 0, .28); animation: side-fade .25s ease both; }
+html[data-appearance="prism"] .side-menu.account-menu { position: fixed; top: 0; bottom: 0; left: 0; right: auto; z-index: 200; display: flex; flex-direction: column; gap: 2px; box-sizing: border-box; width: min(320px, 84vw); min-width: 0; padding: max(18px, env(safe-area-inset-top)) 12px max(18px, env(safe-area-inset-bottom)); overflow-y: auto; border: 0; border-right: 1px solid var(--line); border-radius: 0 24px 24px 0; background: var(--surface); box-shadow: 12px 0 40px rgba(0, 0, 0, .12); animation: side-in .32s cubic-bezier(.165, .84, .44, 1) both; }
+html[data-appearance="prism"] .side-menu[hidden] { display: none; }
+html[data-appearance="prism"] .side-who { display: flex; align-items: center; gap: 12px; padding: 8px 8px 18px; }
+html[data-appearance="prism"] .side-who .account-initials { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--accent-fill); color: var(--on-accent); font-size: 14px; font-weight: 650; }
+html[data-appearance="prism"] .side-who strong { display: block; color: var(--ink); font-size: 16px; font-weight: 600; }
+html[data-appearance="prism"] .side-who small { display: block; color: var(--muted); font-size: 12.5px; }
+html[data-appearance="prism"] .side-label { margin: 6px 10px 4px; color: var(--muted); font-size: 12px; font-weight: 500; }
+html[data-appearance="prism"] .side-menu button { display: flex; align-items: center; gap: 14px; min-height: 48px; padding: 0 12px; border-radius: 14px; color: var(--ink); font-size: 15px; font-weight: 500; }
+html[data-appearance="prism"] .side-menu button svg { flex: none; width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+html[data-appearance="prism"] .side-menu button:hover,
+html[data-appearance="prism"] .side-menu button:focus-visible { background: var(--pill); color: var(--ink); }
+html[data-appearance="prism"] .side-menu .account-sign-out { margin-top: auto; border-top: 0; border-radius: 14px; color: var(--muted); }
+html[data-appearance="prism"] .side-menu .account-sign-out:hover { background: var(--pill); color: var(--ink); }
+html[data-side-open] body { overflow: hidden; }
+@keyframes side-in { from { transform: translateX(-100%); } to { transform: none; } }
+@keyframes side-fade { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { html[data-appearance="prism"] .side-menu.account-menu, html[data-appearance="prism"] .side-scrim { animation: none; } }
+
+/* ---- Schedule: Week view (design board "Main") ---- */
+html[data-appearance="prism"] .week-view { display: flex; flex-direction: column; gap: 14px; }
+html[data-appearance="prism"] .week-title { margin: 4px 0 0; color: var(--ink); font-size: 30px; font-weight: 650; letter-spacing: -.03em; line-height: 1.15; }
+html[data-appearance="prism"] .schedule-range { display: flex; gap: 4px; width: fit-content; padding: 4px; border: 0; border-radius: 22px; background: var(--pill); }
+html[data-appearance="prism"] .schedule-range button { min-height: 36px; padding: 0 16px; border: 0; border-radius: 18px; background: transparent; color: var(--muted); font-size: 13px; font-weight: 600; box-shadow: none; }
+html[data-appearance="prism"] .schedule-range button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(0, 0, 0, .08); }
+html[data-appearance="prism"] .week-list { display: flex; flex-direction: column; gap: 14px; }
+html[data-appearance="prism"] .week-card { padding: 16px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); animation: rise .55s cubic-bezier(.16, 1, .3, 1) both; animation-delay: calc(var(--i, 0) * 60ms + 50ms); transition: transform .2s cubic-bezier(.165, .84, .44, 1), box-shadow .2s; }
+html[data-appearance="prism"] .week-card:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(0, 0, 0, .06); }
+html[data-appearance="prism"] .week-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; width: 100%; min-height: 0; padding: 0; border: 0; background: none; color: var(--ink); text-align: left; }
+html[data-appearance="prism"] .week-card-head strong { font-size: 16px; font-weight: 600; }
+html[data-appearance="prism"] .week-card-head span { flex: none; color: var(--muted); font-size: 13px; font-weight: 450; }
+html[data-appearance="prism"] .week-rows { display: flex; flex-direction: column; gap: 6px; margin: 10px 0 0; }
+html[data-appearance="prism"] .week-rows div { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
+html[data-appearance="prism"] .week-rows dt { color: var(--muted); }
+html[data-appearance="prism"] .week-rows dd { margin: 0; color: var(--ink); font-weight: 450; text-align: right; }
+html[data-appearance="prism"] .week-rows .is-mine dd { font-weight: 650; }
+html[data-appearance="prism"] .week-empty { margin: 10px 0 0; color: var(--muted); font-size: 14px; }
+html[data-appearance="prism"] .week-more { margin-top: 10px; padding: 0; color: var(--muted); font-size: 13px; }
+html[data-appearance="prism"] .week-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 6px; }
+html[data-appearance="prism"] .week-tools .search { flex: 1 1 220px; }
+html[data-appearance="prism"] .schedule-all { color: var(--ink); font-weight: 600; }
+@media (min-width: 900px) {
+  html[data-appearance="prism"] .is-week .week-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); align-items: start; }
+}
+@keyframes rise { from { opacity: 0; transform: translateY(8px); filter: blur(3px); } to { opacity: 1; transform: none; filter: none; } }
+@media (prefers-reduced-motion: reduce) { html[data-appearance="prism"] .week-card { animation: none; transition: none; } }
+
+/* ---- Bottom bar (design board "Main"): full width, frosted, a 56px grey
+   pill behind the active tab, outline icons that turn solid when active. ---- */
+html[data-appearance="prism"] .tab .ic-fill { display: none; }
+html[data-appearance="prism"] .tab.is-active .ic-line { display: none; }
+html[data-appearance="prism"] .tab.is-active .ic-fill { display: block; fill: currentColor; stroke: none; }
+@media (max-width: 640px) {
+  html[data-appearance="prism"] .tabs { left: 0; right: 0; bottom: 0; height: calc(66px + max(14px, env(safe-area-inset-bottom))); box-sizing: border-box; padding: 10px 24px max(14px, env(safe-area-inset-bottom)); border: 0; border-top: 1px solid var(--line); border-radius: 0; background: color-mix(in srgb, var(--surface) 86%, transparent); box-shadow: none; animation: none; }
+  html[data-appearance="prism"] .tab-pill { top: 10px; bottom: auto; left: 24px; height: 56px; width: calc((100% - 48px) / var(--tab-count, 4)); border-radius: 28px; }
+  html[data-appearance="prism"] .tab { min-height: 56px; border-radius: 28px; }
+  html[data-appearance="prism"] .tab svg { width: 26px; height: 26px; }
+  html[data-appearance="prism"] .tab.is-active svg { transform: scale(1.06); stroke-width: 1.8; }
+  html[data-appearance="prism"] .tab-dot { top: 10px; right: calc(50% - 20px); }
+  html[data-appearance="prism"] { --above-tabs: calc(66px + max(14px, env(safe-area-inset-bottom))); }
+  html[data-appearance="prism"] .feedback-button.assistant-launch { right: 18px; bottom: calc(var(--above-tabs) + 14px); }
+}

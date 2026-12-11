@@ -1,16 +1,18 @@
-/* Prism's Schedule: a month calendar beside the chosen day. "All services"
-   lists them one after another instead; a search lists the matches. */
+/* The Schedule. Week, the opening view, shows this week's services as plain
+   cards. Month is a calendar beside the chosen day. "All services" lists them
+   one after another; a search lists the matches. */
 import { html, plural } from '../../html.js';
-import { ui } from '../../store.js';
+import { ui, nameOf } from '../../store.js';
 import { departmentSelect } from '../../ui/components.js';
 import { serviceClock, dutiesOf } from '../../lib/services.js';
-import { toISO, longDate, monthName, todayISO } from '../../lib/dates.js';
+import { toISO, longDate, shortDate, monthName, todayISO, addDays } from '../../lib/dates.js';
 import {
-  selection, serves, monthNav, modeToggle, todayButton, searchBox, pastControl, timeButtons, servicePanel,
+  selection, serves, monthNav, modeToggle, allServicesButton, todayButton, searchBox, pastControl, timeButtons, servicePanel,
   allServicesList, noServices, emptyText, shownDepartment
 } from './index.js';
 import { onlyDepartment } from '../../services/access.js';
-import { dutyName } from '../../config/duties.js';
+import { dutyName, ALL_DUTIES, departmentNamed } from '../../config/duties.js';
+import { serviceId } from '../../lib/services.js';
 
 function monthGrid(month, services, selected) {
   const today = todayISO();
@@ -63,19 +65,59 @@ function inspector(date, service, onDate) {
   </aside>`;
 }
 
+const WEEK_ROWS = 3;
+
+/* One service as a plain card: the date and service, its time, then duty and
+   name rows. The Presider and the member's own duties come first; the rest
+   open in the Month view. */
+function weekCard(service, index) {
+  const department = shownDepartment();
+  const order = department === 'All' ? ALL_DUTIES : departmentNamed(department).duties;
+  const filled = order.filter(duty => service.assignments?.[duty]);
+  const rank = duty => duty === 'Presider' ? 0 : service.assignments[duty] === ui.me ? 1 : 2;
+  const rows = filled.slice().sort((a, b) => rank(a) - rank(b));
+  const shown = rows.slice(0, WEEK_ROWS);
+  const more = rows.length - shown.length;
+  return html`<article class="week-card" data-service="${serviceId(service)}" style="--i:${index}">
+    <button type="button" class="week-card-head" data-act="schedule-service" data-service="${serviceId(service)}">
+      <strong>${shortDate(service.date)} · ${service.service}</strong><span>${serviceClock(service)}</span>
+    </button>
+    ${shown.length ? html`<dl class="week-rows">${shown.map(duty => {
+      const mine = service.assignments[duty] === ui.me;
+      return html`<div class="${mine ? 'is-mine' : ''}"><dt>${dutyName(duty)}</dt><dd>${mine ? 'You' : nameOf(service.assignments[duty])}</dd></div>`;
+    })}</dl>` : html`<p class="week-empty">Not planned yet.</p>`}
+    ${more > 0 ? html`<button type="button" class="link week-more" data-act="schedule-service" data-service="${serviceId(service)}">${plural(more, 'more duty', 'more duties')}</button>` : ''}
+  </article>`;
+}
+
+function weekView(sel) {
+  const today = todayISO();
+  const end = addDays(today, 6);
+  let services = sel.all.filter(service => service.date >= today && service.date <= end);
+  const thisWeek = services.length > 0;
+  if (!thisWeek) services = sel.all.filter(service => service.date >= today).slice(0, 3);
+  return html`<section class="week-view" aria-labelledby="week-title">
+    <h2 class="week-title" id="week-title">${thisWeek ? 'This week' : 'Coming up'}</h2>
+    ${modeToggle()}
+    ${services.length ? html`<div class="week-list">${services.map(weekCard)}</div>` : noServices(emptyText('coming up'))}
+    <div class="week-tools">${searchBox()}${onlyDepartment() ? '' : departmentSelect()}${allServicesButton()}</div>
+  </section>`;
+}
+
 export function render() {
   const sel = selection();
   const { month, date, service, onDate, inMonth } = sel;
   const listView = ui.schedule.mode === 'all' || !!ui.schedule.query;
+  if (ui.schedule.mode === 'week' && !ui.schedule.query) return html`<div class="schedule-calendar is-week">${weekView(sel)}</div>`;
   return html`<div class="schedule-calendar">
     <div class="schedule-toolbar">
       ${ui.schedule.query ? html`<h2 class="month-title">Search results</h2>` : html`
         ${monthNav(month)}
         <p class="month-count">${plural(inMonth.length, 'service')}</p>`}
       ${todayButton()}
-      ${modeToggle('Month')}
+      ${modeToggle()}
     </div>
-    <div class="schedule-filters">${searchBox()}${onlyDepartment() ? '' : departmentSelect()}${pastControl()}</div>
+    <div class="schedule-filters">${searchBox()}${onlyDepartment() ? '' : departmentSelect()}${allServicesButton()}${pastControl()}</div>
     <div class="schedule-body">
       ${listView ? allServicesList(sel) : html`${monthGrid(month, inMonth, date)}${inspector(date, service, onDate)}`}
     </div>
