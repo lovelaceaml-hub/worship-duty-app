@@ -71,7 +71,7 @@ export function weekCard(service, index) {
   const open = more > 0 && !!ui.expanded[key];
   const songs = songsFor(service);
   const closedLabel = plural(more, 'more duty', 'more duties');
-  return html`<article class="sch-card${open ? ' is-open' : ''}" data-service="${id}" style="--i:${index}">
+  return html`<article class="sch-card${open ? ' is-open' : ''}" data-service="${id}" data-vt="service-${id}" style="--i:${index}">
     <button type="button" class="sch-card-head" data-act="schedule-service" data-service="${id}">
       <h3 class="sch-card-title">${shortDate(service.date)} · ${service.service}${nowTag(service)}</h3><span class="sch-card-time">${serviceClock(service)}</span>
     </button>

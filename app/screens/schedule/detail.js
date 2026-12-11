@@ -124,7 +124,7 @@ export function detailView(service) {
       <span class="sch-detail-kind">Service</span>
       ${calendar ? html`<button type="button" class="sch-circle" data-act="calendar-subscribe" aria-label="Add my duties to my calendar">${CALENDAR}</button>` : html`<span class="sch-circle-space"></span>`}
     </div>
-    <h2 class="sch-detail-title" id="schedule-detail-title" tabindex="-1">${shortDate(service.date)} · ${service.service}${nowTag(service)}</h2>
+    <h2 class="sch-detail-title" id="schedule-detail-title" tabindex="-1" data-vt="service-${serviceId(service)}">${shortDate(service.date)} · ${service.service}${nowTag(service)}</h2>
     <p class="sch-detail-sub">${serviceClock(service)}${service.worship ? ' · ' + service.worship : ''} · ${plural(count, 'duty', 'duties')}</p>
     ${choir ? html`<p class="sch-detail-choir">Choir song · ${service.choirSong}</p>` : ''}
     ${songCard(songsFor(service))}

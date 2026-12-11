@@ -72,7 +72,7 @@ function serviceHead(service, withDate) {
 
 function serviceCard(service, { only = 'All', withDate = false, action = '' } = {}) {
   const groups = dutyGroups(service, { only });
-  return html`<article class="card service-card" data-service="${serviceId(service)}">
+  return html`<article class="card service-card" data-service="${serviceId(service)}" data-vt="service-${serviceId(service)}">
     ${serviceHead(service, withDate)}
     ${choirLine(service, only)}
     ${groups.some(Boolean) ? groups : html`<p class="service-empty">Not planned yet.</p>`}

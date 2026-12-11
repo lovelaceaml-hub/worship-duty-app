@@ -450,7 +450,9 @@ function dutyRow(item, past, index) {
   const open = !!ui.expanded['duty:' + key];
   const id = 'duty-' + key.replace(/[^a-z0-9]+/gi, '-').toLowerCase();
   const soon = !past && daysUntil(item.service.date) <= 2;
-  return html`<article class="card duty-item${open ? ' is-open' : ''}${soon ? ' is-soon' : ''}${turned === key ? ' is-turning' : ''}" style="--i: ${Math.min(index, 10)}">
+  // A swipe left on a phone offers Can't make it (ui/gestures.js), opening the same sheet.
+  const swipe = !past && canAsk(item) ? html` data-swipe-actions="request-open:Can't make it" data-key="${key}"` : '';
+  return html`<article class="card duty-item${open ? ' is-open' : ''}${soon ? ' is-soon' : ''}${turned === key ? ' is-turning' : ''}" style="--i: ${Math.min(index, 10)}"${swipe}>
     <button type="button" class="duty-item-head" data-act="duty-row" data-key="${key}" aria-expanded="${open}" aria-controls="${id}">
       <span class="duty-day" aria-hidden="true"><small>${weekdayShort(item.service.date)}</small><b>${dayOfMonth(item.service.date)}</b></span>
       <span class="duty-item-text"><span class="duty-title">${dutyName(item.duty)}</span><span class="duty-time">${whenLine(item.service)}</span><span class="sr-only">, ${longDate(item.service.date)}</span></span>
