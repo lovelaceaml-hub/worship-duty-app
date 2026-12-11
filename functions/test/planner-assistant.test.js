@@ -22,7 +22,8 @@ function assistant(ai) {
     'schedule/2026-07-01_morning': { ...service, date: '2026-07-01' },
     'schedule/2026-08-01_morning': { ...service, date: '2026-08-01' }
   };
-  const run = createPlannerAssistant({ db: memoryDb(docs, { live: true }), ai, now: () => Date.parse('2026-07-08T00:00:00Z') });
+  const run = createPlannerAssistant({ db: memoryDb(docs, { live: true }), ai, now: () => Date.parse('2026-07-08T00:00:00Z'),
+    fetchSongs: async () => { throw new Error('no network in tests'); } });
   return { run: (data, auth = actor) => run({ auth, data: { ...scope, ...data } }), docs };
 }
 
@@ -264,16 +265,22 @@ test('AI questions use scoped upcoming services and mask assignment names before
     const context = JSON.parse(parts[0].text);
     assert.equal(context.today, '2026-07-07');
     assert.equal(context.question, 'Is MEMBER_1 the presider?');
-    assert.equal(context.previousQuestion, 'Who is serving?');
+    assert.deepEqual(context.history, ['[Mon, Jul 6, 2026, 5:00 PM] Member: Who is serving? | Assistant: MEMBER_1 presides.']);
+    assert.equal(context.songCatalog, undefined);
+    assert.equal(context.appGuide, undefined);
     assert.equal(context.signedInMember, 'MEMBER_2');
-    assert.equal(context.schedule.length, 1);
-    assert.deepEqual(context.schedule[0].assignments, [['Presider', 'MEMBER_1']]);
+    assert.deepEqual(context.schedule, ['2026-07-18 Morning 09:00 · Presider MEMBER_1']);
+    assert.equal(context.access.canDraftDuties, true);
     assert.equal(schema.type, 'object');
     assert.equal(schema.additionalProperties, false);
     return { answer: 'MEMBER_1 is the presider.', action: 'draft', date: '2026-07-18', service: 'Morning', duty: 'Closing Prayer' };
   });
-  const result = await run({ kind: 'question', question: 'Is P. Example the presider?', previousQuestion: 'Who is serving?' });
-  assert.deepEqual(result, { kind: 'draft', answer: 'P. Example is the presider.', date: '2026-07-18', service: 'Morning', duty: 'Closing Prayer' });
+  docs['assistantChats/leader/turns/old'] = { at: Date.parse('2026-07-07T00:00:00Z'), question: 'Who is serving?', answer: 'P. Example presides.', kind: 'answer' };
+  docs['assistantChats/leader/turns/too-old'] = { at: Date.parse('2026-07-01T00:00:00Z'), question: 'Ancient', answer: 'Old', kind: 'answer' };
+  const result = await run({ kind: 'question', question: 'Is P. Example the presider?' });
+  assert.deepEqual(result, { kind: 'draft', answer: 'P. Example is the presider.', date: '2026-07-18', service: 'Morning', duty: 'Closing Prayer', at: Date.parse('2026-07-08T00:00:00Z') });
+  const saved = Object.entries(docs).filter(([path]) => path.startsWith('assistantChats/leader/turns/') && !path.endsWith('old')).map(([, turn]) => turn);
+  assert.deepEqual(saved.map(turn => turn.question), ['Is P. Example the presider?']);
   assert.deepEqual(docs['schedule/2026-07-18_morning'].assignments, service.assignments);
   await assert.rejects(run({ kind: 'question', department: 'Media', question: 'Who is serving?' }), { code: 'permission-denied' });
   await assert.rejects(run({ kind: 'question', department: 'All', question: 'Who is serving?' }), { code: 'permission-denied' });
@@ -284,7 +291,7 @@ test('first-person schedule questions use the verified member and former-name ma
   docs['app/nameMap'] = { map: { 'F. Former': 'F. Leader' } };
   docs['schedule/2026-07-18_morning'] = { ...service, assignments: { ...service.assignments, 'Closing Prayer': 'F. Former' } };
   assert.deepEqual(await run({ kind: 'question', question: 'When am I serving?', previousQuestion: 'Is F. Former serving?', memberName: 'Impostor' }),
-    { kind: 'answer', answer: 'You are assigned to Closing Prayer at Morning Service on Saturday, July 18 at 9:00 AM.' });
+    { kind: 'answer', answer: 'You are assigned to Closing Prayer at Morning Service on Saturday, July 18 at 9:00 AM.', at: Date.parse('2026-07-08T00:00:00Z') });
 });
 
 test('personal schedule answers name prayers as the app shows them, not as they are stored', async () => {
@@ -297,10 +304,26 @@ test('personal schedule answers name prayers as the app shows them, not as they 
   assert.doesNotMatch(result.answer, /Sermon|Prayer of Thanks/);
 });
 
+test('member view and model context use the displayed prayer names', async () => {
+  const assignments = { Sermon: 'M. Member', 'Prayer of Thanks': 'M. Member' };
+  const extra = { 'schedule/2026-07-18_morning': { ...service, assignments } };
+  const member = { uid: 'member', memberName: 'M. Member' };
+  const ask = memberAssistant(async parts => {
+    const context = JSON.parse(parts[0].text);
+    assert.deepEqual(context.schedule, ['2026-07-18 Morning 09:00 · Opening Prayer MEMBER_1; Thanks Prayer MEMBER_1']);
+    assert.deepEqual(context.myDuties, ['2026-07-18 Morning 09:00 · Opening Prayer', '2026-07-18 Morning 09:00 · Thanks Prayer']);
+    return { answer: 'Both prayers.', action: 'answer' };
+  }, extra);
+  const personal = await ask({ kind: 'question', question: 'When am I serving?' }, member);
+  assert.match(personal.answer, /Opening Prayer/);
+  assert.match(personal.answer, /Thanks Prayer/);
+  await ask({ kind: 'question', question: 'Who is serving on July 18?' }, member);
+});
+
 test('personal schedule question does not claim another member’s assigned duty', async () => {
   const { run } = assistant(() => assert.fail('personal schedule response must not call the model'));
   const result = await run({ kind: 'question', question: 'When am I serving?' });
-  assert.deepEqual(result, { kind: 'answer', answer: 'I don’t see any upcoming assignments for you in the selected month.' });
+  assert.deepEqual(result, { kind: 'answer', answer: 'I don’t see any upcoming assignments for you in the selected month.', at: Date.parse('2026-07-08T00:00:00Z') });
 });
 
 test('bounds billed calls and validates image content before starting extraction', async () => {
@@ -314,14 +337,14 @@ test('bounds billed calls and validates image content before starting extraction
   const source = { mimeType: 'image/png', data: png };
   assert.throws(() => imagePart({ ...source, mimeType: 'image/jpeg' }), { code: 'invalid-argument' });
   await assert.rejects(run({ kind: 'image', source: { ...source, data: 'file' } }), { code: 'invalid-argument' });
-  for (let attempts = 0; attempts < 6; attempts++) {
+  for (let attempts = 0; attempts < 30; attempts++) {
     const result = await run({ kind: 'image', source });
     assert.deepEqual(result.rows.map(({ serviceId, duty, memberName }) => ({ serviceId, duty, memberName })),
       [{ serviceId: service.id, duty: 'Sermon', memberName: 'A. Member' }]);
     assert.equal(result.skipped, 1);
   }
   await assert.rejects(run({ kind: 'image', source }), { code: 'resource-exhausted' });
-  assert.equal(billed, 6);
+  assert.equal(billed, 30);
 });
 
 test('classifies a song-only image separately from duty imports', async () => {
@@ -470,4 +493,135 @@ test('returns public Sheet song rows and identifies the default tab when a gid i
   const defaultTab = await handler({ auth: actor, data: { ...scope, kind: 'sheetUrl', sheetId: 'public_sheet_id_12345678901234567890' } });
   assert.equal(defaultTab.items.length, 1);
   assert.match(defaultTab.documentNote, /first sheet tab/);
+});
+
+test('song questions get the catalog with counts and return a checked song suggestion for the presider service', async () => {
+  const csv = ['Category,#,New Song,Duration']
+    .concat(Array.from({ length: 400 }, (_, index) => 'Faith,' + (index + 1) + ',Song ' + (index + 1) + ',2:30'))
+    .concat(['Repentance,Appx. 32,Appendix Song,3:00']).join('\n');
+  let fetched = 0;
+  const fetchSongs = async () => { fetched++; return { ok: true, text: async () => csv }; };
+  const docs = {
+    'app/leaderConfig': { departmentLeaders: { Worship: ['F. Leader'] } },
+    'schedule/2026-07-18_morning': { ...service, assignments: { Presider: 'F. Leader' } },
+    'songStats/312': { timesSung: 4, lastSung: '2026-06-01' },
+    'setlists/2026-07-18_morning': { date: '2026-07-18', serviceLabel: 'Morning', songs: ['001'] }
+  };
+  const run = createPlannerAssistant({ db: memoryDb(docs, { live: true }), fetchSongs, now: () => Date.parse('2026-07-08T00:00:00Z'),
+    ai: async (parts, instructions) => {
+      const context = JSON.parse(parts[1].text);
+      assert.match(instructions, /App guide:[\s\S]*Presider tab/);
+      const catalog = parts[0].text.split('\n').slice(1);
+      assert.equal(catalog.length, 401, 'every song');
+      assert.ok(catalog.includes('312|312|Song 312|Faith|2:30|4|2026-06-01'));
+      assert.ok(catalog.includes('appx-32|A32|Appendix Song|Repentance|3:00|0|'));
+      assert.deepEqual(context.myDuties, ['2026-07-18 Morning 09:00 · Presider']);
+      assert.deepEqual(context.songLists, ['2026-07-18 Morning: 001']);
+      return { answer: 'Try these.', action: 'songs', date: '', service: '', duty: '', songDate: '2026-07-18', songService: 'Morning',
+        songIds: ['A32', '312', '312', 'nope'] };
+    } });
+  const result = await run({ auth: actor, data: { ...scope, kind: 'question', question: 'Help me pick songs for my Presider duty. I want A32 and 312.' } });
+  assert.equal(result.kind, 'songs');
+  assert.deepEqual(result.songs.map(song => song.number), ['A32', '312']);
+  assert.equal(result.serviceId, '2026-07-18_morning');
+  assert.equal(result.confirm, true);
+  assert.match(result.answer, /Try these\.\n\nDo you want to confirm this action\?$/);
+  assert.equal(fetched, 1);
+});
+
+test('song and how-to questions about my duties go to the assistant, not the fixed schedule answer', async () => {
+  let called = 0;
+  const { run } = assistant(async () => { called++; return { answer: 'Open My Duties.', action: 'answer', date: '', service: '', duty: '', songDate: '', songService: '', songIds: [] }; });
+  const result = await run({ kind: 'question', question: 'How do I ask for a change to my upcoming duties?' });
+  assert.equal(called, 1);
+  assert.equal(result.answer, 'Open My Duties.');
+});
+
+function memberAssistant(ai, extra = {}) {
+  const docs = {
+    'app/leaderConfig': { departmentLeaders: { Worship: ['F. Leader'] } },
+    'app/departments': { map: { "Children's Teachers": ['C. Teacher'], 'Usher Sisters': ['U. Example'] } },
+    'schedule/2026-07-18_morning': { ...service, assignments: { Presider: 'P. Example', 'Usher Door': 'U. Example', 'Small Sanctuary #1': 'C. Teacher' } },
+    ...extra
+  };
+  const run = createPlannerAssistant({ db: memoryDb(docs, { live: true }), ai, now: () => Date.parse('2026-07-08T00:00:00Z'),
+    fetchSongs: async () => { throw new Error('no network in tests'); } });
+  return (data, auth) => run({ auth, data: { month: '2026-07', department: 'Mine', ...data } });
+}
+
+test('any member can ask in their own view, sees what the app shows them and cannot draft or import', async () => {
+  const contexts = [];
+  const ask = memberAssistant(async parts => {
+    contexts.push(JSON.parse(parts[0].text));
+    return { answer: 'Drafted.', action: 'draft', date: '', service: '', duty: '', songDate: '', songService: '', songIds: [] };
+  });
+  const usher = { uid: 'usher', memberName: 'U. Example' };
+  const result = await ask({ kind: 'question', question: 'Who is presiding this month?' }, usher);
+  assert.equal(result.kind, 'answer');
+  assert.equal(contexts[0].access.role, 'member');
+  assert.equal(contexts[0].access.canDraftDuties, false);
+  assert.match(contexts[0].schedule[0], /Presider MEMBER_\d; Usher Door MEMBER_\d; Small Sanctuary #1 MEMBER_\d/);
+  await ask({ kind: 'question', question: 'Who else serves this month?' }, { uid: 'teacher', memberName: 'C. Teacher' });
+  assert.equal(contexts[1].schedule[0], '2026-07-18 Morning 09:00 · Small Sanctuary #1 MEMBER_1');
+  await assert.rejects(ask({ kind: 'table', source: 'Date,Service,Duty,Member' }, usher), { code: 'permission-denied' });
+  await assert.rejects(ask({ kind: 'question', question: 'Hi', department: 'Worship' }, usher), { code: 'permission-denied' });
+});
+
+test('a song suggestion offers the add button only to someone who may change that service’s songs', async () => {
+  const csv = ['Category,#,New Song,Duration'].concat(Array.from({ length: 400 }, (_, index) => 'Faith,' + (index + 1) + ',Song ' + (index + 1) + ',2:30')).join('\n');
+  const docs = {
+    'app/leaderConfig': { departmentLeaders: { Worship: ['F. Leader'] } },
+    'schedule/2026-07-18_morning': { ...service, assignments: { Presider: 'P. Example' } }
+  };
+  const run = createPlannerAssistant({ db: memoryDb(docs, { live: true }), now: () => Date.parse('2026-07-08T00:00:00Z'),
+    fetchSongs: async () => ({ ok: true, text: async () => csv }),
+    ai: async () => ({ answer: 'Try these.', action: 'songs', date: '', service: '', duty: '', songDate: '2026-07-18', songService: 'Morning', songIds: ['312'] }) });
+  const ask = memberName => run({ auth: { uid: memberName, memberName }, data: { month: '2026-07', department: 'Mine', kind: 'question', question: 'Suggest songs for July 18' } });
+  assert.equal((await ask('P. Example')).serviceId, '2026-07-18_morning');
+  const other = await ask('U. Example');
+  assert.equal(other.kind, 'songs');
+  assert.equal(other.serviceId, undefined);
+  assert.equal(other.confirm, undefined);
+});
+
+const blank = { date: '', service: '', duty: '', songDate: '', songService: '', songIds: [], requestNote: '', feedbackKind: '', feedbackText: '' };
+
+test('change requests and problem reports come back as actions to confirm, only for the member’s own duties', async () => {
+  let reply;
+  const ask = memberAssistant(async () => reply);
+  const usher = { uid: 'usher', memberName: 'U. Example' };
+  reply = { ...blank, answer: 'I will ask your leader to take you off Usher Door on July 18.', action: 'changeRequest',
+    date: '2026-07-18', service: 'Morning', duty: 'Usher Door', requestNote: 'Out of town' };
+  const request = await ask({ kind: 'question', question: 'I can’t make Usher Door on the 18th, I am out of town' }, usher);
+  assert.equal(request.kind, 'confirm');
+  assert.deepEqual(request.action, { type: 'changeRequest', serviceId: '2026-07-18_morning', date: '2026-07-18', service: 'Morning', duty: 'Usher Door', note: 'Out of town' });
+  assert.match(request.answer, /Do you want to confirm this action\?$/);
+  reply = { ...reply, duty: 'Presider' };
+  const notMine = await ask({ kind: 'question', question: 'Take me off Presider on the 18th' }, usher);
+  assert.equal(notMine.kind, 'answer');
+  assert.equal(notMine.action, undefined);
+  reply = { ...blank, answer: 'I will send this problem report.', action: 'feedback', feedbackKind: 'bug', feedbackText: 'The calendar link does not open on my phone.' };
+  const report = await ask({ kind: 'question', question: 'The calendar link is broken' }, usher);
+  assert.deepEqual(report.action, { type: 'feedback', feedbackKind: 'bug', text: 'The calendar link does not open on my phone.' });
+});
+
+test('conversation history loads the last three days, notes are kept, and older chats are searched only when asked about', async () => {
+  const contexts = [];
+  const docs = {
+    'assistantChats/usher/turns/a': { at: Date.parse('2026-06-01T18:00:00Z'), question: 'Which songs for Passover?', answer: 'Try 007 and 010.', kind: 'answer' },
+    'assistantChats/usher/turns/b': { at: Date.parse('2026-06-02T18:00:00Z'), question: 'Parking question', answer: 'Lot B.', kind: 'answer' },
+    'assistantChats/usher/turns/c': { at: Date.parse('2026-07-07T18:00:00Z'), question: 'Hello', answer: 'Hi.', kind: 'answer' }
+  };
+  const ask = memberAssistant(async parts => { contexts.push(JSON.parse(parts.at(-1).text)); return { ...blank, answer: 'Okay.', action: 'answer' }; }, docs);
+  const usher = { uid: 'usher', memberName: 'U. Example' };
+  const history = await ask({ kind: 'history' }, usher);
+  assert.deepEqual(history.turns.map(turn => turn.question), ['Hello']);
+  await ask({ kind: 'note', text: 'Confirmed: change request sent.' }, usher);
+  await ask({ kind: 'question', question: 'What is my next duty?' }, usher);
+  assert.equal(contexts[0].archive, undefined);
+  assert.equal(contexts[0].history.length, 2);
+  assert.match(contexts[0].history[1], /Assistant: Confirmed: change request sent\./);
+  await ask({ kind: 'question', question: 'Which Passover songs did you suggest last month?' }, usher);
+  assert.equal(contexts[1].archive.length, 1);
+  assert.match(contexts[1].archive[0], /^\[Mon, Jun 1, 2026, 11:00 AM\] Member: Which songs for Passover\?/);
 });

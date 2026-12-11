@@ -150,10 +150,8 @@ test('a tab still opens while the search box has focus', async () => {
 
 test('a confirmation is a toast that goes by itself; a problem is a banner with a named 44px close button', async () => {
   const { context, page, errors } = await as('S. Naomi');
-  await fromMenu(page, 'feedback-open');
-  await page.locator('#feedback-text').fill('The schedule is easy to read.');
-  await page.locator('.feedback-dialog button[type="submit"]').click();
-  const toast = page.locator('#toasts .toast', { hasText: 'Thank you. Your feedback was sent.' });
+  await page.evaluate(() => import('/app/ui/banners.js').then(module => module.notice('Your request was sent to your leader.')));
+  const toast = page.locator('#toasts .toast', { hasText: 'Your request was sent to your leader.' });
   await toast.waitFor();
   assert.equal(await page.locator('#toasts').getAttribute('role'), 'status');
   assert.equal(await page.locator('#banners .banner', { hasText: 'feedback' }).count(), 0, 'a confirmation is not a banner');
@@ -464,7 +462,7 @@ test('a reminder for a service without a stored time uses its usual time', async
   await unlock(page);
   // Whoever has Usher Door at tonight's service.
   await signIn(page, await page.evaluate(() => window.__fake.get('schedule/2026-07-07_evening').assignments['Usher Door']));
-  const reminder = page.locator('#banners .banner', { hasText: 'Reminder:' });
+  const reminder = page.locator('#banners .banner', { hasText: 'A little reminder:' });
   await reminder.waitFor();
   assert.match(await reminder.innerText(), /Tue, Jul 7, 7:30 PM/);
   assert.equal(await reminder.evaluate(el => el.classList.contains('is-alert')), false);
@@ -485,13 +483,14 @@ test('a deleted service leaves the Schedule at the next update', async () => {
 
 /* ---- the shell's design ---- */
 
-test('on a phone, the round feedback button sits above the tabs, the account menu has feedback and no Appearance, and My Duties stays marked in Availability', async () => {
+test('on a phone, the round assistant button sits above the tabs, the account menu has no feedback form or Appearance, and My Duties stays marked in Availability', async () => {
   const { context, page, errors } = await as('S. Naomi');
   const button = await page.locator('.feedback-button').boundingBox();
   const tabs = await page.locator('nav.tabs').boundingBox();
-  assert.ok(button && button.y + button.height <= tabs.y, 'the feedback button shows and clears the tabs');
+  assert.ok(button && button.y + button.height <= tabs.y, 'the assistant button shows and clears the tabs');
   await page.locator('[data-slot="member"]').click();
-  await page.locator('[data-slot="menu"] [data-act="feedback-open"]', { hasText: 'Feedback about the app' }).waitFor();
+  await page.locator('[data-slot="menu"] [data-view="availability"]').waitFor();
+  assert.equal(await page.locator('[data-slot="menu"] [data-act="feedback-open"]').count(), 0);
   assert.equal(await page.locator('[data-slot="menu"] [data-act="appearance-open"]').count(), 0);
   await page.locator('[data-slot="menu"] [data-view="availability"]').click();
   await page.waitForTimeout(300);
@@ -577,6 +576,29 @@ test('a list counted as sung stays as it was sung, even for a song editor', asyn
   }
   assert.deepEqual(errors, []);
   await context.close();
+});
+
+test('adding a past song date keeps history newer than the planner snapshot', async t => {
+  const { context, page } = await as('M. Ruth', { viewport: DESKTOP });
+  t.after(() => context.close());
+  await tab(page, 'songs');
+  await page.locator('#song-root .planner-role').waitFor();
+  await section(page, 'song-section', 'history');
+  await page.locator('[data-act="song-past-date"]').click();
+  const form = page.locator('form[data-act="song-past-save"]');
+  await form.locator('[name="song"]').selectOption('001');
+  await form.locator('[name="date"]').fill('2026-07-01');
+  await page.evaluate(async () => {
+    const { planner } = await import('/app/presider/state.js');
+    const history = [{ date: '2026-07-04', service: '2026-07-04_morning', by: 'S. Hannah', markedAt: 1 }];
+    window.__fake.set('songStats/001', { songId: '001', timesSung: 1, lastSung: '2026-07-04', history });
+    planner.stats['001'] = { timesSung: 0, history: [] };
+  });
+  await form.locator('button[type="submit"]').click();
+  await page.getByText('Past date saved.').waitFor();
+  const saved = await fakeDoc(page, 'songStats/001');
+  assert.equal(saved.timesSung, 2);
+  assert.deepEqual(saved.history.map(entry => entry.date), ['2026-07-04', '2026-07-01']);
 });
 
 test('on a new device, the passcode waits for the settings, so a changed passcode works', async () => {
@@ -698,6 +720,12 @@ test('the first visit, and the first visit after a release, leave a working offl
     await page.locator('#site-passcode').waitFor();
     await settled(page, 'r1');
     assert.ok((await stored(page))[0][1] > 40, 'the whole release is stored: ' + JSON.stringify(await stored(page)));
+
+    await page.goto(url + '&check=offline-copy');
+    await page.locator('#site-passcode').waitFor();
+    assert.ok(await page.evaluate(async () => (await fetch('release.json', { cache: 'no-store' })).ok));
+    const cachedURLs = await page.evaluate(async () => (await (await caches.open('wds-r1')).keys()).map(request => request.url));
+    assert.ok(cachedURLs.every(url => !/check=|release\.json/.test(url)), 'the cache only contains release files');
 
     await page.evaluate(() => caches.open('other-app').then(() => true));
     // Offline on the second open: the stored copy opens.
@@ -835,7 +863,7 @@ test('the dev server serves only the app, inside its folder, and survives a bad 
   assert.equal(await get('/'), 200);
   assert.equal(await get('/app/main.js'), 200);
   assert.equal(await get('/tests/fake/fixture.js'), 200);
-  for (const address of ['/.git/config', '/functions/index.js', '/package.json', '/.claude/settings.json', '/app/../.git/config']) {
+  for (const address of ['/.git/config', '/functions/index.js', '/package.json', '/app/package.json', '/.claude/settings.json', '/app/../.git/config']) {
     assert.equal(await get(address), 404, address);
   }
   assert.equal(await get('/%E0%A4%A'), 400);

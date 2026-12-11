@@ -1,11 +1,11 @@
 /* The planner's sections. */
-import { html, plural } from '../html.js';
+import { html, plural, raw } from '../html.js';
 import { data, ui, nameOf } from '../store.js';
 import { draftOnly } from '../preview.js';
 import { planner, view, SECTIONS, SECTION_NAMES, SORTS, RECENT_DAYS } from './state.js';
 import { canEdit, canManageSongs } from './access.js';
 import { myServices, current, isConfirmed, changedSinceConfirmed, totalTime, countedSongs } from './data.js';
-import { serviceCard, serviceSheet, kindOf, missingSongs } from './cards.js';
+import { serviceCard, serviceSheet, kindOf, missingSongs, confirmedCheck } from './cards.js';
 import { filteredSongs, pages, categories, categoryColor, songNumber, minutes, statsFor } from './catalog.js';
 import { serviceId, byStart } from '../lib/services.js';
 import { shortDate, longDate, dayBadge, todayISO, daysSince, daysUntil, relativeDay } from '../lib/dates.js';
@@ -16,10 +16,27 @@ import { SERVICE_LABELS, WORSHIP_TYPES } from '../config/duties.js';
 /* A song editor with no Presider duty coming up works on everyone's lists. */
 function editorOnly() { return !myServices().length && canManageSongs(); }
 
+/* Grey icon tiles, drawn in the app's rounded outline style. */
+const ICONS = {
+  music: '<path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>',
+  calendar: '<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3v4M16 3v4M4 10h16"/>',
+  low: '<path d="M5 19V9M12 19V13M19 19V5"/>',
+  clock: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>',
+  chart: '<path d="M4 20h16M7 16v-5M12 16V7M17 16v-8"/>',
+  download: '<path d="M12 4v11m-4-4 4 4 4-4M5 19h14"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>'
+};
+function tile(name) {
+  return html`<span class="icon-tile" aria-hidden="true"><svg viewBox="0 0 24 24">${raw(ICONS[name])}</svg></span>`;
+}
+
+const TITLES = { home: 'Songs', library: 'Library', services: 'Services', history: 'History' };
+
 function header() {
   const next = myServices()[0];
-  return html`<div class="planner-head">
-    <span class="planner-role">${editorOnly() ? 'Song editor' : 'Presider'}</span><span class="planner-name">${nameOf(ui.me)}</span>
+  return html`<h2 class="planner-title">${TITLES[view.section] || 'Songs'}</h2>
+  <div class="planner-head">${tile('music')}
+    <span class="planner-who"><span class="planner-role">${editorOnly() ? 'Song editor' : 'Presider'}</span><span class="planner-name">${nameOf(ui.me)}</span></span>
     ${next ? html`<span class="planner-next">Next: ${shortDate(next.date)} · ${next.service}</span>` : ''}
   </div>`;
 }
@@ -68,7 +85,7 @@ export function home() {
   const loading = !data.services.length || !planner.loaded.setlists;
   const past = pastLists().filter(setlist => !mine || setlist.presider === ui.me || (serviceFor(setlist) || { assignments: {} }).assignments.Presider === ui.me);
   return html`
-    <div class="segmented" role="group" aria-label="Which services">
+    <div class="segmented planner-scope" role="group" aria-label="Which services">
       <button type="button" data-act="song-scope" data-scope="mine" aria-pressed="${mine}">My services</button>
       <button type="button" data-act="song-scope" data-scope="all" aria-pressed="${!mine}">All services</button>
     </div>
@@ -95,7 +112,7 @@ function help() {
 function servicePicker() {
   const mine = myServices();
   return html`<section class="card">
-    <h3 class="card-subtitle">Your service</h3>
+    <h3 class="card-subtitle">${tile('calendar')}Your service</h3>
     ${mine.length ? html`<select data-change="song-pick-service" aria-label="Choose your service">
         <option value="">Choose your service</option>
         ${mine.map(service => html`<option value="${serviceId(service)}">${shortDate(service.date)} · ${service.worship} · ${service.service}</option>`)}
@@ -164,7 +181,7 @@ function builder(setlist) {
     </ol>
     ${main.length ? '' : html`<p class="hint">No preparation songs yet. Tap + next to a song below.</p>`}
     ${draftOnly ? html`<p class="card-note" role="status">Draft only. These song changes are not published.</p>` : sung ? '' : isConfirmed(setlist)
-      ? html`<p class="confirm is-done">Songs confirmed${setlist.confirmedBy ? ' by ' + nameOf(setlist.confirmedBy) : ''}. Change them any time and confirm again.</p>`
+      ? html`<p class="confirm is-done">${confirmedCheck(setlist.id)}Songs confirmed${setlist.confirmedBy ? ' by ' + nameOf(setlist.confirmedBy) : ''}. Change them any time and confirm again.</p>`
       : songs.length ? html`<div class="confirm${changedSinceConfirmed(setlist) ? ' is-changed' : ''}">
           <p>${changedSinceConfirmed(setlist) ? 'You changed the songs after confirming. Confirm again so others see the final list.' : 'Ready? Confirm so the list shows as done.'}
             ${missingSongs(setlist, service).length ? html`<strong class="confirm-missing">${missingSongs(setlist, service).join(' ')}</strong>` : ''}</p>
@@ -263,18 +280,18 @@ export function history() {
   });
   const backfill = view.backfill;
   return html`
-    <section class="card"><h3 class="card-subtitle">Sung least</h3>${least.map(row)}</section>
-    <section class="card"><h3 class="card-subtitle">Not sung for the longest</h3>
+    <section class="card"><h3 class="card-subtitle">${tile('low')}Sung least</h3>${least.map(row)}</section>
+    <section class="card"><h3 class="card-subtitle">${tile('clock')}Not sung for the longest</h3>
       ${neverSung ? html`<p class="hint">Of songs sung before. ${plural(neverSung, 'song has', 'songs have')} never been sung.</p>` : ''}
       ${longest.length ? longest.map(row) : html`<p class="hint">No song has been sung yet.</p>`}</section>
-    <section class="card"><h3 class="card-subtitle">Songs sung, by category</h3>
+    <section class="card"><h3 class="card-subtitle">${tile('chart')}Songs sung, by category</h3>
       ${byCategory.map(item => html`<div class="bar-row"><span>${item.category}</span>
         <span class="bar"><span style="width: ${item.total ? Math.round(item.sung / item.total * 100) : 0}%"></span></span>
         <span class="hint">${item.sung} of ${item.total}</span></div>`)}</section>
-    <section class="card"><h3 class="card-subtitle">Download</h3>
+    <section class="card"><h3 class="card-subtitle">${tile('download')}Download</h3>
       <p class="hint">Every date each song was sung, as a spreadsheet file.</p>
       <button type="button" class="ghost small" data-act="song-download">Download history (CSV)</button></section>
-    ${canManageSongs() && !draftOnly ? html`<section class="card"><h3 class="card-subtitle">Add a past date</h3>
+    ${canManageSongs() && !draftOnly ? html`<section class="card"><h3 class="card-subtitle">${tile('plus')}Add a past date</h3>
       <p class="hint">Record a song that was sung before this app was used. You can remove it later from that song in the Library.</p>
       ${backfill ? html`<form class="inline-form" data-act="song-past-save">
           <select name="song" aria-label="Song" required><option value="">Choose a song</option>

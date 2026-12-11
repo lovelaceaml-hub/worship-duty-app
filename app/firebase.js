@@ -31,11 +31,18 @@ export async function connect(config) {
     import(SDK + 'firebase-functions.js')
   ]);
   const app = appSdk.initializeApp(config);
+  // Ask the browser not to clear saved data (and with it the sign-in) when
+  // space runs low or the app goes unused for a while.
+  try { navigator.storage?.persist?.().catch(() => {}); } catch (_error) { /* optional */ }
   firebaseApp = app;
   const cloud = functions.getFunctions(app, 'us-central1');
   Object.assign(fb, {
     db: firestore.getFirestore(app),
-    auth: auth.initializeAuth(app, { persistence: auth.browserSessionPersistence }),
+    // The sign-in is kept on the device until the member signs out (or the
+    // server ends it after a PIN reset or role change); closing the app or
+    // the tab no longer signs them out. IndexedDB first, localStorage where
+    // IndexedDB is unavailable.
+    auth: auth.initializeAuth(app, { persistence: [auth.indexedDBLocalPersistence, auth.browserLocalPersistence] }),
     doc: firestore.doc, collection: firestore.collection, query: firestore.query,
     where: firestore.where, orderBy: firestore.orderBy, limit: firestore.limit,
     onSnapshot: firestore.onSnapshot, getDoc: firestore.getDoc, getDocs: firestore.getDocs,

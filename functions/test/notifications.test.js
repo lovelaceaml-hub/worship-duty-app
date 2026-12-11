@@ -143,7 +143,7 @@ test('reminders go out in the 24 hours before a duty, unless Day-before reminder
     const { functions, sent } = loadWith(Object.assign({ 'app/settings': { features }, 'schedule/soon': serviceSoon() }, tokens));
     await functions.dutyReminders.run({});
     assert.deepEqual(recipients(sent), expected, JSON.stringify(features));
-    if (expected.length) assert.equal(sent[0].data.title, 'Duty reminder');
+    if (expected.length) assert.equal(sent[0].data.title, 'A little reminder');
   }
 });
 

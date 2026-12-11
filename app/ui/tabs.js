@@ -24,6 +24,11 @@ export function paintTabs({ inApp, presider, manager, newDuties, attention }) {
     const label = SCREEN_NAMES[tab] + (dot ? (tab === 'my' ? ', duties changed' : ', needs a look') : '');
     if (button.getAttribute('aria-label') !== label) button.setAttribute('aria-label', label);
   });
+  // The grey pill slides behind the active tab (phones).
+  const shown = [...nav.querySelectorAll('[data-tab]')].filter(button => !button.hidden);
+  const at = shown.findIndex(button => button.dataset.tab === (accountView() ? 'my' : ui.tab));
+  nav.style.setProperty('--tab-count', String(shown.length || 1));
+  nav.style.setProperty('--tab-index', String(Math.max(0, at)));
 }
 
 function visibleTabs() {

@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Schedule with the new bottom bar</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit;text-decoration:none}
+@keyframes rise{from{opacity:0;transform:translateY(8px);filter:blur(3px)}to{opacity:1;transform:none;filter:none}}
+@keyframes float{0%,100%{transform:translateY(2px) rotate(-1.5deg)}50%{transform:translateY(-3px) rotate(1.5deg)}}
+@keyframes bob{0%,100%{transform:translateY(0) scale(1)}30%{transform:translateY(-6px) scale(1.04,.97)}55%{transform:translateY(0) scale(.97,1.03)}}
+@keyframes ping{0%{transform:scale(.9);opacity:.55}100%{transform:scale(1.55);opacity:0}}
+.card{transition:transform .2s cubic-bezier(.165,.84,.44,1),box-shadow .2s}
+.card:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(0,0,0,.06)}
+.tab svg{transition:transform .3s cubic-bezier(.16,1,.3,1),color .2s}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; overflow: hidden; background: {{canvas}}; color: {{ink}}; font-family: Inter, system-ui, sans-serif">
+  <header style="display: flex; align-items: center; justify-content: space-between; padding: 20px 20px 8px">
+    <button type="button" aria-label="LV Zion home" style="width: 44px; height: 44px; border-radius: 22px; border: 0; background: {{ink}}; color: {{canvas}}; font: 700 14px Inter, sans-serif; letter-spacing: .02em">LV</button>
+    <span style="font-size: 15px; font-weight: 600">{{screenTitle}}</span>
+    <button type="button" aria-label="Account menu for S. Leah" style="width: 44px; height: 44px; border-radius: 22px; border: 1px solid {{line}}; background: {{surface}}; color: {{ink}}; font: 600 13px Inter, sans-serif">SL</button>
+  </header>
+
+  <main style="padding: 8px 20px 140px; display: flex; flex-direction: column; gap: 14px">
+    <sc-if value="{{isSchedule}}" hint-placeholder-val="{{ true }}">
+      <div style="display: flex; flex-direction: column; gap: 14px">
+        <h1 style="margin: 4px 0 0; font-size: 30px; font-weight: 650; letter-spacing: -.03em; animation: rise .5s cubic-bezier(.16,1,.3,1) both">This week</h1>
+        <div role="tablist" aria-label="Range" style="display: flex; gap: 4px; padding: 4px; border-radius: 22px; background: {{pill}}; width: fit-content">
+          <button type="button" role="tab" aria-selected="true" style="min-height: 36px; padding: 0 16px; border: 0; border-radius: 18px; background: {{surface}}; color: {{ink}}; font: 600 13px Inter, sans-serif; box-shadow: 0 1px 3px rgba(0,0,0,.08)">Week</button>
+          <button type="button" role="tab" aria-selected="false" style="min-height: 36px; padding: 0 16px; border: 0; border-radius: 18px; background: transparent; color: {{muted}}; font: 600 13px Inter, sans-serif">Month</button>
+        </div>
+        <sc-for list="{{services}}" as="s" hint-placeholder-count="3">
+          <article class="card" style="padding: 16px; border-radius: 20px; background: {{surface}}; border: 1px solid {{line}}; animation: rise .55s cubic-bezier(.16,1,.3,1) both; animation-delay: {{s.delay}}">
+            <div style="display: flex; justify-content: space-between; align-items: baseline">
+              <strong style="font-size: 16px; font-weight: 600">{{s.title}}</strong>
+              <span style="font-size: 13px; color: {{muted}}">{{s.time}}</span>
+            </div>
+            <div style="margin-top: 10px; display: flex; flex-direction: column; gap: 6px">
+              <sc-for list="{{s.rows}}" as="r" hint-placeholder-count="3">
+                <div style="display: flex; justify-content: space-between; font-size: 14px">
+                  <span style="color: {{muted}}">{{r.duty}}</span>
+                  <span style="font-weight: {{r.weight}}">{{r.name}}</span>
+                </div>
+              </sc-for>
+            </div>
+          </article>
+        </sc-for>
+      </div>
+    </sc-if>
+    <sc-if value="{{isOther}}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; flex-direction: column; gap: 14px">
+        <h1 style="margin: 4px 0 0; font-size: 30px; font-weight: 650; letter-spacing: -.03em; animation: rise .5s cubic-bezier(.16,1,.3,1) both">{{screenTitle}}</h1>
+        <p style="margin: 0; color: {{muted}}; font-size: 15px; line-height: 1.5; animation: rise .55s .06s cubic-bezier(.16,1,.3,1) both">{{otherText}}</p>
+        <div class="card" style="height: 120px; border-radius: 20px; background: {{surface}}; border: 1px solid {{line}}; animation: rise .55s .12s cubic-bezier(.16,1,.3,1) both"></div>
+        <div class="card" style="height: 120px; border-radius: 20px; background: {{surface}}; border: 1px solid {{line}}; animation: rise .55s .18s cubic-bezier(.16,1,.3,1) both"></div>
+      </div>
+    </sc-if>
+  </main>
+
+  <a href="Assistant.dc.html" aria-label="{{sheepLabel}}" style="position: absolute; right: 18px; bottom: 106px; width: 66px; height: 66px; display: grid; place-items: center">
+    <span aria-hidden="true" style="position: absolute; inset: 4px; border-radius: 50%; border: 2px solid {{ring}}; animation: {{pingAnim}}"></span>
+    <span aria-hidden="true" style="position: absolute; inset: 4px; border-radius: 50%; background: {{surface}}; box-shadow: 0 8px 24px rgba(0,0,0,.12); border: 2px solid {{ringSolid}}"></span>
+    <img src="{{sheep}}" alt="" style="position: relative; width: 52px; height: 52px; animation: {{sheepAnim}}">
+  </a>
+
+  <nav aria-label="Main" style="position: absolute; left: 0; right: 0; bottom: 0; height: 92px; padding: 10px 24px 26px; box-sizing: border-box; background: {{barBg}}; border-top: 1px solid {{line}}; backdrop-filter: blur(16px)">
+    <div style="position: relative; display: flex; height: 56px">
+      <span aria-hidden="true" style="position: absolute; top: 0; left: 0; width: 25%; height: 56px; border-radius: 28px; background: {{pill}}; transform: translateX({{pillX}}); transition: transform .35s cubic-bezier(.165,.84,.44,1)"></span>
+      <sc-for list="{{tabs}}" as="t" hint-placeholder-count="4">
+        <button type="button" class="tab" aria-label="{{t.label}}" title="{{t.label}}" aria-current="{{t.current}}" onClick="{{t.pick}}" style="position: relative; flex: 1; border: 0; background: transparent; color: {{t.color}}; display: grid; place-items: center; cursor: pointer">
+          <sc-if value="{{t.active}}" hint-placeholder-val="{{ false }}">
+            <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true" style="transform: scale(1.06)"><path d="{{t.fill}}" fill="currentColor"></path></svg>
+          </sc-if>
+          <sc-if value="{{t.inactive}}" hint-placeholder-val="{{ true }}">
+            <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{{t.line}}"></path></svg>
+          </sc-if>
+        </button>
+      </sc-for>
+    </div>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"alert":{"editor":"enum","options":["none","info","check","warning","x","bell","sync","mail"],"default":"warning","section":"Sheep"},"dark":{"editor":"boolean","default":false,"section":"Look"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { tab: 0 }; }
+  renderVals() {
+    const dark = !!this.props.dark;
+    const alert = this.props.alert ?? 'warning';
+    const c = dark
+      ? { canvas: '#0e0e10', surface: '#18181b', ink: '#f2f2f3', muted: '#a1a1a8', line: '#26262b', pill: '#26262b', barBg: 'rgba(14,14,16,.86)' }
+      : { canvas: '#f7f7f8', surface: '#ffffff', ink: '#111113', muted: '#6e6e73', line: '#e7e7ea', pill: '#ececef', barBg: 'rgba(255,255,255,.86)' };
+    const sheep = { none: '/_blob/839c3ff4f59e3aef187c30be3bef170f', info: '/_blob/c7b678908c8097d7d37a903e7c1a278c', check: '/_blob/284e000bb8068508657fa89e0cc17820', warning: '/_blob/7943fd9ca83d33270f5564456da68b58', x: '/_blob/2c80b9fe95bc510aa88748f353939c00', bell: '/_blob/29e55aac85d146ee9f63ed52bdd34f11', sync: '/_blob/a177d95daa21884c55f7d78b0c4165bf', mail: '/_blob/0ab7f18042b5dac6fe62752f8d445f58' };
+    const color = { none: 'transparent', info: '#3b7de3', check: '#3faa4a', warning: '#f0b429', x: '#e2413b', bell: '#f0862a', sync: '#9558d8', mail: '#ef6aa6' };
+    const label = { none: 'Open Duty Assistant', info: 'Open Duty Assistant: you have a new duty', check: 'Open Duty Assistant: your request was approved', warning: 'Open Duty Assistant: 2 change requests waiting', x: 'Open Duty Assistant: a duty needs a replacement', bell: 'Open Duty Assistant: you serve tomorrow', sync: 'Open Duty Assistant: one of your duties changed', mail: 'Open Duty Assistant: you have a reply' };
+    const icons = [
+      { label: 'Schedule', title: 'Schedule', line: 'M4 7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3zM4 9.5h16M8.5 2.5v3M15.5 2.5v3', fill: 'M7 3.5a1 1 0 0 1 2 0V4h6v-.5a1 1 0 1 1 2 0V4a4 4 0 0 1 4 4v1H3V8a4 4 0 0 1 4-4zM3 11h18v6a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4z' },
+      { label: 'My Duties', title: 'My Duties', line: 'M8 4.5H7a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-10a3 3 0 0 0-3-3h-1M9 3.5h6v3H9zM8.5 13l2.5 2.5 4.5-5', fill: 'M9 2.5h6a1 1 0 0 1 1 1V4h1a4 4 0 0 1 4 4v9.5a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V8a4 4 0 0 1 4-4h1v-.5a1 1 0 0 1 1-1zm7.2 8.2a1 1 0 0 0-1.4-1.4L11 13.1l-1.8-1.8a1 1 0 1 0-1.4 1.4l2.5 2.5a1 1 0 0 0 1.4 0z' },
+      { label: 'Presider', title: 'Presider', line: 'M9 17.5V6l10-2.5v11.5M9 17.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zM19 15a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z', fill: 'M20 3.5v11.6A3.5 3.5 0 1 1 18 12V7.3l-8 2V17.6A3.5 3.5 0 1 1 8 14.4V5.8a1 1 0 0 1 .8-1l10-2.3A1 1 0 0 1 20 3.5z' },
+      { label: 'Manage', title: 'Manage', line: 'M10 7a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 7a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM10 17a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 17a3 3 0 1 1-6 0 3 3 0 0 1 6 0z', fill: 'M7 3a4 4 0 1 1 0 8 4 4 0 0 1 0-8zm10 0a4 4 0 1 1 0 8 4 4 0 0 1 0-8zM7 13a4 4 0 1 1 0 8 4 4 0 0 1 0-8zm10 0a4 4 0 1 1 0 8 4 4 0 0 1 0-8z' }
+    ];
+    const tab = this.state.tab;
+    const tabs = icons.map((t, i) => ({ ...t, active: i === tab, inactive: i !== tab, current: i === tab ? 'page' : 'false',
+      color: i === tab ? c.ink : c.muted, pick: () => this.setState({ tab: i }) }));
+    const row = (duty, name, me) => ({ duty, name, weight: me ? 650 : 450 });
+    const services = [
+      { title: 'Sat, Dec 12 · Morning', time: '9:00 AM', delay: '.05s', rows: [row('Presider', 'B. Adam'), row('Sermon', 'M. Ruth'), row('Usher Door', 'You', true)] },
+      { title: 'Sat, Dec 12 · Afternoon', time: '3:00 PM', delay: '.11s', rows: [row('Presider', 'S. Grace'), row('Closing Prayer', 'B. Adam')] },
+      { title: 'Tue, Dec 15 · Evening', time: '8:00 PM', delay: '.17s', rows: [row('Presider', 'M. Ruth'), row('Usher Door', 'S. Grace')] }
+    ];
+    const others = ['', 'Your next duty is Usher Door on Saturday morning.', 'Pick songs, confirm them, then copy the list for Signal.', 'Requests, gaps and double duties that need you.'];
+    const animated = alert !== 'none';
+    return { ...c, services, tabs, pillX: (tab * 100) + '%', isSchedule: tab === 0, isOther: tab !== 0,
+      screenTitle: icons[tab].title, otherText: others[tab],
+      sheep: sheep[alert] || sheep.none, ring: color[alert] || 'transparent', ringSolid: animated ? color[alert] : c.line,
+      pingAnim: animated ? 'ping 1.6s cubic-bezier(0,0,.2,1) infinite' : 'none',
+      sheepAnim: animated ? 'bob 1.4s cubic-bezier(.165,.84,.44,1) infinite' : 'float 4s ease-in-out infinite',
+      sheepLabel: label[alert] || label.none };
+  }
+}
+</script>
+</body>
+</html>
