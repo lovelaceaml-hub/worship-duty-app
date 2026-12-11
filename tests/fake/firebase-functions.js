@@ -8,7 +8,6 @@
    either) to make a call fail, and
    window.__fakeDelay = { callableName: ms } to slow one down. */
 import { doc, getDoc, getDocs, collection, setDoc, updateDoc, deleteDoc } from './firebase-firestore.js';
-import { swapOptions } from '../../app/lib/swaps.js';
 
 const accounts = window.__fakeAccounts = window.__fakeAccounts || structuredClone((window.__fixture || {}).accounts || {});
 const invites = {};
@@ -490,7 +489,7 @@ const handlers = {
     return { ok: true, departmentId: data.departmentId, planBatch, saved, skipped };
   },
   /* My Duties, Swap: the teammates who can take the member's duty, as
-     functions/swaps.js listSwapPartners (the same rule, app/lib/swaps.js). */
+     functions/swaps.js listSwapPartners, by the same rule. */
   async listSwapPartners(data) {
     const service = await serviceFor(data.serviceId);
     if (!service) fail('not-found', 'That service was moved or deleted.', 'service-missing');
@@ -501,8 +500,27 @@ const handlers = {
     const roster = (await getDocs(collection(null, 'departments', department, 'members'))).docs.map(item => item.data());
     const services = (await getDocs(collection(null, 'schedule'))).docs.map(item => item.data()).filter(item => !hasStarted(item))
       .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
-    const partners = swapOptions({ requester, service, duty: data.duty, profiles: roster, services,
-      dutiesOf: () => permissions().DEPARTMENT_DUTIES[department] || [] });
+    // As functions/swaps.js swapOptions: each service as it will be after the swap.
+    const own = permissions().DEPARTMENT_DUTIES[department] || [];
+    const partners = [];
+    roster.forEach(person => {
+      const name = person.memberName;
+      if (!name || name === me()) return;
+      const first = Object.assign({}, service.assignments, { [data.duty]: name });
+      const oneWay = !refusal(person, service, data.duty, first);
+      const returns = [];
+      services.forEach(item => own.forEach(other => {
+        const same = item.date === service.date && item.service === service.service;
+        if (returns.length >= 6 || (item.assignments || {})[other] !== name || (same && other === data.duty)) return;
+        const mine = Object.assign({}, service.assignments, { [data.duty]: name });
+        const theirs = same ? mine : Object.assign({}, item.assignments);
+        theirs[other] = me();
+        if (refusal(person, service, data.duty, mine) || refusal(requester, item, other, theirs)) return;
+        returns.push({ serviceId: item.date + '_' + slug(item.service), duty: other, date: item.date, service: item.service, worship: item.worship || '' });
+      }));
+      if (oneWay || returns.length) partners.push({ memberUid: person.memberUid, memberName: name, oneWay, returns });
+    });
+    partners.sort((a, b) => a.memberName.localeCompare(b.memberName));
     return { ok: true, serviceId: data.serviceId, duty: data.duty, departmentId: department, partners };
   },
   async checkSheet() {
