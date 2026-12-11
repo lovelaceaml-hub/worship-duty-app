@@ -26,6 +26,9 @@ import { sendFeedback } from '../../services/feedback.js';
 import { openRequestFor } from '../../lib/requests.js';
 import { serviceId } from '../../lib/services.js';
 
+/* The white sheep (the build stamps ?v= so it is stored for offline use). */
+const SHEEP = 'assets/sheep/white.webp?v=DEV';
+
 const dialog = () => document.getElementById('schedule-assistant-dialog');
 const footerCopy = draftOnly
   ? 'Draft preview · Changes last until reload'
@@ -251,7 +254,8 @@ function shortcuts() {
 function conversation() {
   if (!state.messages.length && !state.busy) {
     return [html`<section class="assistant-welcome">
-      <p class="assistant-answer">Hi, <strong>${session.member?.memberName}</strong>. What can I help you with?</p>
+      <h3 class="assistant-hello" aria-label="Hi, ${session.member?.memberName}. What can I help with?">${'What can I help with?'.split(' ').map((word, at) => html`<span aria-hidden="true" style="animation-delay:${at * 70}ms">${word}</span> `)}</h3>
+      <p class="assistant-answer">Hi, <strong>${session.member?.memberName}</strong>. Ask about duties, songs or the app.</p>
       ${shortcuts()}</section>`];
   }
   const messages = state.messages.map((message, index) => html`<div class="assistant-message">
@@ -261,7 +265,7 @@ function conversation() {
       </div>` : ''}
       ${message.at ? html`<time class="assistant-time" datetime="${new Date(message.at).toISOString()}">${when(message.at)}</time>` : ''}
     </div>`);
-  if (state.busy && state.pending) messages.push(html`<p class="assistant-question">${state.pending}</p>`);
+  if (state.busy && state.pending) messages.push(html`<div class="assistant-message"><p class="assistant-question">${state.pending}</p><span class="assistant-seen" aria-hidden="true">Seen</span></div>`);
   return messages;
 }
 
@@ -467,13 +471,15 @@ function paint() {
   }
   sheet.querySelector('.assistant-header').innerHTML = String(html`
       ${state.messages.length && !state.busy ? html`<details class="assistant-tools"><summary aria-label="Schedule shortcuts">☰</summary>${shortcuts()}</details>` : ''}
-      <div class="assistant-identity"><span class="assistant-avatar" aria-hidden="true"></span><h2 id="schedule-assistant-title">Duty Assistant</h2>
-        <p>${monthName(scope.month)} <span aria-hidden="true">·</span> ${scopeLabel(scope.department)}</p></div>
+      <div class="assistant-identity"><img class="assistant-sheep" src="${SHEEP}" alt="" width="52" height="52"><h2 id="schedule-assistant-title">Duty Assistant</h2>
+        <p class="assistant-status" aria-hidden="true">${state.busy || ''}</p>
+        <p class="assistant-scope">${monthName(scope.month)} <span aria-hidden="true">·</span> ${scopeLabel(scope.department)}</p></div>
       <button class="assistant-dismiss" aria-label="Close assistant" type="button" data-act="assistant-close">×</button>
     `);
+  sheet.querySelector('.assistant-header').toggleAttribute('data-busy', !!state.busy);
   updateConversation(sheet.querySelector('.assistant-thread'));
   sheet.querySelector('.assistant-import-tools').innerHTML = String(xlsxPicker(state.xlsxChoice));
-  sheet.querySelector('.assistant-feedback').innerHTML = String(state.busy ? html`<p class="assistant-progress"><span></span>${state.busy}</p>` :
+  sheet.querySelector('.assistant-feedback').innerHTML = String(state.busy ? html`<p class="assistant-progress assistant-typing"><img src="${SHEEP}" alt="" width="22" height="22"><i></i><i></i><i></i><span class="sr-only">${state.busy}</span></p>` :
         state.error ? html`<p class="assistant-error" tabindex="-1">${state.error}
         ${state.error === draftWarning && proposalCount() ? html`<button class="assistant-primary" data-act="assistant-existing">Open current draft ${arrow}</button>` : ''}</p>` : '');
   sheet.querySelector('.assistant-composer-slot').innerHTML = String(askPanel());

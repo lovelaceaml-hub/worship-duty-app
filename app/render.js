@@ -15,6 +15,8 @@ import { siteUnlocked } from './services/session.js';
 import { canManageAnyDepartment, canEditSongsFor } from './services/access.js';
 import { hasNewDuties } from './services/notifications.js';
 import { attentionCounts } from './services/attention.js';
+import { currentAlert } from './services/alerts.js';
+import { enterView } from './ui/motion.js';
 import { countOnce } from './services/usage.js';
 import { dutiesOf, isUpcoming, isInProgress, nextChange } from './lib/services.js';
 import { pacificNow } from './lib/dates.js';
@@ -149,6 +151,7 @@ export function render({ live = false } = {}) {
     if (current.keep && current.keep(view)) current.refresh(view);
     else {
       replaceMarkup(view, String(current.render({ entering: !same, attention })), { keep: same });
+      if (!same) enterView(view);
       if (current.mounted) current.mounted(view);
       if (inApp) countOnce('tab_' + ui.tab);
     }
@@ -157,7 +160,7 @@ export function render({ live = false } = {}) {
   else dismiss('offline');
   paintBanners(inApp || front === lock.offline);
   const assistant = inApp && planAssistantAvailable() ? openPlanAssistant : null;
-  syncFeedbackButton(inApp && verified && !!assistant, assistant);
+  syncFeedbackButton(inApp && verified && !!assistant, assistant, inApp && verified ? currentAlert(attention) : undefined);
   syncPlanAssistant(inApp);
   armClock();
 }

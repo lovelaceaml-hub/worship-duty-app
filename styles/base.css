@@ -609,8 +609,7 @@ dialog h2 { margin-bottom: 4px; font-size: 19px; }
   html[data-keyboard="open"] .toasts { bottom: 12px; }
   /* The round feedback button sits smaller, above the floating tabs (and above a save bar), so it
      clears the tabs; the account menu keeps "Feedback about the app" too. */
-  .feedback-button, html[data-appearance] .feedback-button { right: max(14px, env(safe-area-inset-right)); bottom: calc(var(--above-tabs) + 8px); width: 40px; height: 40px; }
-  .feedback-button svg { width: 19px; height: 19px; }
+  .feedback-button, html[data-appearance] .feedback-button { right: max(14px, env(safe-area-inset-right)); bottom: calc(var(--above-tabs) + 4px); width: 62px; height: 62px; }
   body:has(#view .sticky-actions) .feedback-button { bottom: calc(var(--above-tabs) + 76px); }
   html[data-keyboard="open"] .feedback-button { display: none; }
   .account-menu .account-feedback { display: flex; }

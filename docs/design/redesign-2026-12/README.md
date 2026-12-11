@@ -19,3 +19,11 @@ Anthony asked for a simpler, modern look with almost no color, a sheep mascot fo
 anthropic.com (word rise and unblur), openai.com (float loop, pill switcher, dialog scale .96 to 1), ElevenLabs app (scale-in, ping, error shake, SVG spinner, fade masks), labs.google (separate X and Y float loops, blur-scale entrance, filling pager), Antigravity customizations (unread ping, download drop, stepped shimmer text), AI Studio apps (jelly pop, white pill filters). Shared rule: motion is small (2 to 10px), quick (150 to 500ms), ease-out, CSS only, and off under Reduce Motion.
 
 The same design is being applied to lvz.app in a separate session (lovelaceaml-hub/lvzion-official).
+
+## Built so far (Dec 10, 2026, PR #73)
+- Minimal tokens in `styles/prism.css` (light and dark), black primary buttons, neutral morning/afternoon/evening chips, theme-color for both modes.
+- Phone tab bar: icons only, translucent with blur, a grey pill that slides to the active tab (`--tab-index` set in `app/ui/tabs.js`); Manage uses a 2×2 grid icon. Computers keep labels with a white selected segment.
+- Sheep button (`app/ui/feedback-button.js`, `app/services/alerts.js`): white floats; red, yellow, orange, blue and purple bob with a ring in their color. Its name stays "Open Duty Assistant" and what is waiting is its description. Green and pink wait on request-status and reply data.
+- Assistant (`styles/assistant.css`, `plan-assistant.js`): light sheet that follows dark mode, sheep on the name pill, shimmer status line while working, typing bubble with a tiny sheep, "Seen", word-by-word welcome, grey suggestion cards, black Yes.
+- Motion (`styles/motion.css`, `app/ui/motion.js`): screen entrance with staggered blocks, dialog and menu scale-in, toast and banner entrances, dot pop, everything off under Reduce Motion.
+- Still to build: Dot-style topics / What's new sheet, department duty list redesign, Settings in grouped cards, Manage home, presider songs and request-status sheep, Lottie celebrations.
