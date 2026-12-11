@@ -1,0 +1,116 @@
+/* Phone pass 4 (Dec 10, 2026): less space, buttons that look like buttons,
+   clearer sections, and motion you can see on a touch screen (press, reveal
+   on scroll, tab pop). Phone widths only; loaded last. */
+
+@media (max-width: 640px) {
+  /* ---- Compact header: the page's own big title names the screen, so the
+     centre label is kept for screen readers only. ---- */
+  html[data-appearance="prism"] .header { padding: 6px 0 4px; margin-bottom: 6px; grid-template-columns: 38px 1fr 38px; }
+  html[data-appearance="prism"] .header :is(.brand, .brand-mark, .account-chip) { width: 38px; height: 38px; min-width: 38px; min-height: 38px; }
+  html[data-appearance="prism"] .header-title .brand-screen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  html[data-appearance="prism"] .luna-preview-notice { margin: 0 0 10px; padding: 6px 12px; border-radius: 12px; font-size: 11.5px; }
+  html[data-appearance="prism"] :is(#view .screen-title, #view > h2.screen-title, .week-title, .planner-title, .manage-title, .month-title) { font-size: 26px; letter-spacing: -.03em; }
+
+  /* ---- Bottom bar: about 30% shorter. 44px pill, 22px icons. ---- */
+  html[data-appearance="prism"] { --above-tabs: calc(54px + max(8px, env(safe-area-inset-bottom))); }
+  html[data-appearance="prism"] .tabs { height: var(--above-tabs); padding: 5px 72px max(8px, env(safe-area-inset-bottom)) 14px; }
+  html[data-appearance="prism"] .tab-pill { top: 5px; left: 14px; height: 44px; width: calc((100% - 86px) / var(--tab-count, 4)); border-radius: 22px; }
+  html[data-appearance="prism"] .tab { min-height: 44px; border-radius: 22px; }
+  html[data-appearance="prism"] .tab svg { width: 22px; height: 22px; }
+  html[data-appearance="prism"] .tab-dot { top: 7px; right: calc(50% - 17px); }
+  html[data-appearance="prism"] .tabs::before, html[data-appearance="prism"] .tabs::after { height: calc(100% + 56px); }
+  /* The sheep sits in the bar's row, at the right, so it never covers content. */
+  html[data-appearance="prism"] .feedback-button.assistant-launch { right: 8px; bottom: calc(max(8px, env(safe-area-inset-bottom)) - 6px); z-index: 61; transform: scale(.86); transform-origin: center; }
+  html[data-appearance="prism"] .app { padding-bottom: calc(var(--above-tabs) + 28px); }
+
+  /* ---- Buttons that look like buttons ----
+     Text buttons inside sentences are underlined; stand-alone ones are
+     chips; anything that opens something more gets a chevron. */
+  html[data-appearance="prism"] #view p button.link { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, currentColor 35%, transparent); }
+  html[data-appearance="prism"] #view :is(.schedule-all, .schedule-past) {
+    display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 13px;
+    border: 1px solid var(--line); border-radius: 17px; background: var(--surface);
+    color: var(--ink); font-size: 13px; font-weight: 550; text-decoration: none;
+  }
+  html[data-appearance="prism"] #view :is(.schedule-all, .schedule-past)[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--surface); }
+  html[data-appearance="prism"] #view .schedule-past::before { content: "↺"; font-size: 13px; }
+
+  /* Week cards: the date row opens the day; "N more duties" is a full row. */
+  html[data-appearance="prism"] .week-card { padding: 14px 14px 4px; border-radius: 18px; }
+  html[data-appearance="prism"] .week-card:not(:has(.week-more)) { padding-bottom: 14px; }
+  html[data-appearance="prism"] .week-list { gap: 10px; }
+  html[data-appearance="prism"] .week-card-head strong::after { content: ""; display: inline-block; width: 6px; height: 6px; margin: 0 0 2px 8px; border: solid var(--muted); border-width: 0 1.6px 1.6px 0; transform: rotate(-45deg); }
+  html[data-appearance="prism"] .week-rows { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+  html[data-appearance="prism"] .week-rows > div { padding: 3px 0; }
+  /* My Duties rows a little tighter. */
+  html[data-appearance="prism"] #view .duty-rows .duty-line { min-height: 44px; padding-block: 6px; }
+  html[data-appearance="prism"] .week-more {
+    display: flex; align-items: center; justify-content: space-between; width: calc(100% + 28px);
+    min-height: 42px; margin: 8px -14px 0; padding: 0 14px; border-top: 1px solid var(--line);
+    color: var(--ink); font-size: 13.5px; font-weight: 550; text-decoration: none;
+  }
+  html[data-appearance="prism"] .week-more::after { content: "›"; color: var(--muted); font-size: 20px; line-height: 1; }
+
+  /* Month view: one compact toolbar, then filter chips on a scrolling row. */
+  html[data-appearance="prism"] .schedule-toolbar { padding: 12px 12px 10px; }
+  html[data-appearance="prism"] .schedule-toolbar > .ghost, html[data-appearance="prism"] .schedule-toolbar > .segmented { margin-top: 8px; }
+  html[data-appearance="prism"] .schedule-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; }
+  html[data-appearance="prism"] .schedule-filters .search { flex: 1 1 100%; }
+  html[data-appearance="prism"] .schedule-filters select { flex: 1 1 auto; width: auto; min-height: 34px; padding-block: 0; border-radius: 17px; font-size: 13px; }
+
+  /* The chosen day's duties: department names as small section labels with
+     a rule, so the long list reads in groups. */
+  html[data-appearance="prism"] #view .duty-group + .duty-group .duty-group-name { padding-top: 10px; border-top: 1px solid var(--line); }
+  html[data-appearance="prism"] #view .duty-group-name {
+    margin: 12px 0 2px;
+    color: var(--muted); font-size: 11px; font-weight: 650; letter-spacing: .06em; text-transform: uppercase;
+  }
+
+  /* Presider cards: the main action stays big; the rest become one row of
+     small chips; Delete reads as a red action. */
+  :root[data-appearance="prism"] #song-root .svc-card { padding: 14px; }
+  :root[data-appearance="prism"] #song-root .svc-card > .button-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  :root[data-appearance="prism"] #song-root .svc-card > .button-row > * { flex: 1 1 auto; width: auto; min-height: 34px; padding: 0 12px; border-radius: 17px; font-size: 13px; }
+  :root[data-appearance="prism"] #song-root .svc-card > .button-row > .primary { flex: 1 1 100%; min-height: 42px; border-radius: 21px; font-size: 14px; }
+  :root[data-appearance="prism"] #song-root .svc-card > .button-row > .link.danger { flex: 0 0 auto; border: 1px solid color-mix(in srgb, var(--danger, #c0392b) 30%, var(--line)); color: var(--danger, #c0392b); text-decoration: none; }
+
+  /* Disclosure lists (<details>) get a turning chevron instead of a triangle. */
+  html[data-appearance="prism"] #view summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; list-style: none; cursor: pointer; }
+  html[data-appearance="prism"] #view summary::-webkit-details-marker { display: none; }
+  html[data-appearance="prism"] #view summary::after { content: ""; width: 7px; height: 7px; margin-right: 4px; border: solid var(--muted); border-width: 0 1.6px 1.6px 0; transform: rotate(45deg); transition: transform .25s var(--ease-out); }
+  html[data-appearance="prism"] #view details[open] > summary::after { transform: rotate(-135deg); }
+
+  /* Tighter rhythm between cards and sections. */
+  html[data-appearance="prism"] #view .card { margin-bottom: 12px; }
+}
+
+/* ---- Motion on touch screens ---- */
+
+/* Everything tappable presses in, then springs back. */
+html[data-appearance="prism"] :is(button, .week-card, .svc-card, .duty-card, .settings-row, a[href]):not(:disabled) {
+  transition: transform .18s var(--ease-rise), background-color .2s, box-shadow .2s, opacity .2s;
+  -webkit-tap-highlight-color: transparent;
+}
+html[data-appearance="prism"] :is(button, .settings-row, a[href]):not(:disabled, .tab):active { transform: scale(.96); }
+html[data-appearance="prism"] :is(.week-card, .svc-card, .duty-card):has(:active) { transform: scale(.985); }
+html[data-appearance="prism"] .tab:active svg { transform: scale(.85); }
+
+/* The chosen tab's icon pops when it lights up. */
+html[data-appearance="prism"] .tab.is-active svg { animation: tab-pop .42s var(--ease-rise); }
+@keyframes tab-pop { 0% { transform: scale(.8); } 55% { transform: scale(1.14); } 100% { transform: scale(1.06); } }
+
+/* Cards further down rise and sharpen as they scroll into view. */
+@supports (animation-timeline: view()) {
+  html[data-appearance="prism"] #view :is(.week-card, .svc-card, .duty-card, .card, .settings-group, .month-list > *, .manage-list > *):nth-child(n + 3) {
+    animation: scroll-in linear both; animation-timeline: view(); animation-range: entry 0% entry 80%;
+  }
+}
+@keyframes scroll-in { from { opacity: 0; transform: translateY(18px) scale(.98); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
+
+/* Expanding sections open with a short fade-down. */
+html[data-appearance="prism"] #view details[open] > :not(summary) { animation: open-down .3s var(--ease-rise) both; }
+html[data-appearance="prism"] #view [aria-expanded="true"] + * { animation: open-down .3s var(--ease-rise) both; }
+@keyframes open-down { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+
+/* The segmented Week/Month switch and chips change colour smoothly. */
+html[data-appearance="prism"] :is(.segmented, .chip-row) button { transition: background-color .25s var(--ease-out), color .25s var(--ease-out), box-shadow .25s var(--ease-out), transform .18s var(--ease-rise); }
