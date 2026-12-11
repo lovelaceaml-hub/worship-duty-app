@@ -8,6 +8,7 @@
    either) to make a call fail, and
    window.__fakeDelay = { callableName: ms } to slow one down. */
 import { doc, getDoc, getDocs, collection, setDoc, updateDoc, deleteDoc } from './firebase-firestore.js';
+import { coverHandlers } from './cover-fake.js';
 
 const accounts = window.__fakeAccounts = window.__fakeAccounts || structuredClone((window.__fixture || {}).accounts || {});
 const invites = {};
@@ -22,7 +23,9 @@ const DEFAULT_REASONS = { 'invalid-argument': 'invalid-input', unauthenticated: 
 function fail(code, message = code, reason = '', extra = {}) {
   throw Object.assign(new Error(message), { code: 'functions/' + code, details: Object.assign({ reason: reason || DEFAULT_REASONS[code] || 'server-error' }, extra) });
 }
-const me = () => decodeURIComponent((localStorage.getItem('fake-auth-member') || ''));
+// Who is calling; acting is set while a fake handler acts as another member (cover-fake.js).
+let acting = '';
+const me = () => acting || decodeURIComponent((localStorage.getItem('fake-auth-member') || ''));
 const profileRef = (department, uid) => doc(null, 'departments', department, 'members', uid);
 const clone = value => structuredClone(value);
 
@@ -472,6 +475,10 @@ const handlers = {
     return { ok: true, added, sheetRows: 0, from: data.year + '-12-01', to: (data.year + 1) + '-12-31' };
   }
 };
+
+// Asks to cover (cover-fake.js).
+Object.assign(handlers, coverHandlers({ fail, me, mustLead, refusal, hasStarted, serviceFor, profileRef, resolve: handlers.resolveDutyAttention,
+  runAs: async (name, run) => { acting = name; try { return await run(); } finally { acting = ''; } } }));
 
 export const getFunctions = () => ({ fake: true });
 export function httpsCallable(_functions, name) {

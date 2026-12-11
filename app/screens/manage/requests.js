@@ -20,6 +20,7 @@ import { roster, rosterLoaded, loadRoster, refreshRosters, departments as state 
 import { answerRequest } from '../../services/requests.js';
 import { canResolveRequest, managedDepartments } from '../../services/access.js';
 import { managedDepartment, setManagedDepartment } from './scope.js';
+import { coverControl } from '../../ui/cover-ask.js';
 
 const OPEN = '__open';
 const departmentOfRequest = request => request.department || (departmentOf(request.duty) || {}).name || '';
@@ -99,6 +100,7 @@ function openCard(request, stats) {
     <div class="card-title-row"><h3 class="card-subtitle">${nameOf(request.name)} · ${dutyName(request.duty)}</h3>${statusChip('pending')}</div>
     <p class="hint">${request.worship} ${request.service}, ${shortDate(request.date)} · asked ${shortStamp(request.createdAt)}</p>
     ${request.note ? html`<blockquote class="note">${request.note}</blockquote>` : ''}
+    ${coverControl(service, request.duty, request)}
     ${answerForm(request, stats)}
   </article>`;
 }
