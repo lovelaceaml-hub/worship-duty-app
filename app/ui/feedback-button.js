@@ -1,4 +1,4 @@
-/* The round button that opens Duty Assistant. It is also the notification
+/* The round button that opens Little Assistant. It is also the notification
    light: its sheep is white and floats when nothing is new, and turns the
    color of the most important waiting item (see services/alerts.js), bobbing
    with a soft ring in that color. It lives outside #view so live redraws leave
@@ -26,9 +26,9 @@ export function syncFeedbackButton(show, assistant = null, alert = { kind: 'none
     button.dataset.alert = kind;
     button.querySelector('img').src = SHEEP[kind];
   }
-  // The name stays "Open Duty Assistant"; what is waiting is its description.
-  if (button.getAttribute('aria-label') !== 'Open Duty Assistant') button.setAttribute('aria-label', 'Open Duty Assistant');
+  // The name stays "Ask Little"; what is waiting is its description.
+  if (button.getAttribute('aria-label') !== 'Ask Little') button.setAttribute('aria-label', 'Ask Little');
   if (alert.text) button.setAttribute('aria-description', alert.text); else button.removeAttribute('aria-description');
-  const title = 'Open Duty Assistant' + (alert.text ? ': ' + alert.text : '');
+  const title = 'Ask Little' + (alert.text ? ': ' + alert.text : '');
   if (button.title !== title) button.title = title;
 }

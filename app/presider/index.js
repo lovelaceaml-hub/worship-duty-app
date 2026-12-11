@@ -50,7 +50,7 @@ function openList(id) {
   return true;
 }
 
-/* Add Duty Assistant's suggested songs once the song lists have loaded, so
+/* Add Little Assistant's suggested songs once the song lists have loaded, so
    the list is the one saved, not an empty stand-in. */
 function addSuggestion(id, songIds, tries = 0) {
   if (!planner.loaded.setlists || !planner.setlists[id]) {
@@ -59,7 +59,7 @@ function addSuggestion(id, songIds, tries = 0) {
     return;
   }
   const added = addSongs(id, songIds);
-  notice(added ? 'Added ' + added + (added === 1 ? ' song' : ' songs') + ' from Duty Assistant. Review them, then Confirm songs.'
+  notice(added ? 'Added ' + added + (added === 1 ? ' song' : ' songs') + ' from Little. Review them, then Confirm songs.'
     : 'Those songs are already on this list.');
   draw();
 }
@@ -200,6 +200,9 @@ defineActions({
       const missing = missingSongs(listOf(el), findService(el.dataset.id));
       if (missing.length && !confirm(missing.join(' ') + ' Confirm these songs anyway?')) return;
       confirmSongs(el.dataset.id);
+      // The green check draws itself once, on this list only.
+      view.justConfirmed = el.dataset.id;
+      setTimeout(() => { if (view.justConfirmed === el.dataset.id) view.justConfirmed = null; }, 1200);
       draw();
     }
   },

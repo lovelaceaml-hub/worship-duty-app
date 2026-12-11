@@ -28,16 +28,22 @@ import { serviceId } from '../../lib/services.js';
 
 /* The white sheep (the build stamps ?v= so it is stored for offline use). */
 const SHEEP = 'assets/sheep/white.webp?v=DEV';
+const TAGLINE = 'Always here to lend a little help.';
 
 const dialog = () => document.getElementById('schedule-assistant-dialog');
 const footerCopy = draftOnly
   ? 'Draft preview · Changes last until reload'
   : 'Suggestions stay in review until you add them to the schedule.';
-const emptyState = scope => ({ scope, busy: '', error: '', announcement: '', question: '', table: '', xlsxChoice: null, messages: [], loaded: false });
+const emptyState = scope => ({ scope, busy: '', error: '', announcement: '', question: '', table: '', xlsxChoice: null, messages: [], loaded: false, topics: false });
 let state = null;
 let previous = null;
 
 const arrow = html`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M5 12h13m-5-5 5 5-5 5" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+/* The ↪ on suggestion cards, and the header's menu, close and send icons. */
+const turn = html`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M5 6v4a4 4 0 0 0 4 4h10m-4-4 4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const menuIcon = html`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M4 8h16M4 16h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`;
+const closeIcon = html`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>`;
+const upIcon = html`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M12 19V5m-6 6 6-6 6 6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
 const editable = () => departmentsShown().flatMap(item => item.duties).filter(canEditDuty);
 const editableIn = department => (department === 'All' ? DEPARTMENTS : DEPARTMENTS.filter(item => item.name === department))
@@ -126,26 +132,25 @@ export function openPlanAssistant() {
   paint();
   if (!state.loaded) loadHistory(state);
   sheet.querySelector('[data-assistant-footer]').textContent = state.scope.department === 'Mine' && !draftOnly
-    ? 'Duty Assistant can answer and suggest. It never changes the schedule for you.' : footerCopy;
+    ? 'Little asks before it sends or saves anything.' : footerCopy;
   sheet.showModal();
   watchViewport(true);
   fitToViewport();
   sheet.onscroll = () => { if (sheet.scrollTop) sheet.scrollTop = 0; };
   bindAttachmentEvents(sheet, { ready, importFiles });
   sheet.onclick = event => {
-    const tools = sheet.querySelector('.assistant-tools');
-    if (tools && !tools.contains(event.target)) tools.open = false;
+    // Picking a topic or an earlier chat closes the topics sheet; the
+    // action itself then runs as usual.
+    if (state?.topics && event.target.closest('.assistant-topics [data-act]:not([data-act="assistant-topics"])')) setTopics(false);
     if (!event.target.closest('.assistant-attachments, .assistant-add')) setAttachments(false);
   };
   sheet.onfocusout = event => {
     if (event.relatedTarget && !event.relatedTarget.closest('.assistant-attachments, .assistant-add')) setAttachments(false);
   };
   sheet.onkeydown = event => {
-    if (event.key === 'Escape' && sheet.querySelector('.assistant-tools[open]')) {
+    if (event.key === 'Escape' && state?.topics) {
       event.preventDefault();
-      const tools = sheet.querySelector('.assistant-tools');
-      tools.open = false;
-      tools.querySelector('summary').focus();
+      setTopics(false, true);
       return;
     }
     if (event.key === 'Escape' && !sheet.querySelector('.assistant-attachments').hidden) {
@@ -194,11 +199,11 @@ function askPanel() {
   const disabled = state.busy ? ' disabled' : '';
   return html`<div class="assistant-dock">
     <div class="assistant-composer">
-      <button class="assistant-add" type="button" data-act="assistant-attachments" aria-label="Add attachment" aria-controls="assistant-attachments" aria-expanded="false"${disabled}${state.scope.department === 'Mine' ? ' hidden' : ''}>+</button>
+      <button class="assistant-add" type="button" data-act="assistant-attachments" aria-label="Add attachment" aria-controls="assistant-attachments" aria-expanded="false"${disabled}${state.scope.department === 'Mine' ? ' hidden' : ''}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
       ${attachmentPanel(state, !!data.settings.sheetId)}
       <form class="assistant-entry" data-act="assistant-ask">
-        <textarea id="assistant-question" name="question" aria-label="Message Duty Assistant" data-input="assistant-edit" rows="1" maxlength="500" placeholder="Message Duty Assistant"${disabled}>${state.question}</textarea>
-        <button class="assistant-send" aria-label="Send message" type="submit"${state.busy || !state.question.trim() ? ' disabled' : ''}>${arrow}</button>
+        <textarea id="assistant-question" name="question" aria-label="Message Little" data-input="assistant-edit" rows="1" maxlength="500" placeholder="Message Little"${disabled}>${state.question}</textarea>
+        <button class="assistant-send" aria-label="Send message" type="submit"${state.busy || !state.question.trim() ? ' disabled' : ''}>${upIcon}</button>
       </form>
     </div>
   </div>`;
@@ -229,24 +234,24 @@ function answerMarkup(answer) {
 }
 
 const commonStarters = () => html`
-        ${feature('changeRequests') ? html`<button type="button" data-act="assistant-starter" data-question="I need a change to one of my duties.">Request a change ${arrow}</button>` : ''}
-        ${draftOnly ? '' : html`<button type="button" data-act="assistant-starter" data-question="I want to report a problem or make a suggestion about the app.">Report a problem or suggestion ${arrow}</button>`}`;
+        ${feature('changeRequests') ? html`<button type="button" data-act="assistant-starter" data-question="I need a change to one of my duties.">Request a change ${turn}</button>` : ''}
+        ${draftOnly ? '' : html`<button type="button" data-act="assistant-starter" data-question="I want to report a problem or make a suggestion about the app.">Report a problem or suggestion ${turn}</button>`}`;
 const presidesSoon = () => data.services.some(service => isUpcoming(service) && service.assignments?.Presider === session.member?.memberName);
 
 function shortcuts() {
   if (state.scope.department === 'Mine') {
     return html`<div class="assistant-starters" role="group" aria-label="Suggested questions">
-        <button type="button" data-act="assistant-mine">When am I serving? ${arrow}</button>
-        ${presidesSoon() ? html`<button type="button" data-act="assistant-starter" data-question="Help me pick songs for my next Presider duty.">Help me pick songs ${arrow}</button>` : ''}
+        <button type="button" data-act="assistant-mine">When am I serving? ${turn}</button>
+        ${presidesSoon() ? html`<button type="button" data-act="assistant-starter" data-question="Help me pick songs for my next Presider duty.">Help me pick songs ${turn}</button>` : ''}
         ${commonStarters()}
-        <button type="button" data-act="assistant-starter" data-question="What can you help me with?">What can you do? ${arrow}</button>
+        <button type="button" data-act="assistant-starter" data-question="What can you help me with?">What can you do? ${turn}</button>
       </div>`;
   }
   return html`<div class="assistant-starters" role="group" aria-label="Suggested questions">
-        <button type="button" data-act="assistant-mine">When am I serving? ${arrow}</button>
-        <button type="button" data-act="assistant-gaps">Show gaps ${arrow}</button>
-        ${proposalCount() ? html`<button type="button" data-act="assistant-existing">Review current draft ${arrow}</button>`
-          : html`<button type="button" data-act="assistant-draft">Draft empty duties ${arrow}</button>`}
+        <button type="button" data-act="assistant-mine">When am I serving? ${turn}</button>
+        <button type="button" data-act="assistant-gaps">Show gaps ${turn}</button>
+        ${proposalCount() ? html`<button type="button" data-act="assistant-existing">Review current draft ${turn}</button>`
+          : html`<button type="button" data-act="assistant-draft">Draft empty duties ${turn}</button>`}
         ${commonStarters()}
       </div>`;
 }
@@ -254,13 +259,14 @@ function shortcuts() {
 function conversation() {
   if (!state.messages.length && !state.busy) {
     return [html`<section class="assistant-welcome">
-      <h3 class="assistant-hello" aria-label="Hi, ${session.member?.memberName}. What can I help with?">${'What can I help with?'.split(' ').map((word, at) => html`<span aria-hidden="true" style="animation-delay:${at * 70}ms">${word}</span> `)}</h3>
-      <p class="assistant-answer">Hi, <strong>${session.member?.memberName}</strong>. Ask about duties, songs or the app.</p>
+      <p class="assistant-intro" aria-hidden="true">Hi, ${session.member?.memberName}. I’m Little.</p>
+      <h3 class="assistant-hello" aria-label="Hi, ${session.member?.memberName}. I’m Little. What can I help with?">${'What can I help with?'.split(' ').map((word, at) => html`<span aria-hidden="true" style="animation-delay:${at * 60}ms">${word}</span> `)}</h3>
+      <p class="assistant-insight">A little insight</p>
       ${shortcuts()}</section>`];
   }
-  const messages = state.messages.map((message, index) => html`<div class="assistant-message">
+  const messages = state.messages.map((message, index) => html`<div class="assistant-message" data-turn="${index}">
       ${message.question ? html`<p class="assistant-question"><span class="sr-only">You: </span>${message.question}</p>` : ''}
-      ${message.answer || message.result ? html`<div class="assistant-answer" tabindex="-1"><span class="sr-only">Duty Assistant: </span>${answerMarkup(message.answer)}
+      ${message.answer || message.result ? html`<div class="assistant-answer" tabindex="-1"><span class="sr-only">Little: </span>${answerMarkup(message.answer)}
         ${message.result ? results(message.result, index) : ''}
       </div>` : ''}
       ${message.at ? html`<time class="assistant-time" datetime="${new Date(message.at).toISOString()}">${when(message.at)}</time>` : ''}
@@ -459,6 +465,51 @@ function updateConversation(thread) {
   while (thread.children.length > messages.length) thread.lastElementChild.remove();
 }
 
+/* The topics sheet (Dot style): the starters as topics, and this member's
+   earlier chats from the last three days. Older chats stay on the server,
+   where a question that refers back searches them. */
+function topicsSlot(sheet) {
+  let slot = sheet.querySelector('.assistant-topics-slot');
+  if (!slot) {
+    slot = document.createElement('div');
+    slot.className = 'assistant-topics-slot';
+    slot.dataset.assistantContent = '';
+    sheet.querySelector('.assistant-header').after(slot);
+  }
+  return slot;
+}
+function topicsPanel() {
+  const earlier = state.messages.map((message, index) => ({ ...message, index })).filter(message => message.question && message.at).reverse().slice(0, 20);
+  return html`<section class="assistant-topics" id="assistant-topics" aria-label="Topics and earlier chats"${state.topics ? '' : ' hidden'}>
+    <div class="assistant-topics-head">
+      <button class="assistant-round" type="button" data-act="assistant-topics" aria-label="Close topics">${closeIcon}</button>
+      <div class="assistant-topics-who"><img src="${SHEEP}" alt="" width="60" height="60"><strong>Little Assistant</strong>
+        <small>${monthName(state.scope.month)} · ${scopeLabel(state.scope.department)}</small></div>
+      <span class="assistant-topics-gap"></span>
+    </div>
+    <div class="assistant-topics-body">
+      <h3 class="assistant-topics-label">Topics</h3>
+      ${shortcuts()}
+      <h3 class="assistant-topics-label">Earlier chats</h3>
+      ${earlier.length ? html`<ul class="assistant-chats">${earlier.map(message => html`<li><button type="button" data-act="assistant-jump" data-index="${message.index}">
+          <span>${message.question}</span><time datetime="${new Date(message.at).toISOString()}">${when(message.at)}</time></button></li>`)}</ul>`
+        : html`<p class="assistant-topics-note">No chats in the last three days.</p>`}
+      <p class="assistant-topics-note">Ask about an older chat, such as “what did we talk about last month?”, and Little looks back for it.</p>
+    </div>
+  </section>`;
+}
+function setTopics(open, refocus = false) {
+  if (!state || state.topics === open) return;
+  state.topics = open;
+  const sheet = dialog();
+  const panel = sheet?.querySelector('.assistant-topics');
+  if (!panel) return;
+  panel.hidden = !open;
+  sheet.querySelector('.assistant-menu')?.setAttribute('aria-expanded', String(open));
+  if (open) panel.querySelector('button')?.focus({ preventScroll: true });
+  else if (refocus) sheet.querySelector('.assistant-menu')?.focus({ preventScroll: true });
+}
+
 function paint() {
   const sheet = dialog();
   if (!sheet || !state) return;
@@ -470,12 +521,16 @@ function paint() {
     if (!state.busy) state.announcement = '';
   }
   sheet.querySelector('.assistant-header').innerHTML = String(html`
-      ${state.messages.length && !state.busy ? html`<details class="assistant-tools"><summary aria-label="Schedule shortcuts">☰</summary>${shortcuts()}</details>` : ''}
-      <div class="assistant-identity"><img class="assistant-sheep" src="${SHEEP}" alt="" width="52" height="52"><h2 id="schedule-assistant-title">Duty Assistant</h2>
-        <p class="assistant-status" aria-hidden="true">${state.busy || ''}</p>
+      <button class="assistant-round assistant-menu" type="button" data-act="assistant-topics" aria-label="Topics and earlier chats" aria-controls="assistant-topics" aria-expanded="${!!state.topics}">${menuIcon}</button>
+      <div class="assistant-identity">
+        <img class="assistant-sheep" src="${SHEEP}" alt="" width="58" height="58" data-act="assistant-topics">
+        <div class="assistant-name"><h2 id="schedule-assistant-title">Little Assistant</h2>
+          <p class="assistant-tagline">${TAGLINE}</p>
+          <p class="assistant-status" aria-hidden="true">${state.busy ? 'Little is on it!' : ''}</p></div>
         <p class="assistant-scope">${monthName(scope.month)} <span aria-hidden="true">·</span> ${scopeLabel(scope.department)}</p></div>
-      <button class="assistant-dismiss" aria-label="Close assistant" type="button" data-act="assistant-close">×</button>
+      <button class="assistant-round assistant-dismiss" aria-label="Close assistant" type="button" data-act="assistant-close">${closeIcon}</button>
     `);
+  topicsSlot(sheet).innerHTML = String(topicsPanel());
   sheet.querySelector('.assistant-header').toggleAttribute('data-busy', !!state.busy);
   updateConversation(sheet.querySelector('.assistant-thread'));
   sheet.querySelector('.assistant-import-tools').innerHTML = String(xlsxPicker(state.xlsxChoice));
@@ -571,7 +626,7 @@ async function request(kind, payload, pending, source = '') {
     if (!active(snapshot)) return;
     if (kind === 'question') {
       finish(snapshot.question, result.answer, result, result.at);
-      snapshot.announcement = 'Duty Assistant replied.';
+      snapshot.announcement = 'Little replied.';
       snapshot.question = '';
     } else {
       const rosterDepartments = Array.from(new Set((result.rows || []).map(row => departmentOf(row.duty)?.name)
@@ -749,6 +804,15 @@ defineActions({
     showMonthPlan();
   } },
   'assistant-close': () => close(),
+  'assistant-topics': { allowed: () => active(state), run: () => setTopics(!state.topics, true) },
+  'assistant-jump': { allowed: () => active(state), run: el => {
+    const message = dialog().querySelector('.assistant-message[data-turn="' + Number(el.dataset.index) + '"]');
+    const chat = dialog().querySelector('.assistant-chat');
+    if (!message || !chat) return;
+    chat.scrollTop += message.getBoundingClientRect().top - chat.getBoundingClientRect().top - 12;
+    message.querySelector('.assistant-question')?.setAttribute('tabindex', '-1');
+    message.querySelector('.assistant-question')?.focus({ preventScroll: true });
+  } },
   'assistant-edit': { allowed: ready, run: el => { state.question = el.value; el.form.querySelector('.assistant-send').disabled = !el.value.trim(); } },
   'assistant-table-edit': { allowed: ready, run: el => { state.table = el.value; } },
   'assistant-correct-rows': { allowed: el => ready() && repairableRows(selected(el)).length > 0, run: el => {

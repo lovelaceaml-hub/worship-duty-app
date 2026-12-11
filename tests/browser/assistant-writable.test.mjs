@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer, launch, openPage, unlock, signIn, tab, section } from './harness.mjs';
 
-test('leader can open Duty Assistant; imported assignments stay proposals until explicit Save', async t => {
+test('leader can open Little Assistant; imported assignments stay proposals until explicit Save', async t => {
   const server = await startServer('.');
   t.after(server.stop);
   const browser = await launch();
@@ -14,11 +14,11 @@ test('leader can open Duty Assistant; imported assignments stay proposals until 
   await unlock(page);
   await signIn(page, 'S. Grace');
 
-  const assistantButton = page.getByRole('button', { name: 'Open Duty Assistant', exact: true });
+  const assistantButton = page.getByRole('button', { name: 'Ask Little', exact: true });
   await assistantButton.waitFor({ state: 'visible' });
   await assistantButton.click();
-  const dialog = page.getByRole('dialog', { name: 'Duty Assistant' });
-  await dialog.getByText('S. Grace', { exact: true }).waitFor();
+  const dialog = page.getByRole('dialog', { name: 'Little Assistant' });
+  await dialog.getByRole('heading', { name: 'Hi, S. Grace. I’m Little. What can I help with?' }).waitFor();
   assert.equal(await dialog.locator('footer').innerText(), 'Suggestions stay in review until you add them to the schedule.');
   await page.evaluate(async () => {
     const { fb } = await import('/app/firebase.js');
@@ -60,7 +60,7 @@ test('leader can open Duty Assistant; imported assignments stay proposals until 
   assert.deepEqual(errors, []);
 });
 
-test('a member opens Duty Assistant in their own view; feedback goes through it, not the account menu', async t => {
+test('a member opens Little Assistant in their own view; feedback goes through it, not the account menu', async t => {
   const server = await startServer('.');
   t.after(server.stop);
   const browser = await launch();
@@ -68,7 +68,7 @@ test('a member opens Duty Assistant in their own view; feedback goes through it,
   const { page, errors } = await openPage(browser, server.url);
   await unlock(page);
   await signIn(page, 'S. Leah');
-  assert.equal(await page.getByRole('button', { name: 'Open Duty Assistant', exact: true }).count(), 1);
+  assert.equal(await page.getByRole('button', { name: 'Ask Little', exact: true }).count(), 1);
   assert.equal(await page.locator('[data-slot="menu"] [data-act="feedback-open"]').count(), 0);
   assert.deepEqual(errors, []);
 });
@@ -90,8 +90,8 @@ test('rejected spreadsheet files stay local and replace an old worksheet choice'
       return { data: { kind: 'import', rows: [], skipped: 0, reasons: [], skippedDetails: [] } };
     };
   });
-  await page.getByRole('button', { name: 'Open Duty Assistant', exact: true }).click();
-  const dialog = page.getByRole('dialog', { name: 'Duty Assistant' });
+  await page.getByRole('button', { name: 'Ask Little', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Little Assistant' });
   const file = dialog.locator('#assistant-file');
   await file.setInputFiles('tests/fixtures/assistant-multitab.xlsx');
   await dialog.locator('.assistant-xlsx-picker').waitFor();

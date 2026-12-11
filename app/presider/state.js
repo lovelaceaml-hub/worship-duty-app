@@ -35,6 +35,7 @@ const start = () => ({
   songsShown: {},         // service id -> songs shown or hidden on its card
   showPast: false,
   backfill: null,         // { songId, date } while adding a past date
+  justConfirmed: null,    // id of the list confirmed a moment ago, for the drawn check
   helpHidden: readText('nss-help-dismissed') === '1'
 });
 

@@ -1,11 +1,11 @@
 'use strict';
 
-/* What Duty Assistant knows beyond the schedule: how the app works, and the
+/* What Little Assistant knows beyond the schedule: how the app works, and the
    New Song list with how often and how recently each song was sung. The app
    guide is plain text the model reads; keep it in step with the screens. */
 
 const APP_GUIDE = `
-LV Zion Worship Duty app. Members sign in with their name and PIN. The tabs at the bottom are Schedule, My Duties, Presider (members with a Presider duty coming up, song editors and administrators) and Manage (department leaders and administrators). The round button at the lower right opens Duty Assistant for every member.
+LV Zion Worship Duty app. Members sign in with their name and PIN. The tabs at the bottom are Schedule, My Duties, Presider (members with a Presider duty coming up, song editors and administrators) and Manage (department leaders and administrators). The round sheep button at the lower right opens Little Assistant (Little) for every member.
 
 Services: Sabbath Day services on Saturday (usually Morning 10:00 AM, Afternoon 2:30 PM, Evening 7:30 PM) and Third Day services on Tuesday evening (usually 7:30 PM), plus feast days and special services such as Prayer Week, Preaching Week, Ascension Day, Pentecost and Heavenly Parent's Day. Each service carries its own time.
 
@@ -19,7 +19,7 @@ Presider tab (song planner): sections Home, Library, Services and History. Home 
 
 Manage tab (leaders and administrators): Month plan (a grid of the month's services and duties for the chosen department; Fill empty duties drafts assignments from availability, eligibility and fairness; review the draft, then Save; nothing is saved until Save), Requests (approve and give the duty to someone, approve and leave it open, or decline), Departments (members, Add a member by name search or invite link, Duties they can take, Can be scheduled, active or inactive, Reset PIN, a member's availability), checks such as Not filled next 4 weeks, Names to check and Who is serving how much, Features, Feedback, and for administrators the leaders list, Fix a member's name, A year of services, the Google Sheet import, Check the Sheet and Backup. The Google Sheet "LV Zion Worship Duty Schedule" is the schedule master; the app writes saved changes back to it.
 
-Duty Assistant: answers questions about the schedule, the member's duties, how to use the app, and songs; sends a change request for one of the member's own upcoming duties and sends a problem report or suggestion to the app administrators (both after the member taps Yes to confirm); keeps the conversation, with times, and can look back at earlier chats; finds gaps; drafts empty duties into the Month plan for review; imports a duty or song schedule from a pasted range, CSV or Excel file, Google Sheets link or screenshot with the + button; and suggests song lists that the Presider adds with one tap, then reviews and confirms in the Presider tab. It never saves assignments or confirms songs by itself.
+Little Assistant (Little, “Always here to lend a little help.”): answers questions about the schedule, the member's duties, how to use the app, and songs; sends a change request for one of the member's own upcoming duties and sends a problem report or suggestion to the app administrators (both after the member taps Yes to confirm); keeps the conversation, with times, and can look back at earlier chats; finds gaps; drafts empty duties into the Month plan for review; imports a duty or song schedule from a pasted range, CSV or Excel file, Google Sheets link or screenshot with the + button; and suggests song lists that the Presider adds with one tap, then reviews and confirms in the Presider tab. It never saves assignments or confirms songs by itself.
 `.trim();
 
 const CATALOG_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vR60X_ipfHfqs9WZAdX21vvreetI8CyR7F_vusELR3gt0jfw_t3USeip4y25lF-ePzwY-o8FzCtd10a/pub?output=csv';

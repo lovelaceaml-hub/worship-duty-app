@@ -1,4 +1,4 @@
-/* Which sheep the round Duty Assistant button shows: the most important thing
+/* Which sheep the round Little Assistant button shows: the most important thing
    waiting for this member, or the white sheep when nothing is new.
    Order (docs/design/redesign-2026-12): red (a duty needs a replacement) >
    yellow (requests or double duties to answer) > orange (you serve today or

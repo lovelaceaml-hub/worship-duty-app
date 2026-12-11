@@ -285,7 +285,7 @@ test('a leader makes and cancels an invite link; a member opens one and joins', 
   await context.close();
 });
 
-test('a member sends feedback through Duty Assistant after confirming, and an administrator reads it', async () => {
+test('a member sends feedback through Little Assistant after confirming, and an administrator reads it', async () => {
   const { context, page, errors } = await as('S. Naomi');
   await page.evaluate(async () => {
     const { fb } = await import('/app/firebase.js');
@@ -295,9 +295,9 @@ test('a member sends feedback through Duty Assistant after confirming, and an ad
         action: { type: 'feedback', feedbackKind: 'suggestion', text: 'The schedule is easy to read.' } }
       : { kind: payload.kind, turns: [] } });
   });
-  await page.getByRole('button', { name: 'Open Duty Assistant', exact: true }).click();
-  const dialog = page.getByRole('dialog', { name: 'Duty Assistant' });
-  await dialog.getByRole('textbox', { name: 'Message Duty Assistant' }).fill('Suggestion: the schedule is easy to read');
+  await page.getByRole('button', { name: 'Ask Little', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Little Assistant' });
+  await dialog.getByRole('textbox', { name: 'Message Little' }).fill('Suggestion: the schedule is easy to read');
   await dialog.getByRole('button', { name: 'Send message' }).click();
   await dialog.getByRole('button', { name: 'Yes', exact: true }).click();
   await dialog.getByText(/Sent to the app administrators/).waitFor();
@@ -373,6 +373,7 @@ test('the song planner shows how often songs were sung, adds a song and confirms
   page.once('dialog', dialog => dialog.accept());
   await builder.locator('[data-act="song-confirm"]').click();
   await builder.locator('.confirm.is-done', { hasText: 'Songs confirmed by B. Adam' }).waitFor();
+  assert.equal(await builder.locator('.confirm.is-done .song-check').count(), 1, 'a green check shows the list is confirmed');
   const setlist = (await fakeDocs(page, 'setlists/'))[0];
   assert.deepEqual(setlist.songs, ['001', '015', '002', '003']);
   assert.equal(setlist.glorySong, '003');
