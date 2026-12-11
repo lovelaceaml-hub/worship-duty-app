@@ -47,6 +47,15 @@ for (const [label, viewport] of [['phone', PHONE], ['desktop', DESKTOP]]) {
   await tab(page, 'songs');
   await page.locator('#song-root .planner-sections').waitFor({ state: 'attached' });
   await shoot(page, label + '-presider-home');
+  // Home's guided steps: Confirm, then Share (Confirm asks first while the Glory song is missing).
+  await page.locator('#song-root [data-act="song-step"][data-step="confirm"]').click();
+  await page.waitForTimeout(600);
+  await shoot(page, label + '-presider-confirm');
+  page.once('dialog', dialog => dialog.accept());
+  await page.locator('#song-root .guide [data-act="song-confirm"]').click();
+  await page.locator('#song-root .guide-confirmed').waitFor();
+  await page.waitForTimeout(600);
+  await shoot(page, label + '-presider-share');
   for (const name of ['library', 'services', 'history']) {
     await section(page, 'song-section', name);
     await shoot(page, label + '-presider-' + name);

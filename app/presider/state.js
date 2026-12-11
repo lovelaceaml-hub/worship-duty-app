@@ -20,8 +20,11 @@ export const planner = {
    to start fresh. */
 const start = () => ({
   section: 'home',
-  scope: 'mine',          // Home: 'mine' or 'all'
-  scopeChosen: false,     // the member picked one (a song editor with no Presider duty starts on 'all')
+  guide: null,            // Home: id of the Presider service being planned (the next one when unset)
+  step: null,             // Home: { id, step } once the member moves between Pick, Confirm and Share
+  stepEnter: false,       // a step was just opened, so it rises in
+  pick: '',               // Home: the "Number or title" search
+  copied: null,           // id of the list copied for Signal a moment ago
   setlist: null,          // id of the song list open in the Library
   slot: null,             // 'glory', 'thanks' or 'choir' while picking that song
   runsheet: null,         // id of the service shown full screen

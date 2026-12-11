@@ -519,6 +519,7 @@ test('Manage does not scroll sideways on a computer or a phone, and every tool c
 test('Copy for Signal names the Presider and gives the Glory and Thanks songs a heading each', async () => {
   const { context, page, errors } = await as('B. Adam', { viewport: DESKTOP });
   await tab(page, 'songs');
+  await section(page, 'song-section', 'services');
   const card = page.locator('#song-root .svc-card', { has: page.locator('[data-act="song-copy"]') }).first();
   await card.waitFor();
   const id = await card.locator('[data-act="song-copy"]').getAttribute('data-id');
@@ -542,7 +543,7 @@ test('Copy for Signal names the Presider and gives the Glory and Thanks songs a 
   await context.close();
 });
 
-test('a song editor with no Presider duty starts on every service, and history does not repeat itself', async () => {
+test('a song editor with no Presider duty sees a clear empty Home, and history does not repeat itself', async () => {
   const { context, page, errors } = await as('M. Ruth', { viewport: DESKTOP });
   // M. Ruth edits songs; here she presides nowhere.
   await page.evaluate(() => window.__fake.paths('schedule/').forEach(docPath => {
@@ -551,7 +552,15 @@ test('a song editor with no Presider duty starts on every service, and history d
   }));
   await tab(page, 'songs');
   await page.locator('#song-root .planner-role', { hasText: 'Song editor' }).waitFor();
-  assert.equal(await page.locator('#song-root [data-act="song-scope"][data-scope="all"]').getAttribute('aria-pressed'), 'true');
+  const empty = page.locator('#song-root .guide-empty');
+  await empty.getByText('No Presider duty coming up').waitFor();
+  assert.equal(await page.locator('#song-root .guide-steps').count(), 0, 'no steps without a Presider duty');
+  assert.equal(await page.locator('#song-root .svc-card').count(), 0, 'Home no longer lists every service');
+  await empty.locator('[data-act="song-section"][data-section="services"]').click();
+  await page.locator('#song-root .svc-card').first().waitFor();
+  await section(page, 'song-section', 'home');
+  await page.locator('#song-root .guide-empty [data-act="song-section"][data-section="library"]').click();
+  await page.locator('#song-root .library-songs').waitFor();
   await section(page, 'song-section', 'history');
   const longest = page.locator('#song-root .card', { has: page.locator('.card-subtitle', { hasText: 'Not sung for the longest' }) });
   await longest.locator('.hint', { hasText: 'never been sung' }).waitFor();
@@ -567,7 +576,7 @@ test('a list counted as sung stays as it was sung, even for a song editor', asyn
     songs: ['001', '015', '002'], status: 'sung', sungAt: 1, confirmedAt: 1, updatedAt: 1, source: 'manual' };
   const { context, page, errors } = await as('M. Ruth', { viewport: DESKTOP, fixture: { patch: { 'setlists/2026-07-04_morning': sung } } });
   await tab(page, 'songs');
-  await page.locator('#song-root [data-act="song-scope"][data-scope="all"]').click();
+  await section(page, 'song-section', 'services');
   await page.locator('#song-root [data-act="song-toggle-past"]').click();
   const card = page.locator('#song-root .svc-card', { has: page.locator('[data-id="2026-07-04_morning"]') });
   await card.locator('[data-act="song-toggle-songs"]').waitFor();
@@ -583,7 +592,7 @@ test('adding a past song date keeps history newer than the planner snapshot', as
   const { context, page } = await as('M. Ruth', { viewport: DESKTOP });
   t.after(() => context.close());
   await tab(page, 'songs');
-  await page.locator('#song-root .planner-role').waitFor();
+  await page.locator('#song-root .planner-title').waitFor();
   await section(page, 'song-section', 'history');
   await page.locator('[data-act="song-past-date"]').click();
   const form = page.locator('form[data-act="song-past-save"]');

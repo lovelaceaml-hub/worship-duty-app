@@ -1,14 +1,14 @@
 /* The planner's sections. */
 import { html, plural, raw } from '../html.js';
-import { data, ui, nameOf } from '../store.js';
+import { data, nameOf } from '../store.js';
 import { draftOnly } from '../preview.js';
 import { planner, view, SECTIONS, SECTION_NAMES, SORTS, RECENT_DAYS } from './state.js';
 import { canEdit, canManageSongs } from './access.js';
 import { myServices, current, isConfirmed, changedSinceConfirmed, totalTime, countedSongs } from './data.js';
-import { serviceCard, serviceSheet, kindOf, missingSongs, confirmedCheck } from './cards.js';
-import { filteredSongs, pages, categories, categoryColor, songNumber, minutes, statsFor } from './catalog.js';
-import { serviceId, byStart } from '../lib/services.js';
-import { shortDate, longDate, dayBadge, todayISO, daysSince, daysUntil, relativeDay } from '../lib/dates.js';
+import { serviceCard, serviceSheet, kindOf, missingSongs, confirmedCheck, songStatus, signalText } from './cards.js';
+import { filteredSongs, pages, categories, categoryColor, songNumber, songLine, minutes, statsFor } from './catalog.js';
+import { serviceId, serviceClock, byStart } from '../lib/services.js';
+import { shortDate, longDate, dayBadge, todayISO, daysSince, relativeDay, weekdayShort } from '../lib/dates.js';
 import { SERVICE_LABELS, WORSHIP_TYPES } from '../config/duties.js';
 
 /* ---- frame ---- */
@@ -32,19 +32,32 @@ function tile(name) {
 
 const TITLES = { home: 'Songs', library: 'Library', services: 'Services', history: 'History' };
 
+/* The Presider service Home plans: the one the member chose below, else
+   their next one. */
+function guided() {
+  const mine = myServices();
+  return mine.find(service => serviceId(service) === view.guide) || mine[0] || null;
+}
+
 function header() {
-  const next = myServices()[0];
+  const service = view.section === 'home' ? guided() : null;
+  // Home plans one service, so it is the title: "Sat morning", then its date.
+  if (service) {
+    return html`<h2 class="planner-title">${weekdayShort(service.date)} ${String(service.service).toLowerCase()}</h2>
+      <p class="planner-head guide-date"><span>${longDate(service.date)} · ${service.worship} · ${serviceClock(service)}</span>
+        <button type="button" class="link guide-runsheet" data-act="song-runsheet" data-id="${serviceId(service)}">Runsheet</button></p>`;
+  }
   // As on the department board: a title, then one quiet summary line.
   const role = editorOnly() ? 'Song editor' : 'Presider';
   // The summary line shows on Home only; the other sections just have a title.
   return html`<h2 class="planner-title">${TITLES[view.section] || 'Songs'}</h2>
-  ${view.section === 'home' ? html`<p class="planner-head"><span class="planner-role">${role}</span>${next ? html` · <span class="planner-next">next ${shortDate(next.date)} · ${next.service}</span>` : ''}</p>` : ''}`;
+  ${view.section === 'home' ? html`<p class="planner-head"><span class="planner-role">${role}</span></p>` : ''}`;
 }
 
 function sections() {
   return html`<nav class="planner-sections" aria-label="Presider sections" data-subnav>
     ${SECTIONS.map(section => html`<button type="button" class="${view.section === section ? 'is-active' : ''}" data-act="song-section"
-      data-section="${section}"${view.section === section ? ' aria-current="page"' : ''}>${SECTION_NAMES[section]}</button>`)}
+      data-section="${section}"${view.section === section ? html` aria-current="page"` : ''}>${SECTION_NAMES[section]}</button>`)}
   </nav>`;
 }
 
@@ -72,29 +85,155 @@ function serviceFor(setlist) { return data.services.find(service => serviceId(se
 function pastBlock(list) {
   if (!list.length) return '';
   return html`<div class="center"><button type="button" class="link" data-act="song-toggle-past">${view.showPast ? 'Hide past services' : 'Show ' + list.length + ' past services'}</button></div>
-    ${view.showPast ? list.map(setlist => serviceCard(serviceFor(setlist), setlist, { home: true })) : ''}`;
+    ${view.showPast ? list.map(setlist => serviceCard(serviceFor(setlist), setlist)) : ''}`;
 }
 
-/* ---- Home ---- */
+/* ---- Home: Pick, Confirm and Share for one Presider service ---- */
+
+const STEPS = [['pick', 'Pick'], ['confirm', 'Confirm'], ['share', 'Share']];
+
+/* The step a list is on. Members move between steps themselves; until then
+   a confirmed list opens on Share and any other on Pick. A list changed
+   since (here or from Signal) goes back to Confirm. */
+function stepOf(setlist) {
+  const chosen = view.step && view.step.id === setlist.id ? view.step.step : null;
+  const confirmed = isConfirmed(setlist) && !draftOnly;
+  const songs = (setlist.songs || []).length;
+  if (chosen === 'share' && !confirmed) return songs ? 'confirm' : 'pick';
+  if (chosen === 'confirm' && !songs) return 'pick';
+  return chosen || (confirmed ? 'share' : 'pick');
+}
+
+function steps(step) {
+  const at = STEPS.findIndex(([name]) => name === step);
+  return html`<ol class="guide-steps" aria-label="Steps">${STEPS.map(([name, label], index) => html`<li class="${index <= at ? 'is-done' : ''}${index === at ? ' is-current' : ''}"${index === at ? html` aria-current="step"` : ''}>
+    <span class="guide-bar" aria-hidden="true"></span><span>${index + 1} ${label}</span></li>`)}</ol>`;
+}
+
+/* One Glory, Thanks or Choir row: its label, the song, and Pick / Change /
+   Choosing. A choir song is text on the service, such as "#311 I Repent of My Sin". */
+function slotLine(slot, setlist, service) {
+  const text = slot === 'choir' ? (service && service.choirSong) || '' : songLine(setlist[slot + 'Song']);
+  const active = view.slot === slot;
+  const fixed = slot === 'choir' && (draftOnly || !service);
+  return html`<div class="guide-slot${active ? ' is-active' : ''}">
+    <span class="guide-slot-text"><span class="guide-label">${SLOT_NAMES[slot]} song</span>
+      <span class="guide-song${text ? '' : ' is-empty'}">${text || 'Not chosen'}</span></span>
+    ${fixed ? '' : html`<button type="button" class="guide-pick" data-act="song-slot" data-slot="${slot}" aria-pressed="${active}"
+      aria-label="${(active ? 'Choosing the ' : text ? 'Change the ' : 'Pick the ') + SLOT_NAMES[slot] + ' song'}">${active ? 'Choosing' : text ? 'Change' : 'Pick'}</button>`}
+  </div>`;
+}
+
+/* Songs that match "Number or title", for the slot being chosen. */
+function results(setlist) {
+  const query = view.pick.trim().toLowerCase();
+  if (!query) return html`<p class="hint guide-hint">Type a song number or part of a title.</p>`;
+  const byNumber = planner.songs.filter(song => songNumber(song).toLowerCase().startsWith(query) || String(song.number).toLowerCase().startsWith(query));
+  const byTitle = planner.songs.filter(song => !byNumber.includes(song) && song.title.toLowerCase().includes(query));
+  const found = byNumber.concat(byTitle).slice(0, 8);
+  if (!found.length) return html`<p class="hint guide-hint">No songs match.</p>`;
+  const target = view.slot ? SLOT_NAMES[view.slot] + ' song' : 'preparation song';
+  return found.map(song => {
+    const used = song.id === setlist.glorySong ? 'Glory' : song.id === setlist.thanksSong ? 'Thanks' : (setlist.songs || []).includes(song.id) ? 'Preparation' : '';
+    const last = statsFor(song.id).lastSung;
+    const tag = used ? 'Used for ' + used : daysSince(last) <= RECENT_DAYS ? 'Sung ' + relativeDay(last) : '';
+    return html`<button type="button" class="guide-result" data-act="song-add" data-id="${song.id}" data-list="${setlist.id}"
+      aria-label="${(view.slot ? 'Use ' : 'Add ') + song.title + ' as the ' + target}"><span class="num">${songNumber(song)}</span>
+      <span class="title">${song.title}</span>${tag ? html`<span class="guide-tag${used ? '' : ' is-recent'}">${tag}</span>` : ''}</button>`;
+  });
+}
+
+function pickStep(setlist, service) {
+  const kind = kindOf(setlist, service);
+  const prep = (setlist.songs || []).map((id, index) => ({ id, index })).filter(item => item.id !== setlist.glorySong && item.id !== setlist.thanksSong);
+  const choosing = !view.slot;
+  return html`<section class="card guide-slots">
+      <div class="guide-slot${choosing ? ' is-active' : ''}">
+        <span class="guide-slot-text"><span class="guide-label">Preparation songs</span>
+          ${prep.length ? '' : html`<span class="guide-song is-empty">None yet</span>`}</span>
+        <button type="button" class="guide-pick" data-act="song-slot-cancel" aria-pressed="${choosing}"
+          aria-label="${choosing ? 'Choosing preparation songs' : 'Pick preparation songs'}">${choosing ? 'Choosing' : prep.length ? 'Add' : 'Pick'}</button>
+        ${prep.length ? html`<ol class="guide-prep">${prep.map(item => {
+          const song = planner.songById[item.id];
+          return html`<li><span class="num">${song ? songNumber(song) : ''}</span><span class="guide-song">${song ? song.title : item.id}</span>
+            <button type="button" class="icon-button" data-act="song-remove" data-index="${item.index}" data-list="${setlist.id}" aria-label="Remove ${song ? song.title : item.id}">&times;</button></li>`;
+        })}</ol>` : ''}
+      </div>
+      ${slotLine('glory', setlist, service)}
+      ${kind.thanks || setlist.thanksSong ? slotLine('thanks', setlist, service) : ''}
+      ${kind.choir ? slotLine('choir', setlist, service) : ''}
+    </section>
+    <input type="search" class="guide-search" data-input="song-pick-search" value="${view.pick}" placeholder="Number or title"
+      aria-label="Find a ${view.slot ? SLOT_NAMES[view.slot] + ' song' : 'preparation song'}" autocomplete="off">
+    <div class="guide-results">${results(setlist)}</div>
+    <button type="button" class="primary guide-next" data-act="song-step" data-id="${setlist.id}" data-step="confirm"${(setlist.songs || []).length ? '' : ' disabled'}>Review songs</button>`;
+}
+
+function confirmStep(setlist, service) {
+  const missing = missingSongs(setlist, service);
+  const counted = countedSongs(setlist).length;
+  return html`<section class="card guide-review">
+      <h3 class="card-subtitle">Your songs</h3>
+      ${serviceSheet(setlist, service)}
+      <p class="hint guide-total">${plural(counted, 'song')} · ${minutes(totalTime(setlist))}</p>
+      ${missing.length ? html`<p class="guide-missing">${missing.join(' ')}</p>` : ''}
+    </section>
+    ${draftOnly ? html`<p class="card-note" role="status">Draft only. Songs are not confirmed or shared in this preview.</p>` : ''}
+    <div class="guide-actions">
+      <button type="button" class="ghost" data-act="song-step" data-id="${setlist.id}" data-step="pick">Back</button>
+      ${draftOnly ? '' : html`<button type="button" class="primary" data-act="song-confirm" data-id="${setlist.id}" data-flow="share">${changedSinceConfirmed(setlist) ? 'Confirm again' : 'Confirm songs'}</button>`}
+    </div>`;
+}
+
+function shareStep(setlist) {
+  const copied = view.copied === setlist.id;
+  return html`<p class="guide-confirmed">${confirmedCheck(setlist.id)}Songs confirmed${setlist.confirmedBy ? ' by ' + nameOf(setlist.confirmedBy) : ''}</p>
+    <section class="card guide-message"><h3 class="card-subtitle">Message preview</h3>
+      <div class="guide-preview">${signalText(setlist)}</div></section>
+    <button type="button" class="primary guide-copy${copied ? ' is-copied' : ''}" data-act="song-copy" data-id="${setlist.id}" data-flow="share">${copied ? '✓ Copied' : 'Copy for Signal'}</button>
+    <div class="center"><button type="button" class="link guide-edit" data-act="song-step" data-id="${setlist.id}" data-step="pick">Edit songs</button></div>`;
+}
+
+/* Every Presider duty coming up, the one being planned marked. */
+function upcomingRows(currentId) {
+  return html`<section class="guide-upcoming"><h3 class="section-heading">Upcoming as presider</h3>
+    <div class="card guide-rows">${myServices().map(service => {
+      const id = serviceId(service);
+      const here = id === currentId;
+      return html`<button type="button" class="guide-row${here ? ' is-current' : ''}" data-act="song-guide" data-id="${id}"${here ? html` aria-current="true"` : ''}>
+        <span class="guide-when">${shortDate(service.date)} · ${service.service}<span class="guide-clock">${serviceClock(service)}</span></span>
+        <span class="guide-status">${songStatus(planner.setlists[id])[1]}</span></button>`;
+    })}</div></section>`;
+}
+
+/* No Presider duty coming up: say so, and keep the Library a tap away. */
+function noDuty() {
+  return html`<section class="card guide-empty">
+    ${tile('calendar')}
+    <h3>No Presider duty coming up</h3>
+    <p class="hint">When you are scheduled to preside, you pick, confirm and share your songs here. The Library is open any time.</p>
+    <button type="button" class="primary" data-act="song-section" data-section="library">Open the Library</button>
+    ${canManageSongs() ? html`<button type="button" class="ghost" data-act="song-section" data-section="services">Songs for every service</button>` : ''}
+  </section>`;
+}
 
 export function home() {
-  const mine = view.scope === 'mine' && (view.scopeChosen || !editorOnly());
-  const items = mine ? myServices().map(service => ({ service, setlist: planner.setlists[serviceId(service)] || null })) : allCurrent();
-  // A Presider duty in the next three days with no songs yet.
-  const soon = mine && items.find(item => daysUntil(item.service.date) <= 3 && !(item.setlist && (item.setlist.songs || []).length));
+  const service = guided();
   const loading = !data.services.length || !planner.loaded.setlists;
-  const past = pastLists().filter(setlist => !mine || setlist.presider === ui.me || (serviceFor(setlist) || { assignments: {} }).assignments.Presider === ui.me);
-  return html`
-    <div class="planner-scope chip-row" role="group" aria-label="Which services">
-      <button type="button" data-act="song-scope" data-scope="mine" aria-pressed="${mine}">My services</button>
-      <button type="button" data-act="song-scope" data-scope="all" aria-pressed="${!mine}">All services</button>
+  if (!service) return loading ? html`<p class="empty">Loading the schedule…</p>` : noDuty();
+  const id = serviceId(service);
+  const setlist = planner.setlists[id];
+  if (!setlist) return html`<p class="empty">Opening your song list…</p>${upcomingRows(id)}`;
+  if (!canEdit(setlist)) {
+    return html`<section class="card"><p class="hint">These songs were counted as sung after the service, so they stay as they are.</p>
+      ${serviceSheet(setlist, service)}</section>${upcomingRows(id)}`;
+  }
+  const step = stepOf(setlist);
+  return html`<div class="guide${view.stepEnter ? ' is-entering' : ''}" data-step="${step}">
+      ${steps(step)}
+      <div class="guide-panel">${step === 'pick' ? pickStep(setlist, service) : step === 'confirm' ? confirmStep(setlist, service) : shareStep(setlist)}</div>
     </div>
-    ${soon ? html`<div class="banner"><span><strong>${soon.service.worship} ${soon.service.service}</strong> on ${shortDate(soon.service.date)} has no songs yet.</span>
-      <button type="button" class="link" data-act="song-edit" data-id="${serviceId(soon.service)}">Pick songs</button></div>` : ''}
-    ${items.length ? items.map(item => serviceCard(item.service, item.setlist, { home: true }))
-      : loading ? html`<p class="empty">Loading the schedule…</p>`
-        : html`<p class="empty">${mine ? 'You have no Presider duty coming up.' : 'No services coming up.'}</p>`}
-    ${pastBlock(past)}`;
+    ${upcomingRows(id)}`;
 }
 
 /* ---- Library: the song list being built, then the songs ---- */
