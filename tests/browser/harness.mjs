@@ -2,7 +2,6 @@
    --fake) on a free port and opens pages signed in as a made-up member.
    Nothing here reaches Firebase. */
 import { spawn } from 'node:child_process';
-import net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '../helpers/playwright.mjs';
@@ -16,18 +15,19 @@ export const NOW = '2026-07-07T10:00:00-07:00';
 export const PHONE = { width: 390, height: 850 };
 export const DESKTOP = { width: 1280, height: 900 };
 
-function freePort() {
-  return new Promise(resolve => {
-    const server = net.createServer();
-    server.listen(0, () => { const { port } = server.address(); server.close(() => resolve(port)); });
-  });
-}
-
 export async function startServer(root = '.', { draftOnly = false } = {}) {
-  const port = await freePort();
-  const child = spawn(process.execPath, [path.join(repo, 'scripts/serve.mjs'), '--fake', ...(draftOnly ? ['--draft-only'] : []), '--port', String(port), '--root', root], { stdio: ['ignore', 'pipe', 'inherit'] });
-  await new Promise((resolve, reject) => {
-    child.stdout.on('data', chunk => { if (String(chunk).includes('Serving')) resolve(); });
+  // The server takes its own free port (--port 0) and names it. Picking a
+  // port here and handing it over let two test files that run at once end
+  // up on the same port, so one test's page could reach the other's server
+  // after that one stopped.
+  const child = spawn(process.execPath, [path.join(repo, 'scripts/serve.mjs'), '--fake', ...(draftOnly ? ['--draft-only'] : []), '--port', '0', '--root', root], { stdio: ['ignore', 'pipe', 'inherit'] });
+  const port = await new Promise((resolve, reject) => {
+    let out = '';
+    child.stdout.on('data', chunk => {
+      out += chunk;
+      const found = /Serving .* at http:\/\/[^:]+:(\d+)/.exec(out);
+      if (found) resolve(Number(found[1]));
+    });
     child.on('exit', code => reject(new Error('Server stopped: ' + code)));
   });
   return { url: 'http://localhost:' + port, stop: () => child.kill() };
