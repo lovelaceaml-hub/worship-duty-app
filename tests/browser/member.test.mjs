@@ -276,7 +276,8 @@ test('My Duties leads with the next duty, counts the month, groups the rest, and
   const view = page.locator('#view');
   assert.equal(await view.locator('h2.screen-title').innerText(), 'My Duties');
   // Title, the next duty, this month's tiles, the list; the extras after it.
-  const order = await view.evaluate(root => [...root.children].map(el => el.className.split(' ').filter(name => name !== 'card').join('.')));
+  // Little's inline hints (ui/little-hint.js) may sit above the list.
+  const order = await view.evaluate(root => [...root.children].filter(el => !el.classList.contains('little-hints')).map(el => el.className.split(' ').filter(name => name !== 'card').join('.')));
   assert.deepEqual(order.slice(0, 4), ['screen-title', 'duty-next', 'duty-tiles', 'duty-lists']);
   assert.equal(order[order.length - 1], 'duty-availability', 'notifications and calendar live in Settings, not here');
 

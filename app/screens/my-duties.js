@@ -28,6 +28,7 @@ import { getSetlist, isDraftSetlist } from '../presider/data.js';
 import { songLine } from '../presider/catalog.js';
 import { swapInbox, swapButton } from '../ui/swap-inbox.js';
 import { coverCards } from '../ui/cover-card.js';
+import { littleHint } from '../ui/little-hint.js'; // Little's inline hints above the duty list
 
 const phone = matchMedia('(max-width: 640px)');
 phone.addEventListener('change', renderSoon);
@@ -506,6 +507,7 @@ export function render({ entering = false } = {}) {
     ${swapInbox()}
     ${upcomingDuties[0] ? nextCard(upcomingDuties[0], upcomingDuties) : ''}
     ${tiles(upcomingDuties, pastDuties)}
+    ${littleHint('duties')}
     <div class="duty-lists${switched ? ' is-switching' : ''}">
       ${upcomingDuties.length || pastDuties.length ? listSwitch(upcomingDuties.length, pastDuties.length) : ''}
       ${dutyList(shown, past)}
