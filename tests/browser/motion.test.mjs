@@ -54,3 +54,61 @@ test('motion: the screen entrance runs on a tab change and the Lottie files rend
   assert.deepEqual(errors, []);
   await page.context().close();
 });
+
+/* The shared recipes (styles/motion.css): a duty card opens and closes by
+   animating its grid rows, the calendar's ink circle slides to the day
+   tapped, and a toast still announces. Under Reduce Motion the card is
+   open at once and nothing is copied for a slide. */
+test('motion: card expand, the calendar circle and the toast, with and without Reduce Motion', async t => {
+  const server = await startServer('.');
+  t.after(server.stop);
+  const browser = await launch();
+  t.after(() => browser.close());
+  for (const motion of ['no-preference', 'reduce']) {
+    const { context, page, errors } = await openPage(browser, server.url);
+    await page.emulateMedia({ reducedMotion: motion });
+    await unlock(page);
+    await signIn(page, 'S. Leah');
+
+    // The calendar: the circle moves to the day tapped.
+    const circle = page.locator('#view .cal-sel');
+    const before = await circle.boundingBox();
+    await page.locator('#view .sch-cell[data-date="2026-07-21"]').click();
+    await page.waitForTimeout(500);
+    const after = await page.locator('#view .cal-sel').boundingBox();
+    const day = await page.locator('#view .sch-cell[data-date="2026-07-21"]').boundingBox();
+    assert.ok(after.y > before.y, motion + ': the circle moved down to the 21st');
+    assert.ok(Math.abs(after.x - day.x) < 2 && Math.abs(after.y - day.y) < 2, motion + ': it sits on the 21st');
+
+    // My Duty: the card opens on its grid rows.
+    await page.locator('nav.tabs [data-tab="my"]').click();
+    const head = page.locator('#view .duty-item:not(.is-past) [data-act="duty-row"]').first();
+    await head.waitFor();
+    await page.waitForTimeout(400);
+    await head.click();
+    const item = page.locator('#view .duty-item:not(.is-past)').first();
+    if (motion === 'reduce') {
+      assert.equal(await item.evaluate(el => el.classList.contains('is-open')), true, 'open at once');
+      assert.equal(await item.locator('.expand').evaluate(el => getComputedStyle(el).transitionDuration.split(',').every(d => parseFloat(d) === 0)), true, 'no grid-rows transition');
+    } else {
+      await page.waitForFunction(() => document.querySelector('#view .duty-item:not(.is-past)').classList.contains('is-open'));
+    }
+    await page.waitForTimeout(500);
+    const rows = await item.locator('.expand').evaluate(el => getComputedStyle(el).gridTemplateRows);
+    assert.ok(parseFloat(rows) > 20, motion + ': the body is open: ' + rows);
+    assert.equal(await head.getAttribute('aria-expanded'), 'true');
+    await head.click();
+    await page.waitForTimeout(500);
+    assert.equal(await head.getAttribute('aria-expanded'), 'false');
+    assert.equal(await page.locator('#view .duty-item:not(.is-past)').first().evaluate(el => el.classList.contains('is-open')), false, motion + ': closed');
+
+    // The toast still announces.
+    await page.evaluate(() => import('/app/ui/banners.js').then(m => m.notice('Availability saved.')));
+    const toast = page.locator('.toast', { hasText: 'Availability saved.' });
+    await toast.waitFor();
+    assert.ok(await page.locator('.toasts[role="status"], .toast[role="status"], .toasts [aria-live]').count() > 0 ||
+      (await toast.evaluate(el => !!el.closest('[aria-live]'))), motion + ': the toast is in a live region');
+    assert.deepEqual(errors, []);
+    await context.close();
+  }
+});

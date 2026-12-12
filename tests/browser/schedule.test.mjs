@@ -212,7 +212,7 @@ test('View options switches Week and Month, and holds the departments checklist'
   assert.equal(await button.getAttribute('aria-label'), 'View options');
   assert.equal(await button.locator('svg.ic-sliders').count(), 1);
   const box = await button.boundingBox();
-  assert.ok(Math.round(box.width) === 38 && Math.round(box.height) === 38, '38px: ' + JSON.stringify(box));
+  assert.ok(Math.round(box.width) === 44 && Math.round(box.height) === 44, 'a 44px round glass button: ' + JSON.stringify(box));
   const order = await page.locator('.header-tools > :not([hidden])').evaluateAll(items => items.map(item => item.dataset.act));
   assert.deepEqual(order, ['schedule-filters', 'search-open', 'account'], 'before search and Settings');
   await viewOptions(page);

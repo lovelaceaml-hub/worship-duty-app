@@ -25,7 +25,7 @@ test('header: search and a Settings gear on the right (View options first on the
   const menuButton = page.locator('.header [data-act="open-side-menu"]');
   assert.equal(await menuButton.getAttribute('aria-label'), 'Open menu');
   assert.equal(await menuButton.locator('svg.ic-menu').getAttribute('stroke-width'), '1.5');
-  assert.equal(Math.round((await menuButton.boundingBox()).width), 38);
+  assert.equal(Math.round((await menuButton.boundingBox()).width), 44, 'a 44px round glass button');
 
   // Search, then Settings, on every screen; View options before them on the Schedule.
   for (const name of ['schedule', 'songs', 'manage']) {
@@ -35,13 +35,15 @@ test('header: search and a Settings gear on the right (View options first on the
   assert.equal(await page.locator('.header :is([data-act="header-more"], [data-act="header-sheet"], [aria-label="More"], [aria-label="Recent activity"])').count(), 0,
     'no More or History buttons');
 
-  // The gear: a thin-stroke outline icon, 38px, no box.
+  // The gear: an outline icon on a 44px round glass button.
   const gear = page.locator('.header-tools [aria-label="Settings"]');
   const box = await gear.boundingBox();
-  assert.equal(Math.round(box.width), 38);
-  assert.equal(Math.round(box.height), 38);
+  assert.equal(Math.round(box.width), 44);
+  assert.equal(Math.round(box.height), 44);
   assert.equal(await gear.locator('svg.ic-settings').getAttribute('stroke-width'), '1.5');
-  assert.equal(await gear.evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)');
+  const glass = await gear.evaluate(el => ({ bg: getComputedStyle(el).backgroundColor, radius: getComputedStyle(el).borderRadius }));
+  assert.notEqual(glass.bg, 'rgba(0, 0, 0, 0)', 'frosted glass fill');
+  assert.ok(parseFloat(glass.radius) >= 22, 'round: ' + glass.radius);
 
   // The gear opens Settings.
   await gear.click();
