@@ -37,7 +37,7 @@ html[data-appearance="prism"] [data-pastel="lilac"] { --pc: var(--pastel-lilac);
 
 /* The member's own duty on a service: the soft color of that service. */
 html[data-appearance="prism"] [data-pastel] :is(.sch-rows > .is-mine, .sch-group-rows > .is-mine, .duty-row.is-mine) {
-  background: color-mix(in srgb, var(--pc) 55%, transparent); box-shadow: none;
+  background: color-mix(in srgb, var(--pc) 32%, transparent); box-shadow: none;
 }
 html[data-appearance="prism"] [data-pastel] :is(.sch-rows > .is-mine, .sch-group-rows > .is-mine, .duty-row.is-mine)::before { content: none; display: none; }
 /* Their initials: a soft disc of their color. */
@@ -80,7 +80,7 @@ html[data-appearance="prism"] .duty-tl-row { position: relative; }
 html[data-appearance="prism"] .duty-tl-row::before { content: ""; position: absolute; top: var(--mid); left: -8px; width: 8px; height: 1px; background: var(--line); }
 html[data-appearance="prism"] .duty-tl-row:first-child::before { left: -17px; width: 17px; }
 /* Down the gutter to the next card's tick (8px apart). */
-html[data-appearance="prism"] .duty-tl-row:not(:last-child)::after { content: ""; position: absolute; top: var(--mid); bottom: calc(-8px - var(--mid)); left: -8px; width: 1px; background: var(--line); }
+html[data-appearance="prism"] .duty-tl-row:not(:last-child)::after { content: ""; position: absolute; top: var(--mid); bottom: calc(-4px - var(--mid)); left: -8px; width: 1px; background: var(--line); }
 html[data-appearance="prism"] #view .duty-timeline .duty-item { margin: 0 0 8px; }
 html[data-appearance="prism"] #view .duty-timeline .duty-item-head { grid-template-columns: minmax(0, 1fr) auto 16px; gap: 10px; min-height: 52px; padding: 8px 14px; }
 /* The duty and time keep their room; a long chip shortens with "…". */
@@ -146,5 +146,57 @@ html[data-appearance="prism"] #view .duty-timeline .duty-item-text.is-line .duty
 }
 html[data-appearance="prism"] .duty-timeline .duty-item-text.is-line .duty-title { overflow: hidden; font-size: 0.9375rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 html[data-appearance="prism"] .duty-tl-day { --mid: 24px; }
-html[data-appearance="prism"] .duty-tl-gap { position: relative; height: 34px; }
-html[data-appearance="prism"] .duty-tl-gap::before { content: ""; position: absolute; top: -8px; bottom: 0; left: 19.5px; border-left: 1.5px dotted var(--faint, var(--muted)); }
+
+/* ---- Round 5: one line, spacing by day, slimmer cards ---- */
+html[data-appearance="prism"] .duty-tl-day { --mid: 21px; position: relative; }
+html[data-appearance="prism"] #view .duty-timeline .duty-item { margin: 0; }
+html[data-appearance="prism"] .duty-tl-day > .duty-tl-cards { padding-bottom: 0; }
+html[data-appearance="prism"] .duty-tl-row + .duty-tl-row { margin-top: 4px; }
+/* The gap above a day, with the line running through it. */
+html[data-appearance="prism"] .duty-tl-day.gap-small { padding-top: 6px; }
+html[data-appearance="prism"] .duty-tl-day.gap-mid { padding-top: 14px; }
+html[data-appearance="prism"] .duty-tl-day.gap-wide { padding-top: 30px; }
+html[data-appearance="prism"] .duty-tl-day:not(.gap-none)::before { content: ""; position: absolute; top: 0; left: 19.5px; width: 1px; height: calc(var(--gap-h, 0px) + 1px); background: var(--line); }
+html[data-appearance="prism"] .duty-tl-day.gap-small { --gap-h: 6px; }
+html[data-appearance="prism"] .duty-tl-day.gap-mid { --gap-h: 14px; }
+html[data-appearance="prism"] .duty-tl-day.gap-wide { --gap-h: 30px; }
+html[data-appearance="prism"] .duty-tl-rail { margin-top: 3px; }
+/* A feast day: colored. A week of prayer or preaching: lighter. */
+html[data-appearance="prism"] .duty-tl-day.is-feast .duty-tl-box { border-color: transparent; background: var(--pastel-rose); }
+html[data-appearance="prism"] .duty-tl-day.is-feast .duty-tl-box :is(b, span) { color: var(--pastel-rose-ink); }
+html[data-appearance="prism"] .duty-tl-day.is-light .duty-item { background: color-mix(in srgb, var(--surface) 55%, transparent); }
+html[data-appearance="prism"] .duty-tl-day.is-light :is(.duty-title, .duty-time) { color: var(--muted); font-weight: 500; }
+/* A service date with no duty for this member: a light date and its name. */
+html[data-appearance="prism"] .duty-tl-day.is-free .duty-tl-box { border-color: color-mix(in srgb, var(--line) 70%, transparent); background: none; }
+html[data-appearance="prism"] .duty-tl-day.is-free .duty-tl-box :is(b, span) { color: var(--faint, var(--muted)); }
+html[data-appearance="prism"] .duty-tl-free { display: flex; align-items: center; min-height: calc(var(--mid) * 2); margin: 0; padding-left: 4px; color: var(--faint, var(--muted)); font-size: 0.8125rem; }
+html[data-appearance="prism"] .duty-tl-day.is-free + .duty-tl-day .duty-tl-row:first-child::before,
+html[data-appearance="prism"] .duty-tl-day .duty-tl-row:first-child::before { left: -17px; width: 17px; }
+
+/* The card: time, a thin line, the duty, then the chevron. */
+html[data-appearance="prism"] #view .duty-timeline .duty-item { border-radius: 21px; }
+html[data-appearance="prism"] #view .duty-timeline .duty-item-head { min-height: 42px; padding: 4px 14px 4px 14px; }
+html[data-appearance="prism"] #view .duty-timeline .duty-item-text.is-line { gap: 12px; }
+html[data-appearance="prism"] #view .duty-timeline .duty-item-text.is-line .duty-time {
+  display: inline-flex; align-items: center; width: 64px; min-height: 22px; padding: 0 12px 0 0; border-radius: 0; border-right: 1px solid var(--line); background: none;
+  color: var(--ink); font-size: 0.8438rem; font-weight: 600;
+}
+html[data-appearance="prism"] #view .duty-timeline .duty-item-body { padding-left: 14px; }
+
+/* The next duty: a soft glow that breathes in its service's color. */
+html[data-appearance="prism"] #view .duty-item.is-next { box-shadow: 0 0 0 1px color-mix(in srgb, var(--pc-dot) 45%, transparent), 0 0 14px color-mix(in srgb, var(--pc-dot) 28%, transparent); }
+@media (prefers-reduced-motion: no-preference) {
+  html[data-appearance="prism"] #view .duty-item.is-next { animation: duty-next-glow 3.2s ease-in-out infinite; }
+}
+@keyframes duty-next-glow {
+  0%, 100% { box-shadow: 0 0 0 1px color-mix(in srgb, var(--pc-dot) 30%, transparent), 0 0 6px color-mix(in srgb, var(--pc-dot) 14%, transparent); }
+  50% { box-shadow: 0 0 0 1px color-mix(in srgb, var(--pc-dot) 60%, transparent), 0 0 18px color-mix(in srgb, var(--pc-dot) 38%, transparent); }
+}
+
+/* Round buttons, centered: + for the whole service day, the note for songs. */
+html[data-appearance="prism"] .duty-round-row { display: flex; justify-content: center; gap: 14px; margin: 8px 0 2px; }
+html[data-appearance="prism"] #view .duty-round {
+  display: grid; place-items: center; width: 38px; height: 38px; min-height: 38px; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: var(--surface); color: var(--ink);
+}
+html[data-appearance="prism"] #view .duty-round svg { width: 18px; height: 18px; }
+html[data-appearance="prism"] #view .duty-round:active { transform: scale(.94); }

@@ -278,21 +278,21 @@ test('My Duty opens straight on the duty cards, keeps every action inside them, 
 
   // The month's duties by week, paged by the month changer.
   assert.equal(await view.locator('.sch-period .mc-label').innerText(), 'July 2026');
-  const heads = await view.locator('.duty-lists > .duty-group:not(.duty-earlier) > .duty-group-head').allInnerTexts();
-  assert.deepEqual(heads.slice(0, 1), ['This week']);
-  assert.equal(await view.locator('.duty-group[aria-label="Later in July"] > .duty-tl-gap').count(), 1, 'a dotted line, not "Later in July"');
-  assert.equal(await view.locator('.duty-tl-box').first().innerText(), '11\nSAT');
+  // One timeline, no week labels: every service date, his cards beside his.
+  assert.equal(await view.locator('.duty-lists > .duty-group:not(.duty-earlier) > .duty-group-head').count(), 0);
+  assert.equal(await view.locator('.duty-tl-day').first().evaluate(el => el.classList.contains('is-free')), true, 'today\'s service, with no duty of his');
+  assert.equal(await view.locator('.duty-tl-day:not(.is-free) .duty-tl-box').first().innerText(), '11\nSAT');
   const presider = view.locator('.duty-item', { has: page.locator('[data-act="duty-row"][data-key="2026-07-11_morning:Presider"]') });
   assert.equal(await presider.locator('.duty-item-head .duty-chip').innerText(), '2 songs, not confirmed');
 
-  // A card opens in place: the team, Service details, the song plan, Add to calendar, Can't make it and Swap.
-  await presider.locator('.duty-item-head').click();
+  // The next duty starts open in place: the team, round + (Service details)
+  // and note (the song plan) buttons, Add to calendar, Can't make it and Swap.
   await presider.locator('.duty-team .duty-group-name', { hasText: 'Worship' }).waitFor();
   assert.equal(await presider.locator('.duty-item-head').getAttribute('aria-expanded'), 'true');
-  assert.equal(await presider.locator('[data-act="open-songs"]').innerText(), 'Plan your songs');
+  assert.equal(await presider.locator('[data-act="open-songs"]').getAttribute('aria-label'), 'Plan your songs');
   assert.equal(await presider.locator('[data-act="calendar-subscribe"]').innerText(), 'Add to calendar');
   assert.equal(await presider.locator('[data-act="request-open"]').getAttribute('aria-label'), 'Can\'t make it: Presider, Sat, Jul 11, 9:00 AM');
-  assert.equal(await presider.locator('[data-act="duty-change-service"]').innerText(), 'Service details');
+  assert.equal(await presider.locator('[data-act="duty-change-service"]').getAttribute('aria-label'), 'Service details');
 
   // The duties already served follow under Earlier, as grey rows that open on tap.
   const earlier = view.locator('.duty-earlier');
@@ -329,9 +329,10 @@ test('a member opens the exact personal service from My Duties on phone and desk
         .filter(([, duties]) => duties.some(duty => schedule.assignments[duty] === member))
         .map(([department]) => department);
     }, { service, member });
-    if (label) assert.match(label, /^View .* on Schedule$/);
+    const viewLabel = label && label !== 'Service details' ? label : null;
+    if (viewLabel) assert.match(viewLabel, /^View .* on Schedule$/);
     assert.ok(departments[0]);
-    const expectedDate = label ? label.match(/^View (.*?): /)?.[1] : longDay;
+    const expectedDate = viewLabel ? viewLabel.match(/^View (.*?): /)?.[1] : longDay;
     assert.ok(expectedDate);
 
     // With a department picked that is not hers, the link still shows her
@@ -362,7 +363,7 @@ test('a service under way shows as Now on the Schedule and My Duties, with no As
   // Its duty card says Now and, opened, offers no Can't make it.
   const row = page.locator('#view .duty-item', { has: page.locator('[data-act="duty-row"][data-key="2026-07-07_evening:Usher Door"]') });
   await row.locator('.duty-item-head .service-now', { hasText: 'Now' }).waitFor();
-  await row.locator('.duty-item-head').click();
+  if (await row.locator('.duty-item-head').getAttribute('aria-expanded') !== 'true') await row.locator('.duty-item-head').click();
   await row.locator('.duty-item-body').waitFor();
   assert.equal(await row.locator('[data-act="request-open"]').count(), 0);
   assert.deepEqual(errors, []);
@@ -494,7 +495,7 @@ test('the Schedule opens on the next service, open, with the member\'s duty mark
   const card = page.locator('#view .sch-card[data-next]');
   assert.equal(await card.getAttribute('data-service'), '2026-07-07_evening');
   assert.equal(await card.locator('.sch-rows > .is-mine dt').first().innerText(), 'Usher Door');
-  assert.equal(await card.locator('.sch-rows > .is-mine dd').first().innerText(), 'You');
+  assert.equal(await card.locator('.sch-rows > .is-mine dd').first().innerText(), 'S. Leah');
   await card.locator('.sch-card-head').click();
   assert.equal(await page.locator('#view .sch-yours-duty').innerText(), 'Usher Door');
   assert.equal(await page.locator('#view [data-act="schedule-edit"]').count(), 0, 'members do not edit');
@@ -618,7 +619,7 @@ test('a member only in Children\'s Teachers sees only that department; one also 
   assert.equal(await page.locator('#view .sch-detail-choir').count(), 0, 'no choir song');
   await page.locator('#view [data-act="schedule-back"]').click();
   await tab(page, 'my');
-  await page.locator('.duty-item-head').first().click();
+  await openDuty(page);
   await page.waitForTimeout(300);
   assert.deepEqual([...new Set(lower(await page.locator('.duty-team .duty-group-name').allInnerTexts()))], ["children's teachers"]);
   assert.deepEqual(only.errors, []);

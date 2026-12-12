@@ -323,7 +323,7 @@ test('fake song catalog keeps the deterministic local seed without requesting a 
   const { context, page, errors } = await as('B. Adam');
   await tab(page, 'my');
   await openDuty(page, { duty: 'Presider' });
-  await page.locator('[data-act="open-songs"]', { hasText: 'Plan your songs' }).first().click();
+  await page.locator('[data-act="open-songs"][aria-label="Plan your songs"]').first().click();
   await page.locator('#song-root .guide').waitFor();
   const result = await page.evaluate(async () => {
     const { loadSeed, loadPublished } = await import('/app/presider/catalog.js');
@@ -357,7 +357,7 @@ test('the song planner shows how often songs were sung, adds a song and confirms
   await builder.waitFor();
   await builder.locator('.total', { hasText: '2 songs' }).waitFor();
   const first = page.locator('#song-root .song', { has: page.locator('[data-act="song-add"][data-id="001"]') });
-  await first.locator('.times', { hasText: '3×' }).waitFor();
+  await first.locator('.age-dot', { hasText: '3' }).waitFor();
 
   await page.locator('#song-root [data-act="song-add"][data-id="002"]').click();
   await builder.locator('.total', { hasText: '3 songs' }).waitFor();
@@ -398,7 +398,7 @@ test('the song planner shows how often songs were sung, adds a song and confirms
 
   await tab(page, 'my');
   await openDuty(page, { duty: 'Presider' });
-  await page.locator('[data-act="open-songs"]', { hasText: 'See your songs' }).first().waitFor();
+  await page.locator('[data-act="open-songs"][aria-label="See your songs"]').first().waitFor();
   assert.deepEqual(errors, []);
   await context.close();
 });
@@ -407,7 +407,7 @@ test('Presider Home guides Pick, Confirm and Share for the next service, then co
   const { context, page, errors } = await as('B. Adam');
   await tab(page, 'my');
   await openDuty(page, { duty: 'Presider' });
-  await page.locator('[data-act="open-songs"]', { hasText: 'Plan your songs' }).first().click();
+  await page.locator('[data-act="open-songs"][aria-label="Plan your songs"]').first().click();
   const planner = page.locator('#song-root');
   const guide = planner.locator('.guide');
   await guide.waitFor();

@@ -207,6 +207,7 @@ defineActions({
   'song-sort': el => { view.sort = el.value; view.page = 0; view.more = 0; draw(); },
   'song-page': el => { view.page = Number(el.dataset.page); view.more = 0; draw(); root.querySelector('.song-controls').scrollIntoView({ block: 'start' }); },
   'song-more': () => { view.more += 1; draw(); },
+  'song-age': el => { view.ageOpen = view.ageOpen === el.dataset.id ? null : el.dataset.id; draw(); },
   'song-open': el => { view.openSong = view.openSong === el.dataset.id ? null : el.dataset.id; draw(); },
   'song-add': {
     allowed: el => canEditTarget(el) && !(draftOnly && view.slot === 'choir'),

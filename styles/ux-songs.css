@@ -61,3 +61,31 @@
 /* A lyrics match: the words found, small and grey under the title. */
 :root[data-appearance="prism"] #song-root .guide-result:has(.guide-lyric) { min-height: 50px; padding-block: 4px; }
 :root[data-appearance="prism"] #song-root .guide-result .guide-lyric { display: block; overflow: hidden; color: var(--muted); font-size: 0.75rem; font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
+
+/* How long since a song was sung: a small circle with the times sung. */
+.age-dot {
+  display: inline-grid; place-items: center; flex: none; box-sizing: border-box; width: 24px; height: 24px; min-width: 24px; min-height: 24px; padding: 0;
+  border: 1px solid transparent; border-radius: 50%; font-size: 0.6875rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums;
+}
+.age-dot.is-red { background: #fde2e1; color: #b42318; }
+.age-dot.is-yellow { background: #fcf1c6; color: #835f00; }
+.age-dot.is-grey { background: var(--pill); color: var(--muted); }
+.age-dot.is-never { border-color: var(--line); background: transparent; color: transparent; }
+@media (prefers-color-scheme: dark) {
+  .age-dot.is-red { background: #4a2020; color: #ffb4ab; }
+  .age-dot.is-yellow { background: #3d3418; color: #f1d27a; }
+}
+:root[data-appearance="prism"] #song-root button.age-dot { cursor: pointer; }
+:root[data-appearance="prism"] #song-root button.age-dot[aria-expanded="true"] { box-shadow: 0 0 0 2px var(--surface), 0 0 0 3px var(--ink); }
+
+/* The Pick list row: the song, then its circle; who sang it opens below. */
+:root[data-appearance="prism"] #song-root .guide-hit { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 6px; padding-right: 2px; }
+:root[data-appearance="prism"] #song-root .guide-hit > .age-detail { grid-column: 1 / -1; }
+.age-detail { display: grid; gap: 0; margin: 0 0 6px 44px; padding: 0; list-style: none; color: var(--muted); font-size: 0.75rem; line-height: 1.5; }
+.age-detail li { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 8px; }
+.age-detail li > span:last-child { color: var(--ink); font-weight: 600; }
+.age-detail.is-empty { margin-bottom: 6px; }
+/* The library's opened song, compact too. */
+:root[data-appearance="prism"] #song-root .song-detail { font-size: 0.75rem; }
+:root[data-appearance="prism"] #song-root .song-detail .plain-list { margin: 0; }
+:root[data-appearance="prism"] #song-root .song-detail .plain-list li { min-height: 0; padding: 1px 0; }

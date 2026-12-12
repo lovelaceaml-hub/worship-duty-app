@@ -94,7 +94,7 @@ test('the page keeps its own filters: the Schedule\'s View options is a popover,
 test('a phone header compacts on scroll and section labels scroll away with the page', async t => {
   const { page, errors } = await signedIn(t, 'B. Adam', { scheduleView: 'month' });
   const html = page.locator('html');
-  for (const [name, label] of [['schedule', ''], ['manage', '#view .manage-grid-title'], ['my', '#view .duty-group-head']]) {
+  for (const [name, label] of [['schedule', ''], ['manage', '#view .manage-grid-title'], ['my', '']]) {
     await tab(page, name);
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.waitForTimeout(150);

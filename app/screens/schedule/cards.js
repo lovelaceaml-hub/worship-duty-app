@@ -90,7 +90,7 @@ function departmentRows(service) {
     <h4 class="sch-dept-name">${department.name}</h4>
     <dl class="sch-rows">${duties.map(duty => {
       const mine = service.assignments[duty] === ui.me;
-      return html`<div${mine ? raw(' class="is-mine"') : ''}><dt>${dutyName(duty)}</dt><dd>${mine ? html`<b>You</b>` : nameOf(service.assignments[duty])}</dd></div>`;
+      return html`<div${mine ? raw(' class="is-mine"') : ''}><dt>${dutyName(duty)}</dt><dd>${mine ? html`<b>${nameOf(service.assignments[duty])}</b>` : nameOf(service.assignments[duty])}</dd></div>`;
     })}</dl>
   </section>`);
 }

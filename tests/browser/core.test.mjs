@@ -61,6 +61,8 @@ test('a redraw keeps keyboard focus on the control the member used, and through 
   const toggle = page.locator('.duty-item-head').first();
   const key = await toggle.getAttribute('data-key');
   await toggle.focus();
+  // The next duty starts open: Enter closes it, Enter again opens it.
+  if (await toggle.getAttribute('aria-expanded') === 'true') { await page.keyboard.press('Enter'); await page.waitForFunction(k => document.querySelector('[data-act="duty-row"][data-key="' + k + '"]')?.getAttribute('aria-expanded') === 'false', key); await page.locator('[data-act="duty-row"][data-key="' + key + '"]').focus(); }
   await page.keyboard.press('Enter');
   await page.locator('.duty-item.is-open').first().waitFor();
   assert.deepEqual([(await active(page)).act, (await active(page)).key], ['duty-row', key], 'focus stays on the row toggle');

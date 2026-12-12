@@ -151,6 +151,37 @@ function slotLine(slot, setlist, service) {
   </div>`;
 }
 
+/* How long since a song was sung, as a small circle with how many times
+   (Anthony, 2026-12-12): red within 10 days, yellow within 31, grey after
+   that, an empty ring when never sung. In the Pick list it is a button that
+   opens who sang it and when, kept compact. */
+function ageClass(stats) {
+  if (!stats.lastSung || !stats.timesSung) return 'is-never';
+  const days = daysSince(stats.lastSung);
+  return days <= 10 ? 'is-red' : days <= 31 ? 'is-yellow' : 'is-grey';
+}
+function ageWords(stats) {
+  return stats.timesSung ? 'Sung ' + plural(stats.timesSung, 'time') + ', last ' + relativeDay(stats.lastSung) : 'Never sung';
+}
+function ageDot(song, tappable = false) {
+  const stats = statsFor(song.id);
+  const inner = stats.timesSung || '';
+  return tappable
+    ? html`<button type="button" class="age-dot ${ageClass(stats)}" data-act="song-age" data-id="${song.id}" aria-expanded="${view.ageOpen === song.id}" aria-label="${ageWords(stats)}. Who sang it">${inner}</button>`
+    : html`<span class="age-dot ${ageClass(stats)}" title="${ageWords(stats)}"><span aria-hidden="true">${inner}</span><span class="sr-only">${ageWords(stats)}</span></span>`;
+}
+function ageDetail(song) {
+  const history = (statsFor(song.id).history || []).slice().sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  if (!history.length) return html`<p class="age-detail is-empty">Never sung.</p>`;
+  return html`<ul class="age-detail">${history.map(entry => {
+    const list = planner.setlists[entry.service];
+    const label = String(entry.service || '').split('_')[1] || '';
+    const where = list ? list.serviceLabel || list.worshipType || '' : label.charAt(0).toUpperCase() + label.slice(1);
+    const day = entry.date ? new Date(entry.date + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: entry.date.slice(0, 4) === todayISO().slice(0, 4) ? undefined : '2-digit' }) : '';
+    return html`<li><span>${day}</span><span>${where}</span><span>${entry.by ? nameOf(entry.by) : ''}</span></li>`;
+  })}</ul>`;
+}
+
 /* The whole song list, or the songs that match "Number or title", for
    the slot being chosen. */
 function results(setlist) {
@@ -165,11 +196,11 @@ function results(setlist) {
   const target = view.slot ? SLOT_NAMES[view.slot] + ' song' : 'preparation song';
   return found.map(song => {
     const used = song.id === setlist.glorySong ? 'Glory' : song.id === setlist.thanksSong ? 'Thanks' : (setlist.songs || []).includes(song.id) ? 'Preparation' : '';
-    const last = statsFor(song.id).lastSung;
-    const tag = used ? 'Used for ' + used : daysSince(last) <= RECENT_DAYS ? 'Sung ' + relativeDay(last) : '';
-    return html`<button type="button" class="guide-result" data-act="song-add" data-id="${song.id}" data-list="${setlist.id}"
+    const tag = used ? 'Used for ' + used : '';
+    return html`<div class="guide-hit"><button type="button" class="guide-result" data-act="song-add" data-id="${song.id}" data-list="${setlist.id}"
       aria-label="${(view.slot ? 'Use ' : 'Add ') + song.title + ' as the ' + target}"><span class="num">${songNumber(song)}</span>
-      <span class="title">${song.title}${lines[song.id] ? html`<span class="guide-lyric">${lines[song.id]}</span>` : ''}</span>${tag ? html`<span class="guide-tag${used ? '' : ' is-recent'}">${tag}</span>` : ''}</button>`;
+      <span class="title">${song.title}${lines[song.id] ? html`<span class="guide-lyric">${lines[song.id]}</span>` : ''}</span>${tag ? html`<span class="guide-tag">${tag}</span>` : ''}</button>
+      ${ageDot(song, true)}${view.ageOpen === song.id ? ageDetail(song) : ''}</div>`;
   });
 }
 
@@ -375,7 +406,7 @@ function songRow(song, setlist) {
   return html`<div class="song${open ? ' is-open' : ''}">
     <button type="button" class="song-row" data-act="song-open" data-id="${song.id}" aria-expanded="${open}">
       <span class="num">${songNumber(song)}</span><span class="dot" style="background: ${categoryColor(song.category)}" title="${song.category}"></span>
-      <span class="title">${song.title}</span><span class="time">${minutes(song.durationSec)}</span><span class="times" title="Times sung">${stats.timesSung}×</span>
+      <span class="title">${song.title}</span><span class="time">${minutes(song.durationSec)}</span>${ageDot(song)}
     </button>
     ${canAdd ? html`<button type="button" class="add${inList ? ' is-in' : ''}${recent ? ' is-recent' : ''}" data-act="song-add" data-id="${song.id}"
       aria-label="${view.slot ? 'Use ' + song.title : 'Add ' + song.title}">+${inList ? html`<span class="add-count">${inList}</span>` : ''}</button>` : ''}

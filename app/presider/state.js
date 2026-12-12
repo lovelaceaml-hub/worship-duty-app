@@ -35,6 +35,7 @@ const start = () => ({
   page: 0,                // first 100-song group shown
   more: 0,                // groups added below it by scrolling
   openSong: null,
+  ageOpen: null,
   songsShown: {},         // service id -> songs shown or hidden on its card
   showPast: false,
   backfill: null,         // { songId, date } while adding a past date

@@ -16,7 +16,7 @@ test('the Schedule opens on Month and remembers Week', async t => {
   const card = page.locator('.sch-card[data-next]');
   assert.match(await card.locator('.sch-card-title').innerText(), /Evening/);
   assert.equal(await card.locator('.sch-dept-name').first().innerText(), 'Usher Sisters', 'her own department');
-  assert.ok((await card.locator('.is-mine dd', { hasText: 'You' }).count()) > 0, 'the member sees "You" on their own duty');
+  assert.ok((await card.locator('.is-mine dd', { hasText: 'S. Leah' }).count()) > 0, 'the member sees their own name on their duty');
   await page.locator('.header [data-act="schedule-filters"]').click();
   await page.getByRole('group', { name: 'View' }).getByRole('button', { name: 'Week' }).click();
   await page.getByRole('heading', { name: 'This week' }).waitFor();
@@ -47,7 +47,7 @@ test('a Schedule day card is open and leads to the service page', async t => {
   await detail.waitFor();
   assert.equal(await detail.locator('.sch-songs-title').first().innerText(), '001 Holy and Honorable Day');
   assert.equal(await detail.locator('.sch-group-name').first().innerText(), 'Worship');
-  assert.ok((await detail.locator('.sch-group-rows .is-mine', { hasText: 'You' }).count()) > 0);
+  assert.ok((await detail.locator('.sch-group-rows .is-mine', { hasText: 'B. Adam' }).count()) > 0);
   // One "Can't make it" for the service; with more than one duty it asks which.
   assert.equal(await detail.locator('.sch-cant').count(), 1);
   const several = await detail.locator('[data-act="schedule-cant-pick"]').count();

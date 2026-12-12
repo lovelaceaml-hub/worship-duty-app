@@ -35,6 +35,7 @@ import { icon } from '../ui/icons.js';
 import { reducedMotion } from '../ui/transitions.js';
 import { scheduleAt } from './schedule/index.js';
 import { servicePastel } from '../lib/pastel.js';
+import { isFeast } from '../lib/worship.js';
 
 const phone = matchMedia('(max-width: 640px)');
 phone.addEventListener('change', renderSoon);
@@ -52,6 +53,7 @@ onMemberChange(() => { turned = ''; syncSheet(''); });
 
 const NOTE_ICON = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 17.5V6l10-2.5v11.5M9 17.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zM19 15a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z"/></svg>';
 const CHEVRON = String(icon('chevron-down', { className: 'duty-chevron' }));
+const PLUS_ICON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M12 6v12M6 12h12"/></svg>';
 const PAST_CHEVRON = String(icon('chevron-right', { className: 'duty-chevron' }));
 
 /* ---- calendar link (the full controls live in Settings) ---- */
@@ -327,7 +329,10 @@ function rowChip(item) {
   if (isNow(item.service)) return nowTag(item.service);
   if (pending(item)) return html`<span class="duty-chip is-waiting">Waiting</span>`;
   if (flagged(item)) return html`<span class="duty-chip">Leader told</span>`;
-  if (presides(item)) return html`<span class="duty-chip">${songStatus(serviceId(item.service))}</span>`;
+  if (presides(item)) {
+    const status = songStatus(serviceId(item.service));
+    return status === 'No songs yet' ? '' : html`<span class="duty-chip">${status}</span>`;
+  }
   return '';
 }
 
@@ -345,13 +350,13 @@ function rowActions(item) {
    request already sent. */
 function rowChips(item, past) {
   const canOpen = isCurrent(item.service) || feature('pastServices');
-  const chips = [
-    canOpen ? html`<button type="button" class="duty-pill" data-act="duty-change-service" data-service="${serviceId(item.service)}" data-duty="${item.duty}">Service details</button>` : '',
-    past ? '' : songLink(item),
-    past ? '' : calendarButton('duty-pill'),
-    past ? '' : rowActions(item)
+  // Round, centered: + opens the whole service day, the note the Presider tab.
+  const round = [
+    canOpen ? html`<button type="button" class="duty-round" data-act="duty-change-service" data-service="${serviceId(item.service)}" data-duty="${item.duty}" aria-label="Service details" title="Service details">${raw(PLUS_ICON)}</button>` : '',
+    past || !presides(item) ? '' : html`<button type="button" class="duty-round" data-act="open-songs" data-service="${serviceId(item.service)}" data-from="card" aria-label="${songLabel(serviceId(item.service))}" title="${songLabel(serviceId(item.service))}">${raw(NOTE_ICON)}</button>`
   ].filter(Boolean);
-  return chips.length ? html`<div class="duty-row-actions">${chips}</div>` : '';
+  const chips = [past ? '' : calendarButton('duty-pill'), past ? '' : rowActions(item)].filter(Boolean);
+  return html`${round.length ? html`<div class="duty-round-row">${round}</div>` : ''}${chips.length ? html`<div class="duty-row-actions">${chips}</div>` : ''}`;
 }
 
 /* A duty card: the date tile (ink this week), the duty and its time, a chip
@@ -359,7 +364,7 @@ function rowChips(item, past) {
    opens in place. */
 function dutyRow(item, past, index) {
   const key = requestKey(item);
-  const open = !!ui.expanded['duty:' + key];
+  const open = isOpen(key);
   const id = 'duty-' + key.replace(/[^a-z0-9]+/gi, '-').toLowerCase();
   const soon = !past && groupName(item.service.date) === 'This week';
   // A swipe left on a phone offers Can't make it (ui/gestures.js), opening the same sheet.
@@ -376,7 +381,7 @@ function dutyRow(item, past, index) {
   // Under Reduce Motion a closed card just closes, an opened one fades in.
   const turning = turned === key && (open || !reducedMotion());
   const shownOpen = turning ? !open : open;
-  return html`<article class="${past ? 'duty-item is-past' : 'card duty-item'}${shownOpen ? ' is-open' : ''}${soon ? ' is-soon' : ''}" data-pastel="${tint(item.service)}"${turning ? raw(' data-turn') : ''} style="--i: ${Math.min(index, 10)}"${swipe}>
+  return html`<article class="${past ? 'duty-item is-past' : 'card duty-item'}${shownOpen ? ' is-open' : ''}${soon ? ' is-soon' : ''}${!past && key === nextKey ? ' is-next' : ''}" data-pastel="${tint(item.service)}"${turning ? raw(' data-turn') : ''} style="--i: ${Math.min(index, 10)}"${swipe}>
     <button type="button" class="duty-item-head" data-act="duty-row" data-key="${key}" aria-expanded="${open}" aria-controls="${id}">${head}</button>
     ${open || turning ? html`<div class="expand"><div class="expand-inner"><div class="duty-item-body" id="${id}">
       ${past ? html`<p class="duty-time">${whenLine(item.service)}</p>` : ''}
@@ -399,34 +404,65 @@ function loadingDuties() {
 
 const tint = service => servicePastel(service, startTime(service));
 
-/* The duties to come as a timeline, as in Manage: each day's date box on
-   the left, joined by a thin line, and that day's duty cards beside it. The
-   box takes the soft color of the day's first service; this week's boxes
-   are filled. */
-function upcomingList(duties) {
-  const groups = [];
+/* The next duty to come opens by itself (Anthony, 2026-12-12) until the
+   member closes it; any other opens when tapped. */
+let nextKey = '';
+function isOpen(key) {
+  const saved = ui.expanded['duty:' + key];
+  return saved === undefined ? key === nextKey : !!saved;
+}
+
+/* How far a day sits from the one before (styles/ux-pastel.css): close for
+   a week of prayer, wider after a Saturday, widest around a feast. */
+const kindOf = services => services.some(service => isFeast(service.worship)) ? 'feast'
+  : services.length && services.every(service => /^(prayer|preaching) week$/i.test(String(service.worship || '').trim())) ? 'light' : '';
+function gapBefore(day, previous) {
+  if (!previous) return 'none';
+  if (day.kind === 'feast' || previous.kind === 'feast') return 'wide';
+  if (day.kind === 'light' && previous.kind === 'light') return 'small';
+  return weekday(previous.date) === 6 ? 'wide' : 'mid';
+}
+
+/* The duties to come as one timeline, as in Manage: every service date in
+   range, the member's duty cards beside theirs and the other dates light,
+   joined by one line. The day's box takes the soft color of its first
+   service (filled this week); a feast day is colored. The next duty opens
+   and shines. */
+function upcomingList(duties, within) {
+  const days = new Map();
+  const dayOf = date => days.get(date) || days.set(date, { date, items: [], services: [] }).get(date);
+  data.services.filter(service => isCurrent(service) && within(service)).forEach(service => dayOf(service.date).services.push(service));
   duties.forEach(item => {
-    const name = groupName(item.service.date);
-    if (!groups.length || groups[groups.length - 1].name !== name) groups.push({ name, days: [] });
-    const days = groups[groups.length - 1].days;
-    if (!days.length || days[days.length - 1].date !== item.service.date) days.push({ date: item.service.date, items: [] });
-    days[days.length - 1].items.push(item);
+    const day = dayOf(item.service.date);
+    day.items.push(item);
+    if (!day.services.includes(item.service)) day.services.push(item.service);
   });
+  const list = [...days.values()].sort((a, b) => a.date.localeCompare(b.date));
+  list.forEach(day => { day.kind = kindOf(day.services); });
+  nextKey = duties.length ? requestKey(duties[0]) : '';
+  const weekEnd = addDays(todayISO(), 6 - weekday(todayISO()));
   let index = 0;
-  // "Later in <month>" has no heading: a dotted line joins it to this week.
-  return groups.map(group => html`<section class="duty-group" aria-label="${group.name}">
-    ${group.name.startsWith('Later in ') ? html`<div class="duty-tl-gap" aria-hidden="true"></div>` : html`<h3 class="duty-group-head">${group.name}</h3>`}
-    <div class="duty-timeline">${group.days.map(day => html`<div class="duty-tl-day${group.name === 'This week' ? ' is-soon' : ''}">
-      <div class="duty-tl-date" aria-hidden="true"><span class="duty-tl-box" data-pastel="${tint(day.items[0].service)}"><b>${dayOfMonth(day.date)}</b><span>${weekdayShort(day.date)}</span></span><span class="duty-tl-rail"></span></div>
-      <div class="duty-tl-cards">${day.items.map(item => html`<div class="duty-tl-row">${dutyRow(item, false, index++)}</div>`)}</div>
-    </div>`)}</div>
-  </section>`);
+  return html`<section class="duty-group" aria-label="Coming up">
+    <div class="duty-timeline">${list.map((day, at) => {
+      const first = day.items[0] ? day.items[0].service : day.services[0];
+      const classes = ['duty-tl-day', 'gap-' + gapBefore(day, list[at - 1])];
+      if (day.date <= weekEnd) classes.push('is-soon');
+      if (day.kind) classes.push('is-' + day.kind);
+      if (!day.items.length) classes.push('is-free');
+      return html`<div class="${classes.join(' ')}">
+        <div class="duty-tl-date" aria-hidden="true"><span class="duty-tl-box" data-pastel="${tint(first)}"><b>${dayOfMonth(day.date)}</b><span>${weekdayShort(day.date)}</span></span><span class="duty-tl-rail"></span></div>
+        <div class="duty-tl-cards">${day.items.length
+          ? day.items.map(item => html`<div class="duty-tl-row">${dutyRow(item, false, index++)}</div>`)
+          : html`<p class="duty-tl-free"><span class="sr-only">${longDate(day.date)}: </span>${[...new Set(day.services.map(service => service.worship || 'Sabbath Day'))].join(' · ')}<span class="sr-only">, no duty for you</span></p>`}</div>
+      </div>`;
+    })}</div>
+  </section>`;
 }
 
 /* The duties to come, then the ones served under "Earlier". `none`
    replaces the empty text for duties to come. */
-function lists(upcomingDuties, pastDuties, none = '') {
-  const upcoming = upcomingDuties.length ? upcomingList(upcomingDuties)
+function lists(upcomingDuties, pastDuties, none = '', within = () => true) {
+  const upcoming = upcomingDuties.length ? upcomingList(upcomingDuties, within)
     : none ? html`<p class="duty-empty">${none}</p>`
       : loaded.schedule ? empty('You have no upcoming duties. They show up here as soon as one is assigned to you.')
         : loadingDuties();
@@ -478,7 +514,7 @@ export function dutyView({ from = '', to = '', current = true, none: noneLeft = 
   }
   return html`
     ${current ? waiting(allUpcoming) : ''}
-    ${none ? nothing : lists(upcomingDuties, pastDuties, noneLeft)}
+    ${none ? nothing : lists(upcomingDuties, pastDuties, noneLeft, within)}
     ${myRequests()}
     ${dutyChanges(allUpcoming[0]?.service, entering)}
     ${recent()}
@@ -521,7 +557,7 @@ defineActions({
     allowed: () => !!ui.me,
     run: el => {
       const key = el.dataset.key;
-      ui.expanded['duty:' + key] = !ui.expanded['duty:' + key];
+      ui.expanded['duty:' + key] = !isOpen(key);
       turned = key;
       focusNext = '[data-act="duty-row"][data-key="' + CSS.escape(key) + '"]';
       redraw();

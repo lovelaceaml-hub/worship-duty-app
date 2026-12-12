@@ -108,7 +108,7 @@ function groupCards(service, list) {
       const name = assignments[duty];
       const mine = !!name && name === ui.me;
       return html`<li class="${mine ? 'is-mine' : ''}"><span class="sch-group-duty">${dutyName(duty)}</span>
-        <span class="sch-person${name ? '' : ' is-empty'}">${mine ? html`<b>You</b>` : name ? nameOf(name) : 'Not filled'}${name ? flagFor(service, conflicts, name) : ''}</span></li>`;
+        <span class="sch-person${name ? '' : ' is-empty'}">${mine ? html`<b>${nameOf(name)}</b>` : name ? nameOf(name) : 'Not filled'}${name ? flagFor(service, conflicts, name) : ''}</span></li>`;
     })}</ul>
   </section>`);
 }

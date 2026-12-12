@@ -43,8 +43,9 @@ test('a Presider drafts songs locally, opens the runsheet and keeps the draft on
   await tab(page, 'my');
   // The Presider row says where the songs stand and opens to plan them.
   const row = page.locator('#view [data-act="duty-row"][data-key="' + id + ':Presider"]');
-  await row.locator('.duty-chip').waitFor();
-  await row.click();
+  await row.waitFor();
+  assert.equal(await row.locator('.duty-chip').count(), 0, 'no "No songs yet" chip');
+  if (await row.getAttribute('aria-expanded') !== 'true') await row.click();
   await page.locator('#view .duty-item [data-act="open-songs"][data-service="' + id + '"]').click();
 
   // The prompt opens Home's guided Pick step for that service.
