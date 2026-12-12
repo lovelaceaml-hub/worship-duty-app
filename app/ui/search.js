@@ -121,7 +121,8 @@ function whenMounted(selector, wait = 5000) {
 async function openSong(song) {
   if (!goTo('songs')) return;
   if (!await whenMounted('#song-root[data-mounted]') || ui.tab !== 'songs') return;
-  Object.assign(songView, { section: 'library', search: songNumber(song), category: 'All', page: 0, more: 0, openSong: song.id });
+  // Home is where songs are found: the song, with who sang it and when open.
+  Object.assign(songView, { section: 'home', runsheet: null, pick: songNumber(song), category: 'All', filterOpen: false, ageOpen: song.id });
   (await import('../presider/index.js')).draw();
 }
 

@@ -3,15 +3,15 @@ import { lyricMatch } from './lyrics.js';
 import { html, plural, raw } from '../html.js';
 import { data, nameOf } from '../store.js';
 import { draftOnly } from '../preview.js';
-import { planner, view, SECTIONS, SECTION_NAMES, SORTS, RECENT_DAYS } from './state.js';
+import { planner, view, SECTIONS, SECTION_NAMES } from './state.js';
 import { canEdit, canManageSongs } from './access.js';
 import { myServices, current, isConfirmed, changedSinceConfirmed, totalTime, countedSongs } from './data.js';
 import { serviceCard, serviceSheet, kindOf, missingSongs, confirmedCheck, songStatus, signalText } from './cards.js';
-import { filteredSongs, pages, categories, categoryColor, songNumber, songLine, minutes, statsFor } from './catalog.js';
+import { categories, categoryColor, inCategory, songNumber, songLine, minutes, statsFor } from './catalog.js';
 import { serviceId, serviceClock, byStart } from '../lib/services.js';
-import { shortDate, longDate, dayBadge, todayISO, daysSince, relativeDay, weekdayShort } from '../lib/dates.js';
+import { shortDate, longDate, todayISO, daysSince, relativeDay, weekdayShort } from '../lib/dates.js';
 import { SERVICE_LABELS, WORSHIP_TYPES } from '../config/duties.js';
-import { sheepLoading } from '../ui/sheep-art.js';
+import { sheepLoading, sheepNotice } from '../ui/sheep-art.js';
 import { dotsPager } from '../ui/dots-pager.js';
 import { numberedSteps, callout, shimmerCard } from '../ui/pieces.js';
 
@@ -28,19 +28,32 @@ const ICONS = {
   clock: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>',
   chart: '<path d="M4 20h16M7 16v-5M12 16V7M17 16v-8"/>',
   download: '<path d="M12 4v11m-4-4 4 4 4-4M5 19h14"/>',
-  plus: '<path d="M12 5v14M5 12h14"/>'
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  filter: '<path d="M4 7h16M7 12h10M10 17h4"/>'
 };
 function tile(name) {
   return html`<span class="icon-tile" aria-hidden="true"><svg viewBox="0 0 24 24">${raw(ICONS[name])}</svg></span>`;
 }
 
-const TITLES = { home: 'Songs', library: 'Library', services: 'Services', history: 'History' };
+const TITLES = { home: 'Songs', services: 'Services', history: 'History' };
 
-/* The Presider service Home plans: the one the member chose below, else
-   their next one. */
+/* The service Home plans: one of the member's Presider services, or a list
+   opened from Services (a song editor's, Little's suggestion, another date),
+   else their next Presider service. service is the scheduled service, or
+   null for a list made for a date with none; head is what the title shows. */
 function guided() {
   const mine = myServices();
-  return mine.find(service => serviceId(service) === view.guide) || mine[0] || null;
+  const own = mine.find(service => serviceId(service) === view.guide);
+  if (own) return { id: view.guide, service: own, head: own, other: false };
+  if (view.guide) {
+    const service = data.services.find(item => serviceId(item) === view.guide) || null;
+    const setlist = planner.setlists[view.guide];
+    if (service || setlist) {
+      return { id: view.guide, service, other: true,
+        head: service || { date: setlist.date, service: setlist.serviceLabel, worship: setlist.worshipType } };
+    }
+  }
+  return mine[0] ? { id: serviceId(mine[0]), service: mine[0], head: mine[0], other: false } : null;
 }
 
 /* With more than one Presider service coming up, the dots pager moves
@@ -54,14 +67,15 @@ function servicePager(service) {
 }
 
 function header() {
-  const service = view.section === 'home' ? guided() : null;
+  const target = view.section === 'home' ? guided() : null;
   // Home plans one service, so it is the title: "Sat morning", then its date.
-  if (service) {
+  if (target) {
+    const service = target.head;
     // Runsheet sits beside the title, so the head is two rows, not three.
     return html`<div class="guide-title-row"><h2 class="planner-title">${weekdayShort(service.date)} ${String(service.service).toLowerCase()}</h2>
-        <button type="button" class="link guide-runsheet" data-act="song-runsheet" data-id="${serviceId(service)}">Runsheet</button></div>
-      <p class="planner-head guide-date"><span>${longDate(service.date)} · ${service.worship} · ${serviceClock(service)}</span></p>
-      ${servicePager(service)}`;
+        <button type="button" class="link guide-runsheet" data-act="song-runsheet" data-id="${target.id}">Runsheet</button></div>
+      <p class="planner-head guide-date"><span>${longDate(service.date)} · ${service.worship}${target.service ? ' · ' + serviceClock(target.service) : ''}</span></p>
+      ${target.other ? html`<div class="guide-pager"><button type="button" class="link guide-close" data-act="song-guide-close">Close this list</button></div>` : servicePager(target.service)}`;
   }
   // As on the department board: a title, then one quiet summary line.
   const role = editorOnly() ? 'Song editor' : 'Presider';
@@ -148,6 +162,7 @@ function slotLine(slot, setlist, service) {
       <span class="guide-song${text ? '' : ' is-empty'}">${text || 'Not chosen'}</span></span>
     ${fixed ? '' : html`<button type="button" class="guide-pick" data-act="song-slot" data-slot="${slot}" aria-pressed="${active}"
       aria-label="${(active ? 'Choosing the ' : text ? 'Change the ' : 'Pick the ') + SLOT_NAMES[slot] + ' song'}">${active ? 'Choosing' : text ? 'Change' : 'Pick'}</button>`}
+    ${fixed || !text ? '' : html`<button type="button" class="icon-button guide-slot-clear" data-act="song-slot-clear" data-slot="${slot}" data-list="${setlist.id}" aria-label="Remove the ${SLOT_NAMES[slot]} song">&times;</button>`}
   </div>`;
 }
 
@@ -172,14 +187,18 @@ function ageDot(song, tappable = false) {
 }
 function ageDetail(song) {
   const history = (statsFor(song.id).history || []).slice().sort((a, b) => (b.date || '').localeCompare(a.date || ''));
-  if (!history.length) return html`<p class="age-detail is-empty">Never sung.</p>`;
-  return html`<ul class="age-detail">${history.map(entry => {
+  // A song editor can correct the count here, as on the old Library page.
+  const manage = canManageSongs() && !draftOnly;
+  const addPast = manage ? html`<button type="button" class="link small age-add" data-act="song-past-date" data-id="${song.id}">Add a past date</button>` : '';
+  if (!history.length) return html`<p class="age-detail is-empty">Never sung.${addPast}</p>`;
+  return html`<ul class="age-detail${manage ? ' can-manage' : ''}">${history.map(entry => {
     const list = planner.setlists[entry.service];
     const label = String(entry.service || '').split('_')[1] || '';
     const where = list ? list.serviceLabel || list.worshipType || '' : label.charAt(0).toUpperCase() + label.slice(1);
     const day = entry.date ? new Date(entry.date + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: entry.date.slice(0, 4) === todayISO().slice(0, 4) ? undefined : '2-digit' }) : '';
-    return html`<li><span>${day}</span><span>${where}</span><span>${entry.by ? nameOf(entry.by) : ''}</span></li>`;
-  })}</ul>`;
+    return html`<li><span>${day}</span><span>${where}</span><span>${entry.by ? nameOf(entry.by) : ''}</span>${manage
+      ? html`<button type="button" class="link danger small" data-act="song-history-remove" data-id="${song.id}" data-service="${entry.service}" aria-label="Remove ${day} from ${song.title}">Remove</button>` : ''}</li>`;
+  })}${addPast ? html`<li class="age-add-row">${addPast}</li>` : ''}</ul>`;
 }
 
 /* The slider over the whole list (glide.js): one step per song, so the list
@@ -200,7 +219,7 @@ function jumpStops() {
   });
 }
 function jumpSlider() {
-  if (view.pick.trim()) return '';
+  if (view.pick.trim() || view.category !== 'All') return '';
   const stops = jumpStops();
   const last = planner.songs.length - 1;
   if (stops.length < 2 || last < 1) return '';
@@ -212,25 +231,58 @@ function jumpSlider() {
   </div>`;
 }
 
-/* The whole song list, or the songs that match "Number or title", for
-   the slot being chosen. */
+/* The small filter button before the search: it shows the song categories
+   to narrow the list to (Anthony, 2026-12-12). Filled while one is chosen. */
+function filterButton() {
+  const on = view.category !== 'All';
+  return html`<button type="button" class="guide-filter${on ? ' is-on' : ''}" data-act="song-filter" aria-expanded="${view.filterOpen}"
+    aria-label="${on ? 'Song category: ' + view.category + '. Change it' : 'Filter by song category'}"><svg viewBox="0 0 24 24" aria-hidden="true">${raw(ICONS.filter)}</svg></button>`;
+}
+function filterChoices() {
+  if (view.filterOpen) {
+    return html`<div class="chips scroll-x edge-fade guide-filter-choices" role="group" aria-label="Song category">${['All', 'Appendix'].concat(categories()).map(category => html`<button type="button"
+      class="chip${view.category === category ? ' is-active' : ''}" data-act="song-category" data-category="${category}" aria-pressed="${view.category === category}">${category}</button>`)}</div>`;
+  }
+  if (view.category === 'All') return '';
+  return html`<p class="guide-filter-on">${view.category === 'Appendix' ? 'Appendix' : view.category} songs only
+    <button type="button" class="link" data-act="song-category" data-category="All">Show all</button></p>`;
+}
+
+/* The search, the filter and the slider, then the whole song list, or the
+   songs that match "Number, title or lyrics" in the category chosen. Each
+   song shows its length and how often it was sung. With a list, a tap adds
+   the song to the slot being chosen, and the songs already on the list glow
+   instead of carrying a tag (Anthony, 2026-12-12). Without one the list is
+   for looking only. */
+function songFinder(setlist) {
+  const label = !setlist ? 'Find a song' : 'Find a ' + (view.slot ? SLOT_NAMES[view.slot] + ' song' : 'preparation song');
+  return html`<div class="guide-search-row">${filterButton()}
+      <input type="search" class="guide-search" data-input="song-pick-search" value="${view.pick}" placeholder="Number, title or lyrics"
+        aria-label="${label}" autocomplete="off"></div>
+    ${filterChoices()}
+    ${jumpSlider()}
+    <div class="guide-results">${results(setlist)}</div>`;
+}
+
 function results(setlist) {
   const query = view.pick.trim().toLowerCase();
-  const byNumber = query ? planner.songs.filter(song => songNumber(song).toLowerCase().startsWith(query) || String(song.number).toLowerCase().startsWith(query)) : planner.songs;
-  const byTitle = query ? planner.songs.filter(song => !byNumber.includes(song) && song.title.toLowerCase().includes(query)) : [];
+  const pool = planner.songs.filter(song => inCategory(song, view.category));
+  const byNumber = query ? pool.filter(song => songNumber(song).toLowerCase().startsWith(query) || String(song.number).toLowerCase().startsWith(query)) : pool;
+  const byTitle = query ? pool.filter(song => !byNumber.includes(song) && song.title.toLowerCase().includes(query)) : [];
   // Then songs whose lyrics have the words, with those words shown.
   const lines = {};
-  const byLyrics = query.length >= 3 ? planner.songs.filter(song => !byNumber.includes(song) && !byTitle.includes(song) && (lines[song.id] = lyricMatch(song.id, query))) : [];
+  const byLyrics = query.length >= 3 ? pool.filter(song => !byNumber.includes(song) && !byTitle.includes(song) && (lines[song.id] = lyricMatch(song.id, query))) : [];
   const found = byNumber.concat(byTitle, byLyrics);
   if (!found.length) return html`<p class="hint guide-hint">No songs match.</p>`;
   const target = view.slot ? SLOT_NAMES[view.slot] + ' song' : 'preparation song';
   return found.map(song => {
-    const used = song.id === setlist.glorySong ? 'Glory' : song.id === setlist.thanksSong ? 'Thanks' : (setlist.songs || []).includes(song.id) ? 'Preparation' : '';
-    // A short tag, so the title keeps its room (round 7).
-    const tag = used ? html`<span class="sr-only">Used for </span>${used === 'Preparation' ? 'Prep' : used}` : '';
-    return html`<div class="guide-hit"><button type="button" class="guide-result" data-act="song-add" data-id="${song.id}" data-list="${setlist.id}"><span class="sr-only">${(view.slot ? 'Use' : 'Add') + ' as the ' + target + ': '}</span><span class="num">${songNumber(song)}</span>
-      <span class="title">${song.title}${lines[song.id] ? html`<span class="guide-lyric">${lines[song.id]}</span>` : ''}</span>${tag ? html`<span class="guide-tag">${tag}</span>` : ''}</button>
-      ${ageDot(song, true)}${view.ageOpen === song.id ? ageDetail(song) : ''}</div>`;
+    const title = html`<span class="num">${songNumber(song)}</span>
+      <span class="title">${song.title}${lines[song.id] ? html`<span class="guide-lyric">${lines[song.id]}</span>` : ''}</span><span class="time">${minutes(song.durationSec)}</span>`;
+    const detail = view.ageOpen === song.id ? ageDetail(song) : '';
+    if (!setlist) return html`<div class="guide-hit"><div class="guide-result is-static">${title}</div>${ageDot(song, true)}${detail}</div>`;
+    const used = song.id === setlist.glorySong ? 'Glory' : song.id === setlist.thanksSong ? 'Thanks' : (setlist.songs || []).includes(song.id) ? 'preparation' : '';
+    return html`<div class="guide-hit${used ? ' is-picked' : ''}"><button type="button" class="guide-result" data-act="song-add" data-id="${song.id}" data-list="${setlist.id}"><span class="sr-only">${(used ? 'Chosen as a ' + used + ' song. ' : '') + (view.slot ? 'Use' : 'Add') + ' as the ' + target + ': '}</span>${title}</button>
+      ${ageDot(song, true)}${detail}</div>`;
   });
 }
 
@@ -238,26 +290,30 @@ function pickStep(setlist, service) {
   const kind = kindOf(setlist, service);
   const prep = (setlist.songs || []).map((id, index) => ({ id, index })).filter(item => item.id !== setlist.glorySong && item.id !== setlist.thanksSong);
   const choosing = !view.slot;
+  // How long the preparation songs take together; Glory and Thanks are not counted.
+  const total = prep.length ? html`<span class="guide-prep-total">${plural(prep.length, 'song')} · ${minutes(totalTime(setlist))}</span>` : '';
   return html`<section class="card guide-slots">
       <div class="guide-slot${choosing ? ' is-active' : ''}">
         <span class="guide-slot-text"><span class="guide-label">Preparation songs</span>
-          ${prep.length ? '' : html`<span class="guide-song is-empty">None yet</span>`}</span>
+          ${prep.length ? total : html`<span class="guide-song is-empty">None yet</span>`}</span>
         <button type="button" class="guide-pick" data-act="song-slot-cancel" aria-pressed="${choosing}"
           aria-label="${choosing ? 'Choosing preparation songs' : 'Pick preparation songs'}">${choosing ? 'Choosing' : prep.length ? 'Add' : 'Pick'}</button>
-        ${prep.length ? html`<ol class="guide-prep">${prep.map(item => {
+        ${prep.length ? html`<ol class="guide-prep">${prep.map((item, position) => {
           const song = planner.songById[item.id];
-          return html`<li><span class="num">${song ? songNumber(song) : ''}</span><span class="guide-song">${song ? song.title : item.id}</span>
-            <button type="button" class="icon-button" data-act="song-remove" data-index="${item.index}" data-list="${setlist.id}" aria-label="Remove ${song ? song.title : item.id}">&times;</button></li>`;
+          const name = song ? song.title : item.id;
+          // Up and down keep the order the songs are sung in (they were on the Library page).
+          const move = prep.length < 2 ? '' : html`<span class="guide-move">
+            <button type="button" class="icon-button" data-act="song-move" data-list="${setlist.id}" data-from="${item.index}" data-to="${position > 0 ? prep[position - 1].index : -1}" aria-label="Move ${name} up"${position > 0 ? '' : ' disabled'}>↑</button>
+            <button type="button" class="icon-button" data-act="song-move" data-list="${setlist.id}" data-from="${item.index}" data-to="${position < prep.length - 1 ? prep[position + 1].index : -1}" aria-label="Move ${name} down"${position < prep.length - 1 ? '' : ' disabled'}>↓</button></span>`;
+          return html`<li><span class="num">${song ? songNumber(song) : ''}</span><span class="guide-song">${name}</span><span class="time">${song ? minutes(song.durationSec) : ''}</span>
+            ${move}<button type="button" class="icon-button" data-act="song-remove" data-index="${item.index}" data-list="${setlist.id}" aria-label="Remove ${name}">&times;</button></li>`;
         })}</ol>` : ''}
       </div>
       ${slotLine('glory', setlist, service)}
       ${kind.thanks || setlist.thanksSong ? slotLine('thanks', setlist, service) : ''}
       ${kind.choir ? slotLine('choir', setlist, service) : ''}
     </section>
-    <input type="search" class="guide-search" data-input="song-pick-search" value="${view.pick}" placeholder="Number, title or lyrics"
-      aria-label="Find a ${view.slot ? SLOT_NAMES[view.slot] + ' song' : 'preparation song'}" autocomplete="off">
-    ${jumpSlider()}
-    <div class="guide-results">${results(setlist)}</div>
+    ${songFinder(setlist)}
     <button type="button" class="primary guide-next" data-act="song-step" data-id="${setlist.id}" data-step="confirm"${(setlist.songs || []).length ? '' : ' disabled'}>Review songs</button>`;
 }
 
@@ -288,6 +344,7 @@ function shareStep(setlist) {
 
 /* Every Presider duty coming up, the one being planned marked. */
 function upcomingRows(currentId) {
+  if (!myServices().length) return '';
   return html`<section class="guide-upcoming"><h3 class="section-heading">Upcoming as presider</h3>
     <div class="card guide-rows">${myServices().map(service => {
       const id = serviceId(service);
@@ -298,23 +355,24 @@ function upcomingRows(currentId) {
     })}</div></section>`;
 }
 
-/* No Presider duty coming up: say so, and keep the Library a tap away. */
+/* No Presider duty coming up: say so, and keep every song below to look
+   through, with its length and how often it was sung. */
 function noDuty() {
-  return shimmerCard({
+  return html`${shimmerCard({
     icon: 'calendar',
     title: 'No Presider duty coming up',
-    body: 'When you are scheduled to preside, you pick, confirm and share your songs here. The Library is open any time.',
-    action: html`<button type="button" class="primary" data-act="song-section" data-section="library">Open the Library</button>
-    ${canManageSongs() ? html`<button type="button" class="ghost" data-act="song-section" data-section="services">Songs for every service</button>` : ''}`,
+    body: 'When you are scheduled to preside, you pick, confirm and share your songs here. Every song is below to look through.',
+    action: canManageSongs() ? html`<button type="button" class="primary" data-act="song-section" data-section="services">Songs for every service</button>` : null,
     className: 'guide-empty'
-  });
+  })}
+  <section class="guide-browse" aria-label="Songs">${songFinder(null)}</section>`;
 }
 
 export function home() {
-  const service = guided();
+  const target = guided();
   const loading = !data.services.length || !planner.loaded.setlists;
-  if (!service) return loading ? sheepLoading('Loading the schedule…') : noDuty();
-  const id = serviceId(service);
+  if (!target) return loading ? sheepLoading('Loading the schedule…') : noDuty();
+  const { id, service } = target;
   const setlist = planner.setlists[id];
   if (!setlist) return html`<p class="empty">Opening your song list…</p>${upcomingRows(id)}`;
   if (!canEdit(setlist)) {
@@ -328,166 +386,29 @@ export function home() {
     ${upcomingRows(id)}`;
 }
 
-/* ---- Library: the song list being built, then the songs ---- */
+const SLOT_NAMES = { glory: 'Glory', thanks: 'Thanks', choir: 'Choir' };
 
-/* How the Library works, until a list is open or the tip is hidden. */
-function help() {
-  if (view.helpHidden || view.setlist) return '';
-  const text = draftOnly
-    ? 'Choose your service and add songs from the list below. Your choices stay as a draft in this preview and clear when you reload.'
-    : 'Choose your service, add songs from the list below, then confirm them. Confirmed songs are counted as sung after the service.';
-  return html`<div class="banner"><span>${text}</span>
-    <button type="button" class="banner-close" data-act="song-help-hide" aria-label="Hide these tips">&times;</button></div>`;
-}
+/* ---- Services ---- */
 
-function servicePicker() {
-  const mine = myServices();
-  return html`<section class="card">
-    <h3 class="card-subtitle">${tile('calendar')}Your service</h3>
-    ${mine.length ? html`<select data-change="song-pick-service" aria-label="Choose your service">
-        <option value="">Choose your service</option>
-        ${mine.map(service => html`<option value="${serviceId(service)}">${shortDate(service.date)} · ${service.worship} · ${service.service}</option>`)}
-      </select>` : html`<p class="hint">You have no Presider duty coming up.</p>`}
-    ${canManageSongs() ? (view.otherDate
+/* A song editor can start songs for a date with no list yet; it opens on Home. */
+function otherDate() {
+  if (!canManageSongs()) return '';
+  return html`<section class="card guide-other-date">
+    <h3 class="card-subtitle">${tile('calendar')}Another date</h3>
+    ${view.otherDate
       ? html`<form class="inline-form" data-act="song-other-date">
           <input type="date" name="date" value="${todayISO()}" aria-label="Date" required>
           <select name="worship" aria-label="Worship">${WORSHIP_TYPES.map(type => html`<option>${type}</option>`)}</select>
           <select name="label" aria-label="Service">${SERVICE_LABELS.map(label => html`<option${label === 'Morning' ? ' selected' : ''}>${label}</option>`)}</select>
           <button type="submit" class="primary">Start</button>
         </form>`
-      : html`<button type="button" class="link" data-act="song-other-open">Plan another date</button>`) : ''}
+      : html`<button type="button" class="link" data-act="song-other-open">Plan another date</button>`}
   </section>`;
 }
-
-const SLOT_NAMES = { glory: 'Glory', thanks: 'Thanks', choir: 'Choir' };
-
-/* The Glory, Thanks or Choir song as a row under the preparation songs, with
-   a tag to choose it from the list. A choir song is text on the service,
-   such as "358 Children of Jerusalem". */
-function slotRow(slot, song, text = '') {
-  const selecting = view.slot === slot;
-  const [, number, title] = song ? [, songNumber(song), song.title] : /^#?([A-Z]?\d+)\s+(.+)$/.exec(text) || [, '', text];
-  return html`<li class="set-row is-slot${selecting ? ' is-selecting' : ''}">
-    ${number ? html`<span class="num">${number}</span>` : html`<span></span>`}
-    <span class="title${title ? '' : ' is-empty'}">${title || SLOT_NAMES[slot] + ' song not chosen'}</span>
-    <span class="time">${song ? minutes(song.durationSec) : ''}</span>
-    <button type="button" class="slot-tag" data-act="song-slot" data-slot="${slot}" aria-pressed="${selecting}"
-      aria-label="${(title ? 'Change the ' : 'Choose the ') + SLOT_NAMES[slot] + ' song'}">${title ? 'Change' : 'Choose'}</button>
-    ${title ? html`<button type="button" class="icon-button" data-act="song-slot-clear" data-slot="${slot}" aria-label="Remove the ${SLOT_NAMES[slot]} song">&times;</button>` : ''}
-  </li>`;
-}
-
-function builder(setlist) {
-  const service = serviceFor(setlist);
-  if (!canEdit(setlist)) {
-    return html`<section class="card"><h3 class="card-subtitle">${setlist.worshipType} <span class="service-label">${setlist.serviceLabel}</span></h3>
-      <p class="hint">${setlist.status === 'sung' ? 'These songs were counted as sung after the service, so they stay as they are.'
-        : 'View only. The assigned Presider, a song editor or an administrator can change these songs.'}</p>
-      ${serviceSheet(setlist, service)}
-      <button type="button" class="link" data-act="song-close-list">Choose another service</button></section>`;
-  }
-  const songs = setlist.songs || [];
-  const main = songs.map((id, index) => ({ id, index })).filter(item => item.id !== setlist.glorySong && item.id !== setlist.thanksSong);
-  const kind = kindOf(setlist, service);
-  const thanks = kind.thanks || !!setlist.thanksSong;
-  const sung = setlist.status === 'sung';
-  return html`<section class="card builder">
-    <div class="svc-head"><h3 class="svc-title">${setlist.worshipType} <span class="service-label">${setlist.serviceLabel}</span></h3>
-      <span class="hint">${shortDate(setlist.date)}${dayBadge(setlist.date) ? ' · ' + dayBadge(setlist.date) : ''}</span></div>
-    <button type="button" class="link" data-act="song-close-list">Choose another service</button>
-    <div class="total"><span>Total time</span><strong>${minutes(totalTime(setlist))}</strong><span>${plural(countedSongs(setlist).length, 'song')} (${thanks ? 'Glory and Thanks songs' : 'Glory song'} not counted)</span></div>
-    <ol class="set-list">${main.map((item, position) => {
-      const song = planner.songById[item.id];
-      if (!song) return '';
-      return html`<li class="set-row"><span class="num">${songNumber(song)}</span><span class="title">${song.title}</span><span class="time">${minutes(song.durationSec)}</span>
-        <span class="move">
-          <button type="button" class="icon-button" data-act="song-move" data-from="${item.index}" data-to="${position > 0 ? main[position - 1].index : -1}" aria-label="Move up"${position > 0 ? '' : ' disabled'}>↑</button>
-          <button type="button" class="icon-button" data-act="song-move" data-from="${item.index}" data-to="${position < main.length - 1 ? main[position + 1].index : -1}" aria-label="Move down"${position < main.length - 1 ? '' : ' disabled'}>↓</button>
-        </span>
-        <button type="button" class="icon-button" data-act="song-remove" data-index="${item.index}" aria-label="Remove ${song.title}">&times;</button></li>`;
-    })}
-      ${slotRow('glory', planner.songById[setlist.glorySong])}
-      ${thanks ? slotRow('thanks', planner.songById[setlist.thanksSong]) : ''}
-      ${kind.choir && service ? (draftOnly ? html`<li class="set-row is-slot"><span></span><span class="title">Choir song · ${service.choirSong || 'Not set'}</span><span></span></li>` : slotRow('choir', null, service.choirSong)) : ''}
-    </ol>
-    ${main.length ? '' : html`<p class="hint">No preparation songs yet. Tap + next to a song below.</p>`}
-    ${draftOnly ? callout('Draft only. These song changes are not published.', { role: 'status' }) : sung ? '' : isConfirmed(setlist)
-      ? html`<p class="confirm is-done">${confirmedCheck(setlist.id)}Songs confirmed${setlist.confirmedBy ? ' by ' + nameOf(setlist.confirmedBy) : ''}. Change them any time and confirm again.</p>`
-      : songs.length ? html`<div class="confirm${changedSinceConfirmed(setlist) ? ' is-changed' : ''}">
-          <p>${changedSinceConfirmed(setlist) ? 'You changed the songs after confirming. Confirm again so others see the final list.' : 'Ready? Confirm so the list shows as done.'}
-            ${missingSongs(setlist, service).length ? html`<strong class="confirm-missing">${missingSongs(setlist, service).join(' ')}</strong>` : ''}</p>
-          <button type="button" class="primary" data-act="song-confirm" data-id="${setlist.id}">${changedSinceConfirmed(setlist) ? 'Confirm again' : 'Confirm songs'}</button></div>` : ''}
-  </section>`;
-}
-
-/* Shown at the top while a Glory, Thanks or Choir song is being chosen. */
-function selecting() {
-  if (!view.slot) return '';
-  return html`<div class="banner selecting" role="status"><span><strong>Selecting ${SLOT_NAMES[view.slot]} song</strong>. Tap + next to a song below.</span>
-    <button type="button" class="banner-close" data-act="song-slot-cancel" aria-label="Stop choosing the ${SLOT_NAMES[view.slot]} song">&times;</button></div>`;
-}
-
-function songRow(song, setlist) {
-  const stats = statsFor(song.id);
-  const open = view.openSong === song.id;
-  const inList = setlist ? (setlist.songs || []).filter(id => id === song.id).length : 0;
-  const recent = daysSince(stats.lastSung) <= RECENT_DAYS;
-  const canAdd = setlist && canEdit(setlist);
-  const manage = canManageSongs();
-  return html`<div class="song${open ? ' is-open' : ''}">
-    <button type="button" class="song-row" data-act="song-open" data-id="${song.id}" aria-expanded="${open}">
-      <span class="num">${songNumber(song)}</span><span class="dot" style="background: ${categoryColor(song.category)}" title="${song.category}"></span>
-      <span class="title">${song.title}</span><span class="time">${minutes(song.durationSec)}</span>${ageDot(song)}
-    </button>
-    ${canAdd ? html`<button type="button" class="add${inList ? ' is-in' : ''}${recent ? ' is-recent' : ''}" data-act="song-add" data-id="${song.id}"
-      aria-label="${view.slot ? 'Use ' + song.title : 'Add ' + song.title}">+${inList ? html`<span class="add-count">${inList}</span>` : ''}</button>` : ''}
-    ${open ? html`<div class="song-detail">
-      <p class="hint">${song.category}${recent ? ' · sung ' + relativeDay(stats.lastSung) : ''}</p>
-      ${stats.history && stats.history.length ? html`<ul class="plain-list">${stats.history.slice().sort((a, b) => (b.date || '').localeCompare(a.date || '')).map(entry => {
-        const list = planner.setlists[entry.service];
-        return html`<li><span>${shortDate(entry.date)}</span> ${list ? list.worshipType + ' ' + list.serviceLabel : entry.backfilled ? 'Added by hand' : entry.service}
-          ${manage ? html`<button type="button" class="link danger small" data-act="song-history-remove" data-id="${song.id}" data-service="${entry.service}">Remove</button>` : ''}</li>`;
-      })}</ul>` : html`<p class="hint">Not sung yet.</p>`}
-      ${!setlist ? html`<p class="hint">Choose your service above to add songs.</p>` : ''}
-      ${manage ? html`<button type="button" class="ghost small" data-act="song-past-date" data-id="${song.id}">Add a past date</button>` : ''}
-    </div>` : ''}
-  </div>`;
-}
-
-export function library() {
-  const setlist = view.setlist ? planner.setlists[view.setlist] : null;
-  const list = filteredSongs();
-  const groups = pages(list);
-  view.page = Math.max(0, Math.min(view.page, groups.length - 1));
-  const last = Math.min(view.page + view.more, groups.length - 1);
-  const shown = groups.slice(view.page, last + 1).flatMap(group => group.songs);
-  return html`<div class="library">
-    ${setlist ? selecting() : ''}
-    <div class="library-set">${help()}${setlist ? builder(setlist) : servicePicker()}</div>
-    <section class="library-songs" aria-label="Songs">
-      <div class="song-controls">
-        <input type="search" data-input="song-search" value="${view.search}" placeholder="Search by title or number" aria-label="Search songs" autocomplete="off">
-        <div class="chips scroll-x edge-fade" role="group" aria-label="Category">${['All', 'Appendix'].concat(categories()).map(category => html`<button type="button"
-          class="chip${view.category === category ? ' is-active' : ''}" data-act="song-category" data-category="${category}" aria-pressed="${view.category === category}">${category}</button>`)}</div>
-        <label class="sort"><span>Sort</span><select data-change="song-sort">${SORTS.map(([value, label]) => html`<option value="${value}"${view.sort === value ? ' selected' : ''}>${label}</option>`)}</select>
-          <span class="hint">${list.length} songs</span></label>
-      </div>
-      ${groups.length > 1 ? html`<div class="pager">
-        <button type="button" class="icon-button" data-act="song-page" data-page="${view.page - 1}"${view.page <= 0 ? ' disabled' : ''} aria-label="Previous group">‹</button>
-        <span>${groups.slice(view.page, last + 1).map(group => group.label).join(', ')}</span>
-        <button type="button" class="icon-button" data-act="song-page" data-page="${last + 1}"${last >= groups.length - 1 ? ' disabled' : ''} aria-label="Next group">›</button>
-      </div>` : ''}
-      <div class="song-list">${shown.length ? shown.map(song => songRow(song, setlist)) : sheepNotice('No songs match.')}</div>
-      ${last < groups.length - 1 ? html`<div class="center"><button type="button" class="ghost small" data-act="song-more">Show the next ${groups[last + 1].songs.length} songs</button></div>` : ''}
-    </section>
-  </div>`;
-}
-
-/* ---- Services ---- */
 
 export function services() {
   const items = allCurrent();
-  return html`<h3 class="section-heading">Coming up</h3>
+  return html`${otherDate()}<h3 class="section-heading">Coming up</h3>
     ${items.length ? items.map(item => serviceCard(item.service, item.setlist)) : sheepNotice('No services coming up.')}
     ${pastBlock(pastLists())}`;
 }
@@ -523,7 +444,7 @@ export function history() {
       <p class="hint">Every date each song was sung, as a spreadsheet file.</p>
       <button type="button" class="ghost small" data-act="song-download">Download history (CSV)</button></section>
     ${canManageSongs() && !draftOnly ? html`<section class="card"><h3 class="card-subtitle">${tile('plus')}Add a past date</h3>
-      <p class="hint">Record a song that was sung before this app was used. You can remove it later from that song in the Library.</p>
+      <p class="hint">Record a song that was sung before this app was used. You can remove it later: on Home, tap that song’s sung count.</p>
       ${backfill ? html`<form class="inline-form" data-act="song-past-save">
           <select name="song" aria-label="Song" required><option value="">Choose a song</option>
             ${planner.songs.map(song => html`<option value="${song.id}"${song.id === backfill.songId ? ' selected' : ''}>${song.number} · ${song.title}</option>`)}</select>

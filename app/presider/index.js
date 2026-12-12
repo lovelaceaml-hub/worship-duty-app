@@ -1,11 +1,11 @@
 /* The Presider song planner, loaded when a presider opens the Presider tab.
    Home walks the presider through Pick, Confirm and Share for their next
-   service; Library builds a service's song list
-   from the New Song list; Services lists every service; History shows what
-   has been sung. */
+   service, or for a list opened from Services, and is the one place songs
+   are picked (the Library page was folded into it, Anthony, 2026-12-12);
+   Services lists every service; History shows what has been sung. */
 import { loadLyrics } from './lyrics.js';
 import { defineActions } from '../actions.js';
-import { data, ui, writeText } from '../store.js';
+import { data, ui } from '../store.js';
 import { notice } from '../ui/banners.js';
 import { inMenuZone } from '../ui/gestures.js';
 import { replaceMarkup } from '../ui/replace.js';
@@ -18,7 +18,7 @@ import {
   listen, myServices, ensureSetlist, addSong, addSongs, removeSong, moveSong, setSlot, clearSlot, confirmSongs,
   deleteSetlist, addPastDate, removePastEntry
 } from './data.js';
-import { frame, home, library, services, history } from './screens.js';
+import { frame, home, services, history } from './screens.js';
 import { serviceId } from '../lib/services.js';
 import { todayISO } from '../lib/dates.js';
 import { draftOnly } from '../preview.js';
@@ -29,7 +29,7 @@ import { slideTo } from './glide.js';
 let root = null, started = false;
 const wired = new WeakSet();
 
-const BODIES = { home, library, services, history };
+const BODIES = { home, services, history };
 
 /* Like the app's redraw, this keeps focus, unsaved fields and scrolling. */
 export function draw() {
@@ -37,9 +37,19 @@ export function draw() {
   replaceMarkup(root, String(frame(BODIES[view.section]())));
 }
 
+/* Home plans that list next, from its Pick step. */
+function openOnHome(id) {
+  view.guide = id;
+  view.section = 'home';
+  view.step = null;
+  view.slot = null;
+  view.pick = '';
+  view.runsheet = null;
+}
+
 function findService(id) { return data.services.find(service => serviceId(service) === id) || null; }
 
-/* Open a service's song list in the Library, making the list if needed. */
+/* Open a service's song list on Home, making the list if needed. */
 function openList(id) {
   const service = findService(id);
   const target = planner.setlists[id] || data.setlists[id] || service;
@@ -49,10 +59,7 @@ function openList(id) {
     return false;
   }
   if (!planner.setlists[id] && !data.setlists[id] && service) ensureSetlist(service, 'schedule');
-  view.setlist = id;
-  view.section = 'library';
-  view.slot = null;
-  view.search = '';
+  openOnHome(id);
   return true;
 }
 
@@ -61,7 +68,7 @@ function openList(id) {
 function addSuggestion(id, songIds, tries = 0) {
   if (!planner.loaded.setlists || !planner.setlists[id]) {
     if (tries < 40) setTimeout(() => addSuggestion(id, songIds, tries + 1), 250);
-    else notice('The suggested songs could not be added. Add them from the Library.', true);
+    else notice('The suggested songs could not be added. Add them on Home.', true);
     return;
   }
   const added = addSongs(id, songIds);
@@ -137,9 +144,8 @@ function downloadHistory() {
 
 const listOf = el => planner.setlists[el.dataset.id];
 const canEditList = el => !!listOf(el) && canEdit(listOf(el));
-/* The list a song button works on: Home's buttons name it, the Library's
-   is the one open there. */
-const target = el => el.dataset.list || view.setlist;
+/* The list a song button works on: each button names it. */
+const target = el => el.dataset.list;
 const canEditTarget = el => !!target(el) && canEdit(planner.setlists[target(el)]);
 
 /* Move Home to another step; the new step rises in. */
@@ -172,6 +178,8 @@ onCountdown('presider-guide', () => {
 defineActions({
   'song-section': el => { view.section = el.dataset.section; view.slot = null; view.runsheet = null; view.pick = ''; view.step = null; draw(); },
   'song-guide': el => { view.guide = el.dataset.id; view.step = null; view.slot = null; view.pick = ''; draw(); },
+  /* A list opened from Services: back to the member's own next service. */
+  'song-guide-close': () => { view.guide = null; view.step = null; view.slot = null; view.pick = ''; draw(); },
   /* The dots pager on Home: the previous or next Presider service. */
   'song-guide-step': el => {
     const mine = myServices();
@@ -189,8 +197,6 @@ defineActions({
   'song-runsheet': el => { view.runsheet = el.dataset.id; draw(); window.scrollTo({ top: 0 }); },
   'song-runsheet-close': () => { view.runsheet = null; draw(); },
   'song-edit': el => { if (openList(el.dataset.id)) { draw(); window.scrollTo({ top: 0 }); } },
-  'song-close-list': () => { view.setlist = null; view.slot = null; draw(); },
-  'song-pick-service': el => { if (el.value && openList(el.value)) draw(); },
   'song-other-open': { allowed: () => !draftOnly && canManageSongs(), run: () => { view.otherDate = true; draw(); } },
   'song-other-date': {
     allowed: () => !draftOnly && canManageSongs(),
@@ -199,19 +205,16 @@ defineActions({
       const service = { date: String(values.get('date')), service: String(values.get('label')), worship: String(values.get('worship')), assignments: {} };
       if (!/^\d{4}-\d{2}-\d{2}$/.test(service.date)) return;
       const scheduled = findService(serviceId(service));
-      view.setlist = ensureSetlist(scheduled || service, 'manual', { noService: !scheduled });
+      openOnHome(ensureSetlist(scheduled || service, 'manual', { noService: !scheduled }));
       view.otherDate = false;
       draw();
+      window.scrollTo({ top: 0 });
     }
   },
-  'song-help-hide': () => { view.helpHidden = true; writeText('nss-help-dismissed', '1'); draw(); },
-  'song-search': el => { view.search = el.value; view.page = 0; view.more = 0; draw(); },
-  'song-category': el => { view.category = el.dataset.category; view.page = 0; view.more = 0; draw(); },
-  'song-sort': el => { view.sort = el.value; view.page = 0; view.more = 0; draw(); },
-  'song-page': el => { view.page = Number(el.dataset.page); view.more = 0; draw(); root.querySelector('.song-controls').scrollIntoView({ block: 'start' }); },
-  'song-more': () => { view.more += 1; draw(); },
+  // The small filter button before Home's search, then a category to show.
+  'song-filter': () => { view.filterOpen = !view.filterOpen; draw(); },
+  'song-category': el => { view.category = el.dataset.category || 'All'; view.filterOpen = false; draw(); },
   'song-age': el => { view.ageOpen = view.ageOpen === el.dataset.id ? null : el.dataset.id; draw(); },
-  'song-open': el => { view.openSong = view.openSong === el.dataset.id ? null : el.dataset.id; draw(); },
   'song-add': {
     allowed: el => canEditTarget(el) && !(draftOnly && view.slot === 'choir'),
     run: el => {
@@ -228,13 +231,13 @@ defineActions({
     }
   },
   'song-remove': { allowed: canEditTarget, run: el => { removeSong(target(el), Number(el.dataset.index)); draw(); } },
-  'song-move': { allowed: () => !!view.setlist && canEdit(planner.setlists[view.setlist]), run: el => { moveSong(view.setlist, Number(el.dataset.from), Number(el.dataset.to)); draw(); } },
+  'song-move': { allowed: canEditTarget, run: el => { moveSong(target(el), Number(el.dataset.from), Number(el.dataset.to)); draw(); } },
   'song-slot': el => { view.slot = view.slot === el.dataset.slot ? null : el.dataset.slot; draw(); },
   'song-slot-clear': {
-    allowed: el => !!view.setlist && canEdit(planner.setlists[view.setlist]) && !(draftOnly && el.dataset.slot === 'choir'),
+    allowed: el => canEditTarget(el) && !(draftOnly && el.dataset.slot === 'choir'),
     run: el => {
-      if (el.dataset.slot !== 'choir') clearSlot(view.setlist, el.dataset.slot);
-      else if (findService(view.setlist)) updateService(findService(view.setlist), 'choirSong', '');
+      if (el.dataset.slot !== 'choir') clearSlot(target(el), el.dataset.slot);
+      else if (findService(target(el))) updateService(findService(target(el)), 'choirSong', '');
       draw();
     }
   },
@@ -257,7 +260,7 @@ defineActions({
     allowed: el => !draftOnly && canEditList(el),
     run: el => {
       if (!confirm('Delete this song list? This cannot be undone. Songs already counted as sung keep their count.')) return;
-      if (view.setlist === el.dataset.id) view.setlist = null;
+      if (view.guide === el.dataset.id) { view.guide = null; view.step = null; }
       deleteSetlist(el.dataset.id);
     }
   },

@@ -144,7 +144,7 @@ test('an administrator finds songs, pages and the new-service action', async t =
   await field.fill('repent');
   await page.locator('.search-option', { hasText: 'I Repent of My Sin' }).first().click();
   await page.waitForFunction(() => document.documentElement.dataset.screen === 'songs');
-  await page.waitForFunction(() => document.querySelector('#view [data-input="song-search"]')?.value === '311');
+  await page.waitForFunction(() => document.querySelector('#view [data-input="song-pick-search"]')?.value === '311');
 
   await open(page);
   await field.fill('help');
