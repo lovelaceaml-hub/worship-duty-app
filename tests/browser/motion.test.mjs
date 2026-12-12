@@ -4,10 +4,11 @@ import { startServer, launch, openPage, unlock, signIn } from './harness.mjs';
 
 const NAMES = ['success-check', 'songs-confirmed', 'all-caught-up', 'loading'];
 
-/* With motion allowed (the other tests use Reduce Motion), a tab change
-   plays the screen entrance, and every Lottie file in assets/motion/ renders
-   in the lazily loaded player without console errors. */
-test('motion: the screen entrance runs on a tab change and the Lottie files render', async t => {
+/* With motion allowed (the other tests use Reduce Motion), a tab change is
+   one crossfade: nothing in the new screen starts invisible or staggers in,
+   in any frame, and the screen is never empty. Every Lottie file in
+   assets/motion/ renders in the lazily loaded player without console errors. */
+test('motion: a tab change never blanks or staggers the screen, and the Lottie files render', async t => {
   const server = await startServer('.');
   t.after(server.stop);
   const browser = await launch();
@@ -15,18 +16,32 @@ test('motion: the screen entrance runs on a tab change and the Lottie files rend
   const { page, errors } = await openPage(browser, server.url);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await unlock(page);
-  await signIn(page, 'S. Leah');
+  await signIn(page, 'B. Adam');
   assert.equal(await page.evaluate(() => typeof window.lottie), 'undefined', 'the player loads only when an animation plays');
 
-  await page.locator('.header [data-act="account"][data-view="settings"]').click();
-  const entrance = await page.waitForFunction(() => {
-    const view = document.getElementById('view');
-    if (!view.hasAttribute('data-enter')) return null;
-    const names = view.firstElementChild.getAnimations().map(animation => animation.animationName);
-    return names.length ? names : null;
-  });
-  assert.ok((await entrance.jsonValue()).includes('rise'), 'the first block of the new screen rises in');
-  await page.waitForFunction(() => !document.getElementById('view').hasAttribute('data-enter'));
+  const tabs = await page.locator('nav.tabs [data-tab]:visible').evaluateAll(els => els.map(el => el.dataset.tab));
+  assert.ok(tabs.includes('manage') && tabs.includes('songs'), 'Manage and Presider are on the bar: ' + tabs);
+  for (const name of [...tabs, ...tabs.slice(0, -1).reverse()]) {
+    await page.evaluate(() => {
+      window.__frames = [];
+      const look = el => { let o = 1; for (let n = el; n && n.nodeType === 1; n = n.parentElement) o *= parseFloat(getComputedStyle(n).opacity); return o; };
+      const sample = () => {
+        const view = document.getElementById('view');
+        const blocks = [...view.querySelectorAll(':scope > *, :scope > :only-child > *')].slice(0, 8);
+        window.__frames.push({ empty: !view.children.length || !view.innerText.trim(), low: Math.min(1, ...blocks.map(look)), enter: view.hasAttribute('data-enter') });
+        if (window.__frames.length < 60) requestAnimationFrame(sample);
+      };
+      requestAnimationFrame(sample);
+    });
+    await page.locator(`nav.tabs [data-tab="${name}"]`).click();
+    await page.waitForFunction(() => window.__frames.length >= 60);
+    const frames = await page.evaluate(() => window.__frames);
+    assert.equal(frames.filter(f => f.empty).length, 0, name + ': the screen is never empty');
+    assert.ok(Math.min(...frames.map(f => f.low)) >= .4, name + ': nothing drops under 40% opacity');
+    assert.equal(frames.filter(f => f.enter).length, 0, name + ': no per-card entrance on a tab change');
+    const moving = await page.evaluate(() => [...document.querySelectorAll('#view *')].flatMap(el => el.getAnimations()).filter(a => a.playState === 'running' && a.effect?.getTiming().iterations !== Infinity && /^(rise|settle|fade-in|word-rise)$/.test(a.animationName)).length);
+    assert.equal(moving, 0, name + ': no card is still fading in');
+  }
 
   const results = await page.evaluate(async names => {
     const view = document.getElementById('view');

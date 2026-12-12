@@ -95,7 +95,7 @@ function fadeIn() {
   const view = document.getElementById('view');
   if (!view || !view.animate) return;
   document.documentElement.dataset.vt = 'fallback';
-  const fade = view.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 280, easing: 'cubic-bezier(.16, 1, .3, 1)' });
+  const fade = view.animate([{ opacity: .4 }, { opacity: 1 }], { duration: 180, easing: 'cubic-bezier(.165, .84, .44, 1)' });
   fade.finished.catch(() => {}).finally(() => {
     if (document.documentElement.dataset.vt === 'fallback') delete document.documentElement.dataset.vt;
   });

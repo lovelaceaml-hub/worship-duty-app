@@ -77,23 +77,28 @@
    together). --i comes from the markup or from motion.js. */
 .stagger > * { animation: rise .42s var(--ease-rise) both; animation-delay: calc(var(--stagger-start) + min(var(--i, 0), 10) * var(--stagger-step)); }
 
-/* ---- Screen entrance: on every screen change ----
-   The screen's blocks, then its cards and list rows, rise in on the one
-   stagger. motion.js numbers them (--i) once, when the screen opens. */
+/* ---- Screen entrance: the app's first screen only ----
+   Its blocks, then its cards and list rows, settle in from 40% opacity,
+   12ms apart, all done within 250ms. motion.js numbers them (--i) once.
+   Later screen changes are one crossfade (below) and nothing inside the
+   screen animates on its own, so a tab change never shows a blank frame or
+   cards fading in one by one, and a live redraw never replays anything. */
+@keyframes settle { from { opacity: .4; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 #view[data-enter] > :not(.sch-pop),
 #view[data-enter] > :only-child > :not(.sch-pop),
 #view[data-enter] [data-stagger] > * {
-  animation: rise .42s var(--ease-rise) both;
-  animation-delay: calc(var(--stagger-start) + min(var(--i, 0), 10) * var(--stagger-step));
+  animation: settle .18s var(--ease-out) both;
+  animation-delay: calc(min(var(--i, 0), 6) * 12ms);
 }
-
-/* Headlines rise word by word (motion.js splits them into .w). */
-.w { display: inline-block; animation: word-rise .6s var(--ease-rise) both, fade-in .5s var(--ease-opacity) both; animation-delay: calc(min(var(--i, 0), 8) * 40ms); }
+/* Cards whose own stylesheets give them an entrance keep still in the
+   screen: they would replay on every tab change and every redraw. */
+#view :is(.leader-row, .manage-stat, .manage-queue-card, .manage-grid-card, .settings-group, .settings-profile, .plan-stat, .plan-day, .plan-row, .department-row, .cover-card) { animation: none; }
 
 /* ---- Page and tab transitions: named regions ----
    The header and the tab bar never move; only the screen changes. A tab
-   change fades the old screen out in 90ms and raises the new one 6px; a
-   page pushed from a card (transitions.js) slides 24px the way it goes. */
+   change crossfades the two screens in 180ms (same curve, so together they
+   never dim) and raises the new one 6px; a page pushed from a card
+   (transitions.js) slides 24px the way it goes on the same crossfade. */
 html[data-transition] .app > .header { view-transition-name: head; }
 html[data-transition] nav.tabs { view-transition-name: tabs; }
 html[data-transition] #view { view-transition-name: view; }
@@ -104,10 +109,11 @@ html[data-transition] #view { view-transition-name: view; }
 ::view-transition-old(root) { animation: fade-out .14s var(--ease-out) both; }
 ::view-transition-new(root) { animation: fade-in .14s var(--ease-out) both; }
 ::view-transition-group(view) { animation: none; }
-::view-transition-old(view) { animation: fade-out 90ms var(--ease-out) both; }
-::view-transition-new(view) { animation: rise var(--dur-base) var(--ease-rise) both; }
-html[data-transition="push"]::view-transition-old(view) { animation: fade-out .12s var(--ease-out) both; }
-html[data-transition="push"]::view-transition-new(view) { --from-x: 24px; animation: slide-in .32s var(--ease-fluid) both; }
+@keyframes view-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+::view-transition-old(view) { animation: fade-out .18s var(--ease-out) both; }
+::view-transition-new(view) { animation: view-in .18s var(--ease-out) both; }
+html[data-transition="push"]::view-transition-old(view) { animation: fade-out .22s var(--ease-out) both; }
+html[data-transition="push"]::view-transition-new(view) { --from-x: 24px; animation: slide-in .22s var(--ease-out) both; }
 /* The card that grows into the page's header (transitions.js). */
 ::view-transition-group(wds-hero) { overflow: clip; border-radius: 20px; animation-duration: .42s; animation-timing-function: var(--ease-rise); }
 ::view-transition-old(wds-hero),
@@ -322,7 +328,6 @@ html[data-hidden] *, html[data-hidden] *::before, html[data-hidden] *::after { a
   @keyframes slide-out { from { opacity: 1; } to { opacity: 0; } }
   @keyframes celebrate-in { from { opacity: 0; } to { opacity: 1; } }
   /* The fades that stay, short and all at once. */
-  #view[data-enter] > *, #view[data-enter] > :only-child > * { animation: rise .2s ease both !important; }
   .toast { animation: arrive .15s ease both !important; }
   .toast.is-leaving { animation: leave .15s ease forwards !important; }
   #banners > * { animation-name: fade-down !important; }
@@ -332,7 +337,6 @@ html[data-hidden] *, html[data-hidden] *::before, html[data-hidden] *::after { a
   .account-menu:not([hidden]), .side-scrim:not([hidden]) { animation-name: fade-in !important; }
   .expand { transition: none !important; }
   .expand > .expand-inner { translate: none; transition: opacity .15s ease !important; transition-delay: 0s !important; }
-  .w { animation: none !important; }
   .draw :is(path, circle, rect, line, polyline) { stroke-dashoffset: 0; }
   .skeleton, [aria-busy="true"] .skeleton-line { background: color-mix(in srgb, var(--ink, #111113) 7%, transparent); }
   .shimmer { color: inherit; -webkit-text-fill-color: currentColor; background: none; }

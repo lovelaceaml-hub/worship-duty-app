@@ -1,11 +1,11 @@
 /* Motion for the whole app. styles/motion.css holds the tokens, keyframes
    and recipes; this file adds what CSS cannot do alone:
-     enterView(view)        marks a freshly shown screen (#view[data-enter]),
-                            numbers its blocks and list rows (--i) for the
-                            one stagger and splits its headlines into words
+     enterView(view)        on the app's first screen only, marks it
+                            (#view[data-enter]) and numbers its blocks and
+                            list rows (--i) for one short, soft stagger
      transitionView(update) runs a tab change inside a View Transition (the
-                            header and tabs stay; the screen fades and
-                            rises 6px) where supported
+                            header and tabs stay; the screens crossfade and
+                            the new one rises 6px) where supported
      playLottie(el, name, { loop })
                             plays a Lottie file from assets/motion/ in `el`
      celebrate(name)        a short centred overlay ("sent", "confirmed")
@@ -41,47 +41,32 @@ const hidden = () => typeof document !== 'undefined' && document.visibilityState
 /* ---- screen entrances ---- */
 
 let timer = 0;
+let entered = false;
 
-/* The lists whose rows rise one after another, and the headlines that rise
-   word by word, when a screen opens. */
+/* The lists whose rows settle in one after another on the first screen. */
 const LISTS = '.duty-group, .duty-waiting, .settings-groups, .department-list, .manage-tiles, .plan-days, .song-list, .week-list, .ux-list, .assistant-starters, .help-list, .whats-new-list';
-const HEADLINES = '.sheep-empty-title, .sch-daycard-title, .sch-detail-title, .account-title';
 
-/* A headline split into words (.w) that rise 40ms apart (8 at most), for a
-   screen reader still one phrase. Only plain text is split. */
-function splitWords(el) {
-  if (!el || el.dataset.words !== undefined || el.children.length) return;
-  const text = el.textContent.trim();
-  const words = text.split(/\s+/);
-  if (!text || words.length > 14) return;
-  el.dataset.words = '';
-  if (!el.hasAttribute('aria-label')) el.setAttribute('aria-label', text);
-  el.replaceChildren(...words.flatMap((word, i) => {
-    const span = document.createElement('span');
-    span.className = 'w';
-    span.setAttribute('aria-hidden', 'true');
-    span.style.setProperty('--i', String(i));
-    span.textContent = word;
-    return i ? [document.createTextNode(' '), span] : [span];
-  }));
-}
-
-/* The mark comes off once the longest entrance is over, so live redraws of
-   the same screen never replay it. */
+/* Only the very first screen after the app opens gets an entrance: its
+   blocks and rows settle in from 40% opacity, all done within 250ms
+   (motion.css). Every later screen change (a tab, a pushed page) is the one
+   short crossfade of transitionView() or transitions.js, with nothing on
+   screen starting invisible; live redraws of the same screen never animate.
+   The mark comes off once the entrance is over. */
 export function enterView(view) {
   if (!view) return;
   clearTimeout(timer);
   view.removeAttribute('data-enter');
+  if (entered) return;
+  entered = true;
+  if (reduced() || hidden()) return;
   const blocks = view.children.length === 1 ? view.firstElementChild.children : view.children;
   Array.from(blocks).forEach((block, i) => block.style.setProperty('--i', String(i)));
   view.querySelectorAll(LISTS).forEach(list => {
     list.setAttribute('data-stagger', '');
     Array.from(list.children).forEach((row, i) => row.style.setProperty('--i', String(i + 2)));
   });
-  if (!reduced()) view.querySelectorAll(HEADLINES).forEach(splitWords);
-  void view.offsetWidth; // restart the animation on back-to-back changes
   view.setAttribute('data-enter', '');
-  timer = setTimeout(() => view.removeAttribute('data-enter'), 900);
+  timer = setTimeout(() => view.removeAttribute('data-enter'), 400);
 }
 
 /* ---- expand and collapse across redraws ----
@@ -113,7 +98,8 @@ export function enterSheet(dialog) {
 }
 
 /* A screen change from a tab: the header and tab bar stay put while the
-   old screen fades out in 90ms and the new one rises 6px. The browser first
+   old screen crossfades into the new one in 180ms, the new one rising 6px.
+   The old screen stays on show until the new one is painted. The browser first
    takes a picture of the old screen, so `update` runs a frame later; use
    this only where nothing reads the new screen straight after. Without the
    API, under Reduce Motion or in a hidden tab, the update runs at once. */
