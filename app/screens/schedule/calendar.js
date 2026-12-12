@@ -37,7 +37,7 @@ function segmented(name, label, options, value, act) {
   if (!last || last.at !== at) thumbs[name] = { at, from: last ? last.at : -1, since: Date.now() };
   const { from, since } = thumbs[name];
   const moving = from >= 0 && at >= 0 && from !== at && Date.now() - since < 600;
-  return html`<div class="sch-switch is-${name}${moving ? ' is-moving' : ''}" role="group" aria-label="${label}" style="--at:${at};--from:${from};--n:${options.length}">
+  return html`<div class="sch-switch is-${name}${moving ? ' is-moving' : ''}" role="group" aria-label="${label}" style="--at:${at};--from:${from};--d:${Math.sign(at - from) || 1};--n:${options.length}">
     <span class="sch-thumb" aria-hidden="true"></span>
     ${options.map(([key, text]) => html`<button type="button" ${act(key)} aria-pressed="${key === value}">${text}</button>`)}
   </div>`;
@@ -85,21 +85,33 @@ function period(sel) {
   </section>`;
 }
 
+/* Where the ink circle behind the chosen day was last drawn, so a new day
+   in the same month slides it across (index.js mounted() moves it). */
+let circle = { page: '', at: -1 };
+
 /* The calendar: whole weeks from Sunday, a compact cell per day. Days
    outside the month are grey and quiet. A day the member serves has a short
    ink bar under its number (read out as "you serve"); each service is a
-   tiny dot, ink when the member serves it. */
+   tiny dot, ink when the member serves it. One ink circle sits behind the
+   chosen day. */
 function calendar(sel) {
   const start = weekOf(sel.from);
   const end = addDays(weekOf(sel.to), 6);
   const days = [];
   for (let iso = start; iso <= end; iso = addDays(iso, 1)) days.push(iso);
   const today = todayISO();
+  const page = sel.mode + sel.from;
+  const at = days.indexOf(sel.date);
+  const from = circle.page === page && circle.at >= 0 && at >= 0 && circle.at !== at ? circle.at : at;
+  circle = { page, at };
+  const spot = index => html`--x:${index % 7};--y:${Math.floor(index / 7)}`;
+  const sliding = from !== at;
   return html`<section class="sch-month" aria-label="Calendar">
     <div class="sch-weekdays" aria-hidden="true">${WEEKDAYS.map(day => html`<span>${day}</span>`)}</div>
-    <div class="sch-grid">${days.map(iso => {
+    <div class="sch-grid" style="--rows:${days.length / 7}">${at >= 0 ? html`<span class="cal-sel" aria-hidden="true" style="${spot(from)}"${sliding ? html` data-to="${spot(at)}"` : ''}></span>` : ''}${days.map((iso, index) => {
       const outside = iso < sel.from || iso > sel.to;
-      if (outside) return html`<span class="sch-cell is-outside" aria-hidden="true"><b>${Number(iso.slice(8))}</b></span>`;
+      const week = html` style="--w:${Math.floor(index / 7)}"`;
+      if (outside) return html`<span class="sch-cell is-outside" aria-hidden="true"${week}><b>${Number(iso.slice(8))}</b></span>`;
       const onDay = sel.items.filter(service => service.date === iso);
       const mine = onDay.filter(service => dutiesOf(ui.me, [service]).length);
       const chosen = iso === sel.date;
@@ -107,7 +119,7 @@ function calendar(sel) {
       const said = [longDate(iso), onDay.length ? onDay.map(service => serviceClock(service) + ' ' + service.service).join(', ') : 'no services',
         mine.length ? (held ? 'you served' : 'you serve') : ''].filter(Boolean).join(', ');
       return html`<button type="button" class="sch-cell${chosen ? ' is-selected' : ''}${mine.length ? ' is-mine' : ''}${held ? ' is-held' : ''}${iso === today ? ' is-today' : ''}"
-        data-act="schedule-day" data-date="${iso}" aria-pressed="${chosen}"${iso === today ? ' aria-current="date"' : ''}>
+        data-act="schedule-day" data-date="${iso}" aria-pressed="${chosen}"${iso === today ? ' aria-current="date"' : ''}${chosen && sliding ? ' data-arriving' : ''}${week}>
         <span class="sr-only">${said}</span>
         <b aria-hidden="true">${Number(iso.slice(8))}</b>
         ${mine.length ? html`<span class="sch-you" aria-hidden="true"></span>` : ''}

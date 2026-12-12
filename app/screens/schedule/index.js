@@ -203,6 +203,78 @@ export function noServices(sel) {
   return sheepEmpty({ pose: poseFor(text), title: text, className: 'schedule-empty sch-empty', action });
 }
 
+/* ---- motion between redraws (styles/board-schedule.css) ----
+   A new day, time or month draws the page anew, so what moves is staged:
+   before the redraw a copy of the day card (and for a month, the grid) is
+   kept; after it, the copy goes out one way over the new card coming in
+   from the other, and the ink circle slides from the day it was on. Under
+   Reduce Motion the new card only fades in. */
+const reduced = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+let outgoing = null;
+
+function stage(kind, dir) {
+  const view = document.getElementById('view');
+  if (!view || !dir) { outgoing = null; return; }
+  const copy = selector => {
+    const el = reduced() ? null : view.querySelector(selector);
+    if (!el) return null;
+    const clone = el.cloneNode(true);
+    // A copy that nothing can find, focus or read.
+    [clone, ...clone.querySelectorAll('*')].forEach(node => {
+      node.removeAttribute('id');
+      Array.from(node.attributes).forEach(attribute => { if (attribute.name.startsWith('data-') || attribute.name.startsWith('aria-')) node.removeAttribute(attribute.name); });
+    });
+    return clone;
+  };
+  outgoing = { kind, dir, card: copy('.sch-daycard'), grid: kind === 'month' ? copy('.sch-grid') : null, at: Date.now() };
+}
+
+function overlay(host, clone, className) {
+  if (!host || !clone) return;
+  const out = document.createElement('div');
+  out.className = className;
+  out.setAttribute('aria-hidden', 'true');
+  out.inert = true;
+  out.append(...clone.childNodes);
+  if (className === 'sch-grid-out') {
+    out.classList.add('sch-grid');
+    out.style.setProperty('--rows', clone.style.getPropertyValue('--rows'));
+    out.style.top = host.querySelector('.sch-grid').offsetTop + 'px';
+    out.querySelectorAll('.cal-sel').forEach(el => el.remove());
+  }
+  host.append(out);
+  const done = () => out.remove();
+  out.addEventListener('animationend', done, { once: true });
+  setTimeout(done, 400);
+}
+
+function playStaged(view) {
+  // The circle slides from where it was to the chosen day.
+  const circle = view.querySelector('.cal-sel[data-to]');
+  if (circle) {
+    void circle.offsetWidth;
+    circle.setAttribute('style', circle.dataset.to);
+    circle.removeAttribute('data-to');
+    view.querySelectorAll('.sch-cell[data-arriving]').forEach(cell => cell.removeAttribute('data-arriving'));
+  }
+  const was = outgoing;
+  outgoing = null;
+  if (!was || Date.now() - was.at > 600) return;
+  const root = view.querySelector('.schedule-calendar');
+  if (!root) return;
+  root.style.setProperty('--dir', String(was.dir));
+  const card = view.querySelector('.sch-daycard');
+  if (was.kind === 'month') {
+    root.classList.add('is-paging');
+    const month = view.querySelector('.sch-month');
+    if (month) month.classList.add('is-paging');
+    overlay(month, was.grid, 'sch-grid-out');
+  } else if (card) {
+    card.classList.add('is-changing');
+    overlay(card, was.card, 'sch-daycard-out');
+  }
+}
+
 /* ---- after a redraw ---- */
 
 /* The control a member came back to (from editing a service, from a
@@ -210,6 +282,7 @@ export function noServices(sel) {
 let focusAfter = '';
 export function mounted(view) {
   mountDutyList(view);
+  playStaged(view);
   if (focusAfter) {
     const target = view.querySelector(focusAfter) || document.querySelector(focusAfter);
     focusAfter = '';
@@ -258,6 +331,7 @@ defineActions({
     run: el => {
       const step = Number(el.dataset.step) || 0;
       const sel = selection();
+      stage('month', Math.sign(step));
       if (sel.mode === 'week') ui.schedule.week = addDays(sel.from, 7 * step);
       else ui.schedule.month = addMonths(sel.from.slice(0, 7), step);
       Object.assign(ui.schedule, { date: '', time: '' });
@@ -268,6 +342,8 @@ defineActions({
   'schedule-day': {
     public: true,
     run: el => {
+      const was = selection().date;
+      stage('day', was && el.dataset.date !== was ? (el.dataset.date > was ? 1 : -1) : 0);
       ui.schedule.date = el.dataset.date;
       ui.schedule.time = '';
       focusAfter = '.sch-cell[data-date="' + CSS.escape(el.dataset.date) + '"]';
@@ -278,6 +354,9 @@ defineActions({
   'schedule-time': {
     public: true,
     run: el => {
+      const ids = selection().onDay.map(serviceId);
+      const from = ids.indexOf(serviceId(selection().service || {})), to = ids.indexOf(el.dataset.service);
+      stage('day', from >= 0 && to >= 0 && from !== to ? Math.sign(to - from) : 0);
       ui.schedule.time = el.dataset.service;
       focusAfter = '.sch-time[data-service="' + CSS.escape(el.dataset.service) + '"]';
       redraw();

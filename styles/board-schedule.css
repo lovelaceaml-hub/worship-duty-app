@@ -33,8 +33,17 @@ html[data-appearance="prism"] .sch-thumb {
   position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc((100% - 6px) / var(--n)); border-radius: 13px; background: var(--seg-on);
   box-shadow: 0 1px 3px rgba(0, 0, 0, .08); transform: translateX(calc(var(--at) * 100%));
 }
-html[data-appearance="prism"] .sch-switch.is-moving .sch-thumb { animation: sch-thumb var(--dur-base) var(--ease-out) both; }
-@keyframes sch-thumb { from { transform: translateX(calc(var(--from) * 100%)); } to { transform: translateX(calc(var(--at) * 100%)); } }
+/* The thumb gets there, runs 4px past, 2px back and 1px past (AI Studio's
+   mode-thumb-bounce); --d is the way it travels. */
+html[data-appearance="prism"] .sch-switch.is-moving .sch-thumb { animation: sch-thumb .5s linear both; }
+@keyframes sch-thumb {
+  0% { transform: translateX(calc(var(--from) * 100%)); animation-timing-function: var(--ease-fluid); }
+  32% { transform: translateX(calc(var(--at) * 100%)); animation-timing-function: ease-in-out; }
+  62% { transform: translateX(calc(var(--at) * 100% + var(--d, 1) * 4px)); animation-timing-function: ease-in-out; }
+  82% { transform: translateX(calc(var(--at) * 100% - var(--d, 1) * 2px)); animation-timing-function: ease-in-out; }
+  93% { transform: translateX(calc(var(--at) * 100% + var(--d, 1) * 1px)); animation-timing-function: ease-in-out; }
+  100% { transform: translateX(calc(var(--at) * 100%)); }
+}
 
 /* View options: a small card under the header's sliders button, with Week
    or Month and the departments as a checklist. */
@@ -79,11 +88,12 @@ html[data-appearance="prism"] .sch-weekdays { border-bottom: 1px solid var(--hai
 html[data-appearance="prism"] .sch-weekdays span { padding: 5px 0 4px; color: var(--muted); font-size: 0.6875rem; font-weight: 600; letter-spacing: .02em; text-align: center; }
 html[data-appearance="prism"] .sch-cell {
   position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 2px; min-width: 0; height: 42px; min-height: 0; padding: 3px 0 0;
-  border: 0; border-right: 1px solid var(--hairline); border-bottom: 1px solid var(--hairline); border-radius: 0; background: var(--surface); color: var(--ink); font-variant-numeric: tabular-nums;
+  border: 0; border-right: 1px solid var(--hairline); border-bottom: 1px solid var(--hairline); border-radius: 0; background: transparent; color: var(--ink); font-variant-numeric: tabular-nums;
 }
-html[data-appearance="prism"] .sch-grid > :nth-child(7n) { border-right: 0; }
-html[data-appearance="prism"] .sch-grid > :nth-last-child(-n+7) { border-bottom: 0; }
-html[data-appearance="prism"] .sch-cell b { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; font-size: 0.9375rem; font-weight: 650; line-height: 1; }
+html[data-appearance="prism"] .sch-grid { position: relative; }
+html[data-appearance="prism"] .sch-grid > :nth-child(7n of .sch-cell) { border-right: 0; }
+html[data-appearance="prism"] .sch-grid > :nth-last-child(-n+7 of .sch-cell) { border-bottom: 0; }
+html[data-appearance="prism"] .sch-cell b { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; font-size: 0.9375rem; font-weight: 650; line-height: 1; transition: color .15s; }
 html[data-appearance="prism"] .sch-cell.is-outside { background: color-mix(in srgb, var(--pill) 60%, var(--surface)); color: var(--faint); }
 html[data-appearance="prism"] .sch-cell.is-outside b { font-weight: 500; }
 html[data-appearance="prism"] button.sch-cell:hover:not(.is-selected) { background: var(--pill); }
@@ -95,10 +105,36 @@ html[data-appearance="prism"] .sch-cell.is-held:not(.is-selected) .sch-you { bac
 html[data-appearance="prism"] .sch-dots { position: absolute; top: 33px; left: 0; right: 0; display: flex; justify-content: center; gap: 2px; }
 html[data-appearance="prism"] .sch-dots i { width: 4px; height: 4px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 28%, transparent); }
 html[data-appearance="prism"] .sch-dots i.is-mine { background: var(--ink); }
-html[data-appearance="prism"] .sch-cell.is-selected { background: var(--ink); color: var(--canvas); }
+/* The chosen day: one ink circle (.cal-sel) behind the numbers slides to
+   it (--x, --y: its column and week); the number turns white as it lands
+   (data-arriving holds it ink until then). Today keeps its ring. */
+html[data-appearance="prism"] .cal-sel {
+  position: absolute; z-index: 0; top: 0; left: 0; width: calc(100% / 7); height: calc(100% / var(--rows, 6)); pointer-events: none;
+  transform: translate(calc(var(--x, 0) * 100%), calc(var(--y, 0) * 100%)); transition: transform .32s var(--ease-fluid);
+}
+html[data-appearance="prism"] .cal-sel::before { content: ""; position: absolute; top: 3px; left: 50%; width: 36px; height: 36px; margin-left: -18px; border-radius: 50%; background: var(--ink); }
+html[data-appearance="prism"] .sch-cell.is-selected { color: var(--canvas); }
+html[data-appearance="prism"] .sch-cell.is-selected b { color: var(--canvas); transition-delay: .12s; }
 html[data-appearance="prism"] .sch-cell.is-selected .sch-you { background: var(--canvas); }
 html[data-appearance="prism"] .sch-cell.is-selected .sch-dots i { background: color-mix(in srgb, var(--canvas) 55%, transparent); }
 html[data-appearance="prism"] .sch-cell.is-selected .sch-dots i.is-mine { background: var(--canvas); }
+html[data-appearance="prism"] .sch-cell.is-selected[data-arriving] b { color: var(--ink); }
+html[data-appearance="prism"] .sch-cell.is-selected[data-arriving] .sch-you { background: var(--ink); }
+html[data-appearance="prism"] .sch-cell.is-selected[data-arriving] .sch-dots i { background: color-mix(in srgb, var(--ink) 28%, transparent); }
+html[data-appearance="prism"] .sch-cell.is-selected :is(.sch-you, .sch-dots i) { transition: background-color .15s .12s; }
+
+/* A new day: its card comes in from the side of the day (--dir), the one
+   before goes out the other way in .12s (an overlay copy, .sch-daycard-out).
+   A new month: the old grid leaves 24px, the new one comes 32px, its weeks
+   18ms apart (--w). Arrows only; no swipe. */
+html[data-appearance="prism"] .sch-daycard.is-changing > :not(.sch-daycard-out) { --from-x: 16px; --from-blur: 3px; animation: slide-in .34s var(--ease-fluid) both; }
+html[data-appearance="prism"] .sch-daycard { position: relative; }
+html[data-appearance="prism"] .sch-daycard-out { position: absolute; z-index: 1; inset: 0; background: var(--surface); pointer-events: none; --to-x: -12px; animation: slide-out .12s var(--ease-out) both; }
+html[data-appearance="prism"] .sch-month { position: relative; }
+html[data-appearance="prism"] .sch-month.is-paging .sch-grid > .sch-cell { --from-x: 32px; animation: slide-in .36s var(--ease-fluid) both; animation-delay: calc(var(--w, 0) * 18ms); }
+html[data-appearance="prism"] .sch-month.is-paging .cal-sel { animation: fade-in .3s ease .12s both; }
+html[data-appearance="prism"] .sch-grid-out { position: absolute; z-index: 2; right: 0; left: 0; background: var(--surface); pointer-events: none; --to-x: -24px; animation: slide-out .14s var(--ease-out) both; }
+html[data-appearance="prism"] .schedule-calendar.is-paging :is(.duty-lists, .sch-daycard, .sch-empty) { --from-x: 32px; animation: slide-in .36s var(--ease-fluid) .06s both; }
 
 /* ---- the day card ----
    The day's date in a grey head, a tab per service time, then the chosen
@@ -110,7 +146,7 @@ html[data-appearance="prism"] .sch-daycard-body { display: flex; flex-direction:
 html[data-appearance="prism"] .sch-times { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 8px; }
 html[data-appearance="prism"] .sch-time {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-width: 0; height: 68px; min-height: 0; padding: 6px 4px;
-  border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--ink); font-variant-numeric: tabular-nums;
+  border: 1px solid var(--line); border-radius: 14px; background: transparent; color: var(--ink); font-variant-numeric: tabular-nums;
 }
 html[data-appearance="prism"] .sch-time .sch-time-icon { width: 18px; height: 18px; margin-bottom: 3px; }
 html[data-appearance="prism"] .sch-time b { font-size: 0.875rem; font-weight: 700; line-height: 1.2; }
@@ -120,8 +156,7 @@ html[data-appearance="prism"] .sch-time[aria-pressed="true"] { border-color: var
 html[data-appearance="prism"] .sch-time[aria-pressed="true"] span { color: var(--canvas); opacity: .8; }
 
 /* ---- S3: the chosen service ---- */
-@keyframes sch-rise { from { opacity: 0; transform: translateY(8px); filter: blur(3px); } to { opacity: 1; transform: none; filter: none; } }
-html[data-appearance="prism"] .sch-card { display: flex; flex-direction: column; gap: 0; animation: sch-rise var(--dur-slow) var(--ease-rise) both; }
+html[data-appearance="prism"] .sch-card { display: flex; flex-direction: column; gap: 0; }
 html[data-appearance="prism"] .sch-card-head {
   display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 0 0 10px;
   border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; color: var(--ink); text-align: left;
@@ -163,7 +198,7 @@ html[data-appearance="prism"] .sch-empty { margin: 0; padding: 22px 16px; border
 html[data-appearance="prism"] .sch-empty p { margin: 0; }
 
 /* ---- S4: a service's page ---- */
-html[data-appearance="prism"] .sch-detail { display: flex; flex-direction: column; gap: 12px; max-width: 640px; animation: sch-rise .45s cubic-bezier(.16, 1, .3, 1) both; }
+html[data-appearance="prism"] .sch-detail { display: flex; flex-direction: column; gap: 12px; max-width: 640px; }
 html[data-appearance="prism"] .sch-detail-bar { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; }
 html[data-appearance="prism"] .sch-detail-kind { color: var(--ink); font-size: 0.9375rem; font-weight: 600; text-align: center; }
 html[data-appearance="prism"] .sch-circle-space { width: 44px; }
@@ -231,6 +266,11 @@ html[data-appearance="prism"] .sch-detail .edit-link { align-self: flex-start; m
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html[data-appearance="prism"] :is(.sch-card, .sch-pop, .sch-detail, .sch-thumb) { animation: none !important; }
+  html[data-appearance="prism"] :is(.sch-pop, .sch-thumb, .sch-grid-out) { animation: none !important; }
+  html[data-appearance="prism"] .sch-grid-out { display: none; }
+  html[data-appearance="prism"] .cal-sel { transition: none !important; }
+  /* The day card and the month cross-fade. */
+  html[data-appearance="prism"] :is(.sch-daycard.is-changing > :not(.sch-daycard-out), .sch-month.is-paging .sch-grid, .schedule-calendar.is-paging :is(.duty-lists, .sch-daycard, .sch-empty)) { animation: fade-in .15s ease both !important; }
+  html[data-appearance="prism"] .sch-daycard-out { animation: fade-out .15s ease both !important; }
   html[data-appearance="prism"] :is(.sch-switch button, .sch-box .sch-check) { transition: none; }
 }
