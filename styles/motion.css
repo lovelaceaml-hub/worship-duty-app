@@ -20,7 +20,9 @@
   --ease-draw: cubic-bezier(.65, 0, .35, 1);
   --ease-opacity: cubic-bezier(.2, .7, .1, 1);
   --ease-dialog: cubic-bezier(.17, .17, .3, 1);
+  --ease-standard: cubic-bezier(.4, 0, .2, 1);
   --dur-tap: .12s;
+  --dur-quick: .2s;
   --dur-fast: .15s;
   --dur-base: .3s;
   --dur-sheet: .42s;
