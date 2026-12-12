@@ -20,15 +20,15 @@ test('your own duty takes the service\'s color, and Settings picks your initials
   await page.locator('#view .sch-cell[data-date="2026-07-11"]').click();
   const mine = page.locator('#view .sch-card[data-pastel] .sch-rows > .is-mine').first();
   await mine.waitFor();
-  const card = mine.locator('xpath=ancestor::article[1]');
-  // The colors come from a late stylesheet: wait for it.
-  await page.waitForFunction(() => {
-    const el = document.querySelector('#view .sch-card[data-pastel] .sch-rows > .is-mine')?.closest('article');
-    return el && getComputedStyle(el).getPropertyValue('--pc').trim();
+  // The colors come from a late stylesheet and the calendar can re-render:
+  // read the color and the fill from the same live element.
+  const handle = await page.waitForFunction(() => {
+    const row = document.querySelector('#view .sch-card[data-pastel] .sch-rows > .is-mine');
+    const pc = row && getComputedStyle(row.closest('article')).getPropertyValue('--pc').trim();
+    return pc ? { pc, fill: getComputedStyle(row).backgroundColor } : null;
   });
-  const expected = await card.evaluate(el => getComputedStyle(el).getPropertyValue('--pc').trim());
+  const { pc: expected, fill } = await handle.jsonValue();
   assert.ok(expected, 'the card has its service color');
-  const fill = await mine.evaluate(el => getComputedStyle(el).backgroundColor);
   assert.notEqual(fill, 'rgba(0, 0, 0, 0)');
   assert.equal(await page.locator('#view .person[data-pastel], #view .sch-person[data-pastel]').count(), 0, 'no color by names');
 
