@@ -42,7 +42,11 @@ html[data-appearance="prism"] #song-root .guide-results { position: relative; pa
 html[data-appearance="prism"] #song-root .guide-hit { padding-right: 0; }
 html[data-appearance="prism"] #song-root .guide-jump { margin: 4px 4px 10px; }
 html[data-appearance="prism"] #song-root .guide-jump input[type=range] { width: 100%; height: 28px; margin: 0; accent-color: var(--ink); background: none; }
-html[data-appearance="prism"] #song-root .guide-jump-marks { display: flex; justify-content: space-between; margin: -2px 2px 0; color: var(--muted); font-size: 0.6875rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+/* Each mark sits under the song it starts at (glide.js); 12px is half a thumb. */
+html[data-appearance="prism"] #song-root .guide-jump-marks { position: relative; height: 1.1em; margin: -2px 0 0; color: var(--muted); font-size: 0.6875rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+html[data-appearance="prism"] #song-root .guide-jump-marks span { position: absolute; top: 0; left: calc(12px + (100% - 24px) * var(--at, 0)); transform: translateX(-50%); white-space: nowrap; }
+html[data-appearance="prism"] #song-root .guide-jump-marks span:first-child { transform: translateX(-30%); }
+html[data-appearance="prism"] #song-root .guide-jump-marks span:last-child { transform: translateX(-70%); }
 
 /* ---- Schedule: the chosen time is plain ink, no service color (round 8) ---- */
 

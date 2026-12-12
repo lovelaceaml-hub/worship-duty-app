@@ -182,24 +182,33 @@ function ageDetail(song) {
   })}</ul>`;
 }
 
-/* The slider over the whole list: a stop every 100 songs, then Appendix. */
+/* The slider over the whole list (glide.js): one step per song, so the list
+   glides as it slides. A mark where each hundred starts, then Appendix,
+   placed where that song sits along the track. */
 function jumpMark(song) {
   if (/^appx/i.test(song.id) || /appendix/i.test(song.category || '')) return 'appx';
   const number = parseInt(song.number, 10);
   return Number.isFinite(number) ? String(Math.floor((number - 1) / 100)) : null;
 }
-function jumpMarks() {
-  return [...new Set(planner.songs.map(jumpMark).filter(mark => mark !== null))];
+function jumpStops() {
+  const seen = new Set();
+  return planner.songs.flatMap((song, index) => {
+    const mark = jumpMark(song);
+    if (mark === null || seen.has(mark)) return [];
+    seen.add(mark);
+    return [{ mark, index }];
+  });
 }
 function jumpSlider() {
   if (view.pick.trim()) return '';
-  const marks = jumpMarks();
-  if (marks.length < 2) return '';
+  const stops = jumpStops();
+  const last = planner.songs.length - 1;
+  if (stops.length < 2 || last < 1) return '';
   const label = mark => mark === 'appx' ? 'Appx' : String(Number(mark) * 100 + 1);
   return html`<div class="guide-jump">
-    <input type="range" min="0" max="${marks.length - 1}" step="1" value="0" data-input="song-jump" data-marks="${marks.join(',')}"
-      aria-label="Jump through the songs" aria-valuetext="From ${label(marks[0])}">
-    <div class="guide-jump-marks" aria-hidden="true">${marks.map(mark => html`<span>${label(mark)}</span>`)}</div>
+    <input type="range" min="0" max="${last}" step="1" value="0" data-input="song-jump"
+      aria-label="Slide through the songs" aria-valuetext="From ${songNumber(planner.songs[0])}">
+    <div class="guide-jump-marks" aria-hidden="true">${stops.map(stop => html`<span style="--at: ${(stop.index / last).toFixed(4)}">${label(stop.mark)}</span>`)}</div>
   </div>`;
 }
 
@@ -215,15 +224,11 @@ function results(setlist) {
   const found = byNumber.concat(byTitle, byLyrics);
   if (!found.length) return html`<p class="hint guide-hint">No songs match.</p>`;
   const target = view.slot ? SLOT_NAMES[view.slot] + ' song' : 'preparation song';
-  let lastMark = null;
   return found.map(song => {
-    const mark = query ? null : jumpMark(song);
-    const first = mark !== null && mark !== lastMark;
-    if (first) lastMark = mark;
     const used = song.id === setlist.glorySong ? 'Glory' : song.id === setlist.thanksSong ? 'Thanks' : (setlist.songs || []).includes(song.id) ? 'Preparation' : '';
     // A short tag, so the title keeps its room (round 7).
     const tag = used ? html`<span class="sr-only">Used for </span>${used === 'Preparation' ? 'Prep' : used}` : '';
-    return html`<div class="guide-hit"${first ? html` data-jump="${mark}"` : ''}><button type="button" class="guide-result" data-act="song-add" data-id="${song.id}" data-list="${setlist.id}"><span class="sr-only">${(view.slot ? 'Use' : 'Add') + ' as the ' + target + ': '}</span><span class="num">${songNumber(song)}</span>
+    return html`<div class="guide-hit"><button type="button" class="guide-result" data-act="song-add" data-id="${song.id}" data-list="${setlist.id}"><span class="sr-only">${(view.slot ? 'Use' : 'Add') + ' as the ' + target + ': '}</span><span class="num">${songNumber(song)}</span>
       <span class="title">${song.title}${lines[song.id] ? html`<span class="guide-lyric">${lines[song.id]}</span>` : ''}</span>${tag ? html`<span class="guide-tag">${tag}</span>` : ''}</button>
       ${ageDot(song, true)}${view.ageOpen === song.id ? ageDetail(song) : ''}</div>`;
   });
