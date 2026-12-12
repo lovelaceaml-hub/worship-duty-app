@@ -3,6 +3,8 @@
      enterView(view)        marks a freshly shown screen (#view[data-enter]),
                             numbers its blocks and list rows (--i) for the
                             one stagger and splits its headlines into words
+     revealWords(el)        a new reply or empty-state heading appears word
+                            by word, each flashing grey to its own colour
      transitionView(update) runs a tab change inside a View Transition (the
                             header and tabs stay; the screen fades and
                             rises 6px) where supported
@@ -45,7 +47,10 @@ let timer = 0;
 /* The lists whose rows rise one after another, and the headlines that rise
    word by word, when a screen opens. */
 const LISTS = '.duty-group, .duty-waiting, .settings-groups, .department-list, .manage-tiles, .plan-days, .song-list, .week-list, .ux-list, .assistant-starters, .help-list, .whats-new-list';
-const HEADLINES = '.sheep-empty-title, .sch-daycard-title, .sch-detail-title, .account-title';
+const HEADLINES = '.sch-daycard-title, .sch-detail-title, .account-title';
+
+/* Empty-state headings reveal word by word with a grey flash (revealWords). */
+const EMPTY_TITLES = '.sheep-empty-title';
 
 /* A headline split into words (.w) that rise 40ms apart (8 at most), for a
    screen reader still one phrase. Only plain text is split. */
@@ -66,6 +71,50 @@ function splitWords(el) {
   }));
 }
 
+/* Word reveal with a grey flash (motion.css .wf): each word of `el` pops
+   up 6px and settles from a muted grey to its own colour, 30ms apart, the
+   whole run kept within 600ms. Nested markup (bold, lists) stays; text in
+   `skip` (buttons, results, screen-reader labels) is left alone. A screen
+   reader reads each original phrase once from a hidden copy, never word by
+   word; the animated words are aria-hidden and not copied with a selection
+   of the copy. Off under Reduce Motion. Returns the number of words. */
+const REVEAL_SKIP = 'button, a, input, select, textarea, time, details, .sr-only, [aria-hidden="true"]';
+const REVEAL_MAX = 240;
+export function revealWords(el, { skip = '' } = {}) {
+  if (!el || reduced() || el.dataset.revealed !== undefined) return 0;
+  const avoid = skip ? REVEAL_SKIP + ', ' + skip : REVEAL_SKIP;
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, {
+    acceptNode: node => node.data.trim() && !node.parentElement.closest(avoid) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT
+  });
+  const nodes = [];
+  while (walker.nextNode()) nodes.push(walker.currentNode);
+  const total = nodes.reduce((sum, node) => sum + node.data.trim().split(/\s+/).length, 0);
+  if (!total || total > REVEAL_MAX) return 0;
+  el.dataset.revealed = '';
+  const step = total > 1 ? Math.min(30, 600 / (total - 1)) : 0;
+  let at = 0;
+  for (const node of nodes) {
+    const text = node.data;
+    const spoken = document.createElement('span');
+    spoken.className = 'sr-only reveal-text';
+    spoken.textContent = text;
+    const shown = document.createElement('span');
+    shown.className = 'reveal-words';
+    shown.setAttribute('aria-hidden', 'true');
+    // Keep the original spacing, so words still wrap and join as before.
+    shown.append(...text.split(/(\s+)/).filter(Boolean).map(part => {
+      if (/^\s+$/.test(part)) return document.createTextNode(part);
+      const word = document.createElement('span');
+      word.className = 'wf';
+      word.style.setProperty('--d', Math.round(at++ * step) + 'ms');
+      word.textContent = part;
+      return word;
+    }));
+    node.replaceWith(spoken, shown);
+  }
+  return total;
+}
+
 /* The mark comes off once the longest entrance is over, so live redraws of
    the same screen never replay it. */
 export function enterView(view) {
@@ -79,6 +128,7 @@ export function enterView(view) {
     Array.from(list.children).forEach((row, i) => row.style.setProperty('--i', String(i + 2)));
   });
   if (!reduced()) view.querySelectorAll(HEADLINES).forEach(splitWords);
+  view.querySelectorAll(EMPTY_TITLES).forEach(title => revealWords(title));
   void view.offsetWidth; // restart the animation on back-to-back changes
   view.setAttribute('data-enter', '');
   timer = setTimeout(() => view.removeAttribute('data-enter'), 900);

@@ -30,6 +30,7 @@ import { icon } from '../../ui/icons.js';
 import { shownDepartment } from '../schedule/index.js';
 import { sheepArt } from '../../ui/sheep-art.js';
 import { setLittle, talkFor } from '../../ui/little.js';
+import { revealWords } from '../../ui/motion.js';
 
 const SHEEP = SHEEPS.none;
 const TAGLINE = 'Always here to lend a little help.';
@@ -282,7 +283,7 @@ function conversation() {
       ${activityEntry()}
       ${noticed()}
       <p class="assistant-intro" aria-hidden="true">Hi, ${session.member?.memberName}. I’m Little.</p>
-      <h3 class="assistant-hello" aria-label="Hi, ${session.member?.memberName}. I’m Little. What can I help with?">${'What can I help with?'.split(' ').map((word, at) => html`<span class="w" aria-hidden="true" style="--i:${at}">${word}</span> `)}</h3>
+      <h3 class="assistant-hello" aria-label="Hi, ${session.member?.memberName}. I’m Little. What can I help with?">${'What can I help with?'.split(' ').map((word, at) => html`<span class="wf" aria-hidden="true" style="--d:${at * 30}ms">${word}</span> `)}</h3>
       ${shortcuts()}</section>`];
   }
   const messages = state.messages.map((message, index) => html`<div class="assistant-message" data-turn="${index}">
@@ -479,7 +480,14 @@ function updateConversation(thread) {
     if (existing && bubbleMarkup.get(existing) === markup) return;
     if (existing) existing.outerHTML = markup;
     else thread.insertAdjacentHTML('beforeend', markup);
-    bubbleMarkup.set(thread.children[index], markup);
+    const bubble = thread.children[index];
+    bubbleMarkup.set(bubble, markup);
+    // A reply that just arrived appears word by word; history never does.
+    const said = bubble.dataset.turn === undefined ? null : state.messages[Number(bubble.dataset.turn)];
+    if (said && fresh.has(said) && said.answer) {
+      fresh.delete(said);
+      revealWords(bubble.querySelector('.assistant-answer'), { skip: '.assistant-result' });
+    }
   });
   while (thread.children.length > messages.length) thread.lastElementChild.remove();
 }
@@ -594,8 +602,12 @@ function explain(error) {
   return problem(error, 'The assistant did not finish. Try again.');
 }
 
+/* Replies given while the sheet is open; only these reveal word by word. */
+const fresh = new WeakSet();
 function finish(question, answer, result = null, at = Date.now()) {
-  state.messages.push({ question, answer, result, at });
+  const message = { question, answer, result, at };
+  fresh.add(message);
+  state.messages.push(message);
 }
 
 /* An outcome line from the assistant, also kept in the server's copy. */
