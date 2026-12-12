@@ -7,6 +7,7 @@ import { defineActions } from '../../actions.js';
 import { data, ui, nameOf } from '../../store.js';
 import { render as redraw } from '../../render.js';
 import { notice, banner } from '../../ui/banners.js';
+import { withUndo } from '../../ui/undo.js';
 import { empty } from '../../ui/components.js';
 import { DUTY_DEFAULTS, departmentNamed, departmentOf, dutyName, dutyDefault } from '../../config/duties.js';
 import { normalizeAvailability, takesDuty, timeLabel, dutiesFor, WEEKLY_TIMES, SPECIAL_TIMES } from '../../lib/availability.js';
@@ -16,6 +17,7 @@ import { departments as state, roster, rosterLoaded, loadRoster, draftOf, hasDra
 import { saveProfile, profileSaving, setStatus, searchMembers, addMember, createDepartmentMember, addByName, missingMembers, servedDuties, resetPin, createInvite, cancelInvite, activeInvites, inviteLink, saveDutyDefault, saveManualOnly } from '../../services/departments.js';
 import { manualOnlyIn } from '../../lib/manual-only.js';
 import { managedDepartment } from './scope.js';
+import { icon } from '../../ui/icons.js';
 
 const dutiesOf = department => (departmentNamed(department) || { duties: [] }).duties;
 
@@ -121,7 +123,7 @@ const isNew = profile => Number(profile.createdAt) > Date.now() - 14 * 864e5;
 function memberRow(department, profile) {
   const waiting = notReady(profile);
   const summary = waiting || ('Can be scheduled · ' + plural(profile.eligibleDuties.length, 'duty', 'duties'));
-  return html`<button type="button" class="member-row${profile.status === 'inactive' ? ' is-inactive' : ''}" data-act="department-member" data-uid="${profile.memberUid}">
+  return html`<button type="button" class="member-row${profile.status === 'inactive' ? ' is-inactive' : ''}" data-act="department-member" data-uid="${profile.memberUid}" data-vt="member-${profile.memberUid}">
     <span class="member-open">
       <span class="member-name">${nameOf(profile.memberName)}</span>
       <span class="member-tags">${leadersOf(department).includes(profile.memberName) ? html`<span class="tag">Leader</span>` : ''}
@@ -205,8 +207,8 @@ function memberProfile(department, uid) {
   // Only administrators reset the PIN of a leader, an administrator or a song
   // editor, or of someone inactive here (the server counts active members only).
   const reset = canResetPin(profile.memberName, department) && (isAdmin() || (!inactive && !isPrivileged(profile.memberName)));
-  return html`<button type="button" class="link" data-act="department-member-back">Back to ${department}</button>
-    <h2 class="screen-title">${nameOf(profile.memberName)} <span class="status profile-status${inactive ? ' is-inactive' : ''}">${inactive ? 'Inactive' : 'Active'}</span></h2>
+  return html`<button type="button" class="back-link" data-act="department-member-back">${icon('chevron-left')}Back to ${department}</button>
+    <h2 class="screen-title" data-vt="member-${uid}">${nameOf(profile.memberName)} <span class="status profile-status${inactive ? ' is-inactive' : ''}">${inactive ? 'Inactive' : 'Active'}</span></h2>
     ${lastChange(profile)}
     ${canEdit || reset ? html`<div class="button-row profile-actions">
       ${canEdit ? html`<button type="button" class="ghost small" data-act="department-status" data-status="${inactive ? 'active' : 'inactive'}"${saving ? ' disabled' : ''}>${inactive ? 'Make active' : 'Make inactive'}</button>` : ''}
@@ -334,9 +336,10 @@ defineActions({
       const { department, uid } = current();
       const profile = draftOf(department, uid);
       if (!profile) return;
-      if (el.dataset.status === 'inactive' &&
-        !confirm('Make ' + nameOf(profile.memberName) + ' inactive in ' + department + '? Fill and the planner stop offering them. They keep the duties they already have.')) return;
-      setStatus(department, uid, el.dataset.status);
+      const status = el.dataset.status, before = profile.status || 'active';
+      if (status === before) return;
+      withUndo(nameOf(profile.memberName) + (status === 'inactive' ? ' is inactive in ' + department + ' now.' : ' is active again.'),
+        () => setStatus(department, uid, status, { quiet: true }), () => setStatus(department, uid, before, { quiet: true }));
     }
   },
   'department-reset-pin': {

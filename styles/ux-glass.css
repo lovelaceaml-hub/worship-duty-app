@@ -1,0 +1,162 @@
+/* Round 6 (Anthony, 2026-12-12): see-through frosted glass boxes over a
+   soft pastel wash, and effects that are always gently alive (sparkle,
+   float, shine). Everything moving stops under Reduce Motion. */
+
+/* ---- The page: a faint pastel wash for the glass to blur ---- */
+html[data-appearance="prism"] body { background: transparent; }
+html[data-appearance="prism"] {
+  background-color: var(--canvas);
+  background-image:
+    radial-gradient(44vmax 34vmax at 10% 14%, color-mix(in srgb, var(--pastel-lavender-dot, #a191e6) 30%, transparent), transparent 70%),
+    radial-gradient(40vmax 32vmax at 92% 34%, color-mix(in srgb, var(--pastel-mint-dot, #64c391) 26%, transparent), transparent 70%),
+    radial-gradient(46vmax 36vmax at 26% 82%, color-mix(in srgb, var(--pastel-peach-dot, #f2a47a) 26%, transparent), transparent 70%),
+    radial-gradient(36vmax 30vmax at 88% 90%, color-mix(in srgb, var(--pastel-sky-dot, #78ade9) 28%, transparent), transparent 70%);
+  background-attachment: fixed;
+}
+
+/* ---- Frosted glass boxes ---- */
+html[data-appearance="prism"] {
+  --glass: rgba(255, 255, 255, .52);
+  --glass-strong: rgba(255, 255, 255, .68);
+  --glass-edge: rgba(255, 255, 255, .75);
+  --glass-shadow: 0 1px 0 rgba(255, 255, 255, .6) inset, 0 8px 24px rgba(30, 30, 60, .06);
+}
+@media (prefers-color-scheme: dark) {
+  html[data-appearance="prism"] {
+    --glass: rgba(38, 38, 44, .5);
+    --glass-strong: rgba(44, 44, 52, .66);
+    --glass-edge: rgba(255, 255, 255, .1);
+    --glass-shadow: 0 1px 0 rgba(255, 255, 255, .06) inset, 0 8px 24px rgba(0, 0, 0, .3);
+  }
+}
+html[data-appearance="prism"] #view :is(.card, .duty-item:not(.is-past), .sch-card, .sch-daycard, .tk-section, .wn-card),
+html[data-appearance="prism"] #song-root :is(.guide-results, .song-list),
+html[data-appearance="prism"] .wn-card {
+  border: 1px solid var(--glass-edge) !important;
+  background: var(--glass) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(170%); backdrop-filter: blur(22px) saturate(170%);
+  box-shadow: var(--glass-shadow);
+}
+/* A box inside a box stays a little clearer, so the layers read. */
+html[data-appearance="prism"] #view :is(.card, .sch-daycard) :is(.card, .sch-card) { background: var(--glass-strong) !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
+@media (prefers-reduced-transparency: reduce) {
+  html[data-appearance="prism"] #view :is(.card, .duty-item:not(.is-past), .sch-card, .sch-daycard),
+  html[data-appearance="prism"] #song-root :is(.guide-results, .song-list) { background: var(--surface) !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  html[data-appearance="prism"] { background-image: none; }
+}
+
+/* ---- The song picker: off the edge, in a frosted scroll box, with a slider ---- */
+html[data-appearance="prism"] #song-root .guide-results { position: relative; padding: 6px 10px 6px 8px; border-radius: 20px; }
+html[data-appearance="prism"] #song-root .guide-hit { padding-right: 0; }
+html[data-appearance="prism"] #song-root .guide-jump { margin: 4px 4px 10px; }
+html[data-appearance="prism"] #song-root .guide-jump input[type=range] { width: 100%; height: 28px; margin: 0; accent-color: var(--ink); background: none; }
+html[data-appearance="prism"] #song-root .guide-jump-marks { display: flex; justify-content: space-between; margin: -2px 2px 0; color: var(--muted); font-size: 0.6875rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* ---- Schedule: the day's date and time in the service's color ---- */
+html[data-appearance="prism"] #view .sch-daycard[data-pastel] .sch-daycard-title { background: color-mix(in srgb, var(--pc) 80%, transparent) !important; color: var(--pc-ink); }
+html[data-appearance="prism"] #view .sch-card[data-pastel] .sch-card-time { background: var(--pc); color: var(--pc-ink); }
+html[data-appearance="prism"] #view .sch-daycard[data-pastel] .sch-time[aria-pressed="true"] { border-color: transparent; background: var(--pc); color: var(--pc-ink); }
+
+/* ---- Tasks: the back is a swipe; the button shows only to the keyboard ---- */
+html[data-appearance="prism"] #view .account-back { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+html[data-appearance="prism"] #view .account-back:focus-visible { position: static; width: 40px; height: 40px; clip-path: none; margin-bottom: 8px; border-radius: 50%; }
+
+/* ---- The next duty: glow, a shine that sweeps across, and sparkles ---- */
+html[data-appearance="prism"] #view .duty-item.is-next { position: relative; overflow: visible; }
+html[data-appearance="prism"] #view .duty-item.is-next::after {
+  content: ""; position: absolute; inset: 0; z-index: 0; border-radius: inherit; pointer-events: none; opacity: 0;
+  background: linear-gradient(105deg, transparent 30%, rgba(255, 255, 255, .7) 48%, transparent 66%) no-repeat;
+  background-size: 250% 100%; mix-blend-mode: soft-light;
+}
+.duty-sparkles { position: absolute; inset: -6px; z-index: 2; pointer-events: none; }
+.duty-sparkles i {
+  position: absolute; width: 9px; height: 9px; opacity: 0;
+  background: var(--pc-dot, #e3c14a);
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+}
+.duty-sparkles i:nth-child(1) { top: 0; left: 18%; }
+.duty-sparkles i:nth-child(2) { top: 6px; right: 12%; width: 7px; height: 7px; }
+.duty-sparkles i:nth-child(3) { bottom: 4px; left: 42%; width: 6px; height: 6px; }
+.duty-sparkles i:nth-child(4) { top: 40%; right: -2px; width: 8px; height: 8px; }
+.duty-sparkles i:nth-child(5) { top: 30%; left: -3px; width: 6px; height: 6px; }
+@media (prefers-reduced-motion: no-preference) {
+  html[data-appearance="prism"] #view .duty-item.is-next::after { animation: duty-shine 4.5s ease-in-out 1s infinite; }
+  .duty-sparkles i { animation: duty-twinkle 2.8s ease-in-out infinite; }
+  .duty-sparkles i:nth-child(2) { animation-delay: .6s; }
+  .duty-sparkles i:nth-child(3) { animation-delay: 1.3s; }
+  .duty-sparkles i:nth-child(4) { animation-delay: 1.9s; }
+  .duty-sparkles i:nth-child(5) { animation-delay: 2.3s; }
+}
+@keyframes duty-shine { 0% { opacity: 0; background-position: 120% 0; } 15% { opacity: 1; } 45%, 100% { opacity: 0; background-position: -60% 0; } }
+@keyframes duty-twinkle { 0%, 100% { opacity: 0; transform: scale(.3) rotate(0deg); } 40% { opacity: 1; transform: scale(1) rotate(45deg); } 70% { opacity: 0; transform: scale(.5) rotate(90deg); } }
+
+/* ---- Always a little alive ---- */
+@media (prefers-reduced-motion: no-preference) {
+  /* This week's date boxes float. */
+  html[data-appearance="prism"] .duty-tl-day.is-soon:not(.is-free) .duty-tl-box { animation: glass-float 4.2s ease-in-out infinite; }
+  html[data-appearance="prism"] .duty-tl-day.is-feast .duty-tl-box { animation: glass-float 3.6s ease-in-out infinite, glass-pulse 3.6s ease-in-out infinite; }
+  /* Cards and rows arrive one after another. */
+  html[data-appearance="prism"] #view .duty-timeline .duty-tl-day { animation: glass-in .5s cubic-bezier(.16, 1, .3, 1) both; animation-delay: calc(min(var(--d, 0), 10) * 45ms); }
+  html[data-appearance="prism"] #song-root .age-dot.is-red { animation: glass-pulse 2.4s ease-in-out infinite; }
+  /* Pressing anything round or a card gives a small spring. */
+  html[data-appearance="prism"] #view :is(.duty-item-head, .duty-round, .duty-pill, .sch-card-head):active { transform: scale(.98); transition: transform .12s; }
+}
+@keyframes glass-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+@keyframes glass-pulse { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 0%, transparent); } 50% { box-shadow: 0 0 0 4px color-mix(in srgb, currentColor 14%, transparent); } }
+@keyframes glass-in { from { opacity: 0; transform: translateY(10px) scale(.985); } }
+
+/* ---- The opening card: Little, very much awake ---- */
+.wn-hero { position: relative; display: grid; place-items: center; width: 140px; height: 118px; margin: -4px auto 2px; }
+.wn-glow { position: absolute; inset: 14px 22px 18px; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--pastel-butter, #fbf1cc) 90%, transparent), transparent); filter: blur(6px); }
+.wn-bounce { position: relative; z-index: 1; display: block; transform-origin: 50% 100%; }
+.wn-hero .wn-sheep { display: block; width: 84px; height: 84px; transform-origin: 50% 70%; }
+.wn-shadow { position: absolute; bottom: 10px; left: 50%; width: 54px; height: 8px; margin-left: -27px; border-radius: 50%; background: rgba(0, 0, 0, .12); filter: blur(2px); }
+.wn-hi {
+  position: absolute; top: 2px; right: -6px; z-index: 2; padding: 4px 10px; border-radius: 14px 14px 14px 4px;
+  background: var(--ink); color: var(--surface); font-size: 0.8125rem; font-weight: 700; opacity: 0;
+}
+.wn-sparkles { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.wn-sparkles i { position: absolute; width: 10px; height: 10px; opacity: 0; background: #f2c94c; clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); }
+.wn-sparkles i:nth-child(1) { top: 10px; left: 14px; }
+.wn-sparkles i:nth-child(2) { top: 28px; right: 10px; width: 8px; height: 8px; background: #ec8cab; }
+.wn-sparkles i:nth-child(3) { bottom: 30px; left: 6px; width: 7px; height: 7px; background: #8ec5f0; }
+.wn-sparkles i:nth-child(4) { bottom: 22px; right: 18px; width: 9px; height: 9px; background: #a8dbb9; }
+.wn-sparkles i:nth-child(5) { top: 0; left: 50%; width: 6px; height: 6px; background: #b9a7f2; }
+.wn-sparkles i:nth-child(6) { top: 52%; left: 30px; width: 5px; height: 5px; }
+@media (prefers-reduced-motion: no-preference) {
+  .wn[open] .wn-bounce { animation: wn-pop .7s cubic-bezier(.34, 1.56, .64, 1) .15s both, wn-hop 3.2s cubic-bezier(.45, 0, .2, 1) 1.1s infinite; }
+  .wn[open] .wn-sheep { animation: wn-tilt 3.2s ease-in-out 1.1s infinite; }
+  .wn[open] .wn-shadow { animation: wn-shadow 3.2s cubic-bezier(.45, 0, .2, 1) 1.1s infinite; }
+  .wn[open] .wn-glow { animation: wn-glow 2.6s ease-in-out infinite; }
+  .wn[open] .wn-hi { animation: wn-hi 3.2s ease-in-out .9s infinite; }
+  .wn[open] .wn-sparkles i { animation: duty-twinkle 2.2s ease-in-out infinite; }
+  .wn[open] .wn-sparkles i:nth-child(2) { animation-delay: .35s; }
+  .wn[open] .wn-sparkles i:nth-child(3) { animation-delay: .8s; }
+  .wn[open] .wn-sparkles i:nth-child(4) { animation-delay: 1.2s; }
+  .wn[open] .wn-sparkles i:nth-child(5) { animation-delay: 1.6s; }
+  .wn[open] .wn-sparkles i:nth-child(6) { animation-delay: 1.9s; }
+  .wn[open] .wn-list li { animation: glass-in .5s cubic-bezier(.16, 1, .3, 1) both; }
+  .wn[open] .wn-list li:nth-child(2) { animation-delay: .08s; }
+  .wn[open] .wn-list li:nth-child(3) { animation-delay: .16s; }
+  .wn[open] .wn-list li:nth-child(4) { animation-delay: .24s; }
+  .wn[open] .wn-list li:nth-child(5) { animation-delay: .32s; }
+}
+@media (prefers-reduced-motion: reduce) { .wn-hi { opacity: 1; } }
+@keyframes wn-pop { from { opacity: 0; transform: scale(.3) translateY(20px); } }
+@keyframes wn-hop {
+  0%, 55%, 100% { transform: translateY(0) scale(1, 1); }
+  8% { transform: translateY(0) scale(1.08, .9); }
+  20% { transform: translateY(-16px) scale(.94, 1.08); }
+  32% { transform: translateY(0) scale(1.06, .94); }
+  40% { transform: translateY(-6px) scale(1, 1); }
+  48% { transform: translateY(0) scale(1.02, .98); }
+}
+@keyframes wn-tilt { 0%, 55%, 100% { rotate: 0deg; } 64% { rotate: -9deg; } 74% { rotate: 8deg; } 84% { rotate: -4deg; } }
+@keyframes wn-shadow { 0%, 55%, 100% { transform: scaleX(1); opacity: 1; } 20% { transform: scaleX(.6); opacity: .5; } 40% { transform: scaleX(.85); } }
+@keyframes wn-glow { 0%, 100% { opacity: .7; transform: scale(.95); } 50% { opacity: 1; transform: scale(1.08); } }
+@keyframes wn-hi { 0%, 8% { opacity: 0; transform: scale(.4) translateY(6px); } 14%, 70% { opacity: 1; transform: scale(1) translateY(0); } 78%, 100% { opacity: 0; transform: scale(.8) translateY(-4px); } }
+
+/* Large text: a Manage queue card never pushes the page sideways. */
+html[data-appearance="prism"] #view .manage-queue { grid-template-columns: minmax(0, 1fr); }
+html[data-appearance="prism"] #view .manage-queue-card { min-width: 0; }
+html[data-appearance="prism"] #view .manage-queue-card .request-answer { flex-wrap: wrap; }

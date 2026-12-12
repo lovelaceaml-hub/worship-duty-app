@@ -9,6 +9,7 @@ import { defineActions } from '../../actions.js';
 import { data, ui, session, nameOf, readText, writeText } from '../../store.js';
 import { render as redraw } from '../../render.js';
 import { notice } from '../../ui/banners.js';
+import { withUndo } from '../../ui/undo.js';
 import { departmentOf, dutyName } from '../../config/duties.js';
 import { isUpcoming } from '../../lib/services.js';
 import { todayISO, shortDate } from '../../lib/dates.js';
@@ -177,9 +178,17 @@ defineActions({
     allowed: () => !ui.plan.busy && !ui.plan.filling,
     run: () => {
       const count = proposalCount();
-      if (count > 3 && !confirm('Discard the ' + plural(count, 'filled duty', 'filled duties') + '? Nothing was saved yet.')) return;
-      discardProposals();
-      redraw();
+      if (!count) { discardProposals(); redraw(); return; }
+      // Nothing was saved yet, so Undo simply puts the filled duties back.
+      const kept = ['proposals', 'unfilled', 'skipped', 'scope', 'source'].map(key => [key, ui.plan[key]]);
+      const plan = ui.plan;
+      withUndo('Discarded ' + plural(count, 'filled duty', 'filled duties') + '.',
+        () => { discardProposals(); redraw(); },
+        () => {
+          if (ui.plan !== plan || proposalCount()) return false;
+          kept.forEach(([key, value]) => { ui.plan[key] = value; });
+          redraw();
+        });
     }
   },
   'plan-show': () => {

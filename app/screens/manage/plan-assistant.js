@@ -5,7 +5,7 @@ import { canonical, data, feature, session, ui } from '../../store.js';
 import { goTo, mayLeave, render as redraw } from '../../render.js';
 import { DEPARTMENTS, departmentOf, dutyName } from '../../config/duties.js';
 import { monthName, shortDate, todayISO } from '../../lib/dates.js';
-import { byStart, isUpcoming } from '../../lib/services.js';
+import { byStart, isUpcoming, serviceId } from '../../lib/services.js';
 import { fillDuties } from '../../lib/fill.js';
 import { whyNot } from '../../lib/availability.js';
 import { isManualOnly } from '../../lib/manual-only.js';
@@ -24,23 +24,28 @@ import { draftOnly } from '../../preview.js';
 import { sendRequest } from '../../services/requests.js';
 import { sendFeedback } from '../../services/feedback.js';
 import { openRequestFor } from '../../lib/requests.js';
-import { serviceId } from '../../lib/services.js';
+import { SHEEP as SHEEPS, allAlerts, followAlert, markAlertsSeen } from '../../services/alerts.js';
+import { activityUnseen } from '../../ui/header-tools.js';
+import { icon } from '../../ui/icons.js';
+import { shownDepartment } from '../schedule/index.js';
+import { setLittle, talkFor } from '../../ui/little.js';
+import { revealWords } from '../../ui/motion.js';
+import { countdownOn, countdownFill, onCountdown } from '../../ui/countdown.js';
 
-/* The white sheep (the build stamps ?v= so it is stored for offline use). */
-const SHEEP = 'assets/sheep/white.webp?v=DEV';
+const SHEEP = SHEEPS.none;
 const TAGLINE = 'Always here to lend a little help.';
 
 const dialog = () => document.getElementById('schedule-assistant-dialog');
 const footerCopy = draftOnly
   ? 'Draft preview · Changes last until reload'
   : 'Suggestions stay in review until you add them to the schedule.';
-const emptyState = scope => ({ scope, busy: '', error: '', announcement: '', question: '', table: '', xlsxChoice: null, messages: [], loaded: false, topics: false });
+const emptyState = scope => ({ scope, busy: '', error: '', announcement: '', question: '', xlsxChoice: null, messages: [], loaded: false, topics: false });
 let state = null;
 let previous = null;
 
 const arrow = html`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M5 12h13m-5-5 5 5-5 5" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-/* The ↪ on suggestion cards, and the header's menu, close and send icons. */
-const turn = html`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M5 6v4a4 4 0 0 0 4 4h10m-4-4 4 4-4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+/* The chevron on suggestion rows, and the header's menu, close and send icons. */
+const chevron = html`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="m9 6 6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const menuIcon = html`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M4 8h16M4 16h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`;
 const closeIcon = html`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>`;
 const upIcon = html`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M12 19V5m-6 6 6-6 6 6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
@@ -61,18 +66,13 @@ function descriptor() {
   const waiting = waitingScope();
   const current = currentScope();
   const allowed = managedDepartments();
-  if (!leading()) return { ...currentScope(), department: 'Mine', month: ui.tab === 'schedule' && ui.schedule.month ? ui.schedule.month : currentScope().month || todayISO().slice(0, 7), uid: session.user?.uid };
-  const filteredDepartment = ui.departmentFilter;
-  const department = filteredDepartment !== 'All' && allowed.includes(filteredDepartment)
-    ? filteredDepartment
-    : filteredDepartment === 'All' && allowed.includes('All') ? 'All'
-      : allowed.includes(current.department) ? current.department : (allowed[0] || '');
-  const scope = waiting || {
-    ...current,
-    department,
-    month: ui.tab === 'schedule' && ui.schedule.month ? ui.schedule.month : current.month
-  };
-  return { ...scope, uid: session.user?.uid };
+  const month = ui.tab === 'schedule' && ui.schedule.month ? ui.schedule.month : current.month;
+  const uid = session.user?.uid;
+  if (!leading()) return { ...current, department: 'Mine', month: month || todayISO().slice(0, 7), uid };
+  const filtered = shownDepartment();
+  const department = allowed.includes(filtered) ? filtered
+    : allowed.includes(current.department) ? current.department : (allowed[0] || '');
+  return { ...(waiting || { ...current, department, month }), uid };
 }
 function active(snapshot) {
   if (!snapshot || state !== snapshot || !dialog()?.open || !planAssistantAvailable()) return false;
@@ -113,6 +113,7 @@ function close(refocus = true) {
   sheet?.classList.remove('assistant-keyboard');
   previous = refocus && state ? { ...state, pending: '', busy: '', error: '' } : null;
   state = null;
+  setLittle('idle');
   if (sheet?.open) sheet.close();
   if (sheet) {
     sheet.classList.remove('assistant-drop');
@@ -129,11 +130,14 @@ export function openPlanAssistant() {
   state = saved && scope.uid === saved.uid && scope.month === saved.month && scope.department === saved.department
     ? previous : emptyState(scope);
   previous = null;
+  // What is waiting shows as Little's messages after what was said before this opening.
+  state.noticedAt = Date.now();
   paint();
   if (!state.loaded) loadHistory(state);
   sheet.querySelector('[data-assistant-footer]').textContent = state.scope.department === 'Mine' && !draftOnly
     ? 'Little asks before it sends or saves anything.' : footerCopy;
   sheet.showModal();
+  markAlertsSeen();
   watchViewport(true);
   fitToViewport();
   sheet.onscroll = () => { if (sheet.scrollTop) sheet.scrollTop = 0; };
@@ -200,9 +204,9 @@ function askPanel() {
   return html`<div class="assistant-dock">
     <div class="assistant-composer">
       <button class="assistant-add" type="button" data-act="assistant-attachments" aria-label="Add attachment" aria-controls="assistant-attachments" aria-expanded="false"${disabled}${state.scope.department === 'Mine' ? ' hidden' : ''}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
-      ${attachmentPanel(state, !!data.settings.sheetId)}
-      <form class="assistant-entry" data-act="assistant-ask">
-        <textarea id="assistant-question" name="question" aria-label="Ask Little" data-input="assistant-edit" rows="1" maxlength="500" placeholder="Ask Little"${disabled}>${state.question}</textarea>
+      ${attachmentPanel()}
+      <form class="assistant-entry" data-act="assistant-ask" autocomplete="off">
+        <textarea id="assistant-question" name="question" aria-label="Ask Little Assistant" data-input="assistant-edit" rows="1" maxlength="500" placeholder="Ask Little Assistant" autocomplete="off" autocapitalize="sentences" enterkeyhint="send" inputmode="text"${disabled}>${state.question}</textarea>
         <button class="assistant-send" aria-label="Send message" type="submit"${state.busy || !state.question.trim() ? ' disabled' : ''}>${upIcon}</button>
       </form>
     </div>
@@ -233,35 +237,72 @@ function answerMarkup(answer) {
     : html`<p>${inlineAnswer(block)}</p>`);
 }
 
-const commonStarters = () => html`
-        ${feature('changeRequests') ? html`<button type="button" data-act="assistant-starter" data-question="I need a change to one of my duties.">Request a change ${turn}</button>` : ''}
-        ${draftOnly ? '' : html`<button type="button" data-act="assistant-starter" data-question="I want to report a problem or make a suggestion about the app.">Report a problem or suggestion ${turn}</button>`}`;
 const presidesSoon = () => data.services.some(service => isUpcoming(service) && service.assignments?.Presider === session.member?.memberName);
 
 function shortcuts() {
-  if (state.scope.department === 'Mine') {
-    return html`<div class="assistant-starters" role="group" aria-label="Suggested questions">
-        <button type="button" data-act="assistant-mine">When am I serving? ${turn}</button>
-        ${presidesSoon() ? html`<button type="button" data-act="assistant-starter" data-question="Help me pick songs for my next Presider duty.">Help me pick songs ${turn}</button>` : ''}
-        ${commonStarters()}
-        <button type="button" data-act="assistant-starter" data-question="What can you help me with?">What can you do? ${turn}</button>
-      </div>`;
-  }
+  const mine = state.scope.department === 'Mine';
   return html`<div class="assistant-starters" role="group" aria-label="Suggested questions">
-        <button type="button" data-act="assistant-mine">When am I serving? ${turn}</button>
-        <button type="button" data-act="assistant-gaps">Show gaps ${turn}</button>
-        ${proposalCount() ? html`<button type="button" data-act="assistant-existing">Review current draft ${turn}</button>`
-          : html`<button type="button" data-act="assistant-draft">Draft empty duties ${turn}</button>`}
-        ${commonStarters()}
+        <button type="button" data-act="assistant-mine">When am I serving? ${chevron}</button>
+        ${mine ? (presidesSoon() ? html`<button type="button" data-act="assistant-starter" data-question="Help me pick songs for my next Presider duty.">Help me pick songs ${chevron}</button>` : '')
+          : html`<button type="button" data-act="assistant-gaps">Show gaps ${chevron}</button>
+        ${proposalCount() ? html`<button type="button" data-act="assistant-existing">Review current draft ${chevron}</button>`
+          : html`<button type="button" data-act="assistant-draft">Draft empty duties ${chevron}</button>`}`}
+        ${feature('changeRequests') ? html`<button type="button" data-act="assistant-starter" data-question="I need a change to one of my duties.">Request a change ${chevron}</button>` : ''}
+        ${draftOnly ? '' : html`<button type="button" data-act="assistant-starter" data-question="I want to report a problem or make a suggestion about the app.">Report a problem or suggestion ${chevron}</button>`}
+        ${mine ? html`<button type="button" data-act="assistant-starter" data-question="What can you help me with?">What can you do? ${chevron}</button>` : ''}
       </div>`;
+}
+
+/* L2: what is waiting for this member (services/alerts.js), as Little's own
+   messages: the sheep, then a bubble per item with its colour dot, its words
+   and a button to where it is handled. They rise one after another. With
+   several, the selected item's button fills left to right and then the next
+   one is selected (ui/countdown.js); a tap or swipe there stops it. */
+let littleAt = 0;
+function noticed() {
+  const alerts = allAlerts();
+  if (!alerts.length) return '';
+  const plays = alerts.length > 1 && countdownOn('little-items');
+  const on = littleAt % alerts.length;
+  return html`<section class="assistant-noticed" aria-label="Little noticed">
+      <ul class="little-items"${plays ? html` data-countdown="little-items"` : ''}>${alerts.map((alert, at) => html`<li class="little-note" data-alert="${alert.kind}" style="animation-delay:${at * 60}ms">
+        <img class="little-avatar" src="${SHEEP}" alt="" width="28" height="28">
+        <div class="little-bubble"><span class="sr-only">Little: </span>
+          <span class="little-dot" aria-hidden="true"></span>
+          <span class="little-text"><small>${alert.label}</small>${alert.text}</span>
+          <button type="button" class="${at === on ? 'little-go is-on' : 'little-go'}" data-act="little-follow" data-target="${alert.target}" aria-label="${alert.action}: ${alert.text}">${at === on && plays ? countdownFill() : ''}${alert.action}</button>
+        </div></li>`)}</ul></section>`;
+}
+
+/* The countdown moves the selection to the next item in place, so the chat
+   around it is not drawn again. */
+onCountdown('little-items', set => {
+  const buttons = Array.from(set.querySelectorAll('.little-go'));
+  if (buttons.length < 2) return;
+  const was = Math.max(0, buttons.findIndex(button => button.classList.contains('is-on')));
+  littleAt = (was + 1) % buttons.length;
+  buttons[was].classList.remove('is-on');
+  buttons[was].querySelector('.countdown-fill')?.remove();
+  buttons[littleAt].classList.add('is-on');
+  buttons[littleAt].insertAdjacentHTML('afterbegin', String(countdownFill()));
+});
+
+/* Recent activity: the member's duty changes, their requests, What's new
+   and, for leaders, requests waiting for them (ui/header-tools.js). A dot
+   shows while something there is unseen. */
+function activityEntry() {
+  const fresh = activityUnseen();
+  return html`<button type="button" class="assistant-activity${fresh ? ' has-dot' : ''}" data-act="assistant-activity" ${fresh ? html` aria-description="New"` : ''}>
+        ${icon('history')}<span>Recent activity</span>${fresh ? html`<span class="assistant-activity-dot" aria-hidden="true"></span>` : ''}${chevron}</button>`;
 }
 
 function conversation() {
   if (!state.messages.length && !state.busy) {
     return [html`<section class="assistant-welcome">
+      ${activityEntry()}
+      ${noticed()}
       <p class="assistant-intro" aria-hidden="true">Hi, ${session.member?.memberName}. I’m Little.</p>
-      <h3 class="assistant-hello" aria-label="Hi, ${session.member?.memberName}. I’m Little. What can I help with?">${'What can I help with?'.split(' ').map((word, at) => html`<span aria-hidden="true" style="animation-delay:${at * 60}ms">${word}</span> `)}</h3>
-      <p class="assistant-insight">A little insight</p>
+      <h3 class="assistant-hello" aria-label="Hi, ${session.member?.memberName}. I’m Little. What can I help with?">${'What can I help with?'.split(' ').map((word, at) => html`<span class="wf" aria-hidden="true" style="--d:${at * 30}ms">${word}</span> `)}</h3>
       ${shortcuts()}</section>`];
   }
   const messages = state.messages.map((message, index) => html`<div class="assistant-message" data-turn="${index}">
@@ -271,6 +312,11 @@ function conversation() {
       </div>` : ''}
       ${message.at ? html`<time class="assistant-time" datetime="${new Date(message.at).toISOString()}">${when(message.at)}</time>` : ''}
     </div>`);
+  const notes = noticed();
+  if (notes) {
+    const after = state.messages.findIndex(message => message.at > state.noticedAt);
+    messages.splice(after === -1 ? messages.length : after, 0, notes);
+  }
   if (state.busy && state.pending) messages.push(html`<div class="assistant-message"><p class="assistant-question">${state.pending}</p><span class="assistant-seen" aria-hidden="true">Seen</span></div>`);
   return messages;
 }
@@ -368,13 +414,6 @@ function importDetails(result) {
   </details>`;
 }
 
-const editableIssues = new Set(['service-unmatched', 'duty-unmatched', 'member-unmatched', 'member-unreadable', 'date-unreadable', 'duplicate-conflict', 'no unique roster match']);
-const repairableRows = result => (result.skippedDetails || []).filter(row => editableIssues.has(row.reason));
-const quoteCell = value => {
-  const text = String(value || '');
-  return /[\t\r\n"]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
-};
-
 function songGroups(items = []) {
   const groups = new Map();
   for (const item of items) {
@@ -388,16 +427,17 @@ function songGroups(items = []) {
 function results(result, index) {
   if (result.kind === 'import') {
     const { rows = [], skipped = 0, reasons = new Map() } = result;
+    const songs = result.items || result.songs || [];
     const reasonPairs = reasons instanceof Map ? Array.from(reasons) : Array.isArray(reasons) ? reasons : [];
     const reasonSummary = reasonPairs.map(([why, count]) => importReason(why) + ' · ' + count).join('  ');
     return html`<section class="assistant-result" aria-label="Import review">
-      <div><h3 class="assistant-matches" tabindex="-1">${result.documentType === 'songs' ? (result.items || result.songs || []).length ? plural((result.items || result.songs).length, 'song row found', 'song rows found') : 'No song rows recognized' : result.documentType === 'unknown' ? 'Schedule rows could not be read' : rows.length ? plural(rows.length, 'assignment ready', 'assignments ready') : 'No assignments ready'}</h3>
+      <div><h3 class="assistant-matches" tabindex="-1">${result.documentType === 'songs' ? songs.length ? plural(songs.length, 'song row found', 'song rows found') : 'No song rows recognized' : result.documentType === 'unknown' ? 'Schedule rows could not be read' : rows.length ? plural(rows.length, 'assignment ready', 'assignments ready') : 'No assignments ready'}</h3>
         <p class="assistant-import-scope">${monthName(state.scope.month)} · ${scopeLabel(state.scope.department)}</p></div>
       ${result.documentNote ? html`<p class="assistant-skips">${result.documentNote}</p>` : ''}
-      ${(result.items || result.songs)?.length ? html`<section class="assistant-song-review" aria-label="Songs found in the schedule">
-        <h4>${plural((result.items || result.songs).length, 'song found', 'songs found')}</h4>
+      ${songs.length ? html`<section class="assistant-song-review" aria-label="Songs found in the schedule">
+        <h4>${plural(songs.length, 'song found', 'songs found')}</h4>
         <p class="assistant-skips">Read from the source schedule. Each review checks titles against the song catalog.</p>
-        ${songGroups(result.items || result.songs).map((group, groupIndex) => {
+        ${songGroups(songs).map((group, groupIndex) => {
           const review = result.songReviews?.[groupIndex];
           return html`<div class="assistant-song-group">
           <strong>${[group.date, group.service].filter(Boolean).join(' · ')}</strong>
@@ -411,7 +451,7 @@ function results(result, index) {
           ${!review ? html`<button class="assistant-primary" type="button" data-act="assistant-song-review" data-index="${index}" data-group="${groupIndex}">Check against song catalog</button>` : ''}
         </div>`;
         })}</section>` : ''}
-      ${result.documentType === 'songs' && !(result.items || result.songs)?.length ? html`<p class="assistant-skips">This looks like a song schedule. The image did not yield song rows that can be reviewed yet.</p>` : ''}
+      ${result.documentType === 'songs' && !songs.length ? html`<p class="assistant-skips">This looks like a song schedule. The image did not yield song rows that can be reviewed yet.</p>` : ''}
       ${result.notice ? html`<p class="assistant-skips">${result.notice}</p>` : ''}
       ${skipped ? html`<p class="assistant-skips">${plural(skipped, 'source row not added', 'source rows not added')}${reasonSummary ? ' · ' + reasonSummary : ''}</p>` : ''}
       ${rows.length ? html`<ol class="assistant-rows" aria-label="Assignments ready for review">${rows.map(row => {
@@ -419,7 +459,6 @@ function results(result, index) {
         return html`<li><span><strong>${dutyName(row.duty)}</strong><small>${row.when || [source.date, source.service].filter(Boolean).join(' · ')}</small></span><b>${row.memberName}</b></li>`;
       })}</ol>` : ''}
       ${importDetails(result)}
-      ${repairableRows(result).length ? html`<button class="assistant-retry" type="button" data-act="assistant-correct-rows" data-index="${index}">Correct ${plural(repairableRows(result).length, 'row', 'rows')} with unclear matches</button>` : ''}
       ${rows.length ? draftAction('stage', index, 'Review in month plan') : ''}
     </section>`;
   }
@@ -460,7 +499,14 @@ function updateConversation(thread) {
     if (existing && bubbleMarkup.get(existing) === markup) return;
     if (existing) existing.outerHTML = markup;
     else thread.insertAdjacentHTML('beforeend', markup);
-    bubbleMarkup.set(thread.children[index], markup);
+    const bubble = thread.children[index];
+    bubbleMarkup.set(bubble, markup);
+    // A reply that just arrived appears word by word; history never does.
+    const said = bubble.dataset.turn === undefined ? null : state.messages[Number(bubble.dataset.turn)];
+    if (said && fresh.has(said) && said.answer) {
+      fresh.delete(said);
+      revealWords(bubble.querySelector('.assistant-answer'), { skip: '.assistant-result' });
+    }
   });
   while (thread.children.length > messages.length) thread.lastElementChild.remove();
 }
@@ -523,7 +569,7 @@ function paint() {
   sheet.querySelector('.assistant-header').innerHTML = String(html`
       <button class="assistant-round assistant-menu" type="button" data-act="assistant-topics" aria-label="Topics and earlier chats" aria-controls="assistant-topics" aria-expanded="${!!state.topics}">${menuIcon}</button>
       <div class="assistant-identity">
-        <img class="assistant-sheep" src="${SHEEP}" alt="" width="58" height="58" data-act="assistant-topics">
+        <span class="assistant-sheep little-live" data-act="assistant-topics"><img class="little-sheep-img" src="${SHEEP}" alt="" width="58" height="58"></span>
         <div class="assistant-name"><h2 id="schedule-assistant-title">Little Assistant</h2>
           <p class="assistant-tagline">${TAGLINE}</p>
           <p class="assistant-status" aria-hidden="true">${state.busy ? 'Little is on it!' : ''}</p></div>
@@ -532,6 +578,8 @@ function paint() {
     `);
   topicsSlot(sheet).innerHTML = String(topicsPanel());
   sheet.querySelector('.assistant-header').toggleAttribute('data-busy', !!state.busy);
+  // Little thinks while an answer is on its way (ui/little.js).
+  setLittle(state.busy ? 'thinking' : document.activeElement?.closest?.('.assistant-composer-slot') ? 'listening' : 'idle');
   updateConversation(sheet.querySelector('.assistant-thread'));
   sheet.querySelector('.assistant-import-tools').innerHTML = String(xlsxPicker(state.xlsxChoice));
   sheet.querySelector('.assistant-feedback').innerHTML = String(state.busy ? html`<p class="assistant-progress assistant-typing"><img src="${SHEEP}" alt="" width="22" height="22"><i></i><i></i><i></i><span class="sr-only">${state.busy}</span></p>` :
@@ -544,7 +592,8 @@ function paint() {
     // Scroll only the conversation: scrollIntoView would also scroll the
     // sheet itself and push its header out of view.
     const answer = chat.querySelector('.assistant-message:last-child .assistant-answer');
-    if (answer && !state.busy && !state.error) {
+    if (chat.querySelector('.assistant-welcome .assistant-noticed')) chat.scrollTop = 0;
+    else if (answer && !state.busy && !state.error) {
       chat.scrollTop += answer.getBoundingClientRect().top - chat.getBoundingClientRect().top - 12;
     } else chat.scrollTop = chat.scrollHeight;
   }
@@ -554,6 +603,13 @@ function paint() {
 const ready = () => active(state) && !state.busy;
 const canStage = () => !proposalCount() && !ui.plan.filling && !ui.plan.busy;
 const draftWarning = 'A month-plan draft is already open.';
+/* Whether a new draft must wait; if so, says why in the sheet. */
+function stageBlocked() {
+  if (canStage()) return false;
+  state.error = proposalCount() ? draftWarning : 'The month plan is busy. Try again in a moment.';
+  paint();
+  return true;
+}
 function explain(error) {
   if (error instanceof SpreadsheetImportError) return error.message;
   const reason = error?.details?.reason || '';
@@ -565,8 +621,12 @@ function explain(error) {
   return problem(error, 'The assistant did not finish. Try again.');
 }
 
+/* Replies given while the sheet is open; only these reveal word by word. */
+const fresh = new WeakSet();
 function finish(question, answer, result = null, at = Date.now()) {
-  state.messages.push({ question, answer, result, at });
+  const message = { question, answer, result, at };
+  fresh.add(message);
+  state.messages.push(message);
 }
 
 /* An outcome line from the assistant, also kept in the server's copy. */
@@ -597,7 +657,7 @@ async function perform(result) {
     if (openRequestFor(data.requests, data.services, action.serviceId, action.duty, ui.me)) return { text: 'You already have a request waiting for ' + label + '.' };
     if (draftOnly) return { text: 'This is a draft preview, so the request was not sent.' };
     return await sendRequest(service, action.duty, action.note)
-      ? { text: 'Sent. Your leader will see your request for ' + label + '. You can follow it in My Duties.' }
+      ? { text: 'Sent. Your leader will see your request for ' + label + '. You can follow it on the Schedule, in My Duty.' }
       : { text: 'The request for ' + label + ' was not sent. Check your connection and tap Yes again.', retry: true };
   }
   if (action.type === 'feedback') {
@@ -626,6 +686,7 @@ async function request(kind, payload, pending, source = '') {
     if (!active(snapshot)) return;
     if (kind === 'question') {
       finish(snapshot.question, result.answer, result, result.at);
+      talkFor(result.answer);
       snapshot.announcement = 'Little replied.';
       snapshot.question = '';
     } else {
@@ -758,8 +819,7 @@ function setMonthPlanScope() {
 }
 
 function startDraft(selection) {
-  if (!canStage()) { state.error = proposalCount() ? draftWarning : 'The month plan is busy. Try again in a moment.'; paint(); return; }
-  if (!mayOpenMonthPlan()) return;
+  if (stageBlocked() || !mayOpenMonthPlan()) return;
   setMonthPlanScope();
   close(false);
   showMonthPlan();
@@ -772,17 +832,19 @@ function askQuestion(question) {
   return request('question', async () => ({ question }), 'Thinking…');
 }
 
+/* A Google Sheets link reads that schedule: a promise, or null when the
+   text is no link (an unusable Sheets link says so and gives undefined). */
+function readSheetLink(text) {
+  const sheet = googleSheetFromUrl(text);
+  if (sheet) return request('sheetUrl', async () => sheet, 'Reading the linked schedule…', 'Google Sheets link');
+  if (!/docs\.google\.com\/spreadsheets/i.test(text)) return null;
+  state.error = 'Paste a Google Sheets link ending in /edit or /view.';
+  paint();
+}
+
 function sendMessage(question) {
-  const sheet = googleSheetFromUrl(question);
-  if (sheet) {
-    return request('sheetUrl', async () => sheet, 'Reading the linked schedule…', 'Google Sheets link');
-  }
-  if (/docs\.google\.com\/spreadsheets/i.test(question)) {
-    state.error = 'Paste a Google Sheets link ending in /edit or /view.';
-    paint();
-    return;
-  }
-  return askQuestion(question);
+  const link = readSheetLink(question);
+  return link === null ? askQuestion(question) : link;
 }
 
 const selected = el => state.messages[Number(el.dataset.index)]?.result;
@@ -792,6 +854,8 @@ const { importFiles, cancelWorkbook, importWorksheet } = createAttachmentActions
 });
 
 defineActions({
+  // A waiting item closes the chat and goes to where it is handled.
+  'little-follow': el => { close(false); followAlert(el.dataset.target); },
   'assistant-file': { allowed: () => ready() && state.scope.department !== 'Mine', run: input => importFiles(input.files) },
   'assistant-xlsx-cancel': { allowed: () => ready() && !!state.xlsxChoice, run: cancelWorkbook },
   'assistant-xlsx-import': { allowed: () => ready() && !!state.xlsxChoice, run: importWorksheet },
@@ -804,6 +868,11 @@ defineActions({
     showMonthPlan();
   } },
   'assistant-close': () => close(),
+  'assistant-activity': { allowed: () => active(state), run: el => {
+    // Recent activity lives on the Tasks page now (screens/tasks.js).
+    close(false);
+    goTo('my', { account: 'tasks' });
+  } },
   'assistant-topics': { allowed: () => active(state), run: () => setTopics(!state.topics, true) },
   'assistant-jump': { allowed: () => active(state), run: el => {
     const message = dialog().querySelector('.assistant-message[data-turn="' + Number(el.dataset.index) + '"]');
@@ -814,19 +883,6 @@ defineActions({
     message.querySelector('.assistant-question')?.focus({ preventScroll: true });
   } },
   'assistant-edit': { allowed: ready, run: el => { state.question = el.value; el.form.querySelector('.assistant-send').disabled = !el.value.trim(); } },
-  'assistant-table-edit': { allowed: ready, run: el => { state.table = el.value; } },
-  'assistant-correct-rows': { allowed: el => ready() && repairableRows(selected(el)).length > 0, run: el => {
-    const issues = repairableRows(selected(el));
-    const records = [['Date', 'Service', 'Duty', 'Member Name'], ...issues.map(row => {
-      const source = importRowLabel(row);
-      return [source.date, source.service, source.duty === 'Duty unclear' ? '' : source.duty, source.person === 'Name unclear' ? '' : source.person];
-    })];
-    state.table = records.map(record => record.map(quoteCell).join('\t')).join('\n');
-    state.error = '';
-    paint();
-    setAttachments(true);
-    dialog().querySelector('.assistant-form textarea')?.focus({ preventScroll: true });
-  } },
   'assistant-ask': { allowed: ready, run: form => {
     const question = formValue(form, 'question');
     if (!question) { form.elements.question.focus(); return; }
@@ -890,25 +946,8 @@ defineActions({
       }
     }
   } },
-  'assistant-table': { allowed: ready, run: form => {
-    const table = formValue(form, 'table');
-    if (!table) { form.elements.table.focus(); return; }
-    const sheet = googleSheetFromUrl(table);
-    if (sheet) {
-      state.table = '';
-      return request('sheetUrl', async () => sheet, 'Reading the linked schedule…', 'Google Sheets link');
-    }
-    if (/docs\.google\.com\/spreadsheets/i.test(table)) {
-      state.error = 'Paste a Google Sheets link ending in /edit or /view.';
-      paint();
-      return;
-    }
-    state.table = table;
-    return request('table', async () => ({ source: table }), 'Matching sheet rows…', 'Pasted sheet range');
-  } },
-  'assistant-sheet': { allowed: ready, run: () => request('sheet', async () => ({}), 'Reading the linked Sheet…', 'Linked Google Sheet') },
   'assistant-stage': { allowed: el => ready() && selected(el)?.kind === 'import', run: el => {
-    if (!canStage()) { state.error = proposalCount() ? draftWarning : 'The month plan is busy. Try again in a moment.'; paint(); return; }
+    if (stageBlocked()) return;
     const existing = selected(el);
     const latest = checkedImports({ ...existing, rows: existing.rows }, existing.reasons);
     if (latest.rows.length !== existing.rows.length || latest.rows.some((row, index) => row.memberUid !== existing.rows[index].memberUid)) {

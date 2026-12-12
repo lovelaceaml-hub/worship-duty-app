@@ -11,6 +11,15 @@ their department if a name search finds no exact match. Give the new member
 their temporary PIN privately. They choose a new PIN at first sign-in. Set the
 duties they can take before turning on scheduling for them.
 
+With **Swaps** on (Manage → Features; off until the backend is released), a
+member can ask a named teammate in the same department to take a duty from My
+Duties, optionally for one of the teammate's duties in return. The teammate
+accepts or declines in My Duties, then a department leader approves or
+declines in Manage → Requests. Approval exchanges the duties through the same
+server write as any replacement (`resolveDutyAttention`), so the Sheet
+write-back and alerts follow. A swap is a `requests` document with
+`type: 'swap'` (`functions/swaps.js`, `app/services/swaps.js`).
+
 ## Quick links
 
 - Live app: https://lv-zion-duties.web.app
@@ -511,3 +520,10 @@ Sheet's own script copies them into "Raw Data".
   the service starts), a change request (to the scheduler and that
   department's leaders) and its answer, and feedback marked done (to the
   member who sent it). None for services that have started.
+- Each member's notification choices (Settings, Notifications) are in
+  `notifyPrefs/{memberId}` (`functions/notify-prefs.js`): new duties,
+  reminders, changes to their duties, requests and answers, and song
+  reminders for Presiders (a song list not confirmed 3 days before), plus
+  the reminder time, Day before or Morning of (7:00 AM Pacific; services
+  before 9:00 AM are reminded the day before). With nothing saved, alerts
+  work as before; changes to duties and song reminders start off.

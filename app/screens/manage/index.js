@@ -25,6 +25,7 @@ import * as features from './features.js';
 import * as dataSection from './data.js';
 import * as feedback from './feedback.js';
 import { managedDepartment, setManagedDepartment } from './scope.js';
+import { icon } from '../../ui/icons.js';
 
 /* [id, title, module, kind]. `department` pages belong to the department
    managed; `tool` pages to the whole app. */
@@ -68,7 +69,7 @@ function backOf(page) {
 }
 
 const back = target => html`<button type="button" class="manage-back" data-act="manage-section" data-section="${target}" aria-label="Back">
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>`;
+  ${icon('chevron-left')}</button>`;
 
 const departmentTitle = () => managedDepartment() === 'All' ? 'All departments' : managedDepartment();
 
@@ -82,10 +83,10 @@ function pageHead(page) {
   // data-subpage: on phones the app header steps aside for this bar.
   return html`<div class="manage-bar" data-subpage>
       ${back(target)}
-      <span class="manage-bar-title">${small}</span>
+      <span class="manage-bar-title">${big || small}</span>
       <span class="manage-bar-action">${action}</span>
     </div>
-    <h1 class="manage-page-title">${big}</h1>`;
+    <h1 class="manage-page-title" data-vt="${id === 'services' ? 'department-' + managedDepartment() : ''}">${big}</h1>`;
 }
 
 export function render({ attention } = {}) {
@@ -111,7 +112,7 @@ function departmentRows(list, attention = {}) {
   const department = managedDepartment();
   const rows = list.filter(([id, , , kind]) => kind === 'department' && id !== 'services' && !(id === 'departments' && department === 'All'));
   if (!rows.length) return '';
-  return home.toolList(rows.map(([id, title]) => ({ id, title, count: id === 'requests' ? attention.requests : id === 'planning' ? attention.conflicts : 0, from: 'services' })), department === 'All' ? 'All departments' : department);
+  return home.toolList(rows.map(([id, title]) => ({ id, title, count: id === 'requests' ? attention.requests + (attention.swaps || 0) : id === 'planning' ? attention.conflicts : 0, from: 'services' })), department === 'All' ? 'All departments' : department);
 }
 
 export function mounted(view) {

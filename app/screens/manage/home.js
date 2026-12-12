@@ -8,18 +8,22 @@ import { draftOnly } from '../../preview.js';
 import { html, plural } from '../../html.js';
 import { defineActions } from '../../actions.js';
 import { data, ui, nameOf, feature } from '../../store.js';
-import { render as redraw } from '../../render.js';
-import { SERVICE_LABELS, DEFAULT_TIMES, departmentNamed } from '../../config/duties.js';
+import { render as redraw, renderSoon } from '../../render.js';
+import { notice } from '../../ui/banners.js';
+import { problem } from '../../firebase.js';
+import { SERVICE_LABELS, DEFAULT_TIMES, DEPARTMENTS, departmentNamed, dutyName } from '../../config/duties.js';
 import { serviceId, byStart, isUpcoming } from '../../lib/services.js';
 import { fillDuties } from '../../lib/fill.js';
-import { todayISO, addDays } from '../../lib/dates.js';
+import { todayISO, addDays, addMonths, monthName, shortDate } from '../../lib/dates.js';
 import { doubleDuties, isMarkedOk } from '../../lib/conflicts.js';
-import { managedDepartments, canCreateService, leadersOf, isAdmin } from '../../services/access.js';
+import { managedDepartments, canCreateService, canEditDuty, leadersOf, isAdmin } from '../../services/access.js';
 import { departments as state, loadRoster } from '../../services/rosters.js';
-import { planMonth, shownFor, setManagedDepartment } from './scope.js';
+import { planMonth, shownFor, setManagedDepartment, managedDepartment, mayShow } from './scope.js';
 import { planContext, atService, notFilled } from './plan-cell.js';
 import { worshipControl } from './service-details.js';
 import { sheetLine } from './data.js';
+import { answerForm } from './requests.js';
+import { draftEmptyDuties } from './plan-fill.js';
 
 /* ---- icons ---- */
 
@@ -58,13 +62,16 @@ function attentionOf(name, services, context) {
   const duties = (departmentNamed(name) || { duties: [] }).duties;
   const coming = services.filter(isUpcoming);
   let empty = 0, doubles = 0;
+  const doubled = new Set();
   coming.forEach(service => {
     duties.forEach(duty => { if (atService(service, duty) && notFilled(service, duty, context)) empty += 1; });
-    doubles += doubleDuties(service).filter(item => !isMarkedOk(service, item) && item.duties.some(duty => duties.includes(duty))).length;
+    const open = doubleDuties(service).filter(item => !isMarkedOk(service, item) && item.duties.some(duty => duties.includes(duty)));
+    doubles += open.length;
+    open.forEach(item => doubled.add(item.name));
   });
   const ids = new Set(coming.map(serviceId));
   const asked = Object.values(context.asked).filter(request => duties.includes(request.duty) && ids.has(request.svcId));
-  return { empty, doubles, asked, services: services.filter(shownFor(name)).length };
+  return { empty, doubles, doubled: [...doubled], asked, services: services.filter(shownFor(name)).length };
 }
 
 const needsYou = item => item.empty + item.doubles + item.asked.length;
@@ -149,7 +156,7 @@ function departmentRows(items) {
     const loaded = state.rosters[item.name];
     const menu = ui.departmentMenu === item.name;
     const meta = [loaded ? plural(loaded.length, 'member') : '', plural(item.services, 'service') + ' this month'].filter(Boolean);
-    return html`<div class="department-row" style="--dept: ${department ? department.color : 'currentColor'}; --i: ${Math.min(k, 10)}">
+    return html`<div class="department-row" data-vt="department-${item.name}" style="--dept: ${department ? department.color : 'currentColor'}; --i: ${Math.min(k, 10)}">
       <button type="button" class="department-open" data-act="department-plan" data-department="${item.name}">
         <span class="department-tile">${departmentIcon(item.name)}</span>
         <span class="department-text"><span class="department-name">${item.name}</span><span class="department-meta">${meta.join(' · ')}</span></span>
@@ -204,6 +211,130 @@ export function toolList(items, heading) {
   </section>`;
 }
 
+/* ---- the phone summary ---- */
+
+/* On a phone, Manage home is a summary (board MH1): a line saying how many
+   things need the leader, three numbers, the things themselves as cards,
+   the departments as a two-column grid, and Build next month's schedule.
+   The featured card and the department rows are for wider screens. */
+const PHONE = '(max-width: 640px)';
+const isPhone = () => !!window.matchMedia && window.matchMedia(PHONE).matches;
+if (window.matchMedia) window.matchMedia(PHONE).addEventListener('change', () => { if (ui.tab === 'manage' && ui.manage === 'home') renderSoon(); });
+
+/* "3 open items need you this week." The same count, for the same days,
+   as the "Open this week" tile beside it. */
+function lede(count, when) {
+  if (!count) return 'Nothing needs you ' + when + '.';
+  return (count === 1 ? 'One open item needs' : count + ' open items need') + ' you ' + when + '.';
+}
+
+/* Who holds the double duties: named when it is one person. */
+function doublesBody(item, when) {
+  const [name] = item.doubled;
+  if (item.doubled.length === 1) {
+    return nameOf(name) + ' has two duties in ' + (item.doubles === 1 ? 'one service' : item.doubles + ' services') + ' ' + when + '.';
+  }
+  return item.doubled.length + ' people have two duties in one service ' + when + '.';
+}
+
+function statTiles(tiles) {
+  return html`<div class="manage-stats">${tiles.map(([value, label], i) => html`<div class="manage-stat" style="--i: ${i}"><strong>${value}</strong><span>${label}</span></div>`)}</div>`;
+}
+
+/* One card of the queue: a coloured dot and its kind, the department on the
+   right, a title, a line, and what the leader can do. */
+function queueCard({ kind, tone, department, title, body, actions }, i) {
+  return html`<article class="manage-queue-card is-${tone}" style="--i: ${Math.min(i, 8)}">
+    <div class="manage-queue-top"><span class="manage-queue-dot" aria-hidden="true"></span><span class="manage-queue-kind">${kind}</span><span class="manage-queue-dept">${department}</span></div>
+    <h3>${title}</h3>
+    ${body ? html`<p>${body}</p>` : ''}
+    ${actions}
+  </article>`;
+}
+
+/* What needs the leader, as cards: each change request (answered right in
+   its card), then each department's empty duties and double duties. */
+function queueOf(slides, when) {
+  const cards = [];
+  slides.forEach(item => item.asked.forEach(request => cards.push({
+    kind: 'Request', tone: 'request', department: item.name,
+    title: nameOf(request.name) + ' asked off ' + dutyName(request.duty),
+    body: [shortDate(request.date) + ' ' + request.service, request.note ? '“' + request.note + '”' : ''].filter(Boolean).join(' · '),
+    actions: answerForm(request, null, { compact: true })
+  })));
+  slides.forEach(item => {
+    if (item.empty) cards.push({
+      kind: 'Gap', tone: 'gap', department: item.name,
+      title: plural(item.empty, 'empty duty', 'empty duties'),
+      body: 'Usual duties no one has yet ' + when + '.',
+      actions: html`<div class="button-row"><button type="button" class="primary" data-act="department-plan" data-department="${item.name}" data-filter="empty">Fill gaps</button></div>`
+    });
+    if (item.doubles) cards.push({
+      kind: 'Double', tone: 'double', department: item.name,
+      title: plural(item.doubles, 'double duty', 'double duties'),
+      body: doublesBody(item, when),
+      actions: html`<div class="button-row"><button type="button" class="primary" data-act="department-plan" data-department="${item.name}" data-filter="look">Review</button></div>`
+    });
+  });
+  return cards;
+}
+
+/* "2 requests", "3 empty", "All filled", with a dot in the same tone. */
+function gridDetail(item) {
+  if (item.empty) return ['gap', item.empty + ' empty'];
+  if (item.asked.length) return ['request', plural(item.asked.length, 'request')];
+  if (item.doubles) return ['double', plural(item.doubles, 'double', 'doubles')];
+  return ['ok', 'All filled'];
+}
+
+function departmentGrid(items) {
+  const all = canSwitch() && scope() === 'all';
+  return html`<div class="manage-grid">${items.map((item, k) => {
+    const [tone, detail] = gridDetail(item);
+    return html`<button type="button" class="department-open manage-grid-card" data-act="department-plan" data-department="${item.name}" style="--i: ${Math.min(k, 10)}">
+      <span class="manage-grid-name">${item.name}</span>
+      <span class="manage-grid-detail"><span class="manage-grid-dot is-${tone}" aria-hidden="true"></span>${detail}</span>
+    </button>`;
+  })}
+  ${all ? html`<button type="button" class="department-open manage-grid-card" data-act="department-plan" data-department="All" style="--i: ${Math.min(items.length, 10)}">
+      <span class="manage-grid-name">All departments</span>
+      <span class="manage-grid-detail">Every duty in one month</span>
+    </button>` : ''}</div>`;
+}
+
+/* Build next month's schedule: Fill gaps (the planner's draft) for the
+   departments shown, in next month. Shown only when there is something to
+   draft: usual duties still empty there, in a department this member may
+   fill. */
+function buildTarget(names) {
+  const month = addMonths(todayISO().slice(0, 7), 1);
+  const department = names.length === 1 ? names[0] : managedDepartments().includes('All') ? 'All' : managedDepartment();
+  const shown = department === 'All' ? DEPARTMENTS : DEPARTMENTS.filter(item => item.name === department);
+  const editable = shown.filter(item => item.duties.some(canEditDuty)).map(item => item.name);
+  const services = data.services.filter(service => service.date.startsWith(month));
+  const context = planContext(services, fillDuties(data.services, todayISO()));
+  return editable.some(name => attentionOf(name, services, context).empty) ? { department, month } : null;
+}
+
+function phoneSummary({ items, slides, when, names }) {
+  const today = todayISO();
+  const services = data.services.filter(service => service.date.startsWith(today.slice(0, 7)) && isUpcoming(service) && names.some(name => shownFor(name)(service)));
+  const people = new Set(names.flatMap(name => (state.rosters[name] || []).map(profile => profile.memberName)));
+  const cards = queueOf(slides, when);
+  const build = buildTarget(names);
+  const open = slides.reduce((sum, item) => sum + needsYou(item), 0);
+  return html`
+    <p class="manage-lede">${lede(open, when)}</p>
+    ${statTiles([[services.length, 'Services left'], [people.size, 'Members'], [open, 'Open ' + when]])}
+    ${cards.length ? html`<section class="manage-queue" aria-label="Needs you">
+      <h2 class="section-heading">Needs you</h2>
+      ${cards.map(queueCard)}
+    </section>` : ''}
+    <h2 class="section-heading manage-grid-title">Departments</h2>
+    ${items.length ? departmentGrid(items) : html`<p class="hint manage-none">You do not lead a department. Choose All to see every department.</p>`}
+    ${build ? html`<button type="button" class="primary manage-build" data-act="manage-build" data-department="${build.department}" data-month="${build.month}">Build ${monthName(build.month).split(' ')[0]} schedule</button>` : ''}`;
+}
+
 /* ---- a new service ---- */
 
 function addForm() {
@@ -221,6 +352,12 @@ function addForm() {
 }
 
 /* ---- the page ---- */
+
+function scopeSwitch() {
+  return canSwitch() ? html`<div class="manage-switch" role="group" aria-label="Departments shown">
+      ${[['mine', 'My departments'], ['all', 'All']].map(([id, label]) => html`<button type="button" data-act="manage-scope" data-scope="${id}" aria-pressed="${scope() === id}">${label}</button>`)}
+    </div>` : '';
+}
 
 export function render({ tools = [] } = {}) {
   const names = shownNames();
@@ -241,9 +378,7 @@ export function render({ tools = [] } = {}) {
   const week = names.map((name, order) => Object.assign({ name, order }, attentionOf(name, soon, soonContext))).sort((a, b) => needsYou(b) - needsYou(a) || a.order - b.order);
   const weekly = week.some(needsYou);
   const slides = (weekly ? week : [...items].sort((a, b) => needsYou(b) - needsYou(a) || a.order - b.order)).slice(0, 6);
-  const switcher = canSwitch() ? html`<div class="manage-switch" role="group" aria-label="Departments shown">
-      ${[['mine', 'My departments'], ['all', 'All']].map(([id, label]) => html`<button type="button" data-act="manage-scope" data-scope="${id}" aria-pressed="${scope() === id}">${label}</button>`)}
-    </div>` : '';
+  const switcher = scopeSwitch();
   const adding = !draftOnly && canCreateService();
   return html`
     <header class="manage-home-head">
@@ -252,7 +387,8 @@ export function render({ tools = [] } = {}) {
       ${switcher}
     </header>
     ${adding ? addForm() : ''}
-    ${featured(slides, weekly ? 'this week' : 'this month')}
+    ${isPhone() ? html`${phoneSummary({ items, slides: weekly ? week : items, when: weekly ? 'this week' : 'this month', names })}
+    ${toolList(tools, 'Tools')}` : html`${featured(slides, weekly ? 'this week' : 'this month')}
     <div class="department-list-head">
       <h2 class="section-heading">Departments</h2>
       <label class="department-sort"><span class="sr-only">Sort departments</span>
@@ -260,7 +396,7 @@ export function render({ tools = [] } = {}) {
         <span aria-hidden="true">${sortLabel} <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span></label>
     </div>
     ${items.length ? departmentRows(items) : html`<p class="hint manage-none">You do not lead a department. Choose All to see every department.</p>`}
-    ${toolList(tools, 'Tools')}`;
+    ${toolList(tools, 'Tools')}`}`;
 }
 
 /* The featured card moves on by itself every 6 seconds (not under Reduce
@@ -321,6 +457,22 @@ defineActions({
   'department-sort': el => { ui.manageSort = el.value; redraw(); },
   'manage-scope': el => { ui.manageScope = el.dataset.scope; ui.manageFeature = 0; redraw(); },
   'manage-new-service': { allowed: () => canCreateService(), run: () => { ui.plan.adding = !ui.plan.adding; redraw(); } },
+  // Build next month's schedule: that month's plan, with Fill's draft in it.
+  'manage-build': {
+    allowed: el => managedDepartments().includes(el.dataset.department),
+    run: async el => {
+      const { department, month } = el.dataset;
+      if (managedDepartment() !== department && !setManagedDepartment(department)) return;
+      if (!mayShow({ month })) return;
+      Object.assign(ui.plan, { month, filter: 'all', query: '', row: '', open: '' });
+      ui.manage = 'services';
+      ui.manageBack = 'home';
+      ui.departmentView = null;
+      redraw();
+      window.scrollTo({ top: 0 });
+      try { await draftEmptyDuties(); } catch (error) { notice('Fill did not finish: ' + problem(error), true); }
+    }
+  },
   'manage-feature': el => { const root = el.closest('.manage-feature'); if (root) showFeature(root, Number(el.dataset.index)); },
   'manage-feature-step': el => { const root = el.closest('.manage-feature'); if (root) showFeature(root, (Number(ui.manageFeature) || 0) + Number(el.dataset.step)); }
 });

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
-import { startServer, launch, openPage, unlock, signIn } from './harness.mjs';
+import { startServer, launch, openPage, unlock, signIn, openAssistant } from './harness.mjs';
 
 test('draft preview identifies the signed-in leader, formats answers and stages an import without a schedule write', async t => {
   const server = await startServer('.', { draftOnly: true });
@@ -27,14 +27,14 @@ test('draft preview identifies the signed-in leader, formats answers and stages 
       return { data: { kind: 'import', rows: [{ serviceId: '2026-07-18_morning', duty: 'Usher Door', memberName: 'S. Leah', sourceDate: '2026-07-18', sourceService: 'Morning Service', sourceDuty: 'Usher Door', sourceName: 'S. Leah' }], skipped: 1, reasons: [['member-unmatched', 1]], skippedDetails: [{ sourceDate: '2026-07-18', sourceService: 'Morning Service', sourceDuty: 'Usher Door', sourceName: 'S. Mistry', status: 'needs-review', reason: 'member-unmatched' }] } };
     };
   });
-  await page.getByRole('button', { name: 'Ask Little', exact: true }).click();
+  await openAssistant(page);
   const dialog = page.getByRole('dialog', { name: 'Little Assistant' });
   await dialog.getByRole('heading', { name: 'Hi, S. Grace. I’m Little. What can I help with?' }).waitFor();
   assert.equal(await dialog.locator('footer').innerText(), 'Draft preview · Changes last until reload');
-  assert.equal(await dialog.getByRole('textbox', { name: 'Ask Little' }).evaluate(el => el === document.activeElement), true);
+  assert.equal(await dialog.getByRole('textbox', { name: 'Ask Little Assistant' }).evaluate(el => el === document.activeElement), true);
   await dialog.getByRole('button', { name: 'When am I serving?' }).click();
   await dialog.locator('li strong', { hasText: 'Saturday morning' }).waitFor();
-  await dialog.getByRole('textbox', { name: 'Ask Little' }).fill('Saved question');
+  await dialog.getByRole('textbox', { name: 'Ask Little Assistant' }).fill('Saved question');
   const transcript = await dialog.getByRole('log', { name: 'Conversation' }).elementHandle();
   const firstMessage = await dialog.locator('.assistant-message').first().elementHandle();
   const status = await dialog.getByRole('status').elementHandle();
@@ -53,19 +53,25 @@ test('draft preview identifies the signed-in leader, formats answers and stages 
   for (const element of [transcript, firstMessage, status]) {
     assert.equal(await element.evaluate(node => node.isConnected && !!node.closest('dialog[open]')), true);
   }
+  // The attachments are Camera, Photos and Files only: no linked Google
+  // Sheet and no pasted rows.
   await add.click();
-  const pasteRows = dialog.getByText('Paste rows or a Sheets link', { exact: true });
-  await pasteRows.click();
-  const rowsInput = dialog.getByRole('textbox', { name: 'Rows with column headers or a Sheets link' });
+  assert.deepEqual((await dialog.locator('.assistant-attachments .assistant-option').allInnerTexts()).map(text => text.trim()), ['Camera', 'Photos', 'Files']);
+  assert.equal(await dialog.getByText('Use linked Google Sheet').count(), 0);
+  assert.equal(await dialog.getByText('Paste rows or a Sheets link').count(), 0);
+  assert.equal(await dialog.locator('[data-act="assistant-sheet"], [data-act="assistant-table"], textarea[name="table"]').count(), 0);
+  await add.click();
+  // A Google Sheets link typed in the chat still reads that schedule.
   const sheetLink = 'https://docs.google.com/spreadsheets/d/1aBcdefghijklmnopqrstuvWxYZ_123/edit?gid=987#gid=987';
-  await rowsInput.fill(sheetLink);
-  await dialog.getByRole('button', { name: 'Review rows' }).click();
+  await dialog.getByRole('textbox', { name: 'Ask Little Assistant' }).fill(sheetLink);
+  await dialog.getByRole('textbox', { name: 'Ask Little Assistant' }).press('Enter');
   await dialog.locator('.assistant-message:last-child .assistant-question').getByText(/Google Sheets link/).waitFor();
   const sheetCall = await page.evaluate(() => window.__assistantCalls.findLast(call => call.kind === 'sheetUrl'));
   assert.deepEqual({ sheetId: sheetCall.sheetId, gid: sheetCall.gid }, { sheetId: '1aBcdefghijklmnopqrstuvWxYZ_123', gid: '987' });
+  await dialog.getByRole('textbox', { name: 'Ask Little Assistant' }).fill('Saved question');
   await page.setViewportSize({ width: 1200, height: 800 });
   await dialog.getByRole('button', { name: 'Close assistant' }).click();
-  await page.getByRole('button', { name: 'Ask Little' }).click();
+  await openAssistant(page);
   await dialog.locator('li strong', { hasText: 'Saturday morning' }).waitFor();
   await add.click();
   assert.equal(await add.getAttribute('aria-expanded'), 'true');
@@ -80,15 +86,12 @@ test('draft preview identifies the signed-in leader, formats answers and stages 
   });
   await dialog.getByRole('button', { name: 'Review in month plan' }).waitFor();
   await dialog.locator('p.assistant-skips').filter({ hasText: /1 source row not added/ }).waitFor();
-  await dialog.getByRole('button', { name: 'Correct 1 row with unclear matches' }).click();
-  const correctionTable = dialog.getByRole('textbox', { name: 'Rows with column headers or a Sheets link' });
-  assert.equal(await correctionTable.inputValue(), 'Date\tService\tDuty\tMember Name\n2026-07-18\tMorning Service\tUsher Door\tS. Mistry');
-  assert.equal(await dialog.getByRole('textbox', { name: 'Ask Little' }).inputValue(), 'Saved question');
-  await add.click();
+  assert.equal(await dialog.getByRole('button', { name: /Correct .* unclear matches/ }).count(), 0, 'no correction box without pasted rows');
+  assert.equal(await dialog.getByRole('textbox', { name: 'Ask Little Assistant' }).inputValue(), 'Saved question');
   await dialog.getByRole('button', { name: 'Review in month plan' }).click();
   await page.locator('.plan-actions').getByText('Draft only.', { exact: false }).waitFor();
   assert.equal(await page.locator('[data-act="plan-save"]').count(), 0);
-  await page.getByRole('button', { name: 'Ask Little' }).click();
+  await openAssistant(page);
   await dialog.getByRole('button', { name: 'Review current draft' }).click();
   assert.equal(await dialog.isVisible(), false);
   await page.locator('.plan-actions').getByText('Draft only.', { exact: false }).waitFor();

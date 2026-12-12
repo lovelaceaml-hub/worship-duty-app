@@ -20,12 +20,15 @@ import { candidates } from '../../lib/availability.js';
 import { reasonText } from '../../lib/reasons.js';
 import { canEditDuty } from '../../services/access.js';
 import { roster, rosterLoaded, refreshRosters, departments as departmentState } from '../../services/rosters.js';
-import { proposalCount, saveDuty } from '../../services/planner.js';
+import { proposalCount } from '../../services/planner.js';
 import { departmentsShown, planMonth, serviceById } from './scope.js';
 import { cell, atService, needsLook, notFilled, showsPrayers, prayers, dutyState } from './plan-cell.js';
 import { openPlanAssistant, planAssistantAvailable } from './plan-assistant.js';
 import { answerForm } from './requests.js';
 import { details } from './service-details.js';
+import { saveDutyWithUndo } from '../../ui/undo-duty.js';
+import { littleHint } from '../../ui/little-hint.js'; // Little's inline hint under each service
+import { icon } from '../../ui/icons.js';
 
 /* Duties of the departments shown that a service has. */
 const dutiesAt = service => departmentsShown().flatMap(department => department.duties).filter(duty => atService(service, duty));
@@ -106,8 +109,9 @@ function pickChip(label, change, picked, options, shown = value => value) {
     </select></label>`;
 }
 
-/* The search field and the filter chips, above the month. */
-export function filters(context, services) {
+/* The search field and the filter chips, above the month. On a phone the
+   page's main action (`lead`, Fill gaps) starts the chip row. */
+export function filters(context, services, lead = '') {
   const filter = ui.plan.filter || 'all';
   // A chip shows when the month has something for it, or it is the one picked.
   const has = { empty: false, asked: false, look: false };
@@ -125,7 +129,8 @@ export function filters(context, services) {
   return html`<div class="plan-filters">
     <label class="plan-search"><span class="sr-only">Search duties or names</span>
       <input type="search" data-input="plan-search" placeholder="Search duties or names…" value="${ui.plan.query || ''}" autocomplete="off"></label>
-    <div class="plan-chips" role="group" aria-label="Show">
+    <div class="plan-chips edge-fade" role="group" aria-label="Show">
+      ${lead}
       ${FILTERS.filter(([id]) => id === 'empty' || has[id] || id === filter).map(chip)}
       ${pickChip('Service', html`data-change="plan-filter-service"`, ui.plan.service, [...labels])}
       ${pickChip('Member', html`data-change="plan-filter-member"`, ui.plan.member, [...members].sort((a, b) => nameOf(a).localeCompare(nameOf(b))), nameOf)}
@@ -165,7 +170,7 @@ function more(service, state, context, span) {
   </div></td></tr>`;
 }
 
-const chevron = html`<svg class="plan-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>`;
+const chevron = icon('chevron-right', { className: 'plan-chevron' });
 
 /* The Sunday that starts a date's week. */
 function weekOf(iso) {
@@ -268,7 +273,7 @@ export function grid(services, context) {
         return cell;
       };
       return html`${praying.map(duty => html`<tr class="plan-context">${head()}<th scope="row">${dutyName(duty)}</th>
-          <td class="plan-cell is-context"><span class="plan-name"><span class="plan-value">${(service.assignments || {})[duty] ? nameOf(service.assignments[duty]) : 'Empty'}</span></span></td>
+          <td class="plan-cell is-context${(service.assignments || {})[duty] === ui.me ? ' is-mine' : ''}"><span class="plan-name"><span class="plan-value">${!(service.assignments || {})[duty] ? 'Empty' : service.assignments[duty] === ui.me ? html`<b>${nameOf(service.assignments[duty])}</b>` : nameOf(service.assignments[duty])}</span></span></td>
           <td class="plan-state is-context"><i></i>Praying</td><td></td></tr>`)}
         ${rows.map(([duty, state]) => {
           const [status, tone] = statusOf(state);
@@ -325,6 +330,7 @@ export function list(services, context) {
       <div class="plan-step">
         ${serviceHeading(service, context, { filled: collapsed })}
         ${praying ? html`<p class="plan-praying">Praying: ${praying}</p>` : ''}
+        ${littleHint('manage-service', { service, context })}
         ${open ? details(service, context) : collapsed ? '' : html`<div class="plan-box"><table class="plan-lines"><tbody>${rows.map(([duty, state]) => {
           const expanded = ui.plan.row === state.key;
           return html`<tr class="plan-row${expanded ? ' is-open' : ''}" data-key="${state.key}"><th scope="row"><button type="button" class="plan-toggle" data-act="plan-row" data-key="${state.key}" aria-expanded="${expanded}">${chevron}<span>${dutyName(duty)}</span></button></th>${cell(service, duty, context)}</tr>
@@ -345,9 +351,8 @@ function clearDuty(el) {
   const holder = service && (service.assignments || {})[duty];
   if (!service || !holder) { redraw(); return; }
   if (!isUpcoming(service)) { notice(reasonText('service-started'), true); return; }
-  if (!confirm('Take ' + nameOf(holder) + ' off ' + dutyName(duty) + '?')) return;
   ui.plan.row = '';
-  saveDuty(service, duty, null);
+  saveDutyWithUndo(service, duty, null);
 }
 
 defineActions({
@@ -368,7 +373,7 @@ defineActions({
     const service = serviceById(el.dataset.service);
     if (!service) return;
     openPlanAssistant();
-    const box = document.querySelector('#schedule-assistant-dialog .assistant-form textarea');
+    const box = document.getElementById('assistant-question');
     if (box && !box.value) {
       box.value = 'Who can take ' + dutyName(el.dataset.duty) + ' on ' + weekdayShort(service.date) + ' ' + monthShort(service.date) + ' ' + dayOfMonth(service.date) + ' ' + service.service + '?';
       box.dispatchEvent(new Event('input', { bubbles: true }));

@@ -251,6 +251,11 @@ async function renameMember(db, { from, to, newAccount, auth = null, now = Date.
     await document.ref.update({ name: to });
     counts.devices += 1;
   }
+  // Notification choices (notify-prefs.js) follow the member too.
+  for (const document of (await db.collection('notifyPrefs').get()).docs) {
+    if ((document.data() || {}).name !== from) continue;
+    await document.ref.update({ name: to });
+  }
 
   // Last, the member list: until here a failed fix can simply be run again.
   if (!resuming) {

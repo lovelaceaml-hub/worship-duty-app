@@ -12,10 +12,11 @@ import { defineActions } from '../../actions.js';
 import { data, ui, feature, nameOf, canonical } from '../../store.js';
 import { render as redraw, renderSoon, goTo, mayLeave } from '../../render.js';
 import { notice } from '../../ui/banners.js';
+import { monthChanger } from '../../ui/month-changer.js';
 import { empty } from '../../ui/components.js';
 import { departmentOf, departmentNamed, dutyName } from '../../config/duties.js';
 import { serviceId, byStart, isUpcoming } from '../../lib/services.js';
-import { todayISO, addMonths, monthName, shortDate } from '../../lib/dates.js';
+import { todayISO, addMonths, monthName, monthsBetween, shortDate } from '../../lib/dates.js';
 import { fillDuties } from '../../lib/fill.js';
 import { hasDuty } from '../../lib/worship.js';
 import { isAdmin, canCreateService, canEditDuty, managedDepartments } from '../../services/access.js';
@@ -121,9 +122,10 @@ function month() {
   return { departments, current, services, canFill };
 }
 
-/* The page's main action, in the top bar: Fill gaps. */
+/* The page's main action, in the top bar on a wide screen: Fill gaps. On a
+   phone it starts the chip row instead. */
 export function action() {
-  return month().canFill ? fillControls() : '';
+  return wide() && month().canFill ? fillControls() : '';
 }
 
 export function render() {
@@ -134,20 +136,14 @@ export function render() {
   const visibleServices = open && open.date.startsWith(current) && !services.includes(open)
     ? [...services, open].sort(byStart) : services;
   const stats = monthStats(services, context);
-  // "December · 6 services · 2 empty duties", with the year when it is not this one.
-  const named = current.slice(0, 4) === todayISO().slice(0, 4) ? monthName(current).split(' ')[0] : monthName(current);
-  const summary = [named, plural(services.length, 'service'), stats.empty ? plural(stats.empty, 'empty duty', 'empty duties') : 'every usual duty filled'];
+  // "6 services · 2 empty duties" under the month's name.
+  const summary = [plural(services.length, 'service'), stats.empty ? plural(stats.empty, 'empty duty', 'empty duties') : 'every usual duty filled'];
   const isWide = wide();
   return html`
     <div class="plan-toolbar">
-      <h2 class="sr-only month-title">${monthName(current)}</h2>
-      <p class="plan-summary">${summary.join(' · ')}</p>
-      <div class="month-buttons">
-        <button type="button" class="icon-button" data-act="plan-month" data-step="-1" aria-label="Previous month">‹</button>
-        <button type="button" class="icon-button" data-act="plan-month" data-step="1" aria-label="Next month">›</button>
-      </div>
+      ${monthChanger({ act: html`data-act="plan-month"`, label: monthName(current), sub: summary.join(' · '), offset: monthsBetween(todayISO().slice(0, 7), current) })}
     </div>
-    ${services.length ? filters(context, services) : ''}
+    ${services.length ? filters(context, services, !isWide && canFill ? fillControls() : '') : ''}
     ${notes()}
     ${askedNotes(services, context)}
     ${rosterNotes()}
@@ -206,10 +202,8 @@ defineActions({
       ui.plan.open = '';
       ui.plan.scroll = false;
       ui.schedule = structuredClone(back.schedule);
-      ui.departmentFilter = back.departmentFilter;
-      ui.showPast = back.showPast;
       ui.scheduleFocus = back.serviceId;
-      goTo('schedule');
+      goTo(back.tab === 'my' ? 'my' : 'schedule');
       notice('That service changed or was removed. Choose another service from Schedule.', true);
       return;
     }
@@ -221,14 +215,12 @@ defineActions({
     }
     if (managedDepartment() !== back.department && !setManagedDepartment(back.department)) return;
     ui.schedule = structuredClone(back.schedule);
-    ui.departmentFilter = back.departmentFilter;
-    ui.showPast = back.showPast;
     ui.manageReturn = null;
     ui.scheduleReturn = null;
     ui.plan.open = '';
     ui.plan.scroll = false;
     ui.scheduleFocus = back.serviceId;
-    goTo('schedule');
+    goTo(back.tab === 'my' ? 'my' : 'schedule');
   },
   'plan-month': el => {
     const next = addMonths(planMonth(), Number(el.dataset.step));

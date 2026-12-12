@@ -26,16 +26,13 @@ html[data-appearance="prism"] {
   }
 }
 
-@keyframes m-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-@keyframes m-open { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
-@keyframes m-menu { from { opacity: 0; transform: scale(.92); } to { opacity: 1; transform: none; } }
 @keyframes m-fx { 0%, 100% { translate: 0 0; } 25% { translate: var(--ax) 0; } 75% { translate: calc(var(--ax) * -1) 0; } }
 @keyframes m-fy { 0%, 100% { transform: translateY(0); } 25% { transform: translateY(var(--ay)); } 75% { transform: translateY(calc(var(--ay) * -1)); } }
 @keyframes m-enter { 0% { scale: .35; filter: blur(14px); opacity: 0; } 30% { filter: blur(7px); opacity: 1; } 55% { scale: 1.025; filter: blur(3px); } 100% { scale: 1; filter: blur(0); } }
-@keyframes m-fill { from { width: 0; } to { width: 100%; } }
+@keyframes m-fill { from { transform: scaleX(0); } to { transform: none; } }
 
 /* Grey info callouts with an (i). */
-html[data-appearance="prism"] .manage-section .card-note { position: relative; margin: 0 0 12px; padding: 12px 14px 12px 40px; border: 1px solid var(--line); border-radius: 14px; background: var(--m-soft); color: color-mix(in srgb, var(--ink) 70%, var(--muted)); font-size: 13px; line-height: 1.45; }
+html[data-appearance="prism"] .manage-section .card-note { position: relative; margin: 0 0 12px; padding: 12px 14px 12px 40px; border: 1px solid var(--line); border-radius: 14px; background: var(--m-soft); color: color-mix(in srgb, var(--ink) 70%, var(--muted)); font-size: 0.8125rem; line-height: 1.45; }
 html[data-appearance="prism"] .manage-section .card-note::before { content: ""; position: absolute; top: 13px; left: 14px; width: 18px; height: 18px; background: var(--faint);
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 11v5M12 7.8h.01'/%3E%3C/svg%3E") center / contain no-repeat;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 11v5M12 7.8h.01'/%3E%3C/svg%3E") center / contain no-repeat; }
@@ -44,68 +41,67 @@ html[data-appearance="prism"] .manage-section .card-note.is-warning::before { ba
 html[data-appearance="prism"] .manage-section .card-note .link { margin-left: 4px; color: var(--ink); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
 
 /* Actions: black pills first, outlined pills second, grey soft pills. */
-html[data-appearance="prism"] .manage-page :is(.primary, .ghost, .soft) { border-radius: 999px; }
-html[data-appearance="prism"] .manage-page .soft { min-height: 38px; padding: 0 16px; border: 0; background: var(--pill); color: var(--ink); font-size: 13.5px; font-weight: 500; }
+html[data-appearance="prism"] .manage-page :is(.primary, .ghost, .soft) { border-radius: var(--r-pill); }
+html[data-appearance="prism"] .manage-page .soft { min-height: 38px; padding: 0 16px; border: 0; background: var(--pill); color: var(--ink); font-size: 0.8438rem; font-weight: 500; }
 html[data-appearance="prism"] .manage-page .soft:hover { background: var(--pill-hover, var(--line)); }
 html[data-appearance="prism"] .manage-page .ghost { border: 1px solid var(--field-line); background: var(--surface); color: var(--ink); font-weight: 600; }
 
 /* ---- month plan: toolbar, stat cards, search and chips ---- */
-
-html[data-appearance="prism"] .manage-section .plan-toolbar { align-items: flex-end; gap: 12px 14px; margin: 2px 0 10px; }
-html[data-appearance="prism"] .plan-toolbar .month-nav { display: flex; align-items: center; gap: 10px; }
-html[data-appearance="prism"] .month-heading { display: grid; gap: 2px; min-width: 0; }
-html[data-appearance="prism"] .plan-toolbar .month-title { margin: 0; font-size: 20px; font-weight: 650; letter-spacing: -.02em; }
-html[data-appearance="prism"] .plan-summary { margin: 0; color: var(--muted); font-size: 13px; }
-html[data-appearance="prism"] .plan-toolbar .month-buttons { margin-left: auto; }
 html[data-appearance="prism"] .fill-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: auto; }
-html[data-appearance="prism"] .fill-mode { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; font-weight: 500; }
-html[data-appearance="prism"] .fill-mode select { min-height: 40px; padding: 0 30px 0 14px; border: 1px solid var(--field-line); border-radius: 999px; background-color: var(--surface); color: var(--ink); font-size: 13.5px; font-weight: 500; }
-html[data-appearance="prism"] .fill-controls .primary { min-height: 40px; padding: 0 16px; border-radius: 999px; font-size: 13.5px; font-weight: 600; }
-html[data-appearance="prism"] .fill-hint { margin: 0 0 14px; color: var(--muted); font-size: 12.5px; }
+html[data-appearance="prism"] .fill-mode { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 0.8125rem; font-weight: 500; }
+html[data-appearance="prism"] .fill-mode select { min-height: 40px; padding: 0 30px 0 14px; border: 1px solid var(--field-line); border-radius: var(--r-pill); background-color: var(--surface); color: var(--ink); font-size: 0.8438rem; font-weight: 500; }
+html[data-appearance="prism"] .fill-controls .primary { min-height: 40px; padding: 0 16px; border-radius: var(--r-pill); font-size: 0.8438rem; font-weight: 600; }
+html[data-appearance="prism"] .fill-hint { margin: 0 0 14px; color: var(--muted); font-size: 0.7812rem; }
 
 html[data-appearance="prism"] .plan-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0 0 14px; }
-html[data-appearance="prism"] .plan-stat { display: grid; gap: 4px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); box-shadow: 0 1px 2px rgba(0, 0, 0, .03); animation: m-rise .45s var(--m-rise) both; animation-delay: calc(var(--i, 0) * 50ms); }
-html[data-appearance="prism"] .plan-stat span { color: var(--muted); font-size: 12.5px; }
-html[data-appearance="prism"] .plan-stat strong { color: var(--ink); font-size: 24px; font-weight: 600; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+html[data-appearance="prism"] .plan-stat { display: grid; gap: 4px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); box-shadow: 0 1px 2px rgba(0, 0, 0, .03); animation: rise .45s var(--m-rise) both; animation-delay: calc(var(--i, 0) * 50ms); }
+html[data-appearance="prism"] .plan-stat span { color: var(--muted); font-size: 0.7812rem; }
+html[data-appearance="prism"] .plan-stat strong { color: var(--ink); font-size: 1.5rem; font-weight: 600; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 
 html[data-appearance="prism"] .plan-filters { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 14px; }
 html[data-appearance="prism"] .plan-search { position: relative; display: flex; flex: 1 1 260px; min-width: 0; }
 html[data-appearance="prism"] .plan-search::before { content: ""; position: absolute; top: 50%; left: 14px; width: 16px; height: 16px; margin-top: -8px; background: var(--faint); pointer-events: none;
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") center / contain no-repeat;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") center / contain no-repeat; }
-html[data-appearance="prism"] .plan-search input { width: 100%; min-height: 44px; margin: 0; padding: 0 14px 0 38px; border: 1px solid var(--line); border-radius: 12px; background: var(--m-soft); color: var(--ink); font-size: 15px; font-weight: 400; }
+html[data-appearance="prism"] .plan-search input { width: 100%; min-height: 44px; margin: 0; padding: 0 14px 0 38px; border: 1px solid var(--line); border-radius: 12px; background: var(--m-soft); color: var(--ink); font-size: 0.9375rem; font-weight: 400; }
 html[data-appearance="prism"] .plan-search input::placeholder { color: var(--faint); }
 html[data-appearance="prism"] .plan-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-html[data-appearance="prism"] .plan-chip { display: inline-flex; align-items: center; gap: 5px; min-height: 32px; padding: 0 11px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); font-size: 12.5px; font-weight: 500; transition: background .15s, color .15s, border-color .15s; }
+html[data-appearance="prism"] .plan-chip { display: inline-flex; align-items: center; gap: var(--s-1); min-height: 32px; padding: 0 var(--s-3); border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); font-size: 0.7812rem; font-weight: 500; transition: background .15s, color .15s, border-color .15s; }
 html[data-appearance="prism"] .plan-chip[aria-pressed="true"] { border-color: var(--accent-fill); background: var(--accent-fill); color: var(--on-accent); }
 
-/* ---- month plan on a phone: dated step list ---- */
+/* ---- month plan on a phone: dated step list ----
+   Compact: a 36px date tile on a thin rail, the service name and time
+   close above one outlined card, rows about 41px tall with 15px text (the
+   member's name at 600 in ink), and 14px between services. Rows keep a
+   44px touch through the ::after layer (ux-access.css). */
 
 html[data-appearance="prism"] .plan-days { display: flex; flex-direction: column; gap: 0; }
-html[data-appearance="prism"] .plan-day { display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 12px; padding: 0; border: 0; background: none; box-shadow: none; animation: m-rise .5s var(--m-rise) both; animation-delay: calc(var(--i, 0) * 60ms); }
+html[data-appearance="prism"] .plan-day { display: grid; grid-template-columns: 38px minmax(0, 1fr); column-gap: 10px; padding: 0; border: 0; background: none; box-shadow: none; animation: rise .5s var(--m-rise) both; animation-delay: calc(var(--i, 0) * 60ms); }
 html[data-appearance="prism"] .plan-date { display: flex; flex-direction: column; align-items: center; }
-html[data-appearance="prism"] .plan-datebox { display: flex; flex-direction: column; align-items: center; width: 38px; padding: 3px 0; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); line-height: 1.1; }
-html[data-appearance="prism"] .plan-datebox b { color: var(--ink); font-size: 15px; font-weight: 650; }
-html[data-appearance="prism"] .plan-datebox span { color: var(--faint); font-size: 10px; text-transform: uppercase; }
-html[data-appearance="prism"] .plan-rail { flex: 1; width: 1px; min-height: 16px; margin-top: 4px; background: var(--line); }
+html[data-appearance="prism"] .plan-datebox { display: flex; flex-direction: column; align-items: center; box-sizing: border-box; width: 36px; padding: 3px 0; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); line-height: 1.1; }
+html[data-appearance="prism"] .plan-datebox b { color: var(--ink); font-size: 0.875rem; font-weight: 650; }
+html[data-appearance="prism"] .plan-datebox span { color: var(--faint); font-size: 0.5938rem; text-transform: uppercase; }
+html[data-appearance="prism"] .plan-rail { flex: 1; width: 1px; min-height: 12px; margin-top: 3px; background: var(--line); }
 html[data-appearance="prism"] .plan-day:last-child .plan-rail { background: linear-gradient(var(--line), transparent); }
-html[data-appearance="prism"] .plan-step { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding-bottom: 18px; }
-html[data-appearance="prism"] .plan-day .plan-service { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; width: 100%; min-height: 32px; padding: 6px 0 0; border: 0; background: none; color: var(--ink); text-align: left; }
-html[data-appearance="prism"] .plan-day .plan-service strong { font-size: 16px; font-weight: 600; }
+html[data-appearance="prism"] .plan-step { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding-bottom: 14px; }
+html[data-appearance="prism"] .plan-day .plan-service { position: relative; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; width: 100%; min-height: 28px; padding: 5px 0 0; border: 0; background: none; color: var(--ink); text-align: left; }
+html[data-appearance="prism"] .plan-day .plan-service::after { content: ""; position: absolute; inset: -6px 0 -6px; }
+html[data-appearance="prism"] .plan-day .plan-service strong { font-size: 1rem; font-weight: 600; }
 html[data-appearance="prism"] .plan-day .plan-service[aria-expanded="true"] { background: none; }
 html[data-appearance="prism"] .plan-counts { display: inline-flex; flex-wrap: wrap; gap: 6px; }
-html[data-appearance="prism"] .plan-service .plan-count { color: var(--muted); font-size: 12px; font-weight: 600; }
+html[data-appearance="prism"] .plan-service .plan-count { color: var(--muted); font-size: 0.75rem; font-weight: 600; }
 html[data-appearance="prism"] .plan-service .plan-count.is-empty { color: var(--warn); }
 html[data-appearance="prism"] .plan-service .plan-count.is-look { color: var(--danger); }
-html[data-appearance="prism"] .plan-time { margin-left: auto; color: var(--faint); font-size: 12.5px; }
-html[data-appearance="prism"] .plan-day .plan-praying { margin: -4px 0 0; color: var(--muted); font-size: 12.5px; }
+html[data-appearance="prism"] .plan-time { margin-left: auto; color: var(--faint); font-size: 0.7812rem; }
+html[data-appearance="prism"] .plan-day .plan-praying { margin: -4px 0 0; color: var(--muted); font-size: 0.7812rem; }
 html[data-appearance="prism"] .plan-day.is-past .plan-service { opacity: .6; }
 html[data-appearance="prism"] .plan-box { overflow: hidden; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
 html[data-appearance="prism"] .plan-lines { width: 100%; border-collapse: collapse; }
 html[data-appearance="prism"] .plan-lines tr + tr > :is(th, td) { border-top: 1px solid var(--hairline); }
 html[data-appearance="prism"] .plan-lines :is(th, td) { border-top: 0; vertical-align: middle; }
 html[data-appearance="prism"] .plan-lines th[scope="row"] { width: auto; padding: 0; font-weight: 400; }
-html[data-appearance="prism"] .plan-toggle { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 48px; padding: 0 4px 0 12px; border: 0; border-radius: 0; background: none; color: color-mix(in srgb, var(--ink) 72%, var(--muted)); font-size: 14px; font-weight: 400; text-align: left; }
+html[data-appearance="prism"] .plan-toggle { position: relative; display: flex; align-items: center; gap: 8px; width: 100%; min-height: 41px; padding: 0 4px 0 12px; border: 0; border-radius: 0; background: none; color: color-mix(in srgb, var(--ink) 80%, var(--muted)); font-size: 0.9375rem; font-weight: 400; line-height: 1.25; text-align: left; }
+html[data-appearance="prism"] .plan-toggle::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: max(100%, 44px); transform: translateY(-50%); }
 html[data-appearance="prism"] .plan-chevron { flex: none; color: var(--faint); transition: transform .25s var(--m-ease); }
 html[data-appearance="prism"] [aria-expanded="true"] > .plan-chevron { transform: rotate(90deg); }
 html[data-appearance="prism"] .plan-row { transition: background-color .15s; }
@@ -116,33 +112,35 @@ html[data-appearance="prism"] .plan-row:hover { background: var(--m-soft); }
 html[data-appearance="prism"] .plan-lines td.plan-cell { width: 1%; padding: 0 12px 0 0; background: none; box-shadow: none; outline: 0; text-align: right; white-space: nowrap; }
 html[data-appearance="prism"] :is(.plan-lines, .plan-table) .plan-pick,
 html[data-appearance="prism"] :is(.plan-lines, .plan-table) .plan-name { display: inline-flex; align-items: center; gap: 6px; position: relative; border-radius: 8px; }
-html[data-appearance="prism"] :is(.plan-lines, .plan-table) .plan-value { display: inline-block; min-height: 0; padding: 0; color: var(--ink); font-size: 14px; font-style: normal; font-weight: 600; }
+html[data-appearance="prism"] :is(.plan-lines, .plan-table) .plan-value { display: inline-block; min-height: 0; padding: 0; color: var(--ink); font-size: 0.875rem; font-style: normal; font-weight: 600; }
+html[data-appearance="prism"] .plan-lines .plan-value { font-size: 0.9375rem; line-height: 1.25; }
 html[data-appearance="prism"] :is(.plan-lines, .plan-table) .plan-pick .plan-value::after { content: none; }
-html[data-appearance="prism"] :is(.plan-lines, .plan-table) .plan-name .plan-value { color: var(--muted); }
+html[data-appearance="prism"] .plan-table .plan-name .plan-value { color: var(--muted); }
 html[data-appearance="prism"] :is(.plan-lines, .plan-table) .plan-pick { min-height: 36px; padding: 0 2px; }
+html[data-appearance="prism"] .plan-lines .plan-pick { min-height: 32px; }
 html[data-appearance="prism"] :is(.plan-lines, .plan-table) .plan-pick:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
-html[data-appearance="prism"] :is(.plan-lines, .plan-table) .plan-cell:is(.is-empty, .is-unusual) .plan-value { padding: 3px 10px; border: 1px dashed var(--m-dash); border-radius: 999px; color: var(--faint); font-size: 12.5px; font-weight: 400; }
+html[data-appearance="prism"] :is(.plan-lines, .plan-table) .plan-cell:is(.is-empty, .is-unusual) .plan-value { padding: var(--s-1) 10px; border: 1px dashed var(--m-dash); border-radius: var(--r-pill); color: var(--faint); font-size: 0.7812rem; font-weight: 400; }
 html[data-appearance="prism"] :is(.plan-lines, .plan-table) .plan-cell.is-proposed .plan-value { color: var(--m-dot-proposed); }
 html[data-appearance="prism"] :is(.plan-lines, .plan-table) .plan-cell.is-proposed .plan-pick { outline: 1.5px dashed var(--m-dot-proposed); outline-offset: 3px; }
 html[data-appearance="prism"] :is(.plan-lines, .plan-table) .plan-cell.is-flagged .plan-value { color: var(--danger); }
 html[data-appearance="prism"] :is(.plan-lines, .plan-table) .plan-cell.is-busy { opacity: .55; }
-html[data-appearance="prism"] :is(.plan-lines, .plan-table) .plan-note { display: block; padding: 2px 0 0; font-size: 11.5px; font-weight: 500; white-space: normal; }
+html[data-appearance="prism"] :is(.plan-lines, .plan-table) .plan-note { display: block; padding: 2px 0 0; font-size: 0.7188rem; font-weight: 500; white-space: normal; }
 html[data-appearance="prism"] .plan-lines .plan-note { padding-bottom: 6px; }
 html[data-appearance="prism"] .plan-dot { flex: none; width: 7px; height: 7px; border-radius: 4px; background: var(--m-dot-asked); }
 
 /* What opens under a row. */
 html[data-appearance="prism"] .plan-more > td { padding: 0; border-top: 0 !important; background: none; }
-html[data-appearance="prism"] .plan-more-body { display: flex; flex-direction: column; gap: 8px; padding: 0 12px 12px 34px; text-align: left; white-space: normal; animation: m-open .25s var(--m-ease) both; }
-html[data-appearance="prism"] .plan-more-note { margin: 0; color: var(--muted); font-size: 12.5px; line-height: 1.45; }
+html[data-appearance="prism"] .plan-more-body { display: flex; flex-direction: column; gap: 8px; padding: 0 12px 12px 34px; text-align: left; white-space: normal; animation: fade-down .25s var(--m-ease) both; }
+html[data-appearance="prism"] .plan-more-note { margin: 0; color: var(--muted); font-size: 0.7812rem; line-height: 1.45; }
 html[data-appearance="prism"] .plan-more-body .button-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
-html[data-appearance="prism"] .plan-more-body :is(.primary, .ghost) { min-height: 34px; padding: 0 12px; border-radius: 17px; font-size: 12.5px; font-weight: 600; }
+html[data-appearance="prism"] .plan-more-body :is(.primary, .ghost) { min-height: 34px; padding: 0 12px; border-radius: 17px; font-size: 0.7812rem; font-weight: 600; }
 html[data-appearance="prism"] .request-answer.is-compact { display: grid; gap: 8px; }
-html[data-appearance="prism"] .request-answer.is-compact .field { gap: 4px; margin: 0; font-size: 12.5px; }
-html[data-appearance="prism"] .request-answer.is-compact select { min-height: 40px; border-radius: 10px; font-size: 14px; }
+html[data-appearance="prism"] .request-answer.is-compact .field { gap: 4px; margin: 0; font-size: 0.7812rem; }
+html[data-appearance="prism"] .request-answer.is-compact select { min-height: 40px; border-radius: 10px; font-size: 0.875rem; }
 html[data-appearance="prism"] .request-answer.is-compact .button-row { margin: 0; }
 
-html[data-appearance="prism"] .plan-paging { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 14px 52px; padding: 6px 6px 6px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--m-soft); color: var(--muted); font-size: 12.5px; }
-html[data-appearance="prism"] .plan-paging .link { min-height: 32px; color: var(--ink); font-size: 12.5px; font-weight: 600; text-decoration: none; }
+html[data-appearance="prism"] .plan-paging { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 14px 52px; padding: 6px 6px 6px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--m-soft); color: var(--muted); font-size: 0.7812rem; }
+html[data-appearance="prism"] .plan-paging .link { min-height: 32px; color: var(--ink); font-size: 0.7812rem; font-weight: 600; text-decoration: none; }
 html[data-appearance="prism"] .plan-none { margin: 8px 0 16px; color: var(--muted); }
 
 /* ---- month plan on a computer: quiet table and "On this page" ---- */
@@ -153,40 +151,40 @@ html[data-appearance="prism"] .plan-board { display: grid; grid-template-columns
   html[data-appearance="prism"] .plan-board { grid-template-columns: minmax(0, 1fr) 190px; }
 }
 html[data-appearance="prism"] .plan-board .plan-scroll { overflow: visible; border: 0; border-radius: 0; background: none; }
-html[data-appearance="prism"] .plan-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+html[data-appearance="prism"] .plan-table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
 html[data-appearance="prism"] .plan-table :is(th, td) { padding: 0 12px; border: 0; border-bottom: 1px solid var(--hairline); background: none; text-align: left; vertical-align: middle; }
-html[data-appearance="prism"] .plan-table thead th { position: static; height: 40px; border-bottom-color: var(--line); color: var(--muted); font-size: 12.5px; font-weight: 400; }
+html[data-appearance="prism"] .plan-table thead th { position: static; height: 40px; border-bottom-color: var(--line); color: var(--muted); font-size: 0.7812rem; font-weight: 400; }
 html[data-appearance="prism"] .plan-table thead th:nth-child(1) { width: 26%; }
 html[data-appearance="prism"] .plan-table thead th:nth-child(4) { width: 18%; }
 html[data-appearance="prism"] .plan-table thead th:last-child { width: 44px; }
 html[data-appearance="prism"] .plan-table tbody tr { height: 50px; }
 html[data-appearance="prism"] .plan-table tbody th[scope="row"] { position: static; padding: 0 12px; color: color-mix(in srgb, var(--ink) 72%, var(--muted)); font-weight: 400; white-space: nowrap; }
-html[data-appearance="prism"] .plan-dept { display: block; color: var(--faint); font-size: 11.5px; }
+html[data-appearance="prism"] .plan-dept { display: block; color: var(--faint); font-size: 0.7188rem; }
 html[data-appearance="prism"] .plan-table td.plan-cell { min-width: 0; padding: 4px 12px; background: none; box-shadow: none; outline: 0; vertical-align: middle; }
-html[data-appearance="prism"] .plan-table .plan-cell:is(.is-empty, .is-unusual) .plan-value { border: 0; padding: 0; color: var(--faint); font-size: 14px; font-weight: 500; }
+html[data-appearance="prism"] .plan-table .plan-cell:is(.is-empty, .is-unusual) .plan-value { border: 0; padding: 0; color: var(--faint); font-size: 0.875rem; font-weight: 500; }
 html[data-appearance="prism"] .plan-table .plan-cell:is(.is-empty, .is-unusual) .plan-value::before { content: "No one yet"; }
 html[data-appearance="prism"] .plan-table .plan-cell:is(.is-empty, .is-unusual) .plan-value { font-size: 0; }
-html[data-appearance="prism"] .plan-table .plan-cell:is(.is-empty, .is-unusual) .plan-value::before { font-size: 14px; }
+html[data-appearance="prism"] .plan-table .plan-cell:is(.is-empty, .is-unusual) .plan-value::before { font-size: 0.875rem; }
 html[data-appearance="prism"] .plan-table :is(.plan-head, .plan-svc) { color: var(--ink); white-space: nowrap; }
-html[data-appearance="prism"] .plan-table .plan-head .plan-service { display: inline; width: auto; min-width: 0; min-height: 0; padding: 0; border: 0; background: none; color: var(--ink); font-size: 14px; font-weight: 400; text-align: left; text-decoration: underline transparent; text-underline-offset: 3px; transition: text-decoration-color .15s; }
+html[data-appearance="prism"] .plan-table .plan-head .plan-service { display: inline; width: auto; min-width: 0; min-height: 0; padding: 0; border: 0; background: none; color: var(--ink); font-size: 0.875rem; font-weight: 400; text-align: left; text-decoration: underline transparent; text-underline-offset: 3px; transition: text-decoration-color .15s; }
 html[data-appearance="prism"] .plan-table .plan-head .plan-service:hover,
 html[data-appearance="prism"] .plan-table .plan-head .plan-service[aria-expanded="true"] { background: none; text-decoration-color: currentColor; }
 html[data-appearance="prism"] .plan-table .plan-head .plan-counts { display: block; }
-html[data-appearance="prism"] .plan-table .plan-head .plan-count { font-size: 11.5px; font-weight: 600; }
+html[data-appearance="prism"] .plan-table .plan-head .plan-count { font-size: 0.7188rem; font-weight: 600; }
 html[data-appearance="prism"] .plan-table .plan-head .plan-count.is-empty { color: var(--warn); }
 html[data-appearance="prism"] .plan-table .plan-head .plan-count.is-look { color: var(--danger); }
 html[data-appearance="prism"] .plan-table :is(.plan-head, .plan-svc).is-past { opacity: .55; }
-html[data-appearance="prism"] .plan-table .plan-row { animation: m-rise .45s var(--m-rise) both; animation-delay: calc(var(--i, 0) * 30ms); }
+html[data-appearance="prism"] .plan-table .plan-row { animation: rise .45s var(--m-rise) both; animation-delay: calc(var(--i, 0) * 30ms); }
 html[data-appearance="prism"] .plan-table .plan-context :is(th, td) { color: var(--muted); }
-html[data-appearance="prism"] .plan-state { color: color-mix(in srgb, var(--ink) 72%, var(--muted)); font-size: 13px; white-space: nowrap; }
-html[data-appearance="prism"] .plan-state i { display: inline-block; width: 7px; height: 7px; margin-right: 7px; border-radius: 4px; background: var(--m-dot-assigned); vertical-align: 1px; }
+html[data-appearance="prism"] .plan-state { color: color-mix(in srgb, var(--ink) 72%, var(--muted)); font-size: 0.8125rem; white-space: nowrap; }
+html[data-appearance="prism"] .plan-state i { display: inline-block; width: 7px; height: 7px; margin-right: var(--s-2); border-radius: 4px; background: var(--m-dot-assigned); vertical-align: 1px; }
 html[data-appearance="prism"] .plan-state.is-asked i { background: var(--m-dot-asked); }
 html[data-appearance="prism"] .plan-state.is-look i { background: var(--m-dot-look); }
 html[data-appearance="prism"] .plan-state.is-proposed i { background: var(--m-dot-proposed); }
 html[data-appearance="prism"] .plan-state:is(.is-empty, .is-context) i { background: var(--m-dot-empty); }
 html[data-appearance="prism"] .plan-state.is-done i { background: var(--m-dot-paired); }
 html[data-appearance="prism"] .plan-more-cell { width: 44px; padding: 0 !important; text-align: right !important; }
-html[data-appearance="prism"] .plan-dots { width: 36px; min-width: 36px; height: 36px; min-height: 36px; padding: 0; border: 0; border-radius: 18px; background: transparent; color: var(--faint); font-size: 18px; letter-spacing: 1px; line-height: 1; }
+html[data-appearance="prism"] .plan-dots { width: 36px; min-width: 36px; height: 36px; min-height: 36px; padding: 0; border: 0; border-radius: 18px; background: transparent; color: var(--faint); font-size: 1.125rem; letter-spacing: 1px; line-height: 1; }
 html[data-appearance="prism"] .plan-dots:hover, html[data-appearance="prism"] .plan-dots[aria-expanded="true"] { background: var(--pill); color: var(--ink); }
 html[data-appearance="prism"] .plan-table .plan-more-body { padding: 4px 12px 14px; }
 html[data-appearance="prism"] .plan-table .plan-more > td { border-bottom: 1px solid var(--hairline); }
@@ -195,11 +193,11 @@ html[data-appearance="prism"] .plan-open-card { margin-bottom: 16px; }
 
 html[data-appearance="prism"] .plan-weeks { position: sticky; top: 96px; display: none; flex-direction: column; gap: 2px; }
 @media (min-width: 1180px) { html[data-appearance="prism"] .plan-weeks { display: flex; } }
-html[data-appearance="prism"] .plan-weeks-title { margin-bottom: 8px; color: var(--faint); font-size: 12.5px; }
-html[data-appearance="prism"] .plan-week-link { min-height: 32px; padding: 6px 0 6px 14px; border: 0; border-left: 2px solid var(--line); border-radius: 0; background: none; color: var(--muted); font-size: 13.5px; font-weight: 400; text-align: left; transition: color .15s, border-color .2s; }
+html[data-appearance="prism"] .plan-weeks-title { margin-bottom: 8px; color: var(--faint); font-size: 0.7812rem; }
+html[data-appearance="prism"] .plan-week-link { min-height: 32px; padding: 6px 0 6px 14px; border: 0; border-left: 2px solid var(--line); border-radius: 0; background: none; color: var(--muted); font-size: 0.8438rem; font-weight: 400; text-align: left; transition: color .15s, border-color .2s; }
 html[data-appearance="prism"] .plan-week-link:hover { color: var(--ink); }
 html[data-appearance="prism"] .plan-week-link.is-active { border-left-color: var(--ink); color: var(--ink); }
-html[data-appearance="prism"] .plan-top { min-height: 32px; margin-top: 18px; padding: 14px 0 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; color: var(--muted); font-size: 13px; font-weight: 400; text-align: left; }
+html[data-appearance="prism"] .plan-top { min-height: 32px; margin-top: var(--s-4); padding: 14px 0 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; color: var(--muted); font-size: 0.8125rem; font-weight: 400; text-align: left; }
 
 /* The Fill bar floats as a card. */
 html[data-appearance="prism"] .manage-section .plan-actions { border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
@@ -220,46 +218,46 @@ html[data-appearance="prism"] .manage-tile.is-active .manage-tile-face { outline
 html[data-appearance="prism"] .manage-tile:focus-visible { outline: 0; }
 html[data-appearance="prism"] .manage-tile:focus-visible .manage-tile-face { outline-color: var(--focus); }
 html[data-appearance="prism"] .manage-feature-copy { display: flex; flex-direction: column; justify-content: center; gap: 8px; padding: 34px 36px; }
-html[data-appearance="prism"] .manage-feature-slide { display: flex; flex-direction: column; gap: 8px; animation: m-rise .4s var(--m-rise) both; }
+html[data-appearance="prism"] .manage-feature-slide { display: flex; flex-direction: column; gap: 8px; animation: rise .4s var(--m-rise) both; }
 html[data-appearance="prism"] .manage-feature-slide[hidden] { display: none; }
-html[data-appearance="prism"] .manage-feature-kicker { color: var(--muted); font-size: 13px; }
-html[data-appearance="prism"] .manage-feature-slide h2 { margin: 0; color: var(--ink); font-size: 26px; font-weight: 600; letter-spacing: -.02em; }
-html[data-appearance="prism"] .manage-feature-slide p { margin: 0; color: color-mix(in srgb, var(--ink) 72%, var(--muted)); font-size: 14px; line-height: 1.55; }
+html[data-appearance="prism"] .manage-feature-kicker { color: var(--muted); font-size: 0.8125rem; }
+html[data-appearance="prism"] .manage-feature-slide h2 { margin: 0; color: var(--ink); font-size: 1.625rem; font-weight: 600; letter-spacing: -.02em; }
+html[data-appearance="prism"] .manage-feature-slide p { margin: 0; color: color-mix(in srgb, var(--ink) 72%, var(--muted)); font-size: 0.875rem; line-height: 1.55; }
 html[data-appearance="prism"] .manage-feature-slide .button-row { display: flex; gap: 8px; margin: 6px 0 0; }
-html[data-appearance="prism"] .manage-feature-slide :is(.primary, .soft) { min-height: 38px; padding: 0 16px; border-radius: 19px; font-size: 13.5px; }
+html[data-appearance="prism"] .manage-feature-slide :is(.primary, .soft) { min-height: 38px; padding: 0 16px; border-radius: var(--r-pill); font-size: 0.8438rem; }
 html[data-appearance="prism"] .manage-pager { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
-html[data-appearance="prism"] .manage-pager button { display: grid; place-items: center; width: 34px; min-width: 34px; height: 34px; min-height: 34px; padding: 0; border: 1px solid var(--line); border-radius: 17px; background: var(--surface); color: var(--faint); font-size: 16px; }
+html[data-appearance="prism"] .manage-pager button { display: grid; place-items: center; width: 34px; min-width: 34px; height: 34px; min-height: 34px; padding: 0; border: 1px solid var(--line); border-radius: 17px; background: var(--surface); color: var(--faint); font-size: 1rem; }
 html[data-appearance="prism"] .manage-pager .manage-pager-next { border-color: transparent; background: var(--pill); color: var(--ink); }
 html[data-appearance="prism"] .manage-dots { display: flex; align-items: center; gap: 6px; }
 html[data-appearance="prism"] .manage-dot { position: relative; width: 6px; height: 6px; overflow: hidden; border-radius: 3px; background: #dcdce0; transition: width .4s var(--m-rise); }
 html[data-appearance="prism"] .manage-dot.is-active { width: 44px; }
-html[data-appearance="prism"] .manage-dot.is-active::after { content: ""; position: absolute; inset: 0 auto 0 0; border-radius: 3px; background: var(--ink); animation: m-fill 6s linear both; }
+html[data-appearance="prism"] .manage-dot.is-active::after { content: ""; position: absolute; inset: 0 auto 0 0; border-radius: 3px; width: 100%; background: var(--ink); transform-origin: left; animation: m-fill 6s linear both; }
 html[data-appearance="prism"] .manage-feature:is(:hover, :focus-within) .manage-dot.is-active::after { animation-play-state: paused; }
 
 html[data-appearance="prism"] .department-list-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 4px 0 8px; }
-html[data-appearance="prism"] .department-list-head .section-heading { margin: 0; color: var(--ink); font-size: 17px; font-weight: 600; letter-spacing: -.01em; }
+html[data-appearance="prism"] .department-list-head .section-heading { margin: 0; color: var(--ink); font-size: 1.0625rem; font-weight: 600; letter-spacing: -.01em; }
 html[data-appearance="prism"] .department-sort { position: relative; display: inline-flex; }
 html[data-appearance="prism"] .department-sort select { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; padding: 0; border: 0; opacity: 0; cursor: pointer; }
-html[data-appearance="prism"] .department-sort > span[aria-hidden] { display: inline-flex; align-items: center; min-height: 34px; padding: 0 12px; border-radius: 9px; background: var(--pill); color: var(--ink); font-size: 13px; font-weight: 500; white-space: nowrap; }
+html[data-appearance="prism"] .department-sort > span[aria-hidden] { display: inline-flex; align-items: center; min-height: 34px; padding: 0 12px; border-radius: var(--r-1); background: var(--pill); color: var(--ink); font-size: 0.8125rem; font-weight: 500; white-space: nowrap; }
 html[data-appearance="prism"] .department-sort:focus-within > span[aria-hidden] { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 html[data-appearance="prism"] .department-list { display: flex; flex-direction: column; padding: 0; border: 0; background: none; box-shadow: none; }
-html[data-appearance="prism"] .department-row { position: relative; display: flex; align-items: center; gap: 4px; min-height: 58px; padding: 0 0 0 0; border: 0; border-bottom: 1px solid var(--hairline); border-radius: 0; background: none; animation: m-rise .45s var(--m-rise) both; animation-delay: calc(var(--i, 0) * 40ms); transition: background-color .15s; }
+html[data-appearance="prism"] .department-row { position: relative; display: flex; align-items: center; gap: 4px; min-height: 58px; padding: 0 0 0 0; border: 0; border-bottom: 1px solid var(--hairline); border-radius: 0; background: none; animation: rise .45s var(--m-rise) both; animation-delay: calc(var(--i, 0) * 40ms); transition: background-color .15s; }
 html[data-appearance="prism"] .department-row::before { content: none; }
 html[data-appearance="prism"] .department-row:hover { background: var(--m-soft); }
 html[data-appearance="prism"] .department-open { display: flex; flex: 1; align-items: center; gap: 14px; min-width: 0; min-height: 58px; padding: 8px 10px; border: 0; border-radius: 0; background: none; color: var(--ink); text-align: left; }
 html[data-appearance="prism"] .department-tile { display: grid; flex: none; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: var(--m-tile); color: var(--ink); }
 html[data-appearance="prism"] .department-text { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; }
-html[data-appearance="prism"] .department-list .department-name { color: var(--ink); font-size: 15px; font-weight: 500; letter-spacing: -.01em; }
-html[data-appearance="prism"] .department-list .department-meta { overflow: hidden; color: var(--muted); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+html[data-appearance="prism"] .department-list .department-name { color: var(--ink); font-size: 0.9375rem; font-weight: 500; letter-spacing: -.01em; }
+html[data-appearance="prism"] .department-list .department-meta { overflow: hidden; color: var(--muted); font-size: 0.8125rem; text-overflow: ellipsis; white-space: nowrap; }
 html[data-appearance="prism"] .department-pills { display: flex; flex: none; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
-html[data-appearance="prism"] .department-pill { padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+html[data-appearance="prism"] .department-pill { padding: var(--s-1) 10px; border-radius: var(--r-pill); font-size: 0.75rem; font-weight: 600; white-space: nowrap; }
 html[data-appearance="prism"] .department-pill.is-danger { background: var(--danger-soft); color: var(--danger); }
 html[data-appearance="prism"] .department-pill.is-warn { background: var(--warn-soft); color: var(--warn); }
-html[data-appearance="prism"] .department-more { flex: none; width: 36px; min-width: 36px; height: 36px; min-height: 36px; margin-right: 10px; padding: 0; border: 0; border-radius: 18px; background: transparent; color: var(--faint); font-size: 18px; line-height: 1; }
+html[data-appearance="prism"] .department-more { flex: none; width: 36px; min-width: 36px; height: 36px; min-height: 36px; margin-right: 10px; padding: 0; border: 0; border-radius: 18px; background: transparent; color: var(--faint); font-size: 1.125rem; line-height: 1; }
 html[data-appearance="prism"] .department-more:hover, html[data-appearance="prism"] .department-more[aria-expanded="true"] { background: var(--pill); color: var(--ink); }
-html[data-appearance="prism"] .department-menu { position: absolute; top: 50px; right: 10px; z-index: 5; display: flex; flex-direction: column; width: 200px; padding: 6px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); box-shadow: 0 14px 40px rgba(0, 0, 0, .12); transform-origin: top right; animation: m-menu .18s cubic-bezier(.17, .17, .3, 1) both; }
-html[data-appearance="prism"] .department-menu button { min-height: 38px; padding: 8px 10px; border: 0; border-radius: 8px; background: transparent; color: var(--ink); font-size: 14px; font-weight: 400; text-align: left; }
+html[data-appearance="prism"] .department-menu { position: absolute; top: 50px; right: 10px; z-index: 5; display: flex; flex-direction: column; width: 200px; padding: 6px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); box-shadow: 0 14px 40px rgba(0, 0, 0, .12); transform-origin: top right; animation: menu-in .18s cubic-bezier(.17, .17, .3, 1) both; }
+html[data-appearance="prism"] .department-menu button { min-height: 38px; padding: 8px 10px; border: 0; border-radius: 8px; background: transparent; color: var(--ink); font-size: 0.875rem; font-weight: 400; text-align: left; }
 html[data-appearance="prism"] .department-menu button:hover { background: var(--m-soft); }
 
 @media (max-width: 640px) {
@@ -285,8 +283,6 @@ html[data-appearance="prism"] .department-menu button:hover { background: var(--
 }
 
 /* ---- fixes over the shared month toolbar rules ---- */
-html[data-appearance="prism"] .plan-toolbar .month-nav { flex: 1 1 260px; display: flex; }
-html[data-appearance="prism"] .month-heading .month-title { order: 0; grid-area: auto; }
 html[data-appearance="prism"] .fill-controls .primary { white-space: nowrap; }
 html[data-appearance="prism"] .manage-section .card-note .link { display: inline; min-height: 0; padding: 0; font-size: inherit; vertical-align: baseline; }
 html[data-appearance="prism"] .manage-section .card-note { overflow-wrap: anywhere; }
@@ -295,17 +291,22 @@ html[data-appearance="prism"] .manage-section .card-note .link { max-width: 100%
 
 /* ---- pages: Manage home's head, a page's top bar (boards ManageHome, Duties) ---- */
 
-html[data-appearance="prism"] .manage-home-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 4px 0 18px; }
-html[data-appearance="prism"] .manage-home-head .manage-title { flex: 1; margin: 0; color: var(--ink); font-size: 30px; font-weight: 650; letter-spacing: -.03em; line-height: 1.15; }
-html[data-appearance="prism"] .manage-home-head .manage-new { order: 2; min-height: 38px; padding: 0 16px; border-radius: 999px; font-size: 14px; font-weight: 600; white-space: nowrap; }
-html[data-appearance="prism"] .manage-switch { order: 1; display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); }
-html[data-appearance="prism"] .manage-switch button { min-height: 32px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: var(--ink); font-size: 13.5px; font-weight: 500; }
+html[data-appearance="prism"] .manage-home-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 4px 0 var(--s-4); }
+html[data-appearance="prism"] .manage-home-head .manage-title { flex: 1; margin: 0; color: var(--ink); font-size: 1.875rem; font-weight: 650; letter-spacing: -.03em; line-height: 1.15; }
+html[data-appearance="prism"] .manage-home-head .manage-new { order: 2; min-height: 38px; padding: 0 16px; border-radius: var(--r-pill); font-size: 0.875rem; font-weight: 600; white-space: nowrap; }
+/* On a phone, + New service is a light outlined chip, not an ink pill. */
+@media (max-width: 640px) {
+  html[data-appearance="prism"] .manage-home-head .manage-new { min-height: 34px; padding: 0 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); box-shadow: none; font-size: 0.8125rem; }
+  html[data-appearance="prism"] .manage-home-head .manage-new[aria-expanded="true"] { background: var(--pill); }
+}
+html[data-appearance="prism"] .manage-switch { order: 1; display: inline-flex; gap: 2px; padding: var(--s-1); border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--surface); }
+html[data-appearance="prism"] .manage-switch button { min-height: 32px; padding: 0 14px; border: 0; border-radius: var(--r-pill); background: transparent; color: var(--ink); font-size: 0.8438rem; font-weight: 500; }
 html[data-appearance="prism"] .manage-switch button[aria-pressed="true"] { background: var(--pill); font-weight: 600; }
 @media (max-width: 640px) {
   /* On a phone the switch has its own line under the title. */
   html[data-appearance="prism"] .manage-switch { order: 3; }
 }
-html[data-appearance="prism"] .manage-add { margin: 0 0 18px; }
+html[data-appearance="prism"] .manage-add { margin: 0 0 var(--s-4); }
 html[data-appearance="prism"] .manage-add .add-service { display: flex; flex-wrap: wrap; gap: 8px; }
 html[data-appearance="prism"] .manage-none { margin: 8px 0 20px; }
 
@@ -314,25 +315,22 @@ html[data-appearance="prism"] .manage-none { margin: 8px 0 20px; }
 html[data-appearance="prism"] .manage-bar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; min-height: 46px; margin: 0 0 10px; }
 html[data-appearance="prism"] .manage-back { display: grid; place-items: center; width: 44px; min-width: 44px; height: 44px; min-height: 44px; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: var(--surface); color: var(--ink); justify-self: start; }
 html[data-appearance="prism"] .manage-back:hover { background: var(--m-soft); }
-html[data-appearance="prism"] .manage-bar-title { overflow: hidden; color: var(--ink); font-size: 16px; font-weight: 600; letter-spacing: -.01em; text-overflow: ellipsis; white-space: nowrap; }
+html[data-appearance="prism"] .manage-bar-title { overflow: hidden; color: var(--ink); font-size: 1rem; font-weight: 600; letter-spacing: -.01em; text-overflow: ellipsis; white-space: nowrap; }
 html[data-appearance="prism"] .manage-bar-action { display: flex; justify-content: flex-end; }
-html[data-appearance="prism"] .manage-bar-action .fill-button { min-height: 40px; padding: 0 16px; border-radius: 999px; font-size: 14px; font-weight: 600; white-space: nowrap; }
-html[data-appearance="prism"] .manage-page-title { margin: 0 0 2px; color: var(--ink); font-size: 28px; font-weight: 700; letter-spacing: -.03em; line-height: 1.15; }
+html[data-appearance="prism"] .manage-bar-action .fill-button { min-height: 40px; padding: 0 16px; border-radius: var(--r-pill); font-size: 0.875rem; font-weight: 600; white-space: nowrap; }
+html[data-appearance="prism"] .manage-page-title { margin: 0 0 2px; color: var(--ink); font-size: 1.75rem; font-weight: 700; letter-spacing: -.03em; line-height: 1.15; }
 html[data-appearance="prism"] .manage-page:not([data-page="services"]) .manage-page-title { margin-bottom: 16px; }
 
 /* The summary under the title, with small month arrows at its end. */
 html[data-appearance="prism"] .manage-section .plan-toolbar { display: flex; align-items: center; gap: 8px; margin: 0 0 14px; }
-html[data-appearance="prism"] .plan-toolbar .plan-summary { flex: 1; min-width: 0; color: var(--muted); font-size: 13.5px; }
-html[data-appearance="prism"] .plan-toolbar .month-buttons { display: flex; gap: 4px; margin: 0; }
-html[data-appearance="prism"] .plan-toolbar .month-buttons .icon-button { width: 30px; min-width: 30px; height: 30px; min-height: 30px; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: var(--surface); color: var(--muted); font-size: 15px; }
 
 /* Fill by: a quiet line over the month. */
 html[data-appearance="prism"] .manage-section .fill-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; width: auto; margin: 0 0 14px; }
-html[data-appearance="prism"] .manage-section .fill-controls .fill-mode select { min-height: 30px; padding: 0 26px 0 10px; background-color: var(--m-soft); border-color: var(--line); font-size: 12.5px; }
+html[data-appearance="prism"] .manage-section .fill-controls .fill-mode select { min-height: 30px; padding: 0 26px 0 10px; background-color: var(--m-soft); border-color: var(--line); font-size: 0.7812rem; }
 html[data-appearance="prism"] .manage-section .fill-controls .fill-hint { flex: 1 1 200px; margin: 0; }
 
 /* Chips: outlined "+ Empty only", "+ Service", "+ Member". */
-html[data-appearance="prism"] .plan-chip { min-height: 34px; padding: 0 12px; border-color: var(--field-line); border-radius: 9px; font-size: 13px; }
+html[data-appearance="prism"] .plan-chip { min-height: 34px; padding: 0 12px; border-color: var(--field-line); border-radius: var(--r-1); font-size: 0.8125rem; }
 html[data-appearance="prism"] .plan-chip.is-pick { position: relative; cursor: pointer; }
 html[data-appearance="prism"] .plan-chip.is-pick.is-on { border-color: var(--accent-fill); background: var(--accent-fill); color: var(--on-accent); }
 html[data-appearance="prism"] .plan-chip.is-pick select { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; padding: 0; border: 0; opacity: 0; cursor: pointer; }
@@ -344,32 +342,32 @@ html[data-appearance="prism"] .manage-section button.card-note.plan-asked:hover 
 
 /* What opens under a row: the note, then black and outlined pills. */
 html[data-appearance="prism"] .plan-more-body .button-row { display: flex; flex-wrap: wrap; gap: 8px; }
-html[data-appearance="prism"] .plan-more-body :is(.primary, .ghost).small { min-height: 36px; padding: 0 16px; border-radius: 999px; font-size: 13.5px; font-weight: 600; }
+html[data-appearance="prism"] .plan-more-body :is(.primary, .ghost).small { min-height: 36px; padding: 0 16px; border-radius: var(--r-pill); font-size: 0.8438rem; font-weight: 600; }
 
 /* ---- tools: quiet rows like Settings ---- */
 
 html[data-appearance="prism"] .manage-tools { margin: 28px 0 8px; }
-html[data-appearance="prism"] .manage-tools-title { margin: 0 0 8px; color: var(--muted); font-size: 13px; font-weight: 500; }
+html[data-appearance="prism"] .manage-tools-title { margin: 0 0 8px; color: var(--muted); font-size: 0.8125rem; font-weight: 500; }
 html[data-appearance="prism"] .manage-tools-list { display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
 html[data-appearance="prism"] .manage-tool { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 10px 14px; border: 0; border-bottom: 1px solid var(--hairline); border-radius: 0; background: none; color: var(--ink); font-weight: 400; text-align: left; }
 html[data-appearance="prism"] .manage-tool:last-child { border-bottom: 0; }
 html[data-appearance="prism"] .manage-tool:hover { background: var(--m-soft); }
-html[data-appearance="prism"] .manage-tool .department-name { color: var(--ink); font-size: 15px; font-weight: 500; }
-html[data-appearance="prism"] .manage-tool .department-meta { overflow: hidden; color: var(--muted); font-size: 12.5px; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-html[data-appearance="prism"] .manage-tool .count { display: inline-grid; place-items: center; min-width: 18px; height: 18px; margin-left: 4px; padding: 0 5px; border-radius: 9px; background: var(--danger); color: #fff; font-size: 11px; font-weight: 650; vertical-align: 1px; }
+html[data-appearance="prism"] .manage-tool .department-name { color: var(--ink); font-size: 0.9375rem; font-weight: 500; }
+html[data-appearance="prism"] .manage-tool .department-meta { overflow: hidden; color: var(--muted); font-size: 0.7812rem; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+html[data-appearance="prism"] .manage-tool .count { display: inline-grid; place-items: center; min-width: 18px; height: 18px; margin-left: 4px; padding: 0 var(--s-1); border-radius: var(--r-pill); background: var(--danger); color: #fff; font-size: 0.6875rem; font-weight: 650; vertical-align: 1px; }
 html[data-appearance="prism"] .manage-row-chevron { flex: none; color: var(--faint); }
 
 /* ---- the featured card stacked on a phone ---- */
 @media (max-width: 899px) {
-  html[data-appearance="prism"] .manage-feature-copy { gap: 6px; padding: 18px 20px 20px; }
-  html[data-appearance="prism"] .manage-feature-slide h2 { font-size: 24px; }
+  html[data-appearance="prism"] .manage-feature-copy { gap: 6px; padding: var(--s-4) 20px 20px; }
+  html[data-appearance="prism"] .manage-feature-slide h2 { font-size: 1.5rem; }
   html[data-appearance="prism"] .manage-tile, html[data-appearance="prism"] .manage-tile-face { width: 54px; height: 54px; }
   html[data-appearance="prism"] .manage-tile-face { border-radius: 16px; }
   html[data-appearance="prism"] .manage-pager { margin-top: 6px; }
 }
 @media (max-width: 640px) {
   /* The chips stay on one line and scroll sideways, as on the board. */
-  html[data-appearance="prism"] .plan-chips { flex-wrap: nowrap; margin: 0 -16px; padding: 0 16px 2px; overflow-x: auto; scrollbar-width: none; }
+  html[data-appearance="prism"] .plan-chips { flex-wrap: nowrap; margin: 0 calc(-1 * var(--gutter)); padding: 0 var(--gutter) 2px; overflow-x: auto; scrollbar-width: none; }
   html[data-appearance="prism"] .plan-chips::-webkit-scrollbar { display: none; }
   html[data-appearance="prism"] .plan-chip { flex: none; white-space: nowrap; }
 }
