@@ -3,19 +3,12 @@
      Schedule's popover of Week or Month and departments
      (screens/schedule/calendar.js).
    - The Tasks button (screens/tasks.js; search, ui/search.js, on the Tasks
-     page itself), then a Settings gear that opens Settings.
+     page itself). Settings is in the side menu only.
    Recent activity, once a sheet here, is part of the Tasks page. */
 import { ui } from '../store.js';
-import { draftOnly } from '../preview.js';
 import { icon } from './icons.js';
-import { hasNewDuties } from '../services/notifications.js';
-import { whatsNewUnread } from './whats-new.js';
 
 let inApp = false;
-
-/* Something on the Tasks page the member has not seen yet: new duty
-   changes, or What's new not yet opened (Little's Recent activity dot). */
-export const activityUnseen = () => !!ui.me && (hasNewDuties() || whatsNewUnread());
 
 const all = selector => document.querySelectorAll(selector);
 
@@ -28,9 +21,9 @@ function drawIcons(root = document) {
 export function paintHeaderTools(appShown) {
   inApp = appShown && !!ui.me;
   drawIcons();
-  all('[data-slot="header-settings"]').forEach(button => { button.hidden = !inApp || draftOnly; });
-  // View options: on My Duty (Week or Month) and the Schedule (and the departments).
-  const viewing = inApp && (ui.tab === 'schedule' || (ui.tab === 'my' && !ui.account)) && !ui.schedule.detail;
+  // View options: on the Schedule only (Week or Month, and the departments);
+  // My Duty's cards step through their own views.
+  const viewing = inApp && ui.tab === 'schedule' && !ui.schedule.detail;
   all('[data-slot="header-view"]').forEach(button => {
     button.hidden = !viewing;
     button.setAttribute('aria-expanded', viewing && ui.schedule.filters ? 'true' : 'false');
