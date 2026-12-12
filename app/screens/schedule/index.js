@@ -23,6 +23,7 @@ import { isCurrent } from '../../ui/components.js';
 import { sheepEmpty, poseFor } from '../../ui/sheep-art.js';
 import { mountDutyList } from '../my-duties.js';
 import * as calendar from './calendar.js';
+import { watchPinned } from '../../ui/motion.js';
 
 const MODES = ['week', 'month'];
 const ALL = DEPARTMENTS.map(department => department.name);
@@ -283,6 +284,7 @@ let focusAfter = '';
 export function mounted(view) {
   mountDutyList(view);
   playStaged(view);
+  watchPinned(view.querySelectorAll('.sch-daycard-title'));
   if (focusAfter) {
     const target = view.querySelector(focusAfter) || document.querySelector(focusAfter);
     focusAfter = '';
