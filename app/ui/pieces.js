@@ -10,8 +10,9 @@
                        `current` are done (an ink box with a drawn check)
      railLayout(sections, body)
                        "On this page": a rail on the right on a computer,
-                       a sticky row with a dropdown on a phone; the ink bar
-                       follows the section being read
+                       on a phone a slim bar under the header naming the
+                       section being read, with a compact list to jump;
+                       IntersectionObserver follows the section being read
      statsStrip(cells) one bordered strip of numbers that count up once
    The screen draws them as markup; this file adds what markup cannot: the
    rail's place while scrolling, the count-up, and that an entrance plays
@@ -121,7 +122,7 @@ function pageRail(sections, { label = 'On this page' } = {}) {
 
 /* The page with its rail: on a computer the rail stands on the right. */
 export function railLayout(sections, body) {
-  return html`<div class="otp-layout"><div class="otp-grid">${pageRail(sections)}<div class="otp-main">${body}</div></div></div>`;
+  return html`<div class="otp-layout"><div class="otp-grid">${pageRail(sections)}<div class="otp-main">${body}<span class="otp-end" data-otp-end aria-hidden="true"></span></div></div></div>`;
 }
 
 /* ---- 11. stats strip ---- */
@@ -190,15 +191,24 @@ function placeBar(nav, at) {
   bar.style.transform = `translate(${list.offsetLeft + depth * 12}px, ${top + 2}px) scaleY(${Math.max(8, item.offsetHeight - 12)})`;
 }
 
+/* Two lines on the screen: the header's bottom edge (the bar shows once the
+   first section's heading has gone under it) and, a little lower, the line
+   a heading crosses to become the section being read (below the bar). */
+function lines(nav) {
+  const header = parseFloat(getComputedStyle(nav).top) || 60;
+  return { header, reading: header + 50 };
+}
+
 function readRail() {
   if (!rail || !rail.isConnected) { rail = document.querySelector('#view [data-otp]'); if (!rail) return; }
   const targets = Array.from(rail.querySelectorAll('.otp-link')).map(link => document.getElementById(link.dataset.otpTarget));
+  const { header, reading } = lines(rail);
   let at = 0;
-  targets.forEach((el, i) => { if (el && el.getBoundingClientRect().top < 120) at = i; });
+  targets.forEach((el, i) => { if (el && el.getBoundingClientRect().top < reading) at = i; });
   // At the very end of the page the last section is the one in view.
   if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) at = targets.length - 1;
   const first = targets[0];
-  rail.toggleAttribute('data-past', !!first && first.getBoundingClientRect().top < 40);
+  rail.toggleAttribute('data-past', !!first && first.getBoundingClientRect().top < header);
   placeBar(rail, at);
 }
 
@@ -207,6 +217,41 @@ function onScroll() {
   if (ticking) return;
   ticking = true;
   requestAnimationFrame(() => { ticking = false; readRail(); });
+}
+
+/* The headings are watched rather than read on every scroll: a heading
+   crossing either line reads again, and scrolling is read only while the
+   page's end is in view (or where IntersectionObserver is missing). */
+let watched = null;
+let watchers = [];
+function observeRail(nav) {
+  const targets = Array.from(nav.querySelectorAll('.otp-link')).map(link => document.getElementById(link.dataset.otpTarget)).filter(Boolean);
+  const end = nav.closest('.otp-grid')?.querySelector('[data-otp-end]');
+  const same = watched && watched.nav === nav && watched.end === end && watched.targets.length === targets.length && watched.targets.every((el, i) => el === targets[i]);
+  if (same) return;
+  watchers.forEach(watcher => watcher.disconnect());
+  watchers = [];
+  watched = { nav, end, targets };
+  window.removeEventListener('scroll', onScroll);
+  if (typeof IntersectionObserver !== 'function') { window.addEventListener('scroll', onScroll, { passive: true }); return; }
+  const { header, reading } = lines(nav);
+  const read = () => onScroll();
+  [header, reading].forEach(line => {
+    const watcher = new IntersectionObserver(read, { rootMargin: `-${line}px 0px 0px 0px`, threshold: [0, 1] });
+    targets.forEach(el => watcher.observe(el));
+    watchers.push(watcher);
+  });
+  if (end) {
+    // While the page's end is in view, the last bit of scrolling is read too,
+    // so the last section is marked at the very bottom.
+    const watcher = new IntersectionObserver(entries => {
+      if (entries[entries.length - 1].isIntersecting) window.addEventListener('scroll', onScroll, { passive: true });
+      else window.removeEventListener('scroll', onScroll);
+      read();
+    });
+    watcher.observe(end);
+    watchers.push(watcher);
+  }
 }
 
 function setOpen(nav, open) {
@@ -222,6 +267,7 @@ function enhance(view) {
   if (nav) {
     once(nav, 'otp');
     rail = nav;
+    observeRail(nav);
     readRail();
   }
 }
@@ -240,8 +286,8 @@ if (typeof document !== 'undefined' && typeof MutationObserver === 'function') {
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true });
   else start();
-  window.addEventListener('scroll', onScroll, { passive: true });
-  window.addEventListener('resize', onScroll, { passive: true });
+  // The lines move between phone and computer, so the watch starts again.
+  window.addEventListener('resize', () => { if (rail && rail.isConnected) { watched = null; observeRail(rail); } onScroll(); }, { passive: true });
   document.addEventListener('click', event => {
     const target = event.target.closest && event.target.closest('[data-otp-target], [data-otp-top], .otp-pill');
     const nav = event.target.closest && event.target.closest('[data-otp]');

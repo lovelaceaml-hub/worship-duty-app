@@ -9,7 +9,7 @@ import { data, ui, nameOf, readJSON, writeJSON } from '../store.js';
 import { pacificNow, shortDate, monthShort } from '../lib/dates.js';
 import { initials } from '../lib/names.js';
 import { servingStats, yearGrid, level, weekOf } from '../lib/serving.js';
-import { statsStrip, shimmerCard } from '../ui/pieces.js';
+import { statsStrip, shimmerCard, railLayout } from '../ui/pieces.js';
 import { sheepArt } from '../ui/sheep-art.js';
 import { moment } from '../ui/moments.js';
 import { memberLine } from '../ui/header.js';
@@ -48,7 +48,7 @@ function heatmap(result) {
     html`<span style="left:${(cell.col / columns * 100).toFixed(2)}%">${monthShort(cell.date)}</span>`);
   const served = Object.values(result.days).filter(day => day.count).length;
   return html`<section class="serving-section">
-    <h3 class="serving-heading">Serving in ${result.year}</h3>
+    <h3 class="serving-heading" id="serving-year" tabindex="-1">Serving in ${result.year}</h3>
     <div class="heatmap" data-sweep="${result.year}:${served}">
       <div class="hm-scroll scroll-x" role="group" aria-label="Days of ${result.year}" tabindex="0">
       <svg class="hm-svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="${served} days served in ${result.year}" focusable="false">
@@ -69,7 +69,7 @@ function heatmap(result) {
 function insights(result) {
   if (!result.insights.length) return '';
   return html`<section class="serving-section">
-    <h3 class="serving-heading">A little insight</h3>
+    <h3 class="serving-heading" id="serving-insight" tabindex="-1">A little insight</h3>
     <dl class="insights">${result.insights.map((row, i) => html`<div class="insight" style="--i:${i}"><dt>${row.label}</dt><dd>${row.value}</dd></div>`)}</dl>
   </section>`;
 }
@@ -90,17 +90,22 @@ function empty(result) {
 export function render() {
   const result = stats();
   if (!result.hasHistory) return html`<div class="serving">${head()}${empty(result)}</div>`;
+  // "On this page" (a slim bar on a phone) reads the same sections.
+  const sections = [{ id: 'serving-numbers', label: 'In numbers' }, { id: 'serving-year', label: 'Serving in ' + result.year }]
+    .concat(result.insights.length ? [{ id: 'serving-insight', label: 'A little insight' }] : []);
   return html`<div class="serving">
     ${head()}
-    ${statsStrip([
-      { value: result.dutyCount, label: 'Duties this year' },
-      { value: result.serviceCount, label: 'Services' },
-      { value: result.longestStreak, unit: 'wk', label: 'Longest streak' },
-      { value: result.currentStreak, unit: 'wk', label: 'Current streak' },
-      { value: result.departments.length, label: result.departments.length === 1 ? 'Department' : 'Departments' }
-    ], { label: 'Your serving in numbers' })}
-    ${heatmap(result)}
-    ${insights(result)}
+    ${railLayout(sections, html`
+      <h3 class="serving-heading serving-numbers-title" id="serving-numbers" tabindex="-1">In numbers</h3>
+      ${statsStrip([
+        { value: result.dutyCount, label: 'Duties this year' },
+        { value: result.serviceCount, label: 'Services' },
+        { value: result.longestStreak, unit: 'wk', label: 'Longest streak' },
+        { value: result.currentStreak, unit: 'wk', label: 'Current streak' },
+        { value: result.departments.length, label: result.departments.length === 1 ? 'Department' : 'Departments' }
+      ], { label: 'Your serving in numbers' })}
+      ${heatmap(result)}
+      ${insights(result)}`)}
   </div>`;
 }
 
