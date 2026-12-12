@@ -13,6 +13,7 @@ import { canResolveRequest } from '../services/access.js';
 import { isWaiting } from '../lib/swaps.js';
 import { shortDate, shortStamp } from '../lib/dates.js';
 import { dutyName } from '../config/duties.js';
+import { moment } from './moments.js';
 
 const busy = new Set();
 
@@ -56,6 +57,7 @@ async function decide(el, decision) {
     notice(decision === 'approved'
       ? 'Swap approved. ' + nameOf(swap.partnerName) + ' has ' + dutyName(swap.duty) + (swap.returnDuty ? ' and ' + nameOf(swap.name) + ' has ' + dutyName(swap.returnDuty) : '') + ' now.'
       : 'Swap declined. The duties stay as they were.');
+    if (decision === 'approved') moment('swap-done');
   } catch (error) {
     notice('That was not saved: ' + problem(error), true);
   } finally {

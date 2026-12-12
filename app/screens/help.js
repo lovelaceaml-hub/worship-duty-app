@@ -2,7 +2,9 @@
    four cards that page with Back and Next, a few questions that open in
    place, and a way to ask Little. The pictures are drawn from plain markup
    with grey bars where names would be, so they never show a real member.
-   Paging moves the cards without a redraw, so the slide can be seen. */
+   Paging moves the cards without a redraw, so the slide can be seen.
+   Two how-tos follow as numbered steps on a line, and "On this page"
+   (ui/pieces.js) leads to each part. */
 import { html } from '../html.js';
 import { defineActions } from '../actions.js';
 import { ui } from '../store.js';
@@ -11,6 +13,7 @@ import { planAssistantAvailable } from './manage/plan-assistant.js';
 import { icon } from '../ui/icons.js';
 import { turning } from '../ui/motion.js';
 import { reducedMotion } from '../ui/transitions.js';
+import { numberedSteps, callout, railLayout } from '../ui/pieces.js';
 
 const bar = (width, extra = '') => html`<span class="help-bar${extra}" style="width:${width}%"></span>`;
 
@@ -84,7 +87,7 @@ function carousel() {
   return html`<section class="help-carousel" aria-roledescription="carousel" aria-label="Four things to know">
     <div class="help-viewport">
       <div class="help-track" style="--at:${at}">
-        ${SLIDES.map((slide, i) => html`<article class="help-slide" aria-roledescription="slide" aria-label="${i + 1} of ${SLIDES.length}: ${slide.title}"${i === at ? '' : ' aria-hidden="true" inert'}>
+        ${SLIDES.map((slide, i) => html`<article class="help-slide" aria-roledescription="slide" aria-label="${i + 1} of ${SLIDES.length}: ${slide.title}"${i === at ? '' : html` aria-hidden="true" inert`}>
           ${slide.art}
           <p class="help-step"><span>0${i + 1}</span> ${slide.label}</p>
           <h3 class="help-title">${slide.title}</h3>
@@ -95,16 +98,41 @@ function carousel() {
     </div>
     <div class="help-controls">
       <button type="button" class="help-back" data-act="help-step" data-step="-1"${at === 0 ? ' disabled' : ''}>Back</button>
-      <span class="help-dots">${SLIDES.map((slide, i) => html`<button type="button" class="help-dot${i === at ? ' is-active' : ''}" data-act="help-go" data-index="${i}" aria-label="Go to card ${i + 1} of ${SLIDES.length}"${i === at ? ' aria-current="step"' : ''}></button>`)}</span>
+      <span class="help-dots">${SLIDES.map((slide, i) => html`<button type="button" class="help-dot${i === at ? ' is-active' : ''}" data-act="help-go" data-index="${i}" aria-label="Go to card ${i + 1} of ${SLIDES.length}"${i === at ? html` aria-current="step"` : ''}></button>`)}</span>
       <button type="button" class="help-next" data-act="help-step" data-step="1">${at === SLIDES.length - 1 ? 'Done' : 'Next'}</button>
     </div>
     <p class="sr-only help-live" role="status"></p>
   </section>`;
 }
 
+/* How-tos as numbered steps. */
+const HOW_TOS = [
+  { id: 'help-ask-off', title: 'Ask off a duty', steps: [
+    ['Open My Duty', 'Your duties are listed from the next one on.'],
+    ['Tap the duty, then Can’t make it', 'A short form opens at the bottom of the screen.'],
+    ['Add a note and send', 'Your leader sees the request in Manage and answers in the app.']
+  ], note: 'You stay on the duty until your leader answers. While the request waits, you can withdraw it from the same duty.' },
+  { id: 'help-songs', title: 'Choose songs as presider', steps: [
+    ['Open Presider', 'Your service to preside is at the top.'],
+    ['Pick the songs', 'Start with the preparation songs, then the rest.'],
+    ['Confirm', 'Check the total time, then tap Confirm songs.'],
+    ['Share', 'Copy the message for Signal in one tap.']
+  ], note: 'You can still edit the songs after you confirm. Confirm again when you do.' }
+];
+
+const howTos = () => HOW_TOS;
+
+function howTo(item) {
+  return html`<section class="help-howto" aria-labelledby="${item.id}">
+    <h3 class="settings-label help-howto-title" id="${item.id}">${item.title}</h3>
+    ${numberedSteps(item.steps.map(([title, body]) => ({ title, body })), -1, { label: item.title })}
+    ${callout(item.note)}
+  </section>`;
+}
+
 function questions() {
   return html`<section class="settings-group help-questions">
-    <h3 class="settings-label">Questions</h3>
+    <h3 class="settings-label" id="help-questions">Questions</h3>
     <div class="settings-card">
       ${FAQS.map(([question, answer], i) => {
         const open = !!ui.expanded['help-faq-' + i];
@@ -127,11 +155,17 @@ function askCard() {
 }
 
 export function render() {
+  const sections = [{ id: 'help-start', label: 'Four things to know' }, { id: 'help-how', label: 'How to' }]
+    .concat(howTos().map(item => ({ id: item.id, label: item.title, depth: 1 })))
+    .concat({ id: 'help-questions', label: 'Questions' });
   return html`<div class="help">
-    <p class="account-lede">Four things to know. It takes about a minute.</p>
-    ${carousel()}
-    ${questions()}
-    ${askCard()}
+    ${railLayout(sections, html`
+      <p class="account-lede" id="help-start">Four things to know. It takes about a minute.</p>
+      ${carousel()}
+      <h2 class="help-section-title" id="help-how" tabindex="-1">How to</h2>
+      ${howTos().map(howTo)}
+      ${questions()}
+      ${askCard()}`)}
   </div>`;
 }
 

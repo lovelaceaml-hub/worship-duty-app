@@ -12,15 +12,9 @@ html[data-appearance="prism"] #song-root .guide-runsheet { flex: none; min-heigh
 html[data-appearance="prism"] #song-root .guide-pager { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: -4px 0 12px; }
 html[data-appearance="prism"] #song-root .guide-pager-text { color: var(--muted); font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
 
-/* ---- the three steps: a 4px bar each, ink up to the current one ---- */
-html[data-appearance="prism"] #song-root .guide-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 0 0 12px; padding: 0; list-style: none; }
-html[data-appearance="prism"] #song-root .guide-steps li { display: grid; gap: 4px; color: var(--muted); font-size: 0.75rem; font-weight: 500; }
-html[data-appearance="prism"] #song-root .guide-steps li.is-current { color: var(--ink); font-weight: 600; }
-html[data-appearance="prism"] #song-root .guide-bar { position: relative; display: block; height: 3px; overflow: hidden; border-radius: 2px; background: var(--line); }
-html[data-appearance="prism"] #song-root .guide-steps li.is-done .guide-bar::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--ink); transform-origin: left; }
+/* The three steps are numbered boxes on a line (styles/ux-pieces.css). */
 
-/* A step that was just opened rises in, a beat apart, and its bar fills. */
-html[data-appearance="prism"] #song-root .guide.is-entering .guide-steps li.is-current .guide-bar::after { animation: guide-fill .5s cubic-bezier(.16, 1, .3, 1) both; }
+/* A step that was just opened rises in, a beat apart. */
 html[data-appearance="prism"] #song-root .guide.is-entering .guide-panel > * { animation: guide-rise .5s cubic-bezier(.16, 1, .3, 1) both; }
 html[data-appearance="prism"] #song-root .guide.is-entering .guide-panel > :nth-child(1) { animation-delay: .05s; }
 html[data-appearance="prism"] #song-root .guide.is-entering .guide-panel > :nth-child(2) { animation-delay: .11s; }
@@ -28,7 +22,6 @@ html[data-appearance="prism"] #song-root .guide.is-entering .guide-panel > :nth-
 html[data-appearance="prism"] #song-root .guide.is-entering .guide-panel > :nth-child(4) { animation-delay: .23s; }
 html[data-appearance="prism"] #song-root .guide.is-entering .guide-panel > :nth-child(5) { animation-delay: .29s; }
 @keyframes guide-rise { from { opacity: 0; transform: translateY(8px); filter: blur(3px); } to { opacity: 1; transform: none; filter: none; } }
-@keyframes guide-fill { from { transform: scaleX(0); } to { transform: none; } }
 
 /* ---- Pick: the slots, the search, the results ---- */
 html[data-appearance="prism"] #song-root .guide-slots { display: grid; gap: 2px; padding: 6px; }
@@ -86,10 +79,7 @@ html[data-appearance="prism"] #song-root .guide-clock { margin-left: 8px; color:
 html[data-appearance="prism"] #song-root .guide-status { flex: none; color: var(--muted); font-size: 0.8125rem; }
 
 /* ---- No Presider duty coming up ---- */
-html[data-appearance="prism"] #song-root .guide-empty { display: grid; justify-items: start; gap: 10px; padding: 20px; }
-html[data-appearance="prism"] #song-root .guide-empty h3 { margin: 4px 0 0; color: var(--ink); font-size: 1rem; font-weight: 600; }
-html[data-appearance="prism"] #song-root .guide-empty .hint { margin: 0 0 6px; color: var(--muted); font-size: 0.9375rem; line-height: 1.45; }
-html[data-appearance="prism"] #song-root .guide-empty > :is(.primary, .ghost) { width: 100%; min-height: 50px; border-radius: 25px; font-size: 0.9375rem; }
+html[data-appearance="prism"] #song-root .guide-empty .shimmer-actions > :is(.primary, .ghost) { width: 100%; min-height: 50px; border-radius: 25px; font-size: 0.9375rem; }
 
 /* ---- service cards: one full-width action, then chips ---- */
 html[data-appearance="prism"] #song-root .svc-card > .primary.svc-main { width: 100%; min-height: 48px; margin-top: 2px; border-radius: 24px; }
@@ -110,7 +100,6 @@ html[data-appearance="prism"] #song-root .svc-chip.is-quiet { padding: 0 4px; ba
   html[data-appearance="prism"] #song-root .planner-body:has(> .guide) { max-width: 640px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  html[data-appearance="prism"] #song-root .guide.is-entering .guide-panel > *,
-  html[data-appearance="prism"] #song-root .guide.is-entering .guide-bar::after { animation: none; }
+  html[data-appearance="prism"] #song-root .guide.is-entering .guide-panel > * { animation: none; }
   html[data-appearance="prism"] #song-root :is(.guide-slot, .guide-pick, .primary.guide-copy, .svc-chip) { transition: none; }
 }

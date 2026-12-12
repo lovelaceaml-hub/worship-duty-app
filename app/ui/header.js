@@ -2,7 +2,8 @@ import { draftOnly } from '../preview.js';
 /* The header: the menu button (two lines) on the left, the name of the
    current screen and the sync status, and on the right only search and a
    Settings gear (ui/header-tools.js). The menu button opens the side menu
-   from the left: the member's name and role at its top, then You (My
+   from the left: the member's name and role at its top, with Your
+   serving under it (screens/serving.js), then You (My
    availability, Settings), Help (Little Assistant, How the app works),
    Manage (one row per department the member leads, with what waits
    there), Admin (View as) and Sign out. Text is only written when it
@@ -23,7 +24,7 @@ import { goTo, mayLeave } from '../render.js';
 import { paintHeaderTools } from './header-tools.js';
 
 export const SCREEN_NAMES = { schedule: 'Schedule', my: 'My Duty', songs: 'Presider', manage: 'Manage' };
-export const ACCOUNT_VIEWS = { availability: 'Availability', settings: 'Settings', 'view-as': 'View as', help: 'Help' };
+export const ACCOUNT_VIEWS = { availability: 'Availability', settings: 'Settings', 'view-as': 'View as', help: 'Help', serving: 'Your serving' };
 
 /* "Usher Sisters · Leader": the member's departments and role, for the
    side menu and the Settings profile card. */
@@ -66,7 +67,7 @@ export function paintHeader(inApp, link) {
     el.title = title;
   });
   const person = inApp ? nameOf(ui.me) : '';
-  all('[data-slot="menu"] [data-view="availability"], [data-slot="menu"] [data-view="settings"], [data-slot="you-label"]').forEach(item => { item.hidden = draftOnly; });
+  all('[data-slot="menu"] [data-view="availability"], [data-slot="menu"] [data-view="settings"], [data-slot="menu"] [data-view="serving"], [data-slot="you-label"]').forEach(item => { item.hidden = draftOnly; });
   all('[data-slot="view-as"]').forEach(item => {
     item.hidden = !(inApp && canViewAs());
     item.querySelectorAll('[data-slot="view-as-text"]').forEach(text => setText(text, viewingAs() ? 'Back to me' : 'View as someone'));

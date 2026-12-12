@@ -22,6 +22,7 @@ import { empty } from '../ui/components.js';
 import { accountView, ACCOUNT_VIEWS, memberLine } from '../ui/header.js';
 import * as viewAs from './view-as.js';
 import * as help from './help.js';
+import * as serving from './serving.js';
 import { viewingAs, canViewAs } from '../services/view-as.js';
 import { planAssistantAvailable } from './manage/plan-assistant.js';
 import { pinForm } from './lock.js';
@@ -317,9 +318,8 @@ const TITLES = { availability: 'My availability', 'view-as': 'View as someone', 
 export function render() {
   const view = accountView();
   const title = TITLES[view] || ACCOUNT_VIEWS[view] || 'Settings';
-  const isSettings = !(view === 'availability' || view === 'help' || (view === 'view-as' && canViewAs()));
   const body = view === 'availability' ? availability() : view === 'view-as' && canViewAs() ? viewAs.render()
-    : view === 'help' ? help.render() : settings();
+    : view === 'help' ? help.render() : view === 'serving' ? serving.render() : settings();
   return html`<div class="account-view is-${view === 'view-as' && !canViewAs() ? 'settings' : view || 'settings'}">
     <div class="account-head"><h2 class="screen-title" tabindex="-1">${title}</h2></div>
     ${body}
@@ -328,6 +328,7 @@ export function render() {
 
 export function mounted() {
   if (accountView() === 'help') help.fit();
+  if (accountView() === 'serving') serving.mounted();
 }
 
 function change(update) {
