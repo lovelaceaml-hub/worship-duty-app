@@ -28,45 +28,9 @@ export function snapSpot(x, y, box) {
   return { edge, y: range > 0 ? Math.round(clamp((y - box.minY) / range, 0, 1) * 1000) / 1000 : 1 };
 }
 
-/* The next corner for "Move Little": bottom right, bottom left, top left,
-   top right, then back. Bottom right is the default (null). */
-export function nextCorner(spot) {
-  const edge = spot?.edge === 'left' ? 'left' : 'right';
-  const top = spot ? spot.y < 0.5 : false;
-  if (!top && edge === 'right') return { edge: 'left', y: 1 };
-  if (!top) return { edge: 'left', y: 0 };
-  if (edge === 'left') return { edge: 'right', y: 0 };
-  return null;
-}
-
-export function cornerName(spot) {
-  const edge = spot?.edge === 'left' ? 'left' : 'right';
-  return (spot && spot.y < 0.5 ? 'top ' : 'bottom ') + edge;
-}
-
-/* Where Little's card goes: above the sheep when it fits (or has more room
-   there), otherwise below; lined up with the sheep's side, inside the view. */
-export function cardPlace(sheep, card, view) {
-  const gap = 8;
-  const right = sheep.x + sheep.size / 2 > view.width / 2;
-  const left = clamp(right ? sheep.x + sheep.size - card.width : sheep.x, view.margin, view.width - view.margin - card.width);
-  const roomAbove = sheep.y - gap - view.top;
-  const roomBelow = view.bottom - (sheep.y + sheep.size + gap);
-  const above = card.height <= roomAbove || (card.height > roomBelow && roomAbove >= roomBelow);
-  const height = Math.min(card.height, Math.max(above ? roomAbove : roomBelow, 0) || card.height);
-  const top = above ? sheep.y - gap - height : sheep.y + sheep.size + gap;
-  return {
-    left: Math.round(left),
-    top: Math.round(clamp(top, view.top, view.bottom - height)),
-    maxHeight: height < card.height ? Math.floor(height) : null,
-    above,
-    side: right ? 'right' : 'left'
-  };
-}
-
 /* ---- Stored spot ---- */
 
-export function readSpot() {
+function readSpot() {
   try {
     const spot = JSON.parse(localStorage.getItem(KEY));
     if (spot && (spot.edge === 'left' || spot.edge === 'right') && spot.y >= 0 && spot.y <= 1) return { edge: spot.edge, y: spot.y };
@@ -98,9 +62,9 @@ function safeInsets() {
 
 const shown = el => !!el && el.offsetHeight > 0 && getComputedStyle(el).display !== 'none';
 
-/* The free area for the sheep's top left corner, and the edges of the
-   screen it lives in (below the header, above the bottom bar). */
-export function measure(button) {
+/* The free area for the sheep's top left corner: below the header, above
+   the bottom bar. */
+function measure(button) {
   const size = button.offsetWidth || 58;
   const safe = safeInsets();
   const width = document.documentElement.clientWidth;
@@ -127,8 +91,7 @@ export function measure(button) {
 
   return {
     size,
-    box: { minX: safe.left + gap, maxX: width - safe.right - gap - size, minY: top + gap, maxY: bottom - gap - size },
-    view: { width, top: safe.top + 8, bottom: bottom - 8, margin: Math.max(12, safe.left, safe.right) }
+    box: { minX: safe.left + gap, maxX: width - safe.right - gap - size, minY: top + gap, maxY: bottom - gap - size }
   };
 }
 
@@ -137,9 +100,8 @@ export function measure(button) {
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* Wires dragging, double tap and long press onto the sheep. `onTap` runs for
-   a plain tap; `onMenu` opens Little's card with its place options (long
-   press, right click, or the context-menu key); `onMove` runs whenever the
-   sheep has moved, so the card can follow it. */
+   a plain tap; `onMenu` for a long press, right click or the context-menu
+   key; `onMove` (optional) runs whenever the sheep has moved. */
 export function floatSheep(button, { onTap, onMenu, onMove }) {
   let point = null, press = null, quietUntil = 0, tapTimer = 0, snapTimer = 0;
 
@@ -215,7 +177,7 @@ export function floatSheep(button, { onTap, onMenu, onMove }) {
   button.addEventListener('pointerup', release);
   button.addEventListener('pointercancel', release);
 
-  // Long press on a touch screen, a right click, or Shift+F10: the card with "Move Little".
+  // Long press on a touch screen, a right click, or Shift+F10.
   button.addEventListener('contextmenu', event => {
     event.preventDefault();
     if (press) { press.long = true; clearTimeout(press.timer); }
@@ -241,9 +203,6 @@ export function floatSheep(button, { onTap, onMenu, onMove }) {
   });
 
   return {
-    place,
-    reset: () => moveTo(null),
-    nextCorner: () => { moveTo(nextCorner(readSpot())); return cornerName(readSpot()); },
-    point: () => point && { ...point, size: button.offsetWidth }
+    place
   };
 }

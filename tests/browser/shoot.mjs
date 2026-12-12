@@ -91,6 +91,13 @@ for (const [label, viewport] of [['phone', PHONE], ['desktop', DESKTOP]]) {
   await page.locator('#view .help-next').click();
   await page.waitForTimeout(600);
   await shoot(page, label + '-help-little');
+  // Little's chat: anything waiting shows as Little's messages above the welcome.
+  await page.locator('.assistant-launch').click();
+  await page.locator('#schedule-assistant-dialog[open]').waitFor();
+  await page.waitForTimeout(400);
+  await shoot(page, label + '-little-chat', { fullPage: false });
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(300);
   await page.locator('[data-act="open-side-menu"]').click();
   await page.locator('[data-slot="view-as"]').click();
   await page.locator('#view .view-as-row').nth(2).click();

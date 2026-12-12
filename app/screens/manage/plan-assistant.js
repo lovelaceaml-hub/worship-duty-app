@@ -24,8 +24,7 @@ import { draftOnly } from '../../preview.js';
 import { sendRequest } from '../../services/requests.js';
 import { sendFeedback } from '../../services/feedback.js';
 import { openRequestFor } from '../../lib/requests.js';
-import { SHEEP as SHEEPS, allAlerts } from '../../services/alerts.js';
-import { alertItems } from '../../ui/feedback-button.js';
+import { SHEEP as SHEEPS, allAlerts, followAlert } from '../../services/alerts.js';
 import { openRecentActivity, activityUnseen } from '../../ui/header-tools.js';
 import { icon } from '../../ui/icons.js';
 import { shownDepartment } from '../schedule/index.js';
@@ -127,6 +126,8 @@ export function openPlanAssistant() {
   state = saved && scope.uid === saved.uid && scope.month === saved.month && scope.department === saved.department
     ? previous : emptyState(scope);
   previous = null;
+  // What is waiting shows as Little's messages after what was said before this opening.
+  state.noticedAt = Date.now();
   paint();
   if (!state.loaded) loadHistory(state);
   sheet.querySelector('[data-assistant-footer]').textContent = state.scope.department === 'Mine' && !draftOnly
@@ -141,8 +142,6 @@ export function openPlanAssistant() {
     // action itself then runs as usual.
     if (state?.topics && event.target.closest('.assistant-topics [data-act]:not([data-act="assistant-topics"])')) setTopics(false);
     if (!event.target.closest('.assistant-attachments, .assistant-add')) setAttachments(false);
-    // A noticed item closes the chat; its action (ui/feedback-button.js) then goes there.
-    if (event.target.closest('[data-act="little-follow"]')) close(false);
   };
   sheet.onfocusout = event => {
     if (event.relatedTarget && !event.relatedTarget.closest('.assistant-attachments, .assistant-add')) setAttachments(false);
@@ -249,13 +248,20 @@ function shortcuts() {
       </div>`;
 }
 
-/* L2: what Little noticed, the same list as the sheep's card. */
+/* L2: what is waiting for this member (services/alerts.js), as Little's own
+   messages: the sheep, then a bubble per item with its colour dot, its words
+   and a button to where it is handled. They rise one after another. */
 function noticed() {
   const alerts = allAlerts();
   if (!alerts.length) return '';
-  return html`<section class="assistant-noticed" aria-labelledby="assistant-noticed-title">
-        <h3 id="assistant-noticed-title">Little noticed</h3>
-        ${alertItems(alerts)}</section>`;
+  return html`<section class="assistant-noticed" aria-label="Little noticed">
+      <ul class="little-items">${alerts.map((alert, at) => html`<li class="little-note" data-alert="${alert.kind}" style="animation-delay:${at * 60}ms">
+        <img class="little-avatar" src="${SHEEP}" alt="" width="28" height="28">
+        <div class="little-bubble"><span class="sr-only">Little: </span>
+          <span class="little-dot" aria-hidden="true"></span>
+          <span class="little-text"><small>${alert.label}</small>${alert.text}</span>
+          <button type="button" class="${at ? 'little-go' : 'little-go is-first'}" data-act="little-follow" data-target="${alert.target}" aria-label="${alert.action}: ${alert.text}">${alert.action}</button>
+        </div></li>`)}</ul></section>`;
 }
 
 /* Recent activity: the member's duty changes, their requests, What's new
@@ -283,6 +289,11 @@ function conversation() {
       </div>` : ''}
       ${message.at ? html`<time class="assistant-time" datetime="${new Date(message.at).toISOString()}">${when(message.at)}</time>` : ''}
     </div>`);
+  const notes = noticed();
+  if (notes) {
+    const after = state.messages.findIndex(message => message.at > state.noticedAt);
+    messages.splice(after === -1 ? messages.length : after, 0, notes);
+  }
   if (state.busy && state.pending) messages.push(html`<div class="assistant-message"><p class="assistant-question">${state.pending}</p><span class="assistant-seen" aria-hidden="true">Seen</span></div>`);
   return messages;
 }
@@ -549,7 +560,8 @@ function paint() {
     // Scroll only the conversation: scrollIntoView would also scroll the
     // sheet itself and push its header out of view.
     const answer = chat.querySelector('.assistant-message:last-child .assistant-answer');
-    if (answer && !state.busy && !state.error) {
+    if (chat.querySelector('.assistant-welcome .assistant-noticed')) chat.scrollTop = 0;
+    else if (answer && !state.busy && !state.error) {
       chat.scrollTop += answer.getBoundingClientRect().top - chat.getBoundingClientRect().top - 12;
     } else chat.scrollTop = chat.scrollHeight;
   }
@@ -805,6 +817,8 @@ const { importFiles, cancelWorkbook, importWorksheet } = createAttachmentActions
 });
 
 defineActions({
+  // A waiting item closes the chat and goes to where it is handled.
+  'little-follow': el => { close(false); followAlert(el.dataset.target); },
   'assistant-file': { allowed: () => ready() && state.scope.department !== 'Mine', run: input => importFiles(input.files) },
   'assistant-xlsx-cancel': { allowed: () => ready() && !!state.xlsxChoice, run: cancelWorkbook },
   'assistant-xlsx-import': { allowed: () => ready() && !!state.xlsxChoice, run: importWorksheet },

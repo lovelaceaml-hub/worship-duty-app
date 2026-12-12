@@ -132,12 +132,9 @@ export async function scheduleDepartment(page, name) {
   await page.keyboard.press('Escape');
 }
 
-/* Open the Little Assistant chat. A coloured sheep shows Little's card of
-   waiting items first; its "Ask Little Assistant" opens the chat. */
+/* Open the Little Assistant chat: a tap on Little always opens it. */
 export async function openAssistant(page) {
   await page.locator('.assistant-launch').click();
-  const card = page.locator('#little-card');
-  if (await card.isVisible()) await card.getByRole('button', { name: 'Ask Little Assistant', exact: true }).click();
   await page.locator('#schedule-assistant-dialog[open]').waitFor();
 }
 

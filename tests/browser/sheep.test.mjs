@@ -38,17 +38,17 @@ test('the assistant sheep turns red when a duty needs a replacement', async t =>
   assert.deepEqual(errors, []);
 });
 
-/* With something waiting, the first tap shows Little's card: every waiting
-   item, most important first, each with a button to where it is handled.
-   The chat's welcome shows the same list. A request of the member's own
-   that a leader approved turns up green and clears on My Duties. */
+/* With something waiting, a tap opens the chat with every waiting item,
+   most important first, as Little's own messages above the welcome, each
+   with a button to where it is handled. A request of the member's own that
+   a leader approved turns up green and clears on My Duties. */
 const waitingFixture = { patch: {
   'schedule/2026-07-18_morning': { assignments: { 'Usher Door': 'S. Leah' }, needsReplacement: { 'Usher Door': { memberName: 'S. Leah', at: 1 } } },
   'requests/2026-07-25_morning_adam': { id: '2026-07-25_morning_adam', svcId: '2026-07-25_morning', name: 'B. Adam', memberId: 'B. Adam',
     requesterUid: 'member:B. Adam', date: '2026-07-25', service: 'Morning', duty: 'Usher Door', department: 'Usher Brothers', note: '', status: 'approved', createdAt: 1 }
 } };
 
-test('a coloured sheep shows Little’s card of everything waiting, by keyboard too', async t => {
+test('a coloured sheep opens the chat with what is waiting as Little’s messages, and their buttons work', async t => {
   const server = await startServer('.');
   t.after(server.stop);
   const browser = await launch();
@@ -58,46 +58,43 @@ test('a coloured sheep shows Little’s card of everything waiting, by keyboard 
   await signIn(page, 'B. Adam');
   const sheep = page.locator('.assistant-launch');
   await page.waitForFunction(() => document.querySelector('.assistant-launch')?.dataset.alert === 'x');
+  assert.equal(await sheep.getAttribute('aria-haspopup'), 'dialog');
   await sheep.click();
-  const card = page.getByRole('dialog', { name: 'Little', exact: true });
-  await card.waitFor();
-  assert.equal(await page.locator('#schedule-assistant-dialog').evaluate(dialog => dialog.open), false, 'the chat stays closed');
-  assert.equal(await sheep.getAttribute('aria-expanded'), 'true');
-  assert.equal(await card.locator('.little-head span').innerText(), '3 things for you');
-  assert.deepEqual(await card.locator('.little-items li').evaluateAll(rows => rows.map(row => [row.dataset.alert, row.querySelector('.little-go').textContent])),
-    [['x', 'Review'], ['warning', 'Review'], ['check', 'See duties']]);
-  assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Review', 'focus moves to the first action');
-  await page.keyboard.press('Escape');
-  assert.equal(await card.isVisible(), false);
-  assert.equal(await sheep.evaluate(button => button === document.activeElement), true, 'Escape returns focus to the sheep');
-  assert.equal(await sheep.getAttribute('aria-expanded'), 'false');
-
-  // Enter on the sheep opens the card again; "Ask Little Assistant" opens the chat with the same list.
-  await page.keyboard.press('Enter');
-  await card.waitFor();
-  await card.getByRole('button', { name: 'Ask Little Assistant', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Little Assistant' });
-  const noticed = dialog.locator('.assistant-noticed');
-  await noticed.waitFor();
-  assert.equal(await noticed.locator('li').count(), 3);
-  assert.equal(await card.isVisible(), false);
+  await dialog.waitFor();
+  assert.equal(await page.locator('#little-card').count(), 0, 'no separate card');
+  const notes = dialog.locator('.assistant-noticed .little-note');
+  assert.deepEqual(await notes.evaluateAll(rows => rows.map(row => [row.dataset.alert, row.querySelector('.little-go').textContent,
+    !!row.querySelector('.little-avatar'), !!row.querySelector('.little-bubble .little-dot'), getComputedStyle(row.querySelector('.little-dot')).backgroundColor])),
+  [['x', 'Review', true, true, 'rgb(226, 65, 59)'], ['warning', 'Review', true, true, 'rgb(224, 162, 16)'], ['check', 'See duties', true, true, 'rgb(63, 170, 74)']]);
+  assert.deepEqual(await notes.evaluateAll(rows => rows.map(row => row.style.animationDelay)), ['0ms', '60ms', '120ms'], 'one after another');
+  assert.equal(await dialog.locator('.assistant-noticed .little-text').first().innerText(), 'Replacement\n1 duty needs a replacement');
+  // The order inside the chat: Recent activity, Little's messages, the welcome, then the composer.
+  assert.deepEqual(await dialog.locator('.assistant-welcome > *').evaluateAll(all => all.map(el => el.className.split(' ')[0])),
+    ['assistant-activity', 'assistant-noticed', 'assistant-intro', 'assistant-hello', 'assistant-starters']);
+  await dialog.getByRole('textbox', { name: 'Ask Little Assistant' }).waitFor();
 
   // An item goes to where it is handled: the approval to My Duty on the Schedule, which marks it seen.
-  await noticed.getByRole('button', { name: 'See duties: Your change request was approved' }).click();
+  await dialog.getByRole('button', { name: 'See duties: Your change request was approved' }).click();
   await page.waitForFunction(() => !!document.querySelector('#view .schedule-calendar.is-mine'));
   assert.equal(await dialog.isVisible(), false);
   await sheep.click();
-  assert.deepEqual(await card.locator('.little-items li').evaluateAll(rows => rows.map(row => row.dataset.alert)), ['x', 'warning'], 'green clears once seen');
+  await dialog.waitFor();
+  assert.deepEqual(await notes.evaluateAll(rows => rows.map(row => row.dataset.alert)), ['x', 'warning'], 'green clears once seen');
 
-  // A leader item goes to Manage home and stays until handled.
-  await card.locator('.little-go').first().click();
+  // A leader item goes to Manage home and stays until handled; Enter on the sheep opens the chat again.
+  await notes.first().locator('.little-go').click();
   await page.waitForFunction(() => document.documentElement.dataset.screen === 'manage');
   assert.equal(await page.locator('.manage-page').getAttribute('data-page'), 'home');
   assert.equal(await sheep.getAttribute('data-alert'), 'x');
+  await sheep.focus();
+  await page.keyboard.press('Enter');
+  await dialog.waitFor();
+  assert.deepEqual(await notes.evaluateAll(rows => rows.map(row => row.dataset.alert)), ['x', 'warning']);
   assert.deepEqual(errors, []);
 });
 
-test('the white sheep opens the chat straight away, without a noticed card', async t => {
+test('the white sheep opens the chat on the usual welcome', async t => {
   const server = await startServer('.');
   t.after(server.stop);
   const browser = await launch();
@@ -113,8 +110,30 @@ test('the white sheep opens the chat straight away, without a noticed card', asy
   await sheep.click();
   const dialog = page.getByRole('dialog', { name: 'Little Assistant' });
   await dialog.locator('.assistant-hello').waitFor();
+  assert.equal(await dialog.locator('.assistant-activity').count(), 1, 'Recent activity stays');
   assert.equal(await page.locator('#little-card').count(), 0);
   assert.equal(await dialog.locator('.assistant-noticed').count(), 0);
+  assert.deepEqual(errors, []);
+});
+
+/* What is waiting shows after earlier messages, as the newest of Little's
+   messages when the chat opens, and stays above anything asked next. */
+test('Little’s waiting messages stay above what is asked next', async t => {
+  const server = await startServer('.');
+  t.after(server.stop);
+  const browser = await launch();
+  t.after(() => browser.close());
+  const { page, errors } = await openPage(browser, server.url, { fixture: waitingFixture });
+  await unlock(page);
+  await signIn(page, 'B. Adam');
+  await page.waitForFunction(() => document.querySelector('.assistant-launch')?.dataset.alert === 'x');
+  await page.locator('.assistant-launch').click();
+  const dialog = page.getByRole('dialog', { name: 'Little Assistant' });
+  await dialog.locator('.assistant-noticed').waitFor();
+  // Show gaps answers on this device, without asking the server.
+  await dialog.getByRole('button', { name: 'Show gaps' }).click();
+  await dialog.locator('.assistant-message .assistant-answer').first().waitFor();
+  assert.deepEqual(await dialog.locator('.assistant-thread > *').evaluateAll(all => all.map(el => el.className)), ['assistant-noticed', 'assistant-message']);
   assert.deepEqual(errors, []);
 });
 
@@ -162,13 +181,12 @@ test('Little floats above the bar at the bottom right, drags to a side, and stay
   const tabs = await page.locator('nav.tabs .tab:visible').evaluateAll(all => all.map(tab => tab.getBoundingClientRect()).map(r => [r.left, r.right]));
   assert.ok(Math.abs(tabs[0][0] - (start.width - tabs.at(-1)[1])) <= 1, 'the tabs are centred in the bar');
 
-  // A tap still opens the card, beside the sheep.
+  // A tap opens the chat.
+  const chat = page.locator('#schedule-assistant-dialog');
   await page.locator('.assistant-launch').click();
-  const card = page.locator('#little-card');
-  await card.waitFor();
-  const shown = await card.boundingBox();
-  assert.ok(shown.y + shown.height <= start.sheep.y, 'the card opens above the sheep');
+  await page.locator('#schedule-assistant-dialog[open]').waitFor();
   await page.keyboard.press('Escape');
+  await page.waitForFunction(() => !document.querySelector('#schedule-assistant-dialog').open);
 
   // A finger drags it up and to the left; it follows, the page does not scroll, and it snaps to the left edge.
   const scrolled = await dragSheep(page, { x: 150, y: 420 });
@@ -177,7 +195,7 @@ test('Little floats above the bar at the bottom right, drags to a side, and stay
   const moved = await layout(page);
   assert.equal(Math.round(moved.sheep.x), 12, 'snapped to the left edge');
   assert.ok(Math.abs(moved.sheep.y + moved.sheep.height / 2 - 420) <= 2, 'kept the height it was let go at');
-  assert.equal(await card.isVisible(), false, 'a drag does not open the card');
+  assert.equal(await chat.evaluate(dialog => dialog.open), false, 'a drag does not open the chat');
   const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('wds-little-spot')));
   assert.equal(stored.edge, 'left');
   assert.ok(stored.y > 0 && stored.y < 1);
@@ -204,7 +222,7 @@ test('Little floats above the bar at the bottom right, drags to a side, and stay
   await context.close();
 });
 
-test('at the top left, Little’s card opens below the sheep, on screen; Move Little and a double tap put it back', async t => {
+test('a moved Little opens the chat on a tap, and a double tap puts it back; there is no Move Little', async t => {
   const server = await startServer('.');
   t.after(server.stop);
   const browser = await launch();
@@ -219,52 +237,37 @@ test('at the top left, Little’s card opens below the sheep, on screen; Move Li
   assert.equal(Math.round(at.sheep.x), 12);
   assert.ok(at.sheep.y >= at.header.bottom && at.sheep.y < 140, 'top left, below the header');
 
-  // A tap on a moved sheep opens the card (after the double-tap wait), below and on its side.
+  // A tap on a moved sheep opens the chat (after the double-tap wait).
+  const chat = page.locator('#schedule-assistant-dialog');
   await sheep.click();
-  const card = page.locator('#little-card');
-  await card.waitFor();
-  const box = await card.boundingBox();
-  assert.ok(box.y >= at.sheep.bottom, 'below the sheep');
-  assert.ok(box.x >= 0 && box.x + box.width <= at.width && box.y + box.height <= at.bar.y, 'fully on screen, above the bar');
+  await page.locator('#schedule-assistant-dialog[open] .assistant-noticed').waitFor();
+  assert.equal(await page.getByText('Move Little').count(), 0, 'no Move Little in the chat');
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => !document.querySelector('#schedule-assistant-dialog').open);
 
-  // Keyboard users: "Move Little" goes round the corners; the card follows.
-  await card.getByRole('button', { name: 'Move Little' }).focus();
-  await page.keyboard.press('Enter');
-  await page.waitForFunction(() => document.querySelector('.little-said')?.textContent === 'Little is at the top right.');
-  const right = await layout(page);
-  assert.equal(Math.round(right.width - right.sheep.right), 12);
-  assert.equal(await page.evaluate(() => document.activeElement.dataset.act), 'little-move', 'focus stays on Move Little');
-  const followed = await card.boundingBox();
-  assert.ok(followed.y >= right.sheep.bottom && followed.x + followed.width <= right.width);
-
-  // "Reset position" puts it back in the corner.
-  await card.getByRole('button', { name: 'Reset position' }).click();
-  assert.equal(await card.isVisible(), false);
-  const home = await layout(page);
-  assert.equal(Math.round(home.bar.y - home.sheep.bottom), 12);
-  assert.equal(await page.evaluate(() => localStorage.getItem('wds-little-spot')), null);
-
-  // A double tap on a moved sheep also puts it back, without opening the card.
+  // A double tap on a moved sheep puts it back, without opening the chat.
   await page.evaluate(() => localStorage.setItem('wds-little-spot', JSON.stringify({ edge: 'left', y: 0.4 })));
   await page.setViewportSize({ width: 390, height: 851 });
   await page.waitForTimeout(100);
   assert.equal(Math.round((await layout(page)).sheep.x), 12);
   await sheep.dblclick();
   await page.waitForTimeout(400);
-  assert.equal(await card.isVisible(), false);
+  assert.equal(await chat.evaluate(dialog => dialog.open), false);
   const back = await layout(page);
   assert.equal(Math.round(back.width - back.sheep.right), 12);
   assert.equal(Math.round(back.bar.y - back.sheep.bottom), 12);
+  assert.equal(await page.evaluate(() => localStorage.getItem('wds-little-spot')), null);
 
-  // A long press (or the context-menu key) opens the card with the place options.
+  // A long press (or the context-menu key) opens the chat too; nowhere offers Move Little.
   await sheep.dispatchEvent('contextmenu');
-  await card.waitFor();
-  assert.equal(await card.getByRole('button', { name: 'Move Little' }).count(), 1);
+  await page.locator('#schedule-assistant-dialog[open]').waitFor();
+  assert.equal(await page.locator('#little-card, [data-act="little-move"]').count(), 0);
+  assert.equal(await page.getByText('Move Little').count(), 0);
   assert.deepEqual(errors, []);
   await context.close();
 });
 
-test('the white sheep’s card opens on a long press, with Ask Little Assistant and Move Little', async t => {
+test('a long press on the white sheep opens the chat on the welcome', async t => {
   const server = await startServer('.');
   t.after(server.stop);
   const browser = await launch();
@@ -279,12 +282,8 @@ test('the white sheep’s card opens on a long press, with Ask Little Assistant 
   await page.mouse.down();
   await page.waitForTimeout(700);
   await page.mouse.up();
-  const card = page.locator('#little-card');
-  await card.waitFor();
-  assert.equal(await card.locator('.little-head span').innerText(), 'Nothing waiting');
-  assert.equal(await page.locator('#schedule-assistant-dialog').evaluate(dialog => dialog.open), false, 'the long press does not open the chat');
-  await card.getByRole('button', { name: 'Ask Little Assistant', exact: true }).click();
   await page.getByRole('dialog', { name: 'Little Assistant' }).locator('.assistant-hello').waitFor();
+  assert.equal(await page.locator('#little-card').count(), 0);
   assert.deepEqual(errors, []);
   await context.close();
 });
