@@ -118,7 +118,7 @@ if (typeof document !== 'undefined') {
 
   // A finger or the mouse on the list takes over from a glide.
   ['wheel', 'touchstart'].forEach(type => document.addEventListener(type, event => {
-    if (glide && event.target instanceof Element && glide.list.contains(event.target)) stop();
+    if (glide && event.target instanceof Element && glide.list.contains(event.target)) { stop(); quietUntil = 0; }
   }, { capture: true, passive: true }));
 
   const SLIDER = '.guide-jump input[type=range]';
