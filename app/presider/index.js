@@ -18,7 +18,7 @@ import {
   listen, myServices, ensureSetlist, addSong, addSongs, removeSong, moveSong, setSlot, clearSlot, confirmSongs,
   deleteSetlist, addPastDate, removePastEntry
 } from './data.js';
-import { frame, home, services, history } from './screens.js';
+import { frame, home, services, history, guided } from './screens.js';
 import { serviceId } from '../lib/services.js';
 import { todayISO } from '../lib/dates.js';
 import { draftOnly } from '../preview.js';
@@ -32,6 +32,16 @@ const wired = new WeakSet();
 const BODIES = { home, services, history };
 
 /* Like the app's redraw, this keeps focus, unsaved fields and scrolling. */
+/* A song found in the app's search: Home's Pick list, narrowed to that song
+   with who sang it open, whatever step the list was on (Pick is where the
+   song list is). */
+export function showSong(number, id) {
+  const target = guided();
+  Object.assign(view, { section: 'home', runsheet: null, slot: null, pick: number, category: 'All', filterOpen: false, ageOpen: id });
+  if (target) view.step = { id: target.id, step: 'pick' };
+  draw();
+}
+
 export function draw() {
   if (!root || !root.isConnected) return;
   replaceMarkup(root, String(frame(BODIES[view.section]())));

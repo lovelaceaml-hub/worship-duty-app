@@ -3,7 +3,7 @@
    the duty to someone else, or leave it open, in the same step (the
    server's resolveDutyAttention function). */
 import { fb, call, write, problem } from '../firebase.js';
-import { data, session, ui, canonical } from '../store.js';
+import { data, loaded, session, ui, canonical } from '../store.js';
 import { renderSoon } from '../render.js';
 import { notice } from '../ui/banners.js';
 import { departmentForDuty } from './access.js';
@@ -71,6 +71,7 @@ export function watchRequests() {
   sending.clear();
   data.requests = [];
   data.swaps = [];
+  loaded.requests = false; // until every listener has answered once
   if (!fb.db || session.status !== 'verified' || !session.member) return;
   const requests = fb.collection(fb.db, 'requests');
   const scope = readScope(session.member);
@@ -83,6 +84,7 @@ export function watchRequests() {
   sources.push({ query: fb.query(requests, fb.where('requesterUid', '==', session.user ? session.user.uid : '')), wide: false });
   // Swaps that name this member as the teammate.
   sources.push({ query: fb.query(requests, fb.where('partnerUid', '==', session.user ? session.user.uid : '')), wide: false });
+  const answered = new Set();
   sources.forEach((source, index) => {
     results[index] = [];
     stopWatching.push(fb.onSnapshot(source.query, snapshot => {
@@ -92,6 +94,8 @@ export function watchRequests() {
         if (request.partnerName) request.partnerName = canonical(request.partnerName);
         return request;
       });
+      answered.add(index);
+      if (answered.size === sources.length) loaded.requests = true;
       merge();
       renderSoon();
     }, error => {

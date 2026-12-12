@@ -41,7 +41,7 @@ const TITLES = { home: 'Songs', services: 'Services', history: 'History' };
    opened from Services (a song editor's, Little's suggestion, another date),
    else their next Presider service. service is the scheduled service, or
    null for a list made for a date with none; head is what the title shows. */
-function guided() {
+export function guided() {
   const mine = myServices();
   const own = mine.find(service => serviceId(service) === view.guide);
   if (own) return { id: view.guide, service: own, head: own, other: false };

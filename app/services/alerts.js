@@ -9,7 +9,7 @@
    Leader items stay until handled; blue, purple and green clear once the
    member opens the My Duty tab. In Little's chat a member can also clear a
    card by hand (littleAlerts, clearAlerts). */
-import { data, ui, canonical, readJSON, writeJSON, onMyDuties } from '../store.js';
+import { data, loaded, ui, canonical, readJSON, writeJSON, onMyDuties } from '../store.js';
 import { dutiesOf, upcoming, startsAt } from '../lib/services.js';
 import { hasStarted } from '../lib/requests.js';
 import { pacificNow } from '../lib/dates.js';
@@ -108,11 +108,14 @@ export function markAlertsSeen(attention = canManageAnyDepartment() ? attentionC
    lists everything, so nothing is lost. */
 const clearedKey = () => 'wds-little-cleared-' + (ui.me || '');
 
-/* The cleared cards still waiting; the rest are forgotten. */
+/* The cleared cards still waiting; the rest are forgotten, but only once
+   the schedule and the change requests have loaded, so a card missing for
+   a moment while the app starts stays cleared. */
 function stillCleared(alerts) {
   if (!ui.me) return [];
   const cleared = readJSON(clearedKey(), []);
   if (!Array.isArray(cleared) || !cleared.length) return [];
+  if (!loaded.schedule || !loaded.requests) return cleared;
   const now = alerts.map(signature);
   const kept = cleared.filter(sig => now.includes(sig));
   if (kept.length !== cleared.length) writeJSON(clearedKey(), kept);
