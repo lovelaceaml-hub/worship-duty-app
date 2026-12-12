@@ -47,6 +47,9 @@ html[data-appearance="prism"] #song-root .guide-jump-marks { position: relative;
 html[data-appearance="prism"] #song-root .guide-jump-marks span { position: absolute; top: 0; left: calc(12px + (100% - 24px) * var(--at, 0)); transform: translateX(-50%); white-space: nowrap; }
 html[data-appearance="prism"] #song-root .guide-jump-marks span:first-child { transform: translateX(-30%); }
 html[data-appearance="prism"] #song-root .guide-jump-marks span:last-child { transform: translateX(-70%); }
+/* The mark the thumb is caught on (glide.js) darkens. */
+html[data-appearance="prism"] #song-root .guide-jump-marks span { transition: color .12s; }
+html[data-appearance="prism"] #song-root .guide-jump-marks span.is-on { color: var(--ink); }
 
 /* ---- Schedule: the chosen time is plain ink, no service color (round 8) ---- */
 

@@ -184,7 +184,7 @@ function ageDetail(song) {
 
 /* The slider over the whole list (glide.js): one step per song, so the list
    glides as it slides. A mark where each hundred starts, then Appendix,
-   placed where that song sits along the track. */
+   placed where that song sits along the track; a drag catches on each. */
 function jumpMark(song) {
   if (/^appx/i.test(song.id) || /appendix/i.test(song.category || '')) return 'appx';
   const number = parseInt(song.number, 10);
@@ -206,7 +206,7 @@ function jumpSlider() {
   if (stops.length < 2 || last < 1) return '';
   const label = mark => mark === 'appx' ? 'Appx' : String(Number(mark) * 100 + 1);
   return html`<div class="guide-jump">
-    <input type="range" min="0" max="${last}" step="1" value="0" data-input="song-jump"
+    <input type="range" min="0" max="${last}" step="1" value="0" data-input="song-jump" data-stops="${stops.map(stop => stop.index).join(',')}"
       aria-label="Slide through the songs" aria-valuetext="From ${songNumber(planner.songs[0])}">
     <div class="guide-jump-marks" aria-hidden="true">${stops.map(stop => html`<span style="--at: ${(stop.index / last).toFixed(4)}">${label(stop.mark)}</span>`)}</div>
   </div>`;
