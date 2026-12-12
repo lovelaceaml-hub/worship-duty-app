@@ -2,6 +2,10 @@
 
 The deployed Hosting commit is available in the [live release record](https://lv-zion-duties.web.app/release.json). For backend versions, use the [Functions drift reports](https://github.com/lovelaceaml-hub/worship-duty-app/actions/workflows/functions-drift.yml). The dated notes below describe earlier releases.
 
+## Released 2026-12-12: round 8
+
+App only. The page background has no color wash, and the chosen time on the Schedule is plain ink instead of the service's color.
+
 ## Released 2026-12-12: round 7 phone feedback
 
 App only (no Functions or rules change). Anthony's calls from his phone review:
