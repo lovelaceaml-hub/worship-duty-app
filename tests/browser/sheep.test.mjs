@@ -86,7 +86,7 @@ test('a coloured sheep opens the chat with what is waiting as Little’s message
   await notes.first().locator('.little-go').click();
   await page.waitForFunction(() => document.documentElement.dataset.screen === 'manage');
   assert.equal(await page.locator('.manage-page').getAttribute('data-page'), 'home');
-  assert.equal(await sheep.getAttribute('data-alert'), 'x');
+  assert.equal(await sheep.getAttribute('data-alert'), 'none', 'white again once Little has been opened: nothing new');
   await sheep.focus();
   await page.keyboard.press('Enter');
   await dialog.waitFor();

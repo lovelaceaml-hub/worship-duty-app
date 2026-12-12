@@ -146,7 +146,6 @@ export function render({ entering = false } = {}) {
   const mine = ui.me && scope() === 'mine';
   return html`<div class="schedule-calendar is-${sel.mode} is-${mine ? 'mine' : 'department'}">
     ${viewOptions()}
-    <h2 class="screen-title tab-title">${mine ? 'My Duty' : 'Schedule'}</h2>
     ${period(sel)}
     ${mine ? myDutyView(sel, entering) : departmentView(sel)}
   </div>`;

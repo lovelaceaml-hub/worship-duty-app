@@ -28,9 +28,9 @@ test('on a phone, section labels and the day card date scroll with the page', as
   await tab(page, 'my');
   await page.locator('#view .duty-group-head').first().waitFor();
   const heads = await positions(page, '#view .duty-group-head');
-  assert.ok(heads.length >= 2 && heads.every(position => position === 'static'), heads.join());
+  assert.ok(heads.length >= 1 && heads.every(position => position === 'static'), heads.join());
   // Scrolled down, the first label has gone up with the page.
-  await page.evaluate(() => window.scrollTo(0, 400));
+  await page.evaluate(() => { document.querySelector('#view').style.paddingBottom = '1400px'; window.scrollTo(0, 400); });
   const top = await page.locator('#view .duty-group-head').first().evaluate(el => el.getBoundingClientRect().top);
   assert.ok(top < 0, 'label top ' + top);
   assert.deepEqual(errors, []);

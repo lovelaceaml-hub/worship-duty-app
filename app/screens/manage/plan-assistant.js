@@ -24,11 +24,10 @@ import { draftOnly } from '../../preview.js';
 import { sendRequest } from '../../services/requests.js';
 import { sendFeedback } from '../../services/feedback.js';
 import { openRequestFor } from '../../lib/requests.js';
-import { SHEEP as SHEEPS, allAlerts, followAlert } from '../../services/alerts.js';
+import { SHEEP as SHEEPS, allAlerts, followAlert, markAlertsSeen } from '../../services/alerts.js';
 import { activityUnseen } from '../../ui/header-tools.js';
 import { icon } from '../../ui/icons.js';
 import { shownDepartment } from '../schedule/index.js';
-import { sheepArt } from '../../ui/sheep-art.js';
 import { setLittle, talkFor } from '../../ui/little.js';
 import { revealWords } from '../../ui/motion.js';
 import { countdownOn, countdownFill, onCountdown } from '../../ui/countdown.js';
@@ -138,6 +137,7 @@ export function openPlanAssistant() {
   sheet.querySelector('[data-assistant-footer]').textContent = state.scope.department === 'Mine' && !draftOnly
     ? 'Little asks before it sends or saves anything.' : footerCopy;
   sheet.showModal();
+  markAlertsSeen();
   watchViewport(true);
   fitToViewport();
   sheet.onscroll = () => { if (sheet.scrollTop) sheet.scrollTop = 0; };
@@ -569,7 +569,7 @@ function paint() {
   sheet.querySelector('.assistant-header').innerHTML = String(html`
       <button class="assistant-round assistant-menu" type="button" data-act="assistant-topics" aria-label="Topics and earlier chats" aria-controls="assistant-topics" aria-expanded="${!!state.topics}">${menuIcon}</button>
       <div class="assistant-identity">
-        <span class="assistant-sheep little-live" data-act="assistant-topics">${sheepArt('looking', { size: 58 })}</span>
+        <span class="assistant-sheep little-live" data-act="assistant-topics"><img class="little-sheep-img" src="${SHEEP}" alt="" width="58" height="58"></span>
         <div class="assistant-name"><h2 id="schedule-assistant-title">Little Assistant</h2>
           <p class="assistant-tagline">${TAGLINE}</p>
           <p class="assistant-status" aria-hidden="true">${state.busy ? 'Little is on it!' : ''}</p></div>

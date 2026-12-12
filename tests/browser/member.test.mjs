@@ -271,7 +271,7 @@ test('My Duty opens straight on the duty cards, keeps every action inside them, 
   const view = page.locator('#view .schedule-calendar.is-mine');
   // The month, then straight to the list; the extras after it.
   const order = await view.evaluate(root => [...root.children].map(el => el.className.split(' ').filter(name => name !== 'card').join('.')));
-  assert.deepEqual(order.slice(0, 3), ['screen-title.tab-title', 'sch-period', 'duty-lists']);
+  assert.deepEqual(order.slice(0, 2), ['sch-period', 'duty-lists']);
   assert.equal(order[order.length - 1], 'duty-availability', 'notifications live in Settings, not here');
   // No next-duty hero, Today card, Little hint or Upcoming / Past switch above the cards.
   assert.equal(await view.locator('.duty-next, [data-today-card], .little-hints, [data-act="duty-list"]').count(), 0);
@@ -279,7 +279,8 @@ test('My Duty opens straight on the duty cards, keeps every action inside them, 
   // The month's duties by week, paged by the month changer.
   assert.equal(await view.locator('.sch-period .mc-label').innerText(), 'July 2026');
   const heads = await view.locator('.duty-lists > .duty-group:not(.duty-earlier) > .duty-group-head').allInnerTexts();
-  assert.deepEqual(heads.slice(0, 2), ['This week', 'Later in July']);
+  assert.deepEqual(heads.slice(0, 1), ['This week']);
+  assert.equal(await view.locator('.duty-group[aria-label="Later in July"] > .duty-tl-gap').count(), 1, 'a dotted line, not "Later in July"');
   assert.equal(await view.locator('.duty-tl-box').first().innerText(), '11\nSAT');
   const presider = view.locator('.duty-item', { has: page.locator('[data-act="duty-row"][data-key="2026-07-11_morning:Presider"]') });
   assert.equal(await presider.locator('.duty-item-head .duty-chip').innerText(), '2 songs, not confirmed');

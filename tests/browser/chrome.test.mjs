@@ -101,6 +101,7 @@ test('a phone header compacts on scroll and section labels scroll away with the 
     assert.equal(await html.getAttribute('data-header-compact'), null);
     // Into a section, well past its label: My Duties' second group, else 900px down.
     await page.evaluate(() => {
+      document.querySelector('#view').style.paddingBottom = '1400px'; // room to scroll on a short page
       const group = document.querySelectorAll('#view .duty-group')[1];
       window.scrollTo(0, group ? group.getBoundingClientRect().top + scrollY + 60 : 900);
     });

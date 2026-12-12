@@ -628,7 +628,7 @@ test('Checks lists the usual duties not filled in the next 4 weeks, unplanned se
   await page.locator('#view [data-act="plan-back-checks"]').click();
   await page.locator('#view .manage-page[data-page="planning"]').waitFor();
   assert.equal(await page.evaluate(async () => (await import('/app/store.js')).ui.plan.month), '2026-06');
-  assert.equal(await page.locator('#view .manage-bar-title').innerText(), 'Usher Sisters');
+  assert.equal(await page.locator('#view .manage-bar-title').innerText(), 'Checks', 'the page name, small, in the top bar');
   assert.equal(await page.locator('#view [data-act="planning-checks-open"][data-service="2026-07-11_morning"]').evaluate(el => el === document.activeElement), true);
   assert.deepEqual(errors, []);
   await context.close();

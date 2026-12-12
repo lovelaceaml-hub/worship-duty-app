@@ -300,3 +300,12 @@ html[data-little="cheer"] .little-dots i:nth-child(3) { animation-delay: 120ms; 
   .sheep-art .sheep-svg .sheep-talk-open { animation: little-talk .28s steps(1) infinite !important; }
   .sheep-art .sheep-svg .sheep-talk-small { animation: little-talk .28s steps(1) -.14s infinite !important; }
 }
+
+/* The header sheep is Little's own picture (Anthony, 2026-12-12: the same
+   sheep as the round button and the topics sheet, not the drawn one). */
+.little-live .little-sheep-img { display: block; width: 58px; height: 58px; animation: little-float-y 12.8s ease-in-out -4.1s infinite; transition: rotate .3s cubic-bezier(.34, 1.36, .64, 1); }
+html[data-little="listening"] .little-live .little-sheep-img { rotate: 6deg; }
+html[data-little="talking"] .little-live .little-sheep-img { animation: little-nod .56s ease-in-out infinite alternate; }
+html[data-little="thinking"] .little-live .little-sheep-img { animation: little-think 2.4s ease-in-out infinite alternate; }
+html[data-little="cheer"] .little-live .little-sheep-img { animation: little-hop .6s cubic-bezier(.34, 1.36, .64, 1) 2; }
+@media (prefers-reduced-motion: reduce) { .little-live .little-sheep-img { animation: none !important; rotate: none !important; } }

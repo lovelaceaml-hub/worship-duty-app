@@ -109,18 +109,15 @@ test('Little talks while an answer arrives, then goes back to idle', async () =>
   });
   await openAssistant(page);
   const dialog = page.getByRole('dialog', { name: 'Little Assistant' });
-  // The header sheep is the drawn one, with a talking mouth ready.
-  await dialog.locator('.assistant-sheep.little-live .sheep-talk').waitFor({ state: 'attached' });
+  // The header sheep is Little's own picture (the same as on the round button).
+  await dialog.locator('.assistant-sheep.little-live img.little-sheep-img').waitFor();
   const box = dialog.getByRole('textbox', { name: 'Ask Little Assistant' });
   await box.fill('When am I serving?');
   await box.press('Enter');
   await page.waitForFunction(() => document.documentElement.dataset.little === 'talking');
-  assert.equal(await dialog.locator('.little-live .sheep-talk').isVisible(), true);
-  assert.equal(await dialog.locator('.little-live .sheep-mouth-rest').isVisible(), false);
   await page.waitForFunction(() => document.documentElement.dataset.little !== 'talking', null, { timeout: 5000 });
   const seen = await page.evaluate(() => window.__little);
   assert.ok(seen.includes('thinking') && seen.indexOf('thinking') < seen.indexOf('talking'), seen.join(' > '));
-  assert.equal(await dialog.locator('.little-live .sheep-talk').isVisible(), false);
   // The round button keeps its colour and ring, with the new wrapper.
   assert.equal(await page.locator('.assistant-launch .little-motion img.assistant-launch-sheep').count(), 1);
   assert.deepEqual(errors, []);

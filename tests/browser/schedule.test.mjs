@@ -136,7 +136,7 @@ test('My Duty shows the member\'s duty cards, the same as My Duties', async t =>
   assert.match(await first.locator('.duty-time').innerText(), /^\d{1,2}:\d{2} [AP]M/);
   const head = await first.locator('.duty-item-head').boundingBox();
   assert.ok(head.height <= 56, 'one line, ' + head.height + 'px');
-  const later = page.locator('#view .duty-group', { has: page.locator('.duty-group-head', { hasText: /^Later in July$/ }) }).locator('.duty-item').first();
+  const later = page.locator('#view .duty-group[aria-label="Later in July"]').locator('.duty-item').first();
   assert.equal(await later.evaluate(card => card.closest('.duty-tl-day').classList.contains('is-soon')), false, 'plain box later');
   // Only this month's duties, and every one is his.
   const keys = await cards.evaluateAll(items => items.map(item => item.querySelector('[data-act="duty-row"]').dataset.key));
@@ -282,13 +282,13 @@ test('the member\'s own duties are marked on the day card, on the service page a
     const css = getComputedStyle(el);
     return { shadow: css.boxShadow, background: css.backgroundColor, weight: getComputedStyle(el.querySelector('dd b')).fontWeight };
   });
-  assert.match(style.shadow, /inset/, 'an ink bar on the left');
+  assert.equal(style.shadow, 'none', 'no bar on the left (Anthony, 2026-12-12): a soft tint only');
   assert.notEqual(style.background, 'rgba(0, 0, 0, 0)', 'a tint');
   assert.ok(Number(style.weight) >= 700, 'bold');
   await page.locator('#view .sch-daycard .sch-card-head').click();
   const mine = page.locator('#view .sch-group-rows > li.is-mine').first();
   assert.equal(await mine.locator('.sch-person b').innerText(), 'You');
-  assert.match(await mine.evaluate(el => getComputedStyle(el).boxShadow), /inset/);
+  assert.equal(await mine.evaluate(el => getComputedStyle(el).boxShadow), 'none');
   await tab(page, 'manage');
   const cells = page.locator('#view .plan-cell.is-mine');
   if (await cells.count()) assert.equal(await cells.first().locator('.plan-value b').innerText(), 'B. Adam', 'his name, in bold');

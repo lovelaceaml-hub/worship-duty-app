@@ -368,7 +368,7 @@ function dutyRow(item, past, index) {
     ? html`<span class="duty-past-date">${shortDate(item.service.date)}</span>
       <span class="duty-item-text"><span class="duty-title">${dutyName(item.duty)}</span><span class="sr-only">, ${whenLine(item.service)}, served</span></span>
       ${raw(PAST_CHEVRON)}`
-    : html`<span class="duty-item-text is-line"><span class="duty-title">${dutyName(item.duty)}</span><span class="duty-time"><span class="svc-dot" aria-hidden="true"></span>${serviceClock(item.service)}<span class="sr-only">, ${item.service.service}</span></span><span class="sr-only">, ${longDate(item.service.date)}</span></span>
+    : html`<span class="duty-item-text is-line"><span class="duty-time">${serviceClock(item.service)}</span><span class="duty-title">${dutyName(item.duty)}</span><span class="sr-only">, ${item.service.service}, ${longDate(item.service.date)}</span></span>
       ${rowChip(item)}
       ${raw(CHEVRON)}`;
   // A card just opened or closed is drawn as it was and turns after the
@@ -413,8 +413,9 @@ function upcomingList(duties) {
     days[days.length - 1].items.push(item);
   });
   let index = 0;
+  // "Later in <month>" has no heading: a dotted line joins it to this week.
   return groups.map(group => html`<section class="duty-group" aria-label="${group.name}">
-    <h3 class="duty-group-head">${group.name}</h3>
+    ${group.name.startsWith('Later in ') ? html`<div class="duty-tl-gap" aria-hidden="true"></div>` : html`<h3 class="duty-group-head">${group.name}</h3>`}
     <div class="duty-timeline">${group.days.map(day => html`<div class="duty-tl-day${group.name === 'This week' ? ' is-soon' : ''}">
       <div class="duty-tl-date" aria-hidden="true"><span class="duty-tl-box" data-pastel="${tint(day.items[0].service)}"><b>${dayOfMonth(day.date)}</b><span>${weekdayShort(day.date)}</span></span><span class="duty-tl-rail"></span></div>
       <div class="duty-tl-cards">${day.items.map(item => html`<div class="duty-tl-row">${dutyRow(item, false, index++)}</div>`)}</div>

@@ -89,9 +89,22 @@ export function allAlerts(attention = canManageAnyDepartment() ? attentionCounts
   return out;
 }
 
-/* The sheep's colour: the first item waiting, or the white sheep. */
+/* The sheep is coloured only for something new (Anthony, 2026-12-12):
+   opening Little marks everything waiting as seen, and the sheep goes back
+   to white until an item that was not there before turns up. */
+const seenKey = () => 'wds-little-seen-' + (ui.me || '');
+const signature = item => item.kind + '|' + item.text;
+
+export function markAlertsSeen(attention = canManageAnyDepartment() ? attentionCounts() : {}) {
+  if (!ui.me || viewingAs()) return;
+  writeJSON(seenKey(), allAlerts(attention).map(signature));
+}
+
+/* The sheep's colour: the first item waiting that is new since Little was
+   last opened, or the white sheep. */
 export function currentAlert(attention = {}) {
-  return allAlerts(attention)[0] || NONE;
+  const seen = ui.me ? readJSON(seenKey(), []) : [];
+  return allAlerts(attention).find(item => !seen.includes(signature(item))) || NONE;
 }
 
 /* Go to where an item is handled. */

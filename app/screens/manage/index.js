@@ -83,7 +83,7 @@ function pageHead(page) {
   // data-subpage: on phones the app header steps aside for this bar.
   return html`<div class="manage-bar" data-subpage>
       ${back(target)}
-      <span class="manage-bar-title">${small}</span>
+      <span class="manage-bar-title">${big || small}</span>
       <span class="manage-bar-action">${action}</span>
     </div>
     <h1 class="manage-page-title" data-vt="${id === 'services' ? 'department-' + managedDepartment() : ''}">${big}</h1>`;

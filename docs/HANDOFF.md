@@ -10,6 +10,8 @@ Second round (2026-12-12): My Duty cards are one line, joined to their date by a
 
 Third round (2026-12-12): the Songs library is one line per song with no boxes or dividers (`styles/ux-songs.css`); the Pick step shows the whole song list under the search, and its slots hang off the step line instead of sitting in a box of pill buttons; Upcoming as presider has no box; an expanded duty card no longer runs off the right edge when a song title is long. Lyrics wait on where they come from.
 
+Fourth round (2026-12-12): one title per screen, the small one in the top bar, always (big titles kept for screen readers only; Manage's bar shows the page name); My Duty joins this week to later this month with a dotted line instead of a "Later in" label; duty cards are the time in a grey pill, the duty, then the chevron, with no colored dots; the member's own row is a soft tint with no side bar; the sheep button is colored only for something new since Little was last opened (`markAlertsSeen` in `app/services/alerts.js`); Little's header uses the same 3D sheep picture as the button and topics sheet again (the drawn SVG sheep from the motion pass is gone from there).
+
 ## Released 2026-11-18: Create a member from department search
 
 - [Live Worship Duty](https://lv-zion-duties.web.app) serves release
