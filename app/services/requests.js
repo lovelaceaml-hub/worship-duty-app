@@ -10,6 +10,7 @@ import { departmentForDuty } from './access.js';
 import { serviceId } from '../lib/services.js';
 import { requestId } from '../lib/requests.js';
 import { dutyName } from '../config/duties.js';
+import { moment } from '../ui/moments.js';
 
 let stopWatching = [];
 let results = [];          // one list of requests per listener
@@ -128,6 +129,7 @@ export async function sendRequest(service, duty, note) {
   try {
     await write(() => fb.setDoc(fb.doc(fb.db, 'requests', request.id), request));
     notice('Your request was sent to your leader.');
+    moment('request-sent');
     return true;
   } catch (error) {
     notice('Your request was not sent: ' + problem(error), true);

@@ -10,6 +10,7 @@ import { isAdmin, canManageAnyDepartment } from '../../services/access.js';
 import { downloadBackup, importSheetNow, lastSheetImport, sheet, checkSheet, addServiceYear, renameMember, saveSettings } from '../../services/data-tools.js';
 import { todayISO, shortStamp } from '../../lib/dates.js';
 import { dutyName } from '../../config/duties.js';
+import { railLayout } from '../../ui/pieces.js';
 
 const when = at => shortStamp(at, { time: true });
 // Import now and Check the Sheet: administrators and department leaders.
@@ -36,7 +37,7 @@ function importCard() {
   const line = lastImportLine();
   const fromGrid = feature('sheetWrite') && data.settings.sheetId;
   return html`<section class="card">
-    <h3 class="card-subtitle">Google Sheet import</h3>
+    <h3 class="card-subtitle" id="data-import">Google Sheet import</h3>
     <p class="hint">${!feature('sheetSync') ? 'The Google Sheet import is turned off in Features.'
       : fromGrid ? 'Every 10 minutes the app checks the Sheet\'s Entry grid and brings in any changes, this month onward. A blank cell in the Sheet does not clear a duty; clear it here instead.'
         : 'Every 10 minutes the app checks the published Sheet and brings in any changes, this month onward. Duties the Sheet leaves out, and services added here, stay as they are.'}</p>
@@ -78,7 +79,7 @@ function writeCard() {
   const status = data.settings.sheetStatus;
   const link = data.settings.sheetId ? 'https://docs.google.com/spreadsheets/d/' + data.settings.sheetId + '/edit' : '';
   return html`<section class="card">
-    <h3 class="card-subtitle">Writing to the Sheet</h3>
+    <h3 class="card-subtitle" id="data-write">Writing to the Sheet</h3>
     <p class="hint">${feature('sheetWrite')
       ? 'Duty changes made in the app go into the Sheet\'s Entry grid within seconds, and new services get a row.'
       : 'Off in Features: the app only reads the Sheet. Paste the Sheet\'s link and check it before you turn it on.'}</p>
@@ -94,7 +95,7 @@ function writeCard() {
 function yearCard() {
   const year = Number(todayISO().slice(0, 4));
   return html`<section class="card">
-    <h3 class="card-subtitle">A year of services</h3>
+    <h3 class="card-subtitle" id="data-year">A year of services</h3>
     <p class="hint">Adds every Saturday service (Morning, Afternoon, Evening) and every Tuesday evening from December 1 through the next December${feature('sheetWrite') ? ', with a row for each in the Sheet' : ''}. Services already there are kept. This runs by itself every November 1; then add that year's feast services by hand.</p>
     <form class="inline-form" data-act="year-add">
       <select name="year" aria-label="Year">${[year, year + 1].map(value => html`<option value="${value}">December ${value} to December ${value + 1}</option>`)}</select>
@@ -110,7 +111,7 @@ function renameCard() {
   const names = data.members.slice().sort((a, b) => (untitled(b) - untitled(a)) || a.localeCompare(b));
   const missing = names.filter(untitled);
   return html`<section class="card">
-    <h3 class="card-subtitle">Fix a member's name</h3>
+    <h3 class="card-subtitle" id="data-rename">Fix a member's name</h3>
     <p class="hint">Changes the name everywhere: the member list, every service, departments, song lists and requests. The member keeps their sign-in and PIN, and no one gets a duty alert. If the correct name is already a member, the two become one.
       ${missing.length ? html` ${plural(missing.length, 'name has', 'names have')} no title (B., S., D., M., E., P.) and ${missing.length === 1 ? 'is' : 'are'} listed first.` : ''}</p>
     <form class="inline-form" data-act="member-rename">
@@ -126,16 +127,21 @@ export function render() {
   if (!isAdmin()) return html`
     ${importCard()}
     ${leaderCheckCard()}`;
-  return html`
+  // A long page: "On this page" leads to each card (ui/pieces.js).
+  return railLayout([
+    { id: 'data-rename', label: 'Fix a name' }, { id: 'data-import', label: 'Sheet import' },
+    { id: 'data-write', label: 'Writing to the Sheet' }, { id: 'data-year', label: 'A year of services' },
+    { id: 'data-backup', label: 'Backup' }
+  ], html`
     ${renameCard()}
     ${importCard()}
     ${writeCard()}
     ${yearCard()}
     <section class="card">
-      <h3 class="card-subtitle">Backup</h3>
+      <h3 class="card-subtitle" id="data-backup">Backup</h3>
       <p class="hint">Download the whole schedule as a file to keep somewhere safe.</p>
       <button type="button" class="ghost" data-act="backup-download">Download backup</button>
-    </section>`;
+    </section>`);
 }
 
 defineActions({

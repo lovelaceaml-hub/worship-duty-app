@@ -13,6 +13,7 @@ import { sendingSwap } from './requests.js';
 import { serviceId } from '../lib/services.js';
 import { swapId, isWaiting } from '../lib/swaps.js';
 import { dutyName } from '../config/duties.js';
+import { moment } from '../ui/moments.js';
 
 const myUid = () => (session.user ? session.user.uid : '');
 
@@ -54,6 +55,7 @@ export async function sendSwap(service, duty, partner, back, note) {
   try {
     await write(() => fb.setDoc(fb.doc(fb.db, 'requests', swap.id), swap));
     notice('Swap sent to ' + partner.memberName + '. Your leader approves it after they accept.');
+    moment('request-sent');
     return true;
   } catch (error) {
     notice('Your swap was not sent: ' + problem(error), true);
@@ -71,6 +73,7 @@ async function setStatus(swap, status, done, failed) {
   try {
     await write(() => fb.updateDoc(fb.doc(fb.db, 'requests', swap.id), { status, updatedAt: Date.now() }));
     notice(done);
+    if (status === 'accepted') moment('swap-done');
     return true;
   } catch (error) {
     swap.status = before;

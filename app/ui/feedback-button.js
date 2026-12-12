@@ -7,7 +7,9 @@
    leave it alone.
    The sheep floats on its own (ui/little-spot.js): at the bottom right by
    default, above the bottom bar on a phone, and can be dragged anywhere; a
-   double tap on a moved sheep puts it back in the corner. */
+   double tap on a moved sheep puts it back in the corner. It listens,
+   nods while Little answers and hops when something goes well
+   (ui/little.js, styles/ux-pieces.css). */
 import { SHEEP } from '../services/alerts.js';
 import { floatSheep } from './little-spot.js';
 
@@ -22,7 +24,9 @@ export function syncFeedbackButton(show, assistant = null, alert = { kind: 'none
     button.type = 'button';
     button.className = 'feedback-button assistant-launch';
     button.setAttribute('aria-haspopup', 'dialog');
-    button.innerHTML = '<span class="assistant-launch-ring" aria-hidden="true"></span><img class="assistant-launch-sheep" alt="" width="58" height="58" draggable="false">';
+    // The sheep sits in a wrapper that follows Little's state (ui/little.js:
+    // a tilt, a nod, a hop with three dots), so its own float and bob stay.
+    button.innerHTML = '<span class="assistant-launch-ring" aria-hidden="true"></span><span class="little-motion"><img class="assistant-launch-sheep" alt="" width="58" height="58" draggable="false"></span><span class="little-dots" aria-hidden="true"><i></i><i></i><i></i></span>';
     document.body.appendChild(button);
     // A long press, right click or the context-menu key opens the chat too.
     sheep = floatSheep(button, { onTap: open, onMenu: open });

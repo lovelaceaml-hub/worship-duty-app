@@ -20,7 +20,11 @@ const FILES = {
   'success-check': 'assets/motion/success-check.json?v=DEV',
   'songs-confirmed': 'assets/motion/songs-confirmed.json?v=DEV',
   'all-caught-up': 'assets/motion/all-caught-up.json?v=DEV',
-  loading: 'assets/motion/loading.json?v=DEV'
+  loading: 'assets/motion/loading.json?v=DEV',
+  'request-sent': 'assets/motion/request-sent.json?v=DEV',
+  'swap-done': 'assets/motion/swap-done.json?v=DEV',
+  'duty-confirmed': 'assets/motion/duty-confirmed.json?v=DEV',
+  streak: 'assets/motion/streak.json?v=DEV'
 };
 const PLAYER = 'vendor/lottie_light.min.js?v=DEV';
 /* The frame a loop rests on under Reduce Motion. */

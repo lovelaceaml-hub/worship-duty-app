@@ -23,6 +23,7 @@ import { shortDate } from '../lib/dates.js';
 import { timeKey } from '../lib/availability.js';
 import { reasonText } from '../lib/reasons.js';
 import { loadRoster } from './rosters.js';
+import { moment } from '../ui/moments.js';
 
 export const keyOf = (id, duty) => id + '|' + duty;
 const splitKey = key => { const at = key.indexOf('|'); return [key.slice(0, at), key.slice(at + 1)]; };
@@ -148,6 +149,7 @@ export async function saveProposals() {
     ui.plan.skipped[keyOf(item.serviceId, item.duty)] = { reason: item.reason, memberName: item.memberName };
   });
   renderSoon();
+  if (result.saved.length) moment('duty-confirmed');
   return result;
 }
 

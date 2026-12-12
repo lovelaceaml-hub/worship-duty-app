@@ -51,12 +51,17 @@ const FX = {
   confused: '<g class="sheep-question"><path d="M93 17a6.5 6.5 0 1 1 9.5 5.8c-2 1.1-3 2.3-3 4.7"/><circle cx="99.5" cy="33.5" r="1.9"/></g>'
 };
 
+/* Each face is its eyes, then its mouth at rest. The talking mouth (open
+   and small, swapped while Little answers: ui/little.js) is drawn hidden
+   on every face. */
+const rest = mouth => '<g class="sheep-mouth-rest">' + mouth + '</g>';
+const TALK = '<g class="sheep-talk"><g class="sheep-talk-open">' + MOUTH.open + '</g><g class="sheep-talk-small">' + MOUTH.small + '</g></g>';
 const FACE = {
-  resting: EYES.closed + MOUTH.calm,
-  looking: EYES.open + MOUTH.small,
-  cheering: EYES.happy + MOUTH.open,
-  sleeping: EYES.closed + MOUTH.small,
-  confused: EYES.open + '<path class="sheep-lid" d="M56.5 73.5q1.75-1.6 3.5 0t3.5 0"/>'
+  resting: EYES.closed + rest(MOUTH.calm),
+  looking: EYES.open + rest(MOUTH.small),
+  cheering: EYES.happy + rest(MOUTH.open),
+  sleeping: EYES.closed + rest(MOUTH.small),
+  confused: EYES.open + rest('<path class="sheep-lid" d="M56.5 73.5q1.75-1.6 3.5 0t3.5 0"/>')
 };
 
 function svg(pose) {
@@ -70,7 +75,7 @@ function svg(pose) {
     + `<ellipse class="sheep-ear" cx="85" cy="62" rx="9.5" ry="5.2" transform="rotate(22 85 62)"/>`
     + `<ellipse class="sheep-face" cx="60" cy="66" rx="20" ry="16"/>`
     + `<g class="sheep-wool-line">${TUFT}</g><g class="sheep-wool">${TUFT}</g>`
-    + FACE[pose]
+    + FACE[pose] + TALK
     + `<ellipse class="sheep-cheek" cx="46.5" cy="71" rx="3.2" ry="1.9"/><ellipse class="sheep-cheek" cx="73.5" cy="71" rx="3" ry="1.8"/>`
     + `</g></g></svg>`;
 }

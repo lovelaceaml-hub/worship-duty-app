@@ -12,6 +12,7 @@ import { shortDate, longDate, dayBadge, todayISO, daysSince, relativeDay, weekda
 import { SERVICE_LABELS, WORSHIP_TYPES } from '../config/duties.js';
 import { sheepLoading } from '../ui/sheep-art.js';
 import { dotsPager } from '../ui/dots-pager.js';
+import { numberedSteps, callout, shimmerCard } from '../ui/pieces.js';
 
 /* ---- frame ---- */
 
@@ -118,10 +119,21 @@ function stepOf(setlist) {
   return chosen || (confirmed ? 'share' : 'pick');
 }
 
-function steps(step) {
+/* Pick, Confirm and Share as numbered boxes on a line (ui/pieces.js): the
+   step in progress holds its panel, a step done says what was done, and
+   a step to come says what it is for. */
+const AHEAD = { confirm: 'Check the order and the time, then confirm.', share: 'Copy the list for Signal in one tap.' };
+
+function steps(step, setlist, panel) {
   const at = STEPS.findIndex(([name]) => name === step);
-  return html`<ol class="guide-steps" aria-label="Steps">${STEPS.map(([name, label], index) => html`<li class="${index <= at ? 'is-done' : ''}${index === at ? ' is-current' : ''}"${index === at ? html` aria-current="step"` : ''}>
-    <span class="guide-bar" aria-hidden="true"></span><span>${index + 1} ${label}</span></li>`)}</ol>`;
+  const done = name => name === 'pick'
+    ? html`<p class="guide-done">${plural((setlist.songs || []).length, 'song')} chosen</p>`
+    : html`<p class="guide-done">${isConfirmed(setlist) ? 'Confirmed' : 'Reviewed'}</p>`;
+  return numberedSteps(STEPS.map(([name, label], index) => ({
+    key: name,
+    title: label,
+    body: index === at ? html`<div class="guide-panel">${panel}</div>` : index < at ? done(name) : html`<p class="guide-ahead">${AHEAD[name]}</p>`
+  })), at, { label: 'Steps', className: 'guide-steps' });
 }
 
 /* One Glory, Thanks or Choir row: its label, the song, and Pick / Change /
@@ -192,7 +204,7 @@ function confirmStep(setlist, service) {
       <p class="hint guide-total">${plural(counted, 'song')} · ${minutes(totalTime(setlist))}</p>
       ${missing.length ? html`<p class="guide-missing">${missing.join(' ')}</p>` : ''}
     </section>
-    ${draftOnly ? html`<p class="card-note" role="status">Draft only. Songs are not confirmed or shared in this preview.</p>` : ''}
+    ${draftOnly ? callout('Draft only. Songs are not confirmed or shared in this preview.', { role: 'status' }) : ''}
     <div class="guide-actions">
       <button type="button" class="ghost" data-act="song-step" data-id="${setlist.id}" data-step="pick">Back</button>
       ${draftOnly ? '' : html`<button type="button" class="primary" data-act="song-confirm" data-id="${setlist.id}" data-flow="share">${changedSinceConfirmed(setlist) ? 'Confirm again' : 'Confirm songs'}</button>`}
@@ -222,13 +234,14 @@ function upcomingRows(currentId) {
 
 /* No Presider duty coming up: say so, and keep the Library a tap away. */
 function noDuty() {
-  return html`<section class="card guide-empty">
-    ${tile('calendar')}
-    <h3>No Presider duty coming up</h3>
-    <p class="hint">When you are scheduled to preside, you pick, confirm and share your songs here. The Library is open any time.</p>
-    <button type="button" class="primary" data-act="song-section" data-section="library">Open the Library</button>
-    ${canManageSongs() ? html`<button type="button" class="ghost" data-act="song-section" data-section="services">Songs for every service</button>` : ''}
-  </section>`;
+  return shimmerCard({
+    icon: 'calendar',
+    title: 'No Presider duty coming up',
+    body: 'When you are scheduled to preside, you pick, confirm and share your songs here. The Library is open any time.',
+    action: html`<button type="button" class="primary" data-act="song-section" data-section="library">Open the Library</button>
+    ${canManageSongs() ? html`<button type="button" class="ghost" data-act="song-section" data-section="services">Songs for every service</button>` : ''}`,
+    className: 'guide-empty'
+  });
 }
 
 export function home() {
@@ -244,8 +257,7 @@ export function home() {
   }
   const step = stepOf(setlist);
   return html`<div class="guide${view.stepEnter ? ' is-entering' : ''}" data-step="${step}">
-      ${steps(step)}
-      <div class="guide-panel">${step === 'pick' ? pickStep(setlist, service) : step === 'confirm' ? confirmStep(setlist, service) : shareStep(setlist)}</div>
+      ${steps(step, setlist, step === 'pick' ? pickStep(setlist, service) : step === 'confirm' ? confirmStep(setlist, service) : shareStep(setlist))}
     </div>
     ${upcomingRows(id)}`;
 }
@@ -333,7 +345,7 @@ function builder(setlist) {
       ${kind.choir && service ? (draftOnly ? html`<li class="set-row is-slot"><span></span><span class="title">Choir song · ${service.choirSong || 'Not set'}</span><span></span></li>` : slotRow('choir', null, service.choirSong)) : ''}
     </ol>
     ${main.length ? '' : html`<p class="hint">No preparation songs yet. Tap + next to a song below.</p>`}
-    ${draftOnly ? html`<p class="card-note" role="status">Draft only. These song changes are not published.</p>` : sung ? '' : isConfirmed(setlist)
+    ${draftOnly ? callout('Draft only. These song changes are not published.', { role: 'status' }) : sung ? '' : isConfirmed(setlist)
       ? html`<p class="confirm is-done">${confirmedCheck(setlist.id)}Songs confirmed${setlist.confirmedBy ? ' by ' + nameOf(setlist.confirmedBy) : ''}. Change them any time and confirm again.</p>`
       : songs.length ? html`<div class="confirm${changedSinceConfirmed(setlist) ? ' is-changed' : ''}">
           <p>${changedSinceConfirmed(setlist) ? 'You changed the songs after confirming. Confirm again so others see the final list.' : 'Ready? Confirm so the list shows as done.'}
@@ -465,7 +477,7 @@ function runsheet() {
   if (!setlist && !service) { view.runsheet = null; return home(); }
   const date = (service || setlist).date;
   return html`<section class="runsheet">
-    ${draftOnly ? html`<p class="card-note" role="status">Song choices here stay in this preview as drafts. Reloading clears them.</p>` : ''}
+    ${draftOnly ? callout('Song choices here stay in this preview as drafts. Reloading clears them.', { role: 'status' }) : ''}
     <div class="runsheet-head"><h2>${(setlist && setlist.worshipType) || service.worship} · ${(setlist && setlist.serviceLabel) || service.service}</h2>
       <button type="button" class="ghost small" data-act="song-runsheet-close">Close</button></div>
     <p class="hint">${longDate(date)}</p>
@@ -475,5 +487,5 @@ function runsheet() {
 
 export function frame(body) {
   if (view.runsheet) return runsheet();
-  return html`${header()}${draftOnly ? html`<p class="card-note" role="status">Song choices here stay in this preview as drafts. Reloading clears them.</p>` : ''}${sections()}<div class="planner-body">${body}</div>`;
+  return html`${header()}${draftOnly ? callout('Song choices here stay in this preview as drafts. Reloading clears them.', { role: 'status' }) : ''}${sections()}<div class="planner-body">${body}</div>`;
 }
