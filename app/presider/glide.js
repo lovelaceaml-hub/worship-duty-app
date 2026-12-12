@@ -6,12 +6,17 @@
      thumb closely and a long one glides and settles.
    - Scrolling the list itself moves the thumb to match.
    - Under Reduce Motion the list goes there at once.
+   - A bump stop at each mark (Anthony, 2026-12-12): while a finger or the
+     mouse drags the thumb, it catches on 1, 101, 201, 301, 401 and Appx for
+     about 12px either side, the mark darkens, and phones that allow it give
+     a small tick. Arrow keys still move one song at a time.
    Nothing redraws; a redraw puts the list and the slider back at the top. */
 
 const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const LIST = '#song-root .guide-results';
 const GAP = 6;        // the row sits this far below the top of the box
 const EASE = 0.24;    // share of the way covered each 60th of a second
+const CATCH = 12;     // how far either side of a mark the thumb catches, in px
 
 /* Where each row starts inside the list, measured once per drawn list. */
 const tops = new WeakMap();
@@ -62,13 +67,48 @@ function step(time) {
   g.frame = requestAnimationFrame(step);
 }
 
+/* The marks under the slider: the song each starts at, and which one the
+   thumb is caught on. */
+function stopsOf(slider) {
+  return (slider.dataset.stops || '').split(',').filter(Boolean).map(Number).filter(Number.isFinite);
+}
+function light(slider, stop) {
+  const stops = stopsOf(slider);
+  slider.parentElement?.querySelectorAll('.guide-jump-marks > span')
+    .forEach((mark, at) => mark.classList.toggle('is-on', stops[at] === stop));
+}
+
+/* A drag near a mark stops on it until the thumb is pulled past. */
+let caught = null;
+function bump(slider, index) {
+  const stops = stopsOf(slider);
+  const width = slider.getBoundingClientRect().width || 300;
+  const reach = Math.max(1, Math.round(CATCH * (Number(slider.max) || 1) / width));
+  const near = stops.find(stop => Math.abs(index - stop) <= reach);
+  if (near === undefined) {
+    if (caught !== null) { caught = null; light(slider, null); }
+    return index;
+  }
+  if (Number(slider.value) !== near) slider.value = String(near);
+  if (caught !== near) {
+    caught = near;
+    light(slider, near);
+    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      try { navigator.vibrate(8); } catch (_error) { /* no vibration here */ }
+    }
+  }
+  return near;
+}
+
 /* The slider moved: send the list to that song. */
 export function slideTo(slider) {
   const list = listFor(slider);
   if (!list) return;
   const found = rowTops(list);
   if (!found.length) return;
-  const index = Math.max(0, Math.min(found.length - 1, Math.round(Number(slider.value) || 0)));
+  let index = Math.max(0, Math.min(found.length - 1, Math.round(Number(slider.value) || 0)));
+  if (held === slider) index = bump(slider, index);
+  else light(slider, stopsOf(slider).includes(index) ? index : null);
   describe(slider, list, index);
   const goal = Math.max(0, Math.min(maxScroll(list), found[index] - GAP));
   if (reduced()) {
@@ -106,6 +146,7 @@ function sync(list) {
   }
   if (Number(slider.value) !== index) slider.value = String(index);
   describe(slider, list, index);
+  light(slider, stopsOf(slider).includes(index) ? index : null);
 }
 
 if (typeof document !== 'undefined') {
@@ -125,7 +166,7 @@ if (typeof document !== 'undefined') {
   document.addEventListener('pointerdown', event => {
     if (event.target instanceof Element && event.target.matches(SLIDER)) held = event.target;
   }, { capture: true, passive: true });
-  const letGo = () => { held = null; };
+  const letGo = () => { held = null; caught = null; };
   document.addEventListener('pointerup', letGo, { capture: true, passive: true });
   document.addEventListener('pointercancel', letGo, { capture: true, passive: true });
 }
