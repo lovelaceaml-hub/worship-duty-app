@@ -13,7 +13,7 @@
     "screenshots": "node tests/browser/shoot.mjs"
   },
   "devDependencies": {
-    "@firebase/rules-unit-testing": "^5.0.2",
+    "@firebase/rules-unit-testing": "^6.0.0",
     "axe-core": "^4.14.1",
     "firebase": "^12.19.0",
     "playwright": "^1.65.2"
