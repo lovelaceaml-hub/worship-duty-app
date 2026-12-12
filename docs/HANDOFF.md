@@ -8,6 +8,8 @@ On the branch's Hosting preview only. Includes the tab-flash fix, the five motio
 
 Second round (2026-12-12): My Duty cards are one line, joined to their date by a branch line; calendar dots sit to the right of the day number and the service count under the month is gone; a swipe right on a service page goes back; a Tasks button (`app/screens/tasks.js`: Needs you, Waiting on your leader, Updates, Notices, History) replaces search in the header, and search shows on the Tasks page; Recent activity moved out of Little Assistant into Tasks; the page title shows at the top of each tab; the bottom bar is plain; no color dots by names; only the member's own duty row is tinted, in its service's color.
 
+Third round (2026-12-12): the Songs library is one line per song with no boxes or dividers (`styles/ux-songs.css`); the Pick step shows the whole song list under the search, and its slots hang off the step line instead of sitting in a box of pill buttons; Upcoming as presider has no box; an expanded duty card no longer runs off the right edge when a song title is long. Lyrics wait on where they come from.
+
 ## Released 2026-11-18: Create a member from department search
 
 - [Live Worship Duty](https://lv-zion-duties.web.app) serves release

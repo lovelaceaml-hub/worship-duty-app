@@ -172,7 +172,7 @@ input[role="switch"]::after { transition: transform var(--dur-base) var(--ease-r
    fades in a beat later; the chevron turns. Open under .is-open. A screen
    that redraws draws the old state, then flips .is-open (my-duties.js). */
 .expand { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .32s var(--ease-fluid); }
-.expand > .expand-inner { min-height: 0; overflow: hidden; overflow: clip; opacity: 0; translate: 0 -4px; transition: opacity .2s var(--ease-out), translate .32s var(--ease-fluid); }
+.expand > .expand-inner { min-width: 0; min-height: 0; overflow: hidden; overflow: clip; opacity: 0; translate: 0 -4px; transition: opacity .2s var(--ease-out), translate .32s var(--ease-fluid); }
 :is(.is-open > .expand, .expand.is-open) { grid-template-rows: 1fr; }
 :is(.is-open > .expand, .expand.is-open) > .expand-inner { opacity: 1; translate: 0 0; transition-delay: .08s; }
 .chevron, .duty-chevron { transition: rotate .22s var(--ease-fluid); }

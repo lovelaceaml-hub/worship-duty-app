@@ -150,13 +150,13 @@ function slotLine(slot, setlist, service) {
   </div>`;
 }
 
-/* Songs that match "Number or title", for the slot being chosen. */
+/* The whole song list, or the songs that match "Number or title", for
+   the slot being chosen. */
 function results(setlist) {
   const query = view.pick.trim().toLowerCase();
-  if (!query) return html`<p class="hint guide-hint">Type a song number or part of a title.</p>`;
-  const byNumber = planner.songs.filter(song => songNumber(song).toLowerCase().startsWith(query) || String(song.number).toLowerCase().startsWith(query));
-  const byTitle = planner.songs.filter(song => !byNumber.includes(song) && song.title.toLowerCase().includes(query));
-  const found = byNumber.concat(byTitle).slice(0, 8);
+  const byNumber = query ? planner.songs.filter(song => songNumber(song).toLowerCase().startsWith(query) || String(song.number).toLowerCase().startsWith(query)) : planner.songs;
+  const byTitle = query ? planner.songs.filter(song => !byNumber.includes(song) && song.title.toLowerCase().includes(query)) : [];
+  const found = byNumber.concat(byTitle);
   if (!found.length) return html`<p class="hint guide-hint">No songs match.</p>`;
   const target = view.slot ? SLOT_NAMES[view.slot] + ' song' : 'preparation song';
   return found.map(song => {
