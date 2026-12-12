@@ -2,6 +2,18 @@
 
 The deployed Hosting commit is available in the [live release record](https://lv-zion-duties.web.app/release.json). For backend versions, use the [Functions drift reports](https://github.com/lovelaceaml-hub/worship-duty-app/actions/workflows/functions-drift.yml). The dated notes below describe earlier releases.
 
+## Released 2026-12-12: round 7 phone feedback
+
+App only (no Functions or rules change). Anthony's calls from his phone review:
+
+- My Duty: more space under the header; the card arrow steps your department, then every duty, then closed; the sliders button, the calendar and + buttons and the "Set your availability" line are gone; date boxes and cards are flat; song tags are gone and a small music note sits after the duty name (grey = not planned, blue = planned, opens the Presider tab). Can't make it stays only on devices without touch (swipe left on phones).
+- No screen flash: entry animations run only when the page opens, and looping effects keep their place across redraws.
+- Schedule: crossed-out days and times have no color; duty rows fit inside the box.
+- Presider: wider margins, labels on one line, smaller "Used for" tag.
+- Header: settings only in the side menu; page title centered.
+- Little: waits for the chat history before showing anything, then shows notices; no suggestion buttons.
+- Bottom bar: no grey pill, the active icon turns black. The sheep button has no disc, depth by shadow.
+
 ## Released 2026-12-12: December redesign pass
 
 Merged to main ([PR #76](https://github.com/lovelaceaml-hub/worship-duty-app/pull/76), 0a087ac) after a full suite run on GitHub (run 48958993237). Released 2026-12-12: all 44 Functions and the rules from the Mac (`scripts/deploy-functions.mjs`, then the pinned rules command), then the app through "Firebase release" (run 48962854400, release r1797071047587). "Firebase backend release" could not run: its account `gh-backend-deploy` lacks `secretmanager.secrets.get`, and the Firebase CLI checks every secret in the codebase even for a subset of functions. Granting it `roles/secretmanager.viewer` would let the server release from GitHub. Includes the tab-flash fix, the five motion pieces, and Anthony's first round of phone feedback (2026-12-12): no section label, day card date or section bar follows under the header; My Duty is a timeline like Manage's; one What's new card with a Learn more page (`app/ui/welcome.js`, `app/screens/whats-new-page.js`) replaces the three-card welcome; a swipe right from the left third of any screen opens the menu (`app/ui/gestures.js`); the month calendar is about a third shorter; pastel accents (`app/lib/pastel.js`, `styles/ux-pastel.css`): a color per service time and per member, with the member's own pick in Settings kept on their device only.

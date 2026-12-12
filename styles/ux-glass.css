@@ -52,9 +52,8 @@ html[data-appearance="prism"] #song-root .guide-jump { margin: 4px 4px 10px; }
 html[data-appearance="prism"] #song-root .guide-jump input[type=range] { width: 100%; height: 28px; margin: 0; accent-color: var(--ink); background: none; }
 html[data-appearance="prism"] #song-root .guide-jump-marks { display: flex; justify-content: space-between; margin: -2px 2px 0; color: var(--muted); font-size: 0.6875rem; font-weight: 600; font-variant-numeric: tabular-nums; }
 
-/* ---- Schedule: the day's date and time in the service's color ---- */
-html[data-appearance="prism"] #view .sch-daycard[data-pastel] .sch-daycard-title { background: color-mix(in srgb, var(--pc) 80%, transparent) !important; color: var(--pc-ink); }
-html[data-appearance="prism"] #view .sch-card[data-pastel] .sch-card-time { background: var(--pc); color: var(--pc-ink); }
+/* ---- Schedule: the chosen time in the service's color (the day's title
+   and the service's time pill stay plain, round 7) ---- */
 html[data-appearance="prism"] #view .sch-daycard[data-pastel] .sch-time[aria-pressed="true"] { border-color: transparent; background: var(--pc); color: var(--pc-ink); }
 
 /* ---- Tasks: the back is a swipe; the button shows only to the keyboard ---- */

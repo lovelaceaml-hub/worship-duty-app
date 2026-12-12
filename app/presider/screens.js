@@ -221,7 +221,8 @@ function results(setlist) {
     const first = mark !== null && mark !== lastMark;
     if (first) lastMark = mark;
     const used = song.id === setlist.glorySong ? 'Glory' : song.id === setlist.thanksSong ? 'Thanks' : (setlist.songs || []).includes(song.id) ? 'Preparation' : '';
-    const tag = used ? 'Used for ' + used : '';
+    // A short tag, so the title keeps its room (round 7).
+    const tag = used ? html`<span class="sr-only">Used for </span>${used === 'Preparation' ? 'Prep' : used}` : '';
     return html`<div class="guide-hit"${first ? html` data-jump="${mark}"` : ''}><button type="button" class="guide-result" data-act="song-add" data-id="${song.id}" data-list="${setlist.id}"><span class="sr-only">${(view.slot ? 'Use' : 'Add') + ' as the ' + target + ': '}</span><span class="num">${songNumber(song)}</span>
       <span class="title">${song.title}${lines[song.id] ? html`<span class="guide-lyric">${lines[song.id]}</span>` : ''}</span>${tag ? html`<span class="guide-tag">${tag}</span>` : ''}</button>
       ${ageDot(song, true)}${view.ageOpen === song.id ? ageDetail(song) : ''}</div>`;

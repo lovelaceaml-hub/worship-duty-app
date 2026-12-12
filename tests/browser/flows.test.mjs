@@ -428,7 +428,7 @@ test('Presider Home guides Pick, Confirm and Share for the next service, then co
   await guide.locator('.guide-slot', { hasText: 'Glory song' }).locator('.guide-song', { hasText: '003' }).waitFor();
   await guide.locator('[data-act="song-slot"][data-slot="thanks"]').click();
   await guide.locator('.guide-search').fill('holy and hon');
-  await guide.locator('.guide-result[data-id="001"] .guide-tag', { hasText: 'Used for Preparation' }).waitFor();
+  await guide.locator('.guide-result[data-id="001"] .guide-tag', { hasText: 'Used for Prep' }).waitFor();
   await guide.locator('.guide-search').fill('004');
   await guide.locator('.guide-result[data-id="004"]').click();
   // With no slot chosen, a song goes to the preparation songs.

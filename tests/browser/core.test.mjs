@@ -61,8 +61,22 @@ test('a redraw keeps keyboard focus on the control the member used, and through 
   const toggle = page.locator('.duty-item-head').first();
   const key = await toggle.getAttribute('data-key');
   await toggle.focus();
-  // The next duty starts open: Enter closes it, Enter again opens it.
-  if (await toggle.getAttribute('aria-expanded') === 'true') { await page.keyboard.press('Enter'); await page.waitForFunction(k => document.querySelector('[data-act="duty-row"][data-key="' + k + '"]')?.getAttribute('aria-expanded') === 'false', key); await page.locator('[data-act="duty-row"][data-key="' + key + '"]').focus(); }
+  // The next duty starts open: Enter steps it to all duties, then closes it;
+  // Enter again opens it.
+  const state = () => page.evaluate(k => {
+    const head = document.querySelector('[data-act="duty-row"][data-key="' + k + '"]');
+    return head.getAttribute('aria-expanded') + (head.closest('.duty-item').classList.contains('is-all') ? ' all' : '');
+  }, key);
+  for (let step = 0; step < 2 && (await state()).startsWith('true'); step++) {
+    const before = await state();
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(([k, before]) => {
+      const head = document.querySelector('[data-act="duty-row"][data-key="' + k + '"]');
+      return head.getAttribute('aria-expanded') + (head.closest('.duty-item').classList.contains('is-all') ? ' all' : '') !== before;
+    }, [key, before]);
+  }
+  await page.locator('[data-act="duty-row"][data-key="' + key + '"][aria-expanded="false"]').waitFor();
+  assert.deepEqual([(await active(page)).act, (await active(page)).key], ['duty-row', key], 'focus stays on the row toggle through its steps');
   await page.keyboard.press('Enter');
   await page.locator('.duty-item.is-open').first().waitFor();
   assert.deepEqual([(await active(page)).act, (await active(page)).key], ['duty-row', key], 'focus stays on the row toggle');
@@ -267,10 +281,8 @@ test('offline, a member action says so in plain words, and the app says it is of
   await page.reload();
   await page.locator('#banners .banner', { hasText: 'You are offline. This is the schedule saved on this device.' }).waitFor();
   await tab(page, 'my');
-  const serviceLink = (await openDuty(page)).locator('[data-act="duty-change-service"]');
-  const service = await serviceLink.getAttribute('data-service');
-  await serviceLink.click();
-  await page.locator(`#view .sch-card[data-service="${service}"]`).waitFor();
+  await tab(page, 'schedule');
+  await page.locator('#view .sch-card').first().waitFor();
   assert.equal(await page.locator('nav.tabs [data-tab="schedule"]').getAttribute('aria-current'), 'page');
   assert.equal(await page.locator('#banners .banner.is-alert').count(), 0, 'personal read-only navigation works from the cached session');
 

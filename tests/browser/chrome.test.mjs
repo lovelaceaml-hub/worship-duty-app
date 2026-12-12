@@ -1,6 +1,6 @@
-/* The header: the two-line menu button on the left; the Tasks button and
-   a Settings gear on the right, with View options before them on the
-   Schedule only; the compact header on scroll on a phone, with no section
+/* The header: the two-line menu button on the left; the page title
+   centered; the Tasks button on the right, with View options before it on
+   the Schedule only (Settings is in the side menu); the compact header on scroll on a phone, with no section
    label pinned under it. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -19,7 +19,7 @@ async function signedIn(t, member, options = {}) {
 
 const shownTools = page => page.locator('.header-tools > button:not([hidden])').evaluateAll(els => els.map(el => el.id || el.getAttribute('aria-label').replace(/,.*$/, '')));
 
-test('header: Tasks and a Settings gear on the right (View options first on the Schedule), the menu button on the left', async t => {
+test('header: Tasks on the right (View options first on the Schedule), the menu button on the left, the title centered, no Settings gear', async t => {
   const { page, errors } = await signedIn(t, 'B. Adam', { scheduleView: 'month' });
   assert.equal(await page.locator('.header .brand, .header [data-slot="member"]').count(), 0, 'no LV mark and no initials');
   const menuButton = page.locator('.header [data-act="open-side-menu"]');
@@ -27,29 +27,21 @@ test('header: Tasks and a Settings gear on the right (View options first on the 
   assert.equal(await menuButton.locator('svg.ic-menu').getAttribute('stroke-width'), '1.5');
   assert.equal(Math.round((await menuButton.boundingBox()).width), 44, 'a 44px round glass button');
 
-  // Tasks, then Settings, on every screen; View options before them on the Schedule.
-  for (const name of ['schedule', 'songs', 'manage']) {
+  // Tasks on every screen; View options before it on the Schedule. Settings
+  // is in the side menu only (round 7).
+  for (const name of ['my', 'schedule', 'songs', 'manage']) {
     await tab(page, name);
-    assert.deepEqual(await shownTools(page), [...name === 'schedule' ? ['View options'] : [], 'Tasks', 'Settings'], name);
+    assert.deepEqual(await shownTools(page), [...name === 'schedule' ? ['View options'] : [], 'Tasks'], name);
+    const centered = await page.evaluate(() => {
+      const title = document.querySelector('.header .header-title').getBoundingClientRect();
+      const header = document.querySelector('.app > .header').getBoundingClientRect();
+      return Math.abs((title.left + title.right) / 2 - (header.left + header.right) / 2);
+    });
+    assert.ok(centered <= 1.5, name + ': the title is centered, off by ' + centered);
   }
+  assert.equal(await page.locator('.header-tools [aria-label="Settings"]').count(), 0, 'no gear');
   assert.equal(await page.locator('.header :is([data-act="header-more"], [data-act="header-sheet"], [aria-label="More"], [aria-label="Recent activity"])').count(), 0,
     'no More or History buttons');
-
-  // The gear: an outline icon on a 44px round glass button.
-  const gear = page.locator('.header-tools [aria-label="Settings"]');
-  const box = await gear.boundingBox();
-  assert.equal(Math.round(box.width), 44);
-  assert.equal(Math.round(box.height), 44);
-  assert.equal(await gear.locator('svg.ic-settings').getAttribute('stroke-width'), '1.5');
-  const glass = await gear.evaluate(el => ({ bg: getComputedStyle(el).backgroundColor, radius: getComputedStyle(el).borderRadius }));
-  assert.notEqual(glass.bg, 'rgba(0, 0, 0, 0)', 'frosted glass fill');
-  assert.ok(parseFloat(glass.radius) >= 22, 'round: ' + glass.radius);
-
-  // The gear opens Settings.
-  await gear.click();
-  await page.locator('#view .account-head .screen-title', { hasText: 'Settings' }).waitFor();
-  assert.equal(await page.locator('.header [data-slot="screen"]').innerText(), 'Settings');
-  assert.equal(await page.locator('[data-slot="menu"]').isHidden(), true, 'the side menu stays shut');
 
   // The menu button opens the side menu, with the member's name and role at its top.
   await menuButton.click();
@@ -59,6 +51,11 @@ test('header: Tasks and a Settings gear on the right (View options first on the 
   assert.equal(await menu.locator('[data-slot="person"]').innerText(), 'B. Adam');
   assert.match(await menu.locator('[data-slot="member-line"]').innerText(), /Leader|Administrator|Member/);
   assert.equal(await menu.locator('[data-act="ask-little"]').innerText(), 'Little Assistant');
+  // Settings: in the side menu.
+  await menu.locator('[data-view="settings"]').click();
+  await page.locator('#view .account-head .screen-title', { hasText: 'Settings' }).waitFor();
+  await menuButton.click();
+  await menu.waitFor();
   await page.keyboard.press('Escape');
   await page.locator('[data-slot="menu"]').waitFor({ state: 'hidden' });
   assert.equal(await page.evaluate(() => document.activeElement?.dataset.act), 'open-side-menu', 'focus goes back to the menu button');
@@ -123,20 +120,23 @@ test('a phone header compacts on scroll and section labels scroll away with the 
   assert.deepEqual(errors, []);
 });
 
-test('a 375px phone fits the menu button, View options, Tasks and Settings in the header', async t => {
+test('a 375px phone fits the menu button, View options and Tasks in the header; the open tab is its icon in ink', async t => {
   const { page } = await signedIn(t, 'B. Adam', { viewport: { width: 375, height: 812 } });
-  // Four tabs; the sliding pill sits on the open one.
+  // Four tabs; no pill behind the open one, its icon is ink.
   assert.deepEqual(await page.locator('nav.tabs .tab:not([hidden])').evaluateAll(tabs => tabs.map(tab => tab.dataset.tab)), ['my', 'schedule', 'songs', 'manage']);
   for (const name of ['my', 'schedule', 'manage']) {
     await tab(page, name);
     await page.waitForTimeout(500);
-    const pill = await page.evaluate(() => {
-      const box = document.querySelector('nav.tabs .tab-pill').getBoundingClientRect();
-      const on = document.querySelector('nav.tabs .tab[aria-current="page"], nav.tabs .tab.is-active, nav.tabs .tab[aria-selected="true"]').getBoundingClientRect();
-      return { left: box.left - on.left, right: box.right - on.right, nav: document.querySelector('nav.tabs').getBoundingClientRect().right - innerWidth };
+    const bar = await page.evaluate(() => {
+      const on = document.querySelector('nav.tabs .tab.is-active');
+      const off = document.querySelector('nav.tabs .tab:not(.is-active):not([hidden])');
+      const pill = document.querySelector('nav.tabs .tab-pill');
+      return { pill: pill ? getComputedStyle(pill).display : 'none', on: getComputedStyle(on).color, off: getComputedStyle(off).color, bg: getComputedStyle(on).backgroundColor, nav: document.querySelector('nav.tabs').getBoundingClientRect().right - innerWidth };
     });
-    assert.ok(Math.abs(pill.left) <= 6 && Math.abs(pill.right) <= 6, name + ': the pill lines up with its tab ' + JSON.stringify(pill));
-    assert.ok(pill.nav <= 0.5, 'the tab bar fits');
+    assert.equal(bar.pill, 'none', name + ': no pill');
+    assert.equal(bar.bg, 'rgba(0, 0, 0, 0)', name + ': nothing behind the open tab');
+    assert.notEqual(bar.on, bar.off, name + ': the open tab stands out by color');
+    assert.ok(bar.nav <= 0.5, 'the tab bar fits');
     const sizes = await page.evaluate(() => {
       const header = document.querySelector('.app > .header').getBoundingClientRect();
       const shown = [...document.querySelectorAll('.header-tools > :not([hidden])')];
@@ -145,23 +145,22 @@ test('a 375px phone fits the menu button, View options, Tasks and Settings in th
       const title = document.querySelector('.header .header-title').getBoundingClientRect();
       return { count: shown.length, right: last.right, left: menu.left, header: header.right, titleRight: title.right, first: shown[0].getBoundingClientRect().left, overflow: document.documentElement.scrollWidth - innerWidth };
     });
-    assert.equal(sizes.count, name === 'manage' ? 2 : 3, name + ': the icons');
-    assert.ok(sizes.right <= sizes.header + 0.5, name + ': the gear stays inside the header');
+    assert.equal(sizes.count, name === 'schedule' ? 2 : 1, name + ': the icons');
+    assert.ok(sizes.right <= sizes.header + 0.5, name + ': the icons stay inside the header');
     assert.ok(sizes.left >= -0.5, name + ': the menu button stays on screen');
     assert.ok(sizes.titleRight <= sizes.first + 0.5, name + ': the title does not run under the icons');
     assert.equal(sizes.overflow, 0, name + ': nothing scrolls sideways');
   }
 });
 
-test('on a desktop the header holds Tasks and the gear; the Search everything pill is on the Tasks page', async t => {
+test('on a desktop the header holds Tasks; the Search everything pill is on the Tasks page', async t => {
   const { page, errors } = await signedIn(t, 'B. Adam', { viewport: { width: 1280, height: 900 } });
-  assert.deepEqual(await shownTools(page), ['View options', 'Tasks', 'Settings'], 'View options on the Schedule');
+  assert.deepEqual(await shownTools(page), ['View options', 'Tasks'], 'View options on the Schedule');
   await page.locator('.header-tools [data-slot="header-tasks"]').click();
   await page.locator('#search-open:not([hidden])').waitFor();
-  assert.deepEqual(await shownTools(page), ['search-open', 'Settings'], 'search takes the Tasks spot on the Tasks page');
+  assert.deepEqual(await shownTools(page), ['search-open'], 'search takes the Tasks spot on the Tasks page');
   const pill = page.locator('#search-open');
   assert.ok((await pill.boundingBox()).width > 200, 'the search pill');
   assert.match(await pill.locator('.search-open-text').innerText(), /Search everything/);
-  assert.equal(Math.round((await page.locator('.header-tools [aria-label="Settings"]').boundingBox()).width), 38);
   assert.deepEqual(errors, []);
 });

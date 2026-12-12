@@ -59,14 +59,11 @@ test('four tabs in order: My Duty, Schedule, Presider, Manage; no switch on the 
   assert.equal(await nav.locator('[data-tab="my"]').getAttribute('aria-label'), 'My Duty');
   assert.equal(await nav.locator('[data-tab="schedule"]').getAttribute('aria-label'), 'Schedule');
   assert.equal(await page.locator('#view [data-act="schedule-scope"], #view .sch-switch').count(), 0, 'no My Duty / Department switch');
-  // The sliding pill sits under the active tab, for each of the four.
+  // No pill: the open tab's icon turns ink (round 7).
+  assert.equal(await nav.locator('.tab-pill').evaluate(el => getComputedStyle(el).display).catch(() => 'none'), 'none');
   for (const name of shown) {
     await tab(page, name);
-    await page.waitForTimeout(400);
-    const pill = await nav.locator('.tab-pill').boundingBox();
-    const button = await nav.locator(`[data-tab="${name}"]`).boundingBox();
-    assert.ok(Math.abs((pill.x + pill.width / 2) - (button.x + button.width / 2)) <= 2, name + ': pill ' + JSON.stringify(pill) + ' tab ' + JSON.stringify(button));
-    assert.ok(Math.abs(pill.width - button.width) <= 2, name + ' pill as wide as the tab');
+    assert.equal(await nav.locator(`[data-tab="${name}"]`).evaluate(el => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)', name);
     assert.equal(await nav.locator(`[data-tab="${name}"]`).getAttribute('aria-current'), 'page');
   }
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 375, 'no sideways scroll');
@@ -143,13 +140,17 @@ test('My Duty shows the member\'s duty cards, the same as My Duties', async t =>
   // Only this month's duties, and every one is his.
   const keys = await cards.evaluateAll(items => items.map(item => item.querySelector('[data-act="duty-row"]').dataset.key));
   assert.ok(keys.every(key => key.startsWith('2026-07')), 'July only: ' + keys);
-  // A card opens to the team, his own row under his name, and a round + for Service details.
+  // The arrow steps to every duty, then closes; once more opens his team,
+  // his own row under his name.
   await first.locator('.duty-item-head').click();
+  await page.locator('#view .duty-item.is-all').waitFor();
+  await first.locator('.duty-item-head').click();
+  await first.locator('.duty-item-head[aria-expanded="false"]').waitFor();
   await first.locator('.duty-item-head').click();
   const open = page.locator('#view .duty-item.is-open');
   await open.locator('.duty-team').waitFor();
   assert.equal(await open.locator('.duty-row.is-mine .person').first().innerText(), 'B. Adam');
-  assert.equal(await open.locator('[data-act="duty-change-service"]').getAttribute('aria-label'), 'Service details');
+  assert.equal(await open.locator('[data-act="duty-change-service"]').count(), 0, 'no + button');
   assert.equal(await page.locator('#view .duty-item-head[aria-expanded="true"]').evaluate(el => el === document.activeElement), true, 'focus stays on the card');
   // Past duties sit at the bottom under Earlier, grey rows that open on tap.
   assert.equal(await page.locator('#view [data-act="duty-list"]').count(), 0, 'no Upcoming / Past switch');
@@ -159,7 +160,7 @@ test('My Duty shows the member\'s duty cards, the same as My Duties', async t =>
   assert.equal(await past.locator('.duty-day').count(), 0, 'no date tile, just the date');
   assert.match(await past.locator('.duty-past-date').innerText(), /^[A-Z][a-z]{2}, [A-Z][a-z]{2} \d+$/);
   await past.locator('.duty-item-head').click();
-  await past.locator('.duty-item-body [data-act="duty-change-service"]').waitFor();
+  await past.locator('.duty-item-body').waitFor();
   // The month changer pages My Duty too.
   await page.locator('#view .sch-period .mc-step[data-step="1"]').click();
   const august = await page.locator('#view .duty-item [data-act="duty-row"]').evaluateAll(items => items.map(item => item.dataset.key));
@@ -224,7 +225,7 @@ test('View options switches Week and Month, and holds the departments checklist'
   const box = await button.boundingBox();
   assert.ok(Math.round(box.width) === 44 && Math.round(box.height) === 44, 'a 44px round glass button: ' + JSON.stringify(box));
   const order = await page.locator('.header-tools > :not([hidden])').evaluateAll(items => items.map(item => item.dataset.act));
-  assert.deepEqual(order, ['schedule-filters', 'account', 'account'], 'before Tasks and Settings');
+  assert.deepEqual(order, ['schedule-filters', 'account'], 'before Tasks');
   await viewOptions(page);
   assert.equal(await button.getAttribute('aria-expanded'), 'true');
   const pop = page.locator('#schedule-view-options');
@@ -259,14 +260,9 @@ test('View options switches Week and Month, and holds the departments checklist'
   await page.mouse.click(30, 640);
   await pop.waitFor({ state: 'detached' });
   assert.equal(await page.evaluate(() => localStorage.getItem('wds-schedule-view')), 'month');
-  // On My Duty: Week or Month only, no departments.
+  // On My Duty there is no View options button (round 7).
   await tab(page, 'my');
-  assert.equal(await button.isVisible(), true);
-  await viewOptions(page);
-  assert.deepEqual(await pop.locator('[data-act="schedule-mode"]').allInnerTexts(), ['Week', 'Month']);
-  assert.equal(await pop.locator('#schedule-departments').count(), 0, 'no departments on My Duty');
-  await page.keyboard.press('Escape');
-  await pop.waitFor({ state: 'detached' });
+  assert.equal(await button.isVisible(), false);
   // Not on the other tabs.
   await tab(page, 'manage');
   assert.equal(await button.isHidden(), true);

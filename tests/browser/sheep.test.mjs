@@ -69,9 +69,9 @@ test('a coloured sheep opens the chat with what is waiting as Little’s message
   [['x', 'Review', true, true, 'rgb(226, 65, 59)'], ['warning', 'Review', true, true, 'rgb(224, 162, 16)'], ['check', 'See duties', true, true, 'rgb(63, 170, 74)']]);
   assert.deepEqual(await notes.evaluateAll(rows => rows.map(row => row.style.animationDelay)), ['0ms', '60ms', '120ms'], 'one after another');
   assert.equal(await dialog.locator('.assistant-noticed .little-text').first().innerText(), 'Replacement\n1 duty needs a replacement');
-  // The order inside the chat: Recent activity, Little's messages, the welcome, then the composer.
+  // Round 7: only Little's messages, no greeting or suggested questions.
   assert.deepEqual(await dialog.locator('.assistant-welcome > *').evaluateAll(all => all.map(el => el.className.split(' ')[0])),
-    ['assistant-activity', 'assistant-noticed', 'assistant-intro', 'assistant-hello', 'assistant-starters']);
+    ['assistant-noticed']);
   await dialog.getByRole('textbox', { name: 'Ask Little Assistant' }).waitFor();
 
   // An item goes to where it is handled: the approval to My Duty on the Schedule, which marks it seen.
@@ -110,7 +110,7 @@ test('the white sheep opens the chat on the usual welcome', async t => {
   await sheep.click();
   const dialog = page.getByRole('dialog', { name: 'Little Assistant' });
   await dialog.locator('.assistant-hello').waitFor();
-  assert.equal(await dialog.locator('.assistant-activity').count(), 1, 'Recent activity stays');
+  assert.equal(await dialog.locator('.assistant-welcome .assistant-starters, .assistant-activity').count(), 0, 'no suggested questions');
   assert.equal(await page.locator('#little-card').count(), 0);
   assert.equal(await dialog.locator('.assistant-noticed').count(), 0);
   assert.deepEqual(errors, []);
@@ -130,7 +130,8 @@ test('Little’s waiting messages stay above what is asked next', async t => {
   await page.locator('.assistant-launch').click();
   const dialog = page.getByRole('dialog', { name: 'Little Assistant' });
   await dialog.locator('.assistant-noticed').waitFor();
-  // Show gaps answers on this device, without asking the server.
+  // Show gaps (from the topics menu) answers on this device, without asking the server.
+  await dialog.locator('.assistant-header [data-act="assistant-topics"].assistant-menu').click();
   await dialog.getByRole('button', { name: 'Show gaps' }).click();
   await dialog.locator('.assistant-message .assistant-answer').first().waitFor();
   assert.deepEqual(await dialog.locator('.assistant-thread > *').evaluateAll(all => all.map(el => el.className)), ['assistant-noticed', 'assistant-message']);

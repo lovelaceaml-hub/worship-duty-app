@@ -25,8 +25,6 @@ import { sendRequest } from '../../services/requests.js';
 import { sendFeedback } from '../../services/feedback.js';
 import { openRequestFor } from '../../lib/requests.js';
 import { SHEEP as SHEEPS, allAlerts, followAlert, markAlertsSeen } from '../../services/alerts.js';
-import { activityUnseen } from '../../ui/header-tools.js';
-import { icon } from '../../ui/icons.js';
 import { shownDepartment } from '../schedule/index.js';
 import { setLittle, talkFor } from '../../ui/little.js';
 import { revealWords } from '../../ui/motion.js';
@@ -39,7 +37,7 @@ const dialog = () => document.getElementById('schedule-assistant-dialog');
 const footerCopy = draftOnly
   ? 'Draft preview · Changes last until reload'
   : 'Suggestions stay in review until you add them to the schedule.';
-const emptyState = scope => ({ scope, busy: '', error: '', announcement: '', question: '', xlsxChoice: null, messages: [], loaded: false, topics: false });
+const emptyState = scope => ({ scope, busy: '', error: '', announcement: '', question: '', xlsxChoice: null, messages: [], loaded: false, ready: false, topics: false });
 let state = null;
 let previous = null;
 
@@ -179,14 +177,18 @@ async function loadHistory(snapshot) {
   snapshot.loaded = true;
   try {
     const result = await call('plannerAssistant', { kind: 'history' });
-    if (!active(snapshot) || !Array.isArray(result.turns)) return;
-    const earlier = result.turns.map(turn => ({ question: turn.question || '', answer: turn.answer || '', at: turn.at, result: null }));
-    const shownAt = new Set(snapshot.messages.map(message => message.at));
-    snapshot.messages = earlier.filter(message => !shownAt.has(message.at)).concat(snapshot.messages);
-    paint();
+    if (active(snapshot) && Array.isArray(result.turns)) {
+      const earlier = result.turns.map(turn => ({ question: turn.question || '', answer: turn.answer || '', at: turn.at, result: null }));
+      const shownAt = new Set(snapshot.messages.map(message => message.at));
+      snapshot.messages = earlier.filter(message => !shownAt.has(message.at)).concat(snapshot.messages);
+    }
   } catch (_error) {
     // Older messages are a convenience; the assistant still works without them.
   }
+  // Until the earlier chat arrives, the opening shows only what is waiting,
+  // so it never shows a greeting and then jumps to the chat.
+  snapshot.ready = true;
+  if (active(snapshot)) paint();
 }
 
 function setAttachments(open, refocus = false) {
@@ -287,23 +289,17 @@ onCountdown('little-items', set => {
   buttons[littleAt].insertAdjacentHTML('afterbegin', String(countdownFill()));
 });
 
-/* Recent activity: the member's duty changes, their requests, What's new
-   and, for leaders, requests waiting for them (ui/header-tools.js). A dot
-   shows while something there is unseen. */
-function activityEntry() {
-  const fresh = activityUnseen();
-  return html`<button type="button" class="assistant-activity${fresh ? ' has-dot' : ''}" data-act="assistant-activity" ${fresh ? html` aria-description="New"` : ''}>
-        ${icon('history')}<span>Recent activity</span>${fresh ? html`<span class="assistant-activity-dot" aria-hidden="true"></span>` : ''}${chevron}</button>`;
-}
-
 function conversation() {
   if (!state.messages.length && !state.busy) {
+    // Round 7 (Anthony, 2026-12-12): the notifications first, and no
+    // suggested questions here (Little's own suggestions come in its answers).
+    const notes = noticed();
+    if (!notes && !state.ready) return [];
     return [html`<section class="assistant-welcome">
-      ${activityEntry()}
-      ${noticed()}
-      <p class="assistant-intro" aria-hidden="true">Hi, ${session.member?.memberName}. I’m Little.</p>
-      <h3 class="assistant-hello" aria-label="Hi, ${session.member?.memberName}. I’m Little. What can I help with?">${'What can I help with?'.split(' ').map((word, at) => html`<span class="wf" aria-hidden="true" style="--d:${at * 30}ms">${word}</span> `)}</h3>
-      ${shortcuts()}</section>`];
+      ${notes}
+      ${notes ? '' : html`<p class="assistant-intro" aria-hidden="true">Hi, ${session.member?.memberName}. I’m Little.</p>
+      <h3 class="assistant-hello" aria-label="Hi, ${session.member?.memberName}. I’m Little. What can I help with?">${'What can I help with?'.split(' ').map((word, at) => html`<span class="wf" aria-hidden="true" style="--d:${at * 30}ms">${word}</span> `)}</h3>`}
+      </section>`];
   }
   const messages = state.messages.map((message, index) => html`<div class="assistant-message" data-turn="${index}">
       ${message.question ? html`<p class="assistant-question"><span class="sr-only">You: </span>${message.question}</p>` : ''}
@@ -868,11 +864,6 @@ defineActions({
     showMonthPlan();
   } },
   'assistant-close': () => close(),
-  'assistant-activity': { allowed: () => active(state), run: el => {
-    // Recent activity lives on the Tasks page now (screens/tasks.js).
-    close(false);
-    goTo('my', { account: 'tasks' });
-  } },
   'assistant-topics': { allowed: () => active(state), run: () => setTopics(!state.topics, true) },
   'assistant-jump': { allowed: () => active(state), run: el => {
     const message = dialog().querySelector('.assistant-message[data-turn="' + Number(el.dataset.index) + '"]');

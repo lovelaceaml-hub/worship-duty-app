@@ -48,7 +48,7 @@ test('the Tasks button opens Tasks, its dot clears once seen, and search shows t
   assert.deepEqual(errors, []);
 });
 
-test('Little\'s Recent activity opens the Tasks page, with the member\'s duty changes', async t => {
+test('the Tasks button opens the Tasks page, with the member\'s duty changes (Little no longer lists Recent activity)', async t => {
   const server = await startServer('.');
   t.after(server.stop);
   const browser = await launch();
@@ -60,12 +60,11 @@ test('Little\'s Recent activity opens the Tasks page, with the member\'s duty ch
     localStorage.setItem('wds-alerts-S. Leah', JSON.stringify([{ t: Date.now(), change: 'added', txt: 'New duty: Test duty · Sat, Jul 11' }]));
   });
   await openAssistant(page);
-  const entry = page.locator('#schedule-assistant-dialog [data-act="assistant-activity"]');
-  await entry.waitFor();
-  assert.equal(await entry.evaluate(el => el.classList.contains('has-dot')), true, 'a dot while something is unseen');
-  await entry.click();
-  await page.locator('#view .tasks-page').waitFor();
+  assert.equal(await page.locator('#schedule-assistant-dialog [data-act="assistant-activity"]').count(), 0);
+  await page.keyboard.press('Escape');
   await page.locator('#schedule-assistant-dialog').waitFor({ state: 'hidden' });
+  await page.locator('.header-tools [data-slot="header-tasks"]').click();
+  await page.locator('#view .tasks-page').waitFor();
   assert.match(await page.locator('#view .tk-group[data-key="updates"]').innerText(), /New duty: Test duty/);
   assert.deepEqual(errors, []);
 });
