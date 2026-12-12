@@ -14,6 +14,7 @@ import { SERVICE_LABELS, WORSHIP_TYPES } from '../config/duties.js';
 import { sheepLoading, sheepNotice } from '../ui/sheep-art.js';
 import { dotsPager } from '../ui/dots-pager.js';
 import { numberedSteps, callout, shimmerCard } from '../ui/pieces.js';
+import { icon } from '../ui/icons.js';
 
 /* ---- frame ---- */
 
@@ -298,15 +299,15 @@ function pickStep(setlist, service) {
           ${prep.length ? total : html`<span class="guide-song is-empty">None yet</span>`}</span>
         <button type="button" class="guide-pick" data-act="song-slot-cancel" aria-pressed="${choosing}"
           aria-label="${choosing ? 'Choosing preparation songs' : 'Pick preparation songs'}">${choosing ? 'Choosing' : prep.length ? 'Add' : 'Pick'}</button>
-        ${prep.length ? html`<ol class="guide-prep">${prep.map((item, position) => {
+        ${prep.length ? html`<ol class="guide-prep${prep.length > 1 ? ' can-reorder' : ''}">${prep.map((item, position) => {
           const song = planner.songById[item.id];
           const name = song ? song.title : item.id;
-          // Up and down keep the order the songs are sung in (they were on the Library page).
-          const move = prep.length < 2 ? '' : html`<span class="guide-move">
-            <button type="button" class="icon-button" data-act="song-move" data-list="${setlist.id}" data-from="${item.index}" data-to="${position > 0 ? prep[position - 1].index : -1}" aria-label="Move ${name} up"${position > 0 ? '' : ' disabled'}>↑</button>
-            <button type="button" class="icon-button" data-act="song-move" data-list="${setlist.id}" data-from="${item.index}" data-to="${position < prep.length - 1 ? prep[position + 1].index : -1}" aria-label="Move ${name} down"${position < prep.length - 1 ? '' : ' disabled'}>↓</button></span>`;
-          return html`<li><span class="num">${song ? songNumber(song) : ''}</span><span class="guide-song">${name}</span><span class="time">${song ? minutes(song.durationSec) : ''}</span>
-            ${move}<button type="button" class="icon-button" data-act="song-remove" data-index="${item.index}" data-list="${setlist.id}" aria-label="Remove ${name}">&times;</button></li>`;
+          // Drag the grip to change the order the songs are sung in; with
+          // the keyboard, the up and down arrow keys on it (reorder.js).
+          const grip = prep.length < 2 ? '' : html`<button type="button" class="guide-grip" data-no-swipe data-list="${setlist.id}" data-index="${item.index}"
+            aria-label="Reorder ${name}, number ${position + 1} of ${prep.length}. Drag, or press the up or down arrow">${icon('grip')}</button>`;
+          return html`<li data-index="${item.index}">${grip}<span class="num">${song ? songNumber(song) : ''}</span><span class="guide-song">${name}</span><span class="time">${song ? minutes(song.durationSec) : ''}</span>
+            <button type="button" class="icon-button" data-act="song-remove" data-index="${item.index}" data-list="${setlist.id}" aria-label="Remove ${name}">&times;</button></li>`;
         })}</ol>` : ''}
       </div>
       ${slotLine('glory', setlist, service)}

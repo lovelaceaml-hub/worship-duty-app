@@ -25,6 +25,7 @@ import { draftOnly } from '../preview.js';
 import { celebrate } from '../ui/motion.js';
 import { onCountdown } from '../ui/countdown.js';
 import { slideTo } from './glide.js';
+import { wireReorder } from './reorder.js';
 
 let root = null, started = false;
 const wired = new WeakSet();
@@ -90,9 +91,12 @@ function addSuggestion(id, songIds, tries = 0) {
 function wireSwipe(element) {
   if (wired.has(element)) return;
   wired.add(element);
+  // A drop on the grip of a preparation song saves the new order
+  // (moveSong checks that this person may change the list).
+  wireReorder(element, (id, from, to) => { moveSong(id, from, to); draw(); });
   let start = null;
   element.addEventListener('touchstart', event => {
-    if (event.touches.length !== 1 || event.target.closest('input, select, textarea, .chips, .planner-sections')) { start = null; return; }
+    if (event.touches.length !== 1 || event.target.closest('input, select, textarea, .chips, .planner-sections, .guide-grip')) { start = null; return; }
     start = { x: event.touches[0].clientX, y: event.touches[0].clientY, at: Date.now() };
   }, { passive: true });
   element.addEventListener('touchend', event => {
@@ -241,7 +245,6 @@ defineActions({
     }
   },
   'song-remove': { allowed: canEditTarget, run: el => { removeSong(target(el), Number(el.dataset.index)); draw(); } },
-  'song-move': { allowed: canEditTarget, run: el => { moveSong(target(el), Number(el.dataset.from), Number(el.dataset.to)); draw(); } },
   'song-slot': el => { view.slot = view.slot === el.dataset.slot ? null : el.dataset.slot; draw(); },
   'song-slot-clear': {
     allowed: el => canEditTarget(el) && !(draftOnly && el.dataset.slot === 'choir'),
