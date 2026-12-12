@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
-import { NOTIFY_TYPES, REMINDER_TIMES, DEFAULT_PREFS, normalizePrefs, typesFor } from '../../app/lib/notify-prefs.js';
+import { NOTIFY_TYPES, REMINDER_TIMES, DEFAULT_PREFS, normalizePrefs, typesFor, reminderDueAt } from '../../app/lib/notify-prefs.js';
 
 const require = createRequire(import.meta.url);
 const server = require('../../functions/notify-prefs.js');
@@ -37,4 +37,18 @@ test('the rules allow exactly the fields the app saves', () => {
   assert.deepEqual(allowed.slice().sort(), ['name', 'updatedAt'].concat(NOTIFY_TYPES, ['reminderTime']).sort());
   assert.match(rules, /match \/notifyPrefs\/\{memberId\}/);
   assert.match(read('app/services/notify-prefs.js'), /\{ name: session\.member\.memberName, updatedAt: Date\.now\(\) \}/);
+});
+
+test('the app times a reminder like the server: Morning of is 7 AM on the day, an early service keeps the day before', () => {
+  const { pacificTime } = require('../../functions/time.js');
+  const wall = (date, clock) => Date.parse(date + 'T' + clock + ':00Z');
+  const date = '2026-07-11';
+  assert.equal(reminderDueAt(date, wall(date, '10:00'), 'morningOf'), wall(date, '07:00'));
+  assert.equal(reminderDueAt(date, wall(date, '08:00'), 'morningOf'), wall(date, '08:00') - 24 * 3600 * 1000);
+  assert.equal(reminderDueAt(date, wall(date, '10:00'), 'dayBefore'), wall(date, '10:00') - 24 * 3600 * 1000);
+  for (const [clock, time] of [['10:00', 'morningOf'], ['08:00', 'morningOf'], ['19:30', 'dayBefore'], ['05:00', 'morningOf']]) {
+    const appLead = wall(date, clock) - reminderDueAt(date, wall(date, clock), time);
+    const serverStart = pacificTime(date, clock);
+    assert.equal(appLead, serverStart - server.reminderDueAt(date, serverStart, time), clock + ' ' + time);
+  }
 });

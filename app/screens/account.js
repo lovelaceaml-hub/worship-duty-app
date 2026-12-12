@@ -378,8 +378,11 @@ defineActions({
     const date = el.dataset.date;
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < todayISO()) return;
     change(current => {
-      const day = Object.assign({}, current.exceptions[date]);
-      if (day['*'] === 'unavailable') delete day['*']; else day['*'] = 'unavailable';
+      // A whole day off replaces that day's time-specific entries: a time
+      // marked available would otherwise still win over it (availabilityOn,
+      // the server's effectiveAvailability).
+      let day = Object.assign({}, current.exceptions[date]);
+      if (day['*'] === 'unavailable') delete day['*']; else day = { '*': 'unavailable' };
       if (Object.keys(day).length) current.exceptions[date] = day; else delete current.exceptions[date];
     });
   },

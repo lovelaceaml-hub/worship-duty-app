@@ -15,7 +15,8 @@ import { dutiesOf, upcoming, serviceId, startsAt, serviceClock, isUpcoming } fro
 import { shortDate, pacificNow } from '../lib/dates.js';
 import { dutyName } from '../config/duties.js';
 import { viewingAs } from './view-as.js';
-import { wantsNotification } from './notify-prefs.js';
+import { wantsNotification, currentPrefs, prefsKnown, onPrefsLoaded } from './notify-prefs.js';
+import { reminderDueAt } from '../lib/notify-prefs.js';
 
 let scheduleConfirmed = false;
 let pushGeneration = 0;
@@ -123,10 +124,15 @@ export function checkReminders() {
   const before = Object.keys(reminded).length;
   Object.keys(reminded).forEach(id => { if (Date.now() - reminded[id] > 7 * 24 * 3600 * 1000) delete reminded[id]; });
   const pruned = Object.keys(reminded).length < before;
+  // The member's reminder time (Settings) applies here too, so a "Morning
+  // of" reminder is not shown, and marked done, the day before.
+  // Until the choices are read it waits; their arrival checks again.
+  const reminderTime = currentPrefs().reminderTime;
+  if (!prefsKnown()) return;
   const due = dutiesOf(ui.me, upcoming(data.services, now)).filter(item => {
     const id = ui.me + '|' + serviceId(item.service) + '|' + item.duty;
     const start = startsAt(item.service);
-    if (reminded[id] || !(start > now && start - now < 24 * 3600 * 1000)) return false;
+    if (reminded[id] || !(start > now && now > reminderDueAt(item.service.date, start, reminderTime))) return false;
     reminded[id] = Date.now();
     return true;
   });
@@ -136,6 +142,8 @@ export function checkReminders() {
   banner(due.length === 1 ? 'A little reminder: ' + describe(due[0].duty, due[0].service) : 'A little reminder: you have ' + due.length + ' duties in the next 24 hours.', { id: 'reminder' });
   writeJSON('wds-reminded', reminded);
 }
+
+onPrefsLoaded(() => checkReminders());
 
 export function afterSignIn() {
   checkNewDuties();
