@@ -2,6 +2,10 @@
 
 The deployed Hosting commit is available in the [live release record](https://lv-zion-duties.web.app/release.json). For backend versions, use the [Functions drift reports](https://github.com/lovelaceaml-hub/worship-duty-app/actions/workflows/functions-drift.yml). The dated notes below describe earlier releases.
 
+## Not released yet: gliding song slider
+
+App only. The slider over the Pick list now moves one song at a time, and the list glides along with the thumb (`app/presider/glide.js`) instead of jumping by 100 songs. The 100s and Appendix marks sit under the song where each starts. Scrolling the list moves the thumb to match. Under Reduce Motion the list moves at once.
+
 ## Released 2026-12-12: round 8
 
 App only. The page background has no color wash, and the chosen time on the Schedule is plain ink instead of the service's color.

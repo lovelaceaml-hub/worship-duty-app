@@ -24,6 +24,7 @@ import { todayISO } from '../lib/dates.js';
 import { draftOnly } from '../preview.js';
 import { celebrate } from '../ui/motion.js';
 import { onCountdown } from '../ui/countdown.js';
+import { slideTo } from './glide.js';
 
 let root = null, started = false;
 const wired = new WeakSet();
@@ -180,15 +181,8 @@ defineActions({
     view.guide = serviceId(next); view.step = null; view.slot = null; view.pick = ''; draw();
   },
   'song-step': el => { goTo(el.dataset.id, el.dataset.step); draw(); window.scrollTo({ top: 0 }); },
-  // The 100s slider scrolls the list to that stop; nothing redraws.
-  'song-jump': el => {
-    const marks = (el.dataset.marks || '').split(',');
-    const mark = marks[Number(el.value)];
-    const list = el.closest('.guide-panel, #song-root')?.querySelector('.guide-results');
-    const target = list?.querySelector('[data-jump="' + mark + '"]');
-    el.setAttribute('aria-valuetext', 'From ' + (mark === 'appx' ? 'Appendix' : String(Number(mark) * 100 + 1)));
-    if (list && target) list.scrollTo({ top: target.getBoundingClientRect().top - list.getBoundingClientRect().top + list.scrollTop - 6 });
-  },
+  // The slider glides the list to that song; nothing redraws (glide.js).
+  'song-jump': el => slideTo(el),
   'song-pick-search': el => { view.pick = el.value; loadLyrics(draw); draw(); },
   'song-toggle-past': () => { view.showPast = !view.showPast; draw(); },
   'song-toggle-songs': el => { view.songsShown[el.dataset.id] = el.getAttribute('aria-expanded') !== 'true'; draw(); },
