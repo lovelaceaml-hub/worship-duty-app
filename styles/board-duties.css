@@ -84,12 +84,11 @@ html[data-appearance="prism"] .duty-item-text { display: grid; gap: 2px; min-wid
 html[data-appearance="prism"] .duty-item .duty-title { overflow: hidden; color: var(--ink); font-size: 1rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 html[data-appearance="prism"] #view .duty-item .duty-time { order: 0; justify-self: start; margin: 0; overflow: hidden; color: var(--muted); font-size: 0.8125rem; font-weight: 400; text-align: left; text-overflow: ellipsis; white-space: nowrap; }
 html[data-appearance="prism"] .duty-item-head .service-now { flex: none; }
-html[data-appearance="prism"] .duty-chevron { color: var(--muted); transition: transform .3s var(--ease-out); }
-html[data-appearance="prism"] .duty-item.is-open .duty-chevron { transform: rotate(180deg); }
-html[data-appearance="prism"] .duty-item.is-turning .duty-chevron { animation: duty-turn-open .3s var(--ease-out) both; }
-html[data-appearance="prism"] .duty-item.is-turning:not(.is-open) .duty-chevron { animation-name: duty-turn-shut; }
-@keyframes duty-turn-open { from { transform: rotate(0); } to { transform: rotate(180deg); } }
-@keyframes duty-turn-shut { from { transform: rotate(180deg); } to { transform: rotate(0); } }
+html[data-appearance="prism"] .duty-chevron { color: var(--muted); }
+html[data-appearance="prism"] .duty-item.is-open .duty-chevron { rotate: 180deg; }
+/* Open, the card's outline darkens a step and it lifts a little (.2s). */
+html[data-appearance="prism"] #view .duty-item.card { transition: transform .38s var(--ease-spring), border-color .2s var(--ease-out), box-shadow .2s var(--ease-out); }
+html[data-appearance="prism"] #view .duty-item.card.is-open { border-color: color-mix(in srgb, var(--ink) 18%, transparent); box-shadow: 0 8px 24px rgba(0, 0, 0, .06); }
 
 /* Earlier: grey rows of date, duty and ›, opening in place. */
 html[data-appearance="prism"] .duty-earlier .duty-group-head { margin-top: 22px; color: var(--faint); font-size: 0.75rem; }
@@ -99,13 +98,11 @@ html[data-appearance="prism"] #view .duty-item.is-past .duty-item-head { grid-te
 html[data-appearance="prism"] .duty-past-date { color: var(--muted); font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
 html[data-appearance="prism"] .duty-item.is-past .duty-title { color: var(--muted); font-size: 0.875rem; font-weight: 500; }
 html[data-appearance="prism"] .duty-item.is-past .duty-chevron { width: 16px; height: 16px; color: var(--faint); }
-html[data-appearance="prism"] .duty-item.is-past.is-open .duty-chevron { transform: rotate(90deg); }
-html[data-appearance="prism"] .duty-item.is-past.is-turning .duty-chevron { animation: none; }
+html[data-appearance="prism"] .duty-item.is-past.is-open .duty-chevron { rotate: 90deg; }
 html[data-appearance="prism"] #view .duty-item.is-past .duty-item-body { padding: 0 4px 12px 96px; }
 html[data-appearance="prism"] #view .duty-item.is-past .duty-item-body .duty-time { color: var(--muted); font-size: 0.8125rem; }
 
 html[data-appearance="prism"] .duty-item-body { display: flex; flex-direction: column; gap: 10px; padding: 0 14px 14px 72px; }
-html[data-appearance="prism"] .duty-item.is-turning .duty-item-body { animation: duty-rise .35s var(--ease-rise) both; }
 html[data-appearance="prism"] .duty-item-body > * { margin: 0; }
 html[data-appearance="prism"] #view .duty-item .duty-team { display: block; margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; }
 html[data-appearance="prism"] #view .duty-team .duty-group { margin: 0; }
@@ -138,13 +135,8 @@ html[data-appearance="prism"] .duty-empty { margin: 8px 0 0; padding: 22px 16px;
 
 html[data-appearance="prism"] #view .duty-lists + .duty-requests { margin-top: 6px; }
 
-/* ---- motion: blocks and rows rise in, a beat apart ---- */
-
-@keyframes duty-rise { from { opacity: 0; transform: translateY(8px); filter: blur(3px); } to { opacity: 1; transform: none; filter: none; } }
-html[data-appearance="prism"] #view[data-enter] .duty-lists > * { animation: none; }
-html[data-appearance="prism"] #view[data-enter] .duty-item {
-  animation: duty-rise .5s var(--ease-rise) both; animation-delay: calc(.05s + var(--i, 0) * .06s);
-}
+/* Motion: the cards rise in on the shared stagger (motion.css) and open
+   on the shared grid-rows expand (.expand). */
 
 /* ---- M4 the "Can't make it" sheet ---- */
 
@@ -153,17 +145,12 @@ html[data-appearance="prism"] dialog.sheet {
   border: 0; border-radius: 28px; background: transparent; box-shadow: none; overflow: visible;
 }
 html[data-appearance="prism"] dialog.sheet[open] { animation: none; }
-html[data-appearance="prism"] dialog.sheet::backdrop { background: rgba(0, 0, 0, .28); animation: fade-in .3s ease both; }
-html[data-appearance="prism"] dialog.sheet.is-closing::backdrop { animation: duty-fade-out .3s ease both; }
 html[data-appearance="prism"] .sheet-panel {
   max-height: inherit; overflow: auto; padding: 10px 20px 24px; border: 1px solid var(--line); border-radius: 28px;
   background: var(--surface); color: var(--ink); box-shadow: 0 24px 60px rgba(0, 0, 0, .18);
-  animation: duty-sheet-pop .42s var(--ease-rise) both;
+  animation: dialog-in .26s var(--ease-sheet) both;
 }
-html[data-appearance="prism"] dialog.sheet.is-closing .sheet-panel { animation: duty-sheet-drop .28s var(--ease-out) both; }
-@keyframes duty-sheet-pop { from { opacity: 0; transform: translateY(24px) scale(.98); } to { opacity: 1; transform: none; } }
-@keyframes duty-sheet-drop { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(24px); } }
-@keyframes duty-fade-out { from { opacity: 1; } to { opacity: 0; } }
+@media (min-width: 641px) { html[data-appearance="prism"] dialog.sheet.is-closing .sheet-panel { animation: fade-out .2s ease-in both; } }
 
 html[data-appearance="prism"] .request-sheet { display: flex; flex-direction: column; margin: 0; }
 html[data-appearance="prism"] .request-sheet > * { margin: 0; }
@@ -202,16 +189,10 @@ html[data-appearance="prism"] .request-sheet .sheet-cancel {
   }
   html[data-appearance="prism"] .sheet-panel {
     padding: 10px 20px calc(34px + env(safe-area-inset-bottom)); border-width: 1px 0 0; border-radius: 28px 28px 0 0;
-    box-shadow: 0 -10px 40px rgba(0, 0, 0, .12); animation: duty-sheet-up .42s var(--ease-rise) both;
+    box-shadow: 0 -10px 40px rgba(0, 0, 0, .12);
   }
-  html[data-appearance="prism"] dialog.sheet.is-closing .sheet-panel { animation: duty-sheet-down .3s var(--ease-out) both; }
-  html[data-appearance="prism"] .sheet-grabber { display: block; }
-  @keyframes duty-sheet-up { from { transform: translateY(100%); } to { transform: none; } }
-  @keyframes duty-sheet-down { from { transform: none; } to { transform: translateY(100%); } }
-
-  /* The note that a request was sent shows at the top, clear of the sheet. */
-  html[data-appearance="prism"][data-screen="my"] .toasts { top: calc(74px + env(safe-area-inset-top)); bottom: auto; }
-  html[data-appearance="prism"][data-screen="my"] .toast { border-radius: 16px; }
+  /* The sheet's slide is the shared recipe (motion.css). */
+  html[data-appearance="prism"] .sheet-grabber { display: block; width: 36px; }
 }
 
 /* A long chip on a row (a Presider's song state) wraps rather than run into the time. */

@@ -32,6 +32,7 @@ import { songLine } from '../presider/catalog.js';
 import { swapInbox, swapButton } from '../ui/swap-inbox.js';
 import { coverCards } from '../ui/cover-card.js';
 import { icon } from '../ui/icons.js';
+import { reducedMotion } from '../ui/transitions.js';
 import { scheduleAt } from './schedule/index.js';
 
 const phone = matchMedia('(max-width: 640px)');
@@ -370,17 +371,30 @@ function dutyRow(item, past, index) {
       <span class="duty-item-text"><span class="duty-title">${dutyName(item.duty)}</span><span class="duty-time">${whenLine(item.service)}</span><span class="sr-only">, ${longDate(item.service.date)}</span></span>
       ${rowChip(item)}
       ${raw(CHEVRON)}`;
-  return html`<article class="${past ? 'duty-item is-past' : 'card duty-item'}${open ? ' is-open' : ''}${soon ? ' is-soon' : ''}${turned === key ? ' is-turning' : ''}" style="--i: ${Math.min(index, 10)}"${swipe}>
+  // A card just opened or closed is drawn as it was and turns after the
+  // draw (mountDutyList), so its rows open or close and its chevron turns.
+  // Under Reduce Motion a closed card just closes, an opened one fades in.
+  const turning = turned === key && (open || !reducedMotion());
+  const shownOpen = turning ? !open : open;
+  return html`<article class="${past ? 'duty-item is-past' : 'card duty-item'}${shownOpen ? ' is-open' : ''}${soon ? ' is-soon' : ''}"${turning ? raw(' data-turn') : ''} style="--i: ${Math.min(index, 10)}"${swipe}>
     <button type="button" class="duty-item-head" data-act="duty-row" data-key="${key}" aria-expanded="${open}" aria-controls="${id}">${head}</button>
-    ${open ? html`<div class="duty-item-body" id="${id}">
+    ${open || turning ? html`<div class="expand"><div class="expand-inner"><div class="duty-item-body" id="${id}">
       ${past ? html`<p class="duty-time">${whenLine(item.service)}</p>` : ''}
       ${songRow(item)}
       ${teamList(item)}
       ${past ? '' : html`${flagged(item) ? html`<p class="duty-note">Your leader was told you cannot make it.</p>` : ''}
         ${pending(item) ? html`<p class="duty-note">You stay on this duty until your leader answers.</p>` : ''}`}
       ${rowChips(item, past)}
-    </div>` : ''}
+    </div></div></div>` : ''}
   </article>`;
+}
+
+/* While the schedule loads: Little looking, then grey duty cards in the
+   real cards' shape, which shimmer as one (styles/motion.css .skeleton).
+   They show only after 250ms, so a fast load never flashes. */
+function loadingDuties() {
+  const card = html`<div class="skeleton-card"><span class="skeleton"></span><span><span class="skeleton"></span><span class="skeleton is-short"></span></span></div>`;
+  return html`${empty('Loading the schedule…')}<div class="duty-skeletons" aria-hidden="true">${card}${card}${card}</div>`;
 }
 
 function upcomingList(duties) {
@@ -403,7 +417,7 @@ function lists(upcomingDuties, pastDuties, none = '') {
   const upcoming = upcomingDuties.length ? upcomingList(upcomingDuties)
     : none ? html`<p class="duty-empty">${none}</p>`
       : loaded.schedule ? empty('You have no upcoming duties. They show up here as soon as one is assigned to you.')
-        : empty('Loading the schedule…');
+        : loadingDuties();
   return html`<div class="duty-lists">
     ${upcoming}
     ${pastDuties.length ? html`<section class="duty-group duty-earlier" aria-label="Earlier">
@@ -448,7 +462,7 @@ export function dutyView({ from = '', to = '', current = true, none: noneLeft = 
   // Nothing at all yet: the schedule still loading, or no duty to come.
   const none = !upcomingDuties.length && !pastDuties.length;
   if (none && current && !allUpcoming.length) {
-    nothing = loaded.schedule ? empty('You have no upcoming duties. They show up here as soon as one is assigned to you.') : empty('Loading the schedule…');
+    nothing = loaded.schedule ? empty('You have no upcoming duties. They show up here as soon as one is assigned to you.') : loadingDuties();
   }
   return html`
     ${current ? waiting(allUpcoming) : ''}
@@ -464,6 +478,14 @@ export function dutyView({ from = '', to = '', current = true, none: noneLeft = 
 export function mountDutyList(view) {
   if (visit?.through && view.querySelector('.duty-changes')) recordDutyVisit(visit.through);
   turned = '';
+  view.querySelectorAll('.duty-item[data-turn]').forEach(card => {
+    card.removeAttribute('data-turn');
+    void card.offsetWidth;
+    const open = card.querySelector('.duty-item-head').getAttribute('aria-expanded') === 'true';
+    card.classList.toggle('is-open', open);
+    const rows = card.querySelector(':scope > .expand');
+    if (rows && !open) { rows.inert = true; rows.setAttribute('aria-hidden', 'true'); }
+  });
   drawSheet();
   if (!focusNext) return;
   const target = view.querySelector(focusNext);
