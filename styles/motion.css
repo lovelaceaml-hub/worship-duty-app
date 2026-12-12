@@ -273,13 +273,34 @@ html[data-appearance] .tab.is-active.is-drawing .ic-fill { display: none; }
 }
 
 /* ---- Scroll edge fades ----
-   A row that scrolls sideways fades 24px at each end that has more to
-   show (motion.js sets data-at-start / data-at-end). */
-[data-edge-fade]:not([data-at-start]) { --fade-l: 24px; }
-[data-edge-fade]:not([data-at-end]) { --fade-r: 24px; }
-[data-edge-fade] {
-  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 var(--fade-l, 0px), #000 calc(100% - var(--fade-r, 0px)), transparent 100%);
-  mask-image: linear-gradient(to right, transparent 0, #000 var(--fade-l, 0px), #000 calc(100% - var(--fade-r, 0px)), transparent 100%);
+   A row with class="edge-fade" fades 24px at each end that has more to
+   show: the left only once it has scrolled, the right while more remains.
+   The two ends are registered lengths, so they ease in and out (.3s).
+   Where scroll-driven animations exist the row's own scroll moves them;
+   elsewhere motion.js sets data-fade-start / data-fade-end. Under Reduce
+   Motion the fades stay and only the easing stops. */
+@property --mask-start { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --mask-end { syntax: '<length>'; inherits: false; initial-value: 0px; }
+.edge-fade {
+  --edge-fade: 24px;
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 var(--mask-start), #000 calc(100% - var(--mask-end)), transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0, #000 var(--mask-start), #000 calc(100% - var(--mask-end)), transparent 100%);
+  transition: --mask-start .3s cubic-bezier(.4, 0, .2, 1), --mask-end .3s cubic-bezier(.4, 0, .2, 1);
+}
+.edge-fade[data-fade-start] { --mask-start: var(--edge-fade); }
+.edge-fade[data-fade-end] { --mask-end: var(--edge-fade); }
+@keyframes edge-fade-start { from { --mask-start: 0px; } to { --mask-start: var(--edge-fade); } }
+@keyframes edge-fade-end { from { --mask-end: var(--edge-fade); } to { --mask-end: 0px; } }
+@supports (animation-timeline: scroll(self inline)) {
+  @media (prefers-reduced-motion: no-preference) {
+    /* A row that does not overflow has no scroll timeline, so neither
+       animation applies and both ends stay sharp. */
+    .edge-fade {
+      animation: edge-fade-start linear both, edge-fade-end linear both;
+      animation-timeline: scroll(self inline), scroll(self inline);
+      animation-range: 0 var(--edge-fade), calc(100% - var(--edge-fade)) 100%;
+    }
+  }
 }
 /* A list cut short above its "Show all" fades over its last rows. */
 .fade-bottom { -webkit-mask-image: linear-gradient(#000 calc(100% - 96px), transparent 100%); mask-image: linear-gradient(#000 calc(100% - 96px), transparent 100%); }

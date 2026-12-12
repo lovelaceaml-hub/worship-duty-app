@@ -10,7 +10,7 @@
    inside the same form. */
 
 const FIELDS = ':is(input, select, textarea):not([data-change], [data-input], [type="hidden"], [type="file"], [type="submit"], [type="button"])';
-const SCROLLERS = '.scroll-x';
+const SCROLLERS = '.scroll-x, .edge-fade';
 /* Controls that can take focus back for a control that is gone. Text fields
    are left out: focusing one would pause live updates. */
 const CONTROLS = 'button, a[href], summary, [tabindex]:not([tabindex="-1"]), input[type="checkbox"], input[type="radio"]';
@@ -24,7 +24,8 @@ function selector(el) {
   if (el.id) return '#' + CSS.escape(el.id);
   let key = el.tagName.toLowerCase();
   const keep = name => { key += '[' + name + '="' + CSS.escape(el.getAttribute(name)) + '"]'; };
-  Array.from(el.attributes).forEach(attribute => { if (attribute.name.startsWith('data-')) keep(attribute.name); });
+  // data-fade-* is the scroll edge fade (ui/motion.js), which changes as the row scrolls
+  Array.from(el.attributes).forEach(attribute => { if (attribute.name.startsWith('data-') && !attribute.name.startsWith('data-fade-')) keep(attribute.name); });
   ['name', 'type'].forEach(name => { if (el.hasAttribute(name)) keep(name); });
   if ((el.type === 'radio' || el.type === 'checkbox') && el.hasAttribute('value')) keep('value');
   if (el.matches(SCROLLERS)) {

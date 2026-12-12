@@ -70,7 +70,7 @@ function header() {
 }
 
 function sections() {
-  return html`<nav class="planner-sections" aria-label="Presider sections" data-subnav>
+  return html`<nav class="planner-sections edge-fade" aria-label="Presider sections" data-subnav>
     ${SECTIONS.map(section => html`<button type="button" class="${view.section === section ? 'is-active' : ''}" data-act="song-section"
       data-section="${section}"${view.section === section ? html` aria-current="page"` : ''}>${SECTION_NAMES[section]}</button>`)}
   </nav>`;
@@ -401,7 +401,7 @@ export function library() {
     <section class="library-songs" aria-label="Songs">
       <div class="song-controls">
         <input type="search" data-input="song-search" value="${view.search}" placeholder="Search by title or number" aria-label="Search songs" autocomplete="off">
-        <div class="chips scroll-x" role="group" aria-label="Category">${['All', 'Appendix'].concat(categories()).map(category => html`<button type="button"
+        <div class="chips scroll-x edge-fade" role="group" aria-label="Category">${['All', 'Appendix'].concat(categories()).map(category => html`<button type="button"
           class="chip${view.category === category ? ' is-active' : ''}" data-act="song-category" data-category="${category}" aria-pressed="${view.category === category}">${category}</button>`)}</div>
         <label class="sort"><span>Sort</span><select data-change="song-sort">${SORTS.map(([value, label]) => html`<option value="${value}"${view.sort === value ? ' selected' : ''}>${label}</option>`)}</select>
           <span class="hint">${list.length} songs</span></label>

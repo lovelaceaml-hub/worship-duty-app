@@ -129,7 +129,7 @@ export function filters(context, services, lead = '') {
   return html`<div class="plan-filters">
     <label class="plan-search"><span class="sr-only">Search duties or names</span>
       <input type="search" data-input="plan-search" placeholder="Search duties or names…" value="${ui.plan.query || ''}" autocomplete="off"></label>
-    <div class="plan-chips" role="group" aria-label="Show">
+    <div class="plan-chips edge-fade" role="group" aria-label="Show">
       ${lead}
       ${FILTERS.filter(([id]) => id === 'empty' || has[id] || id === filter).map(chip)}
       ${pickChip('Service', html`data-change="plan-filter-service"`, ui.plan.service, [...labels])}

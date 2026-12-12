@@ -12,7 +12,7 @@
      toastMotion(toast)     a drawn check on a confirmation toast
    It also keeps presses instant on iOS (.is-pressed on pointerdown), gives a
    light tick on switches and segmented controls (Android), and keeps the
-   edge fades of rows that scroll sideways (data-at-start / data-at-end).
+   edge fades of rows that scroll sideways (.edge-fade).
    Elements with data-lottie="name" (data-loop to repeat) play by themselves
    when they appear in the screen. The player (vendor/lottie_light.min.js)
    loads only when the first animation plays.
@@ -318,20 +318,27 @@ function tick(event) {
   if (el && !reduced()) navigator.vibrate?.(6);
 }
 
-/* ---- edge fades on rows that scroll sideways ---- */
-const SCROLL_ROWS = '.scroll-x, .plan-chips, .planner-sections';
-function edges(el) {
-  const over = el.scrollWidth - el.clientWidth > 2;
-  el.toggleAttribute('data-edge-fade', over);
-  el.toggleAttribute('data-at-start', !over || el.scrollLeft <= 2);
-  el.toggleAttribute('data-at-end', !over || el.scrollLeft >= el.scrollWidth - el.clientWidth - 2);
+/* ---- edge fades on rows that scroll sideways ----
+   Any row with class="edge-fade" fades about 24px at an end that has more
+   to show (styles/motion.css). Where the browser has scroll-driven
+   animations the CSS follows the scroll by itself; everywhere else, and
+   under Reduce Motion, this sets data-fade-start / data-fade-end and the
+   fade eases in and out. One passive listener serves every row. */
+const EDGE_ROWS = '.edge-fade';
+function edgeFade(el) {
+  if (!el || !el.isConnected) return;
+  const room = el.scrollWidth - el.clientWidth;
+  // scrollLeft is negative in a right-to-left row
+  const at = Math.abs(el.scrollLeft);
+  el.toggleAttribute('data-fade-start', room > 2 && at > 2);
+  el.toggleAttribute('data-fade-end', room > 2 && at < room - 2);
 }
 let edgeFrame = 0;
 function allEdges() {
   if (edgeFrame) return;
   edgeFrame = requestAnimationFrame(() => {
     edgeFrame = 0;
-    document.querySelectorAll(SCROLL_ROWS).forEach(edges);
+    document.querySelectorAll(EDGE_ROWS).forEach(edgeFade);
   });
 }
 
@@ -341,7 +348,7 @@ if (typeof document !== 'undefined' && typeof MutationObserver === 'function') {
   ['pointerup', 'pointercancel', 'dragstart'].forEach(name => document.addEventListener(name, pressUp, { capture: true, passive: true }));
   document.addEventListener('scroll', event => {
     pressUp();
-    if (event.target instanceof Element && event.target.matches(SCROLL_ROWS)) edges(event.target);
+    if (event.target instanceof Element && event.target.matches(EDGE_ROWS)) edgeFade(event.target);
   }, { capture: true, passive: true });
   document.addEventListener('click', tick, true);
   window.addEventListener('resize', allEdges, { passive: true });
@@ -350,11 +357,14 @@ if (typeof document !== 'undefined' && typeof MutationObserver === 'function') {
     const view = document.getElementById('view');
     if (!view) return;
     playSlots(view);
-    allEdges();
-    new MutationObserver(() => { playTurns(view); slide(view); playSlots(view); allEdges(); }).observe(view, { childList: true, subtree: true });
+    new MutationObserver(() => { playTurns(view); slide(view); playSlots(view); }).observe(view, { childList: true, subtree: true });
   };
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true });
-  else start();
+  // Rows outside #view too (the subnav copy, the presider page).
+  const watchRows = () => { allEdges(); new MutationObserver(allEdges).observe(document.body, { childList: true, subtree: true }); };
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', start, { once: true });
+    document.addEventListener('DOMContentLoaded', watchRows, { once: true });
+  } else { start(); watchRows(); }
   // A hidden tab runs nothing: CSS animations pause and Lottie freezes.
   const sync = () => {
     document.documentElement.toggleAttribute('data-hidden', hidden());
