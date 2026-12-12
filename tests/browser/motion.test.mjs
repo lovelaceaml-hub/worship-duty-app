@@ -100,6 +100,8 @@ test('motion: card expand, the calendar circle and the toast, with and without R
     const head = page.locator('#view .duty-item:not(.is-past) [data-act="duty-row"]').first();
     await head.waitFor();
     await page.waitForTimeout(400);
+    // The next duty starts open: close it first.
+    if (await head.getAttribute('aria-expanded') === 'true') { await head.click(); await page.waitForTimeout(600); }
     await head.click();
     const item = page.locator('#view .duty-item:not(.is-past)').first();
     if (motion === 'reduce') {

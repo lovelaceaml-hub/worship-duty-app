@@ -22,7 +22,10 @@ test('your own duty takes the service\'s color, and Settings picks your initials
   await mine.waitFor();
   const card = mine.locator('xpath=ancestor::article[1]');
   // The colors come from a late stylesheet: wait for it.
-  await card.evaluate(el => new Promise(resolve => { const check = () => getComputedStyle(el).getPropertyValue('--pc').trim() ? resolve() : setTimeout(check, 50); check(); }));
+  await page.waitForFunction(() => {
+    const el = document.querySelector('#view .sch-card[data-pastel] .sch-rows > .is-mine')?.closest('article');
+    return el && getComputedStyle(el).getPropertyValue('--pc').trim();
+  });
   const expected = await card.evaluate(el => getComputedStyle(el).getPropertyValue('--pc').trim());
   assert.ok(expected, 'the card has its service color');
   const fill = await mine.evaluate(el => getComputedStyle(el).backgroundColor);

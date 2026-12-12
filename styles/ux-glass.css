@@ -155,3 +155,8 @@ html[data-appearance="prism"] #view .duty-item.is-next::after {
 @keyframes wn-shadow { 0%, 55%, 100% { transform: scaleX(1); opacity: 1; } 20% { transform: scaleX(.6); opacity: .5; } 40% { transform: scaleX(.85); } }
 @keyframes wn-glow { 0%, 100% { opacity: .7; transform: scale(.95); } 50% { opacity: 1; transform: scale(1.08); } }
 @keyframes wn-hi { 0%, 8% { opacity: 0; transform: scale(.4) translateY(6px); } 14%, 70% { opacity: 1; transform: scale(1) translateY(0); } 78%, 100% { opacity: 0; transform: scale(.8) translateY(-4px); } }
+
+/* Large text: a Manage queue card never pushes the page sideways. */
+html[data-appearance="prism"] #view .manage-queue { grid-template-columns: minmax(0, 1fr); }
+html[data-appearance="prism"] #view .manage-queue-card { min-width: 0; }
+html[data-appearance="prism"] #view .manage-queue-card .request-answer { flex-wrap: wrap; }
