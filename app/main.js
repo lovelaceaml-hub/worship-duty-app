@@ -2,6 +2,7 @@
    start the live data, and restore the member's sign-in. */
 import './actions.js';
 import './navigation.js';
+import './ui/search.js';
 import { session, ui, loadCache, saveCache } from './store.js';
 import { connect, fb } from './firebase.js';
 import { startSync } from './sync.js';
@@ -11,9 +12,11 @@ import { checkReminders } from './services/notifications.js';
 import { rememberInvite } from './services/departments.js';
 import { banner } from './ui/banners.js';
 import { newerRelease } from './release.js';
-import { watchSwipe, watchKeyboard } from './ui/tabs.js';
+import { watchKeyboard } from './ui/tabs.js';
 import { syncSubnav } from './ui/subnav.js';
-import { openTab } from './navigation.js';
+import { watchGestures } from './ui/gestures.js';
+import { watchTransitions } from './ui/transitions.js';
+import { watchSaving } from './ui/access.js';
 
 /* How long start-up waits for Firebase before showing the saved schedule
    as offline. If it connects later, the app carries on as usual. */
@@ -52,9 +55,11 @@ async function start() {
   if (loadCache()) ui.me = rememberedMember();
   window.addEventListener('pagehide', () => saveCache({ now: true }));
   watchKeyboard();
-  watchSwipe(openTab);
+  watchGestures(); // before watchTransitions: a swipe's own click is dropped first
+  watchTransitions();
   const view = document.getElementById('view');
   new MutationObserver(() => requestAnimationFrame(syncSubnav)).observe(view, { childList: true, subtree: true });
+  watchSaving(view);
   render();
   if (!window.FIREBASE_CONFIG) { goOffline(); return; }
   let late = false;

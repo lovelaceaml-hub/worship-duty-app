@@ -4,7 +4,7 @@
    the member's place (ui/replace.js). A background redraw also waits while
    the member types in a field or chooses from a list, and runs when they
    leave it, so a live update never closes a list or the keyboard. */
-import { data, session, ui, feature, loaded } from './store.js';
+import { data, session, ui, feature, loaded, onMyDuties } from './store.js';
 import { connected } from './firebase.js';
 import { paintHeader, accountView } from './ui/header.js';
 import { paintTabs } from './ui/tabs.js';
@@ -13,16 +13,19 @@ import { replaceMarkup } from './ui/replace.js';
 import { syncFeedbackButton } from './ui/feedback-button.js';
 import { siteUnlocked } from './services/session.js';
 import { canManageAnyDepartment, canEditSongsFor } from './services/access.js';
-import { hasNewDuties } from './services/notifications.js';
+import { hasNewDuties, markDutiesSeen } from './services/notifications.js';
 import { attentionCounts } from './services/attention.js';
 import { currentAlert } from './services/alerts.js';
+import { syncBadge } from './services/badge.js';
 import { enterView } from './ui/motion.js';
+import { syncWelcome } from './ui/welcome.js';
+import { syncSaving } from './services/saving.js';
+import { openingTab } from './services/landing.js';
 import { countOnce } from './services/usage.js';
 import { dutiesOf, isUpcoming, isInProgress, nextChange } from './lib/services.js';
 import { pacificNow } from './lib/dates.js';
 import * as lock from './screens/lock.js';
 import * as schedule from './screens/schedule/index.js';
-import * as myDuties from './screens/my-duties.js';
 import * as account from './screens/account.js';
 import * as presider from './screens/presider.js';
 import * as manage from './screens/manage/index.js';
@@ -61,17 +64,27 @@ function gate() {
   return null;
 }
 
+/* My Duty ('my') and the Schedule are one screen (screens/schedule) in
+   two tabs; Settings, Availability and the other account views live under
+   'my' too (ui.account names them). */
 function screen() {
   if (ui.tab === 'songs') return presider;
   if (ui.tab === 'manage') return manage;
-  if (ui.tab === 'my') return accountView() ? account : myDuties;
+  if (ui.tab === 'my' && accountView()) return account;
   return schedule;
+}
+
+/* My Duty, for a signed-in member (the Schedule without one). */
+function myDutyTab() {
+  ui.tab = ui.me ? 'my' : 'schedule';
+  ui.account = '';
 }
 
 /* Keep the tab the member is on only while they may see it. */
 function checkTab() {
+  if (ui.tab === 'my' && !accountView() && !ui.me) ui.tab = 'schedule';
   if (session.status !== 'verified' && (ui.tab === 'songs' || ui.tab === 'manage')) ui.tab = 'schedule';
-  if (ui.tab === 'songs' && !isPresider()) { ui.tab = 'my'; ui.songService = null; }
+  if (ui.tab === 'songs' && !isPresider()) { myDutyTab(); ui.songService = null; }
   if (ui.tab === 'manage' && !canManageAnyDepartment()) ui.tab = 'schedule';
   if (ui.tab !== 'my') ui.account = '';
 }
@@ -126,6 +139,7 @@ export function render({ live = false } = {}) {
   if (!view) return;
   const front = gate();
   const inApp = !front;
+  openingTab(inApp);
   if (inApp) checkTab();
   const verified = session.status === 'verified';
   const link = linkState();
@@ -136,9 +150,11 @@ export function render({ live = false } = {}) {
     inApp,
     presider: inApp && verified && isPresider(),
     manager,
-    newDuties: inApp && hasNewDuties(),
+    newDuties: inApp && hasNewDuties() && !onMyDuties(),
     attention: attention.total > 0
   });
+  // Seeing one's own duties marks the changes to them seen.
+  if (inApp && onMyDuties() && hasNewDuties()) markDutiesSeen();
   const current = front || screen();
   const name = front ? front.name : (accountView() || ui.tab);
   document.documentElement.dataset.screen = name;
@@ -160,8 +176,12 @@ export function render({ live = false } = {}) {
   else dismiss('offline');
   paintBanners(inApp || front === lock.offline);
   const assistant = inApp && planAssistantAvailable() ? openPlanAssistant : null;
-  syncFeedbackButton(inApp && verified && !!assistant, assistant, inApp && verified ? currentAlert(attention) : undefined);
+  const alert = inApp && verified ? currentAlert(attention) : undefined;
+  syncFeedbackButton(inApp && verified && !!assistant, assistant, alert);
+  syncBadge(session.status === 'signedOut' ? null : alert); // the app icon's number
   syncPlanAssistant(inApp);
+  syncWelcome(inApp && verified);
+  syncSaving();
   armClock();
 }
 
@@ -187,6 +207,7 @@ export function goTo(tab, options = {}) {
   }
   ui.tab = tab;
   ui.account = options.account || '';
+  if (tab === 'my' && !accountView()) { ui.account = ''; ui.schedule.filters = false; }
   if (tab === 'songs') { ui.songService = options.service || null; ui.songSuggestion = options.songs || null; ui.songNav = true; }
   window.scrollTo({ top: 0 });
   render();

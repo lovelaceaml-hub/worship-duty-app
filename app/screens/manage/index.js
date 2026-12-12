@@ -1,15 +1,21 @@
 import { draftOnly } from '../../preview.js';
-/* Manage: the leaders' tab. Leaders work in the departments they lead;
-   administrators can also pick "All departments" and see the whole app.
-   Each section is its own module; a section's opened() runs when the leader
-   switches to it. Manage opens on Requests when some wait, otherwise on the
-   month plan. */
+/* Manage: the leaders' tab, laid out as the December boards (ManageHome,
+   Duties). It opens on Manage home: the department that needs the leader
+   most, the departments, and below them the admin tools. A department opens
+   its own page (the month's duties, with change requests and checks inside
+   it), and from there its Members, Requests and Checks. A leader of one
+   department opens straight on that department's page.
+
+   Every page but home has a top bar: a round back button, a small title, and
+   the page's main action on the right. Each page is its own module; its
+   opened() runs when the leader moves to it. */
 import { html } from '../../html.js';
 import { defineActions } from '../../actions.js';
 import { ui } from '../../store.js';
 import { render as redraw } from '../../render.js';
 import { empty } from '../../ui/components.js';
 import { managedDepartments, canManageAnyDepartment, canManageLeaders, isAdmin } from '../../services/access.js';
+import * as home from './home.js';
 import * as departments from './departments.js';
 import * as services from './services.js';
 import * as planning from './planning.js';
@@ -19,81 +25,118 @@ import * as features from './features.js';
 import * as dataSection from './data.js';
 import * as feedback from './feedback.js';
 import { managedDepartment, setManagedDepartment } from './scope.js';
+import { icon } from '../../ui/icons.js';
 
-/* [id, label, module, count, whether the department picker applies]. The
-   counts are attentionCounts(), worked out once per drawing by render. */
-function sections(counts = {}) {
+/* [id, title, module, kind]. `department` pages belong to the department
+   managed; `tool` pages to the whole app. */
+function pages() {
   const list = [
-    ['services', 'Month plan', services, counts.replacements, true],
-    ['requests', 'Requests', requests, counts.requests, true],
-    ['planning', 'Checks', planning, counts.conflicts, true],
-    ['departments', 'Departments', departments, 0, true]
+    ['home', 'Manage', home, 'home'],
+    ['services', 'Duties', services, 'department'],
+    ['requests', 'Requests', requests, 'department'],
+    ['planning', 'Checks', planning, 'department'],
+    ['departments', 'Members', departments, 'department']
   ];
-  if (draftOnly) return list.filter(([id]) => id === 'services' || id === 'planning');
-  if (canManageLeaders()) list.push(['leaders', 'Leaders', leaders]);
-  if (isAdmin()) list.push(['features', 'Features', features], ['data', 'Data', dataSection], ['feedback', 'Feedback', feedback]);
+  if (draftOnly) return list.filter(([id]) => ['home', 'services', 'planning'].includes(id));
+  if (canManageLeaders()) list.push(['leaders', 'Leaders', leaders, 'tool']);
+  if (isAdmin()) list.push(['features', 'Features', features, 'tool'], ['data', 'Data', dataSection, 'tool'], ['feedback', 'Feedback', feedback, 'tool']);
   // Leaders see Data too, with only the Sheet import and check.
-  else list.push(['data', 'Data', dataSection]);
+  else list.push(['data', 'Data', dataSection, 'tool']);
   return list;
 }
 
-/* The section shown: the one picked. When Manage opens without one, it is
-   Requests when some wait, else the month plan, and it stays put after that
-   (answering the last request does not move the leader away). */
-function currentSection(list) {
-  const picked = list.find(([id]) => id === ui.manage);
+/* The departments this member leads, without 'All'. */
+const ownDepartments = () => managedDepartments().filter(name => name !== 'All');
+
+/* Where Manage opens: a leader of one department on its page, everyone
+   else on Manage home. It stays on the page picked after that. */
+function currentPage(list) {
+  let picked = list.find(([id]) => id === ui.manage);
+  // Members of "All departments" is the department list: Manage home.
+  if (picked && picked[0] === 'departments' && managedDepartment() === 'All') picked = null;
   if (picked) return picked;
-  const first = list.find(([id, , , count]) => id === 'requests' && count) || list[0];
+  const straight = !isAdmin() && ownDepartments().length === 1;
+  const first = list.find(([id]) => id === (straight ? 'services' : 'home')) || list[0];
   ui.manage = first[0];
   return first;
 }
 
+/* Where a page's back button goes: a department's own pages back to its
+   duties, its duties and the tools back to Manage home. */
+function backOf(page) {
+  if (page[3] === 'department' && page[0] !== 'services' && managedDepartment() !== 'All' && ui.manageBack !== 'home') return 'services';
+  return 'home';
+}
+
+const back = target => html`<button type="button" class="manage-back" data-act="manage-section" data-section="${target}" aria-label="Back">
+  ${icon('chevron-left')}</button>`;
+
+const departmentTitle = () => managedDepartment() === 'All' ? 'All departments' : managedDepartment();
+
+/* The top bar and the big title of a page other than home. */
+function pageHead(page) {
+  const [id, title, module, kind] = page;
+  const target = backOf(page);
+  const small = id === 'services' || kind === 'tool' ? 'Manage' : departmentTitle();
+  const big = id === 'services' ? departmentTitle() : title;
+  const action = module.action ? module.action() : '';
+  // data-subpage: on phones the app header steps aside for this bar.
+  return html`<div class="manage-bar" data-subpage>
+      ${back(target)}
+      <span class="manage-bar-title">${big || small}</span>
+      <span class="manage-bar-action">${action}</span>
+    </div>
+    <h1 class="manage-page-title" data-vt="${id === 'services' ? 'department-' + managedDepartment() : ''}">${big}</h1>`;
+}
+
 export function render({ attention } = {}) {
   if (!canManageAnyDepartment()) return empty('Your account does not manage a department.');
-  const list = sections(attention);
-  const current = currentSection(list);
+  const list = pages();
+  const page = currentPage(list);
+  if (page[0] === 'home') return html`<div class="manage-page" data-page="home">${home.render({ attention, tools: tools(list, attention) })}</div>`;
+  return html`<div class="manage-page" data-page="${page[0]}">
+    ${pageHead(page)}
+    <div class="manage-section" data-section="${page[0]}">${page[2].render()}</div>
+    ${page[0] === 'services' ? departmentRows(list, attention) : ''}
+  </div>`;
+}
+
+/* The tools of the whole app, for Manage home's quiet list. */
+function tools(list, attention = {}) {
+  return list.filter(([id, , , kind]) => kind === 'tool' || (id === 'planning' && managedDepartments().includes('All')))
+    .map(([id, title]) => ({ id, title, count: id === 'planning' ? attention.conflicts : 0 }));
+}
+
+/* Under a department's duties: its Members, Requests and Checks, as rows. */
+function departmentRows(list, attention = {}) {
   const department = managedDepartment();
-  const allowed = managedDepartments();
-  // The page's title is the department picked: a list styled as the title
-  // where there is more than one, only where it changes what shows.
-  const title = !current[4] ? html`<h1 class="manage-title">Manage</h1>`
-    : allowed.length > 1 ? html`<label class="picker manage-picker"><span class="sr-only">Department</span>
-      <select data-change="manage-department">${allowed.map(name => html`<option value="${name}"${name === department ? ' selected' : ''}>${name === 'All' ? 'All departments' : name}</option>`)}</select>
-      <svg class="manage-picker-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
-    </label>` : current[0] === 'departments' ? html`<h1 class="manage-title">Manage</h1>` : html`<h1 class="manage-title picker-single">${department}</h1>`;
-  return html`
-    <header class="manage-head">${title}</header>
-    <nav class="sections manage-tabs scroll-x" aria-label="Manage sections" data-subnav>
-      ${list.map(([id, label, , count]) => html`<button type="button" class="${id === current[0] ? 'is-active' : ''}" data-act="manage-section" data-section="${id}"
-        ${id === current[0] ? html`aria-current="page"` : ''}>${label}${count ? html` <span class="count">${count}</span>` : ''}</button>`)}
-    </nav>
-    <div class="manage-section" data-section="${current[0]}">${current[2].render()}</div>
-    ${draftOnly || current[0] === 'data' ? '' : dataSection.sheetBar()}`;
+  const rows = list.filter(([id, , , kind]) => kind === 'department' && id !== 'services' && !(id === 'departments' && department === 'All'));
+  if (!rows.length) return '';
+  return home.toolList(rows.map(([id, title]) => ({ id, title, count: id === 'requests' ? attention.requests + (attention.swaps || 0) : id === 'planning' ? attention.conflicts : 0, from: 'services' })), department === 'All' ? 'All departments' : department);
 }
 
 export function mounted(view) {
-  const current = sections().find(([id]) => id === ui.manage);
+  const current = pages().find(([id]) => id === ui.manage);
   if (current && current[2].mounted) current[2].mounted(view);
 }
 
+/* Move to a page. From Manage home, Checks looks at every department for an
+   administrator. */
+function showPage(id, { from = '' } = {}) {
+  const page = pages().find(([name]) => name === id);
+  if (!page) return false;
+  if (from === 'home' && id === 'planning' && managedDepartments().includes('All') && managedDepartment() !== 'All' && !setManagedDepartment('All')) return false;
+  ui.manage = page[0];
+  ui.manageBack = from;
+  if (page[0] !== 'services') { ui.manageReturn = null; ui.scheduleReturn = null; }
+  ui.departmentView = null;
+  ui.departmentMenu = '';
+  if (page[2].opened) page[2].opened();
+  redraw();
+  window.scrollTo({ top: 0 });
+  return true;
+}
+
 defineActions({
-  'manage-section': el => {
-    const section = sections().find(([id]) => id === el.dataset.section);
-    if (!section) return;
-    ui.manage = section[0];
-    if (section[0] !== 'services') { ui.manageReturn = null; ui.scheduleReturn = null; }
-    ui.departmentView = null;
-    if (section[2].opened) section[2].opened();
-    redraw();
-  },
-  'manage-department': {
-    allowed: el => managedDepartments().includes(el.value),
-    run: el => {
-      // Fill's proposals stay with their department until saved or discarded.
-      const changed = managedDepartment() !== el.value;
-      const switched = setManagedDepartment(el.value);
-      if (changed && switched) { ui.manageReturn = null; ui.scheduleReturn = null; }
-      redraw();
-    }
-  }
+  'manage-section': el => { showPage(el.dataset.section, { from: el.dataset.from || '' }); }
 });

@@ -1,10 +1,10 @@
 /* Markup pieces shared by every screen. */
 import { html } from '../html.js';
+import { sheepNotice } from './sheep-art.js';
 import { DEPARTMENTS, dutyName } from '../config/duties.js';
 import { ui, feature, nameOf } from '../store.js';
-import { longDate, dayBadge } from '../lib/dates.js';
 import { doubleDuties, isMarkedOk } from '../lib/conflicts.js';
-import { serviceId, serviceClock, isUpcoming, isNow } from '../lib/services.js';
+import { isUpcoming, isNow } from '../lib/services.js';
 import { hasDuty } from '../lib/worship.js';
 
 /* Whether a service is still to come or just started: the Schedule and My
@@ -20,7 +20,7 @@ export function nowTag(service) {
 
 function person(name) {
   const mine = !!ui.me && name === ui.me;
-  return html`<span class="person${mine ? ' is-me' : ''}">${nameOf(name)}${mine ? ' (You)' : ''}</span>`;
+  return html`<span class="person${mine ? ' is-me' : ''}">${nameOf(name)}</span>`;
 }
 
 /* A small mark after a name that holds two duties in one service: "!" while
@@ -44,61 +44,12 @@ export function dutyGroups(service, { only = '', showEmpty = feature('emptyDutie
     if (!duties.length) return '';
     return html`<div class="duty-group" style="--dept: ${department.color}">
       <h4 class="duty-group-name">${department.name}</h4>
-      ${duties.map(duty => html`<div class="duty-row">
+      ${duties.map(duty => html`<div class="duty-row${ui.me && assignments[duty] === ui.me ? ' is-mine' : ''}">
         <span class="duty-name">${dutyName(duty)}</span>
         ${assignments[duty] ? html`${person(assignments[duty])}${doubleDutyFlag(service, conflicts, assignments[duty])}` : html`<span class="person is-empty">Not filled</span>`}
       </div>`)}
     </div>`;
   });
-}
-
-function choirLine(service, only = 'All') {
-  if (!feature('choirSong') || !service.choirSong || (only !== 'All' && only !== 'Worship')) return '';
-  return html`<p class="choir-song">Choir · ${service.choirSong}</p>`;
-}
-
-/* `withDate` adds the service's date under its title, for a card shown
-   without a date heading above it. */
-function serviceHead(service, withDate) {
-  const title = html`<h3 class="service-title">${service.worship || 'Service'} <span class="service-label">${service.service}</span>${nowTag(service)}</h3>`;
-  const badge = withDate && !isNow(service) ? dayBadge(service.date) : '';
-  return html`<div class="service-head">
-    ${withDate ? html`<div class="service-name">${title}
-      <p class="service-date">${longDate(service.date)}${badge ? html` <span class="day-badge">${badge}</span>` : ''}</p></div>` : title}
-    <span class="service-time">${serviceClock(service)}</span>
-  </div>`;
-}
-
-export function serviceCard(service, { only = 'All', withDate = false, action = '' } = {}) {
-  const groups = dutyGroups(service, { only });
-  return html`<article class="card service-card" data-service="${serviceId(service)}">
-    ${serviceHead(service, withDate)}
-    ${choirLine(service, only)}
-    ${groups.some(Boolean) ? groups : html`<p class="service-empty">Not planned yet.</p>`}
-    ${action}
-  </article>`;
-}
-
-function dateHeading(iso) {
-  const badge = dayBadge(iso);
-  return html`<h2 class="date-heading">${longDate(iso)}${badge ? html` <span class="day-badge">${badge}</span>` : ''}</h2>`;
-}
-
-/* Services grouped under date headings. */
-export function serviceList(services, only, actionFor) {
-  let lastDate = '';
-  return services.map(service => {
-    const heading = service.date !== lastDate ? dateHeading(service.date) : '';
-    lastDate = service.date;
-    return html`${heading}${serviceCard(service, { only, action: actionFor(service) })}`;
-  });
-}
-
-export function departmentSelect(id = 'department-filter') {
-  return html`<select id="${id}" data-change="department-filter" aria-label="Department">
-    <option value="All"${ui.departmentFilter === 'All' ? ' selected' : ''}>All departments</option>
-    ${DEPARTMENTS.map(department => html`<option${ui.departmentFilter === department.name ? ' selected' : ''}>${department.name}</option>`)}
-  </select>`;
 }
 
 /* One word per state, the same for members and leaders: a member who asked
@@ -109,7 +60,7 @@ export function statusChip(status) {
 }
 
 export function empty(text) {
-  return html`<p class="empty">${text}</p>`;
+  return sheepNotice(text); // the SVG sheep for empty and loading states (sheep-art.js)
 }
 
 export function memberOptions(names, selected = '', placeholder = 'Choose a member') {

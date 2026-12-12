@@ -27,3 +27,6 @@ __pycache__/
 
 # One-off local permissions for this computer
 .claude/settings.local.json
+
+# Local recordings and scratch output
+tmp/

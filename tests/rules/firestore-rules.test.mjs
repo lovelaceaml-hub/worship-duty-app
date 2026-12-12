@@ -86,6 +86,13 @@ test('a change request the app sends has exactly the keys the rules allow', () =
     'app/services/requests.js sendRequest and firestore.rules asksForOwnDuty must list the same keys; change both together');
 });
 
+test('a swap the app sends has exactly the keys the rules allow', () => {
+  const sent = objectKeys(read('app/services/swaps.js'), 'const swap = {');
+  const allowed = allowedKeys(block(rules, 'function asksForSwap('));
+  assert.deepEqual(sent.slice().sort(), allowed.slice().sort(),
+    'app/services/swaps.js sendSwap and firestore.rules asksForSwap must list the same keys; change both together');
+});
+
 test('a feedback note the app sends has exactly the keys the rules allow', () => {
   const sent = objectKeys(read('app/services/feedback.js'), 'const entry = {');
   const allowed = allowedKeys(block(rules, 'match /feedback/{feedbackId}'));
@@ -95,7 +102,10 @@ test('a feedback note the app sends has exactly the keys the rules allow', () =>
 
 test('the usage count has a counter for every event the app counts', () => {
   const counters = quoted(block(rules, 'function countsOne(').match(/changed\.hasOnly\(\[([^\]]*)\]\)/)[1]);
-  const tabs = quoted(read('app/ui/tabs.js').match(/\[\s*'schedule'[^\]]*\]/)[0]);
+  const nav = read('index.html').match(/<nav class="tabs"[\s\S]*?<\/nav>/)[0];
+  // The tabs, and 'my' (Settings and Availability still open under it).
+  const tabs = [...new Set([...nav.matchAll(/data-tab="([a-z]+)"/g)].map(match => match[1]).concat('my'))];
+  assert.ok(tabs.length >= 4, 'the main tabs: ' + tabs);
   const events = new Set(tabs.map(tab => 'tab_' + tab));
   for (const file of fs.readdirSync(path.join(root, 'app'), { recursive: true }).filter(name => name.endsWith('.js'))) {
     for (const match of read(path.join('app', file)).matchAll(/countOnce\('([^']+)'\)/g)) events.add(match[1]);

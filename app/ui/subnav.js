@@ -19,7 +19,7 @@ export function syncSubnav() {
   }
   if (!row) {
     row = document.createElement('nav');
-    row.className = 'subnav-top scroll-x';
+    row.className = 'subnav-top scroll-x edge-fade';
     row.addEventListener('click', event => {
       const copy = event.target.closest('button[data-index]');
       const live = copy && source();

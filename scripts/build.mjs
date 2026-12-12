@@ -93,7 +93,7 @@ for (const file of files) {
     text = text.replace('<html lang="en"', '<html lang="en" data-maintenance="on"');
   }
   if (file === 'index.html' && !draftMode) {
-    text = text.replace(/\s*<aside class="luna-preview-notice">[\s\S]*?<\/aside>/, '');
+    text = text.replace(/\s*<aside class="preview-notice">[\s\S]*?<\/aside>/, '');
   }
   if (text.includes('?v=DEV') || text.includes("RELEASE = 'DEV'")) throw new Error(file + ' still has an unstamped reference.');
   if (file.startsWith('app' + path.sep) && /(\bfrom\s*|\bimport\s*\(?\s*)['"]\.{1,2}\/[^'"?]+\.js['"]/.test(text)) throw new Error(file + ' has an unstamped import.');

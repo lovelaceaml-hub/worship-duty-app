@@ -1,16 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { startServer, launch, openPage, unlock, signIn } from './harness.mjs';
+import { startServer, launch, openPage, unlock, signIn, openAssistant } from './harness.mjs';
 
-async function openSettings(page) {
-  await page.locator('[data-slot="member"]').click();
-  await page.locator('[data-slot="menu"] [data-view="settings"]').click();
-  await page.locator('#view .account-head .screen-title', { hasText: 'Settings' }).waitFor();
-}
+const tasksButton = page => page.locator('.header [data-slot="header-tasks"]');
 
-/* The bell at the top of Settings opens What's new. Its blue dot shows
-   until the popover has been seen once, and stays gone after a reload. */
-test('What\'s new opens from the bell, closes with Escape, and its unread dot clears once seen', async t => {
+/* Tasks (the header's checklist button) is the hub for requests, updates,
+   notices and history. Its dot shows while something there is new, such as
+   What's new not yet seen, and stays gone after a reload once the page has
+   been opened. On the Tasks page, search stands in the button's place.
+   Little's Recent activity opens the same page. */
+test('the Tasks button opens Tasks, its dot clears once seen, and search shows there', async t => {
   const server = await startServer('.');
   t.after(server.stop);
   const browser = await launch();
@@ -18,47 +17,38 @@ test('What\'s new opens from the bell, closes with Escape, and its unread dot cl
   const { page, errors } = await openPage(browser, server.url);
   await unlock(page);
   await signIn(page, 'S. Leah');
-  await openSettings(page);
+  const button = tasksButton(page);
+  assert.equal(await button.isVisible(), true);
+  assert.equal(await page.locator('#search-open').isVisible(), false, 'search sits inside Tasks');
+  assert.equal(await button.locator('.tasks-dot').isVisible(), true, 'a dot while What\'s new is unseen');
+  assert.equal(await button.getAttribute('aria-label'), 'Tasks, something new');
 
-  const bell = page.locator('.whats-new-bell');
-  assert.equal(await bell.getAttribute('aria-expanded'), 'false');
-  assert.equal(await bell.getAttribute('aria-haspopup'), 'dialog');
-  assert.equal(await page.locator('.whats-new-bell .whats-new-dot').count(), 1, 'unread dot before it is seen');
-
-  await bell.click();
-  const popover = page.getByRole('dialog', { name: 'What\'s new' });
-  await popover.waitFor();
-  assert.equal(await page.locator('.whats-new-bell').getAttribute('aria-expanded'), 'true');
-  assert.equal(await page.evaluate(() => document.activeElement?.id), 'whats-new', 'focus moves into the popover');
-  assert.deepEqual(await popover.locator('.whats-new-copy strong').allInnerTexts(),
-    ['Ask Little anything', 'Request a change in one tap', 'Dark mode follows your phone']);
-  assert.deepEqual((await popover.locator('.try-pill').allInnerTexts()).map(text => text.trim()), ['Try it →', 'Show me →', 'Got it →']);
-  assert.equal(await page.locator('.whats-new-dot').count(), 0, 'the dot clears once seen');
+  await button.click();
+  await page.locator('#view .tasks-page').waitFor();
+  assert.equal(await page.locator('#view .screen-title').innerText(), 'Tasks');
+  assert.deepEqual((await page.locator('#view .tk-head').allInnerTexts()).map(text => text.replace(/ · \d+$/, '').trim()),
+    ['Needs you', 'Waiting on your leader', 'Updates', 'Notices', 'History']);
+  assert.equal(await page.locator('#search-open').isVisible(), true, 'search, top right, on Tasks');
+  assert.equal(await button.isVisible(), false);
   assert.equal(await page.evaluate(() => localStorage.getItem('wds-whats-new-seen')), '2026-12');
-
-  await page.keyboard.press('Escape');
-  await popover.waitFor({ state: 'detached' });
-  assert.equal(await page.evaluate(() => document.activeElement?.classList.contains('whats-new-bell')), true, 'focus returns to the bell');
-
-  // A tap outside closes it too.
-  await page.locator('.whats-new-bell').click();
-  await popover.waitFor();
-  await page.locator('.account-head .screen-title').click();
-  await popover.waitFor({ state: 'detached' });
-
-  // "Show me" goes to My Duties.
-  await page.locator('.whats-new-bell').click();
-  await popover.getByRole('button', { name: 'Show me' }).click();
-  await page.locator('#view h2.screen-title', { hasText: 'My Duties' }).waitFor();
+  // A section folds and opens again.
+  const updates = page.locator('#view .tk-head[data-key="updates"]');
+  await updates.click();
+  assert.equal(await page.locator('#view .tk-head[data-key="updates"]').getAttribute('aria-expanded'), 'false');
+  await page.locator('#view .tk-head[data-key="updates"]').click();
+  assert.equal(await page.locator('#view .tk-head[data-key="updates"]').getAttribute('aria-expanded'), 'true');
+  // Notices leads to the What's new page.
+  await page.locator('#view .tk-row [data-view="whats-new"]').click();
+  await page.locator('#view .wn-page').waitFor();
 
   await page.reload();
   await page.locator('nav.tabs:not([hidden])').waitFor();
-  await openSettings(page);
-  assert.equal(await page.locator('.whats-new-dot').count(), 0, 'still read after a reload');
+  await page.waitForTimeout(300);
+  assert.equal(await page.evaluate(() => localStorage.getItem('wds-whats-new-seen')), '2026-12', 'still seen after a reload');
   assert.deepEqual(errors, []);
 });
 
-test('"Try it" in What\'s new opens the assistant', async t => {
+test('Little\'s Recent activity opens the Tasks page, with the member\'s duty changes', async t => {
   const server = await startServer('.');
   t.after(server.stop);
   const browser = await launch();
@@ -66,15 +56,23 @@ test('"Try it" in What\'s new opens the assistant', async t => {
   const { page, errors } = await openPage(browser, server.url);
   await unlock(page);
   await signIn(page, 'S. Leah');
-  await openSettings(page);
-  await page.locator('.whats-new-bell').click();
-  await page.getByRole('dialog', { name: 'What\'s new' }).getByRole('button', { name: 'Try it' }).click();
-  await page.locator('#schedule-assistant-dialog[open]').waitFor();
+  await page.evaluate(() => {
+    localStorage.setItem('wds-alerts-S. Leah', JSON.stringify([{ t: Date.now(), change: 'added', txt: 'New duty: Test duty · Sat, Jul 11' }]));
+  });
+  await openAssistant(page);
+  const entry = page.locator('#schedule-assistant-dialog [data-act="assistant-activity"]');
+  await entry.waitFor();
+  assert.equal(await entry.evaluate(el => el.classList.contains('has-dot')), true, 'a dot while something is unseen');
+  await entry.click();
+  await page.locator('#view .tasks-page').waitFor();
+  await page.locator('#schedule-assistant-dialog').waitFor({ state: 'hidden' });
+  assert.match(await page.locator('#view .tk-group[data-key="updates"]').innerText(), /New duty: Test duty/);
   assert.deepEqual(errors, []);
 });
 
 /* Settings keeps its controls in grouped cards: the notifications switch,
-   the calendar rows and the PIN row, with Sign out at the end. */
+   the calendar rows and the PIN row, with Sign out at the end. The side
+   menu opens it. */
 test('Settings shows grouped cards of rows', async t => {
   const server = await startServer('.');
   t.after(server.stop);
@@ -83,7 +81,10 @@ test('Settings shows grouped cards of rows', async t => {
   const { page, errors } = await openPage(browser, server.url);
   await unlock(page);
   await signIn(page, 'S. Leah');
-  await openSettings(page);
+  await page.locator('.header [data-act="open-side-menu"]').click();
+  await page.locator('[data-slot="menu"] [data-view="settings"]').click();
+  await page.locator('#view .account-head .screen-title', { hasText: 'Settings' }).waitFor();
+  assert.equal(await page.locator('[data-slot="menu"]').isHidden(), true, 'the menu closes behind it');
   const labels = await page.locator('.settings .settings-label').allInnerTexts();
   assert.ok(labels.includes('Security'), 'a Security group');
   assert.ok(labels.includes('Calendar and help'), 'a Calendar and help group');

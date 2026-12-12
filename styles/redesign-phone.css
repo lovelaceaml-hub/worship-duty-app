@@ -1,0 +1,60 @@
+/* Phone pass 4 (Dec 10, 2026): less space, buttons that look like buttons,
+   clearer sections, and motion you can see on a touch screen (press, reveal
+   on scroll, tab pop). Phone widths only; loaded last. */
+
+@media (max-width: 640px) {
+  /* ---- Compact header: the page's own big title names the screen, so the
+     centre label is kept for screen readers only. ---- */
+  html[data-appearance="prism"] .header { padding: 6px 0 4px; margin-bottom: 6px; grid-template-columns: 38px 1fr 38px; }
+  html[data-appearance="prism"] .header :is(.brand, .brand-mark, .account-chip) { width: 38px; height: 38px; min-width: 38px; min-height: 38px; }
+  html[data-appearance="prism"] .header-title .brand-screen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  html[data-appearance="prism"] .preview-notice { margin: 0 0 10px; padding: 6px 12px; border-radius: 12px; font-size: 0.7188rem; }
+  html[data-appearance="prism"] :is(#view .screen-title, #view > h2.screen-title, .planner-title, .manage-title) { font-size: 1.625rem; letter-spacing: -.03em; }
+
+  /* ---- Bottom bar: about 30% shorter. 44px pill, 22px icons. ---- */
+  html[data-appearance="prism"] { --above-tabs: calc(54px + max(8px, env(safe-area-inset-bottom))); }
+  html[data-appearance="prism"] .tabs { height: var(--above-tabs); padding: 5px 14px max(8px, env(safe-area-inset-bottom)); }
+  html[data-appearance="prism"] .tab-pill { top: 5px; left: 14px; height: 44px; width: calc((100% - 28px) / var(--tab-count, 4)); border-radius: 22px; }
+  html[data-appearance="prism"] .tab { min-height: 44px; border-radius: 22px; }
+  html[data-appearance="prism"] .tab svg { width: 22px; height: 22px; }
+  html[data-appearance="prism"] .tab-dot { top: 7px; right: calc(50% - 17px); }
+  html[data-appearance="prism"] .tabs::before, html[data-appearance="prism"] .tabs::after { height: calc(100% + 56px); }
+  /* The sheep floats on its own, 12px above the bar at the right (board-assistant.css). */
+  html[data-appearance="prism"] .app { padding-bottom: calc(var(--above-tabs) + 28px); }
+
+  /* ---- Buttons that look like buttons ----
+     Text buttons inside sentences are underlined; stand-alone ones are
+     chips; anything that opens something more gets a chevron. */
+  html[data-appearance="prism"] #view p button.link { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, currentColor 35%, transparent); }
+
+
+  /* The chosen day's duties: department names as small section labels with
+     a rule, so the long list reads in groups. */
+  html[data-appearance="prism"] #view .duty-group + .duty-group .duty-group-name { padding-top: 10px; border-top: 1px solid var(--line); }
+  html[data-appearance="prism"] #view .duty-group-name {
+    margin: 12px 0 2px;
+    color: var(--muted); font-size: 0.6875rem; font-weight: 650; letter-spacing: .06em; text-transform: uppercase;
+  }
+
+  /* Presider cards: the main action stays big; the rest become one row of
+     small chips; Delete reads as a red action. */
+  :root[data-appearance="prism"] #song-root .svc-card { padding: 14px; }
+  :root[data-appearance="prism"] #song-root .svc-card > .button-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  :root[data-appearance="prism"] #song-root .svc-card > .button-row > * { flex: 1 1 auto; width: auto; min-height: 34px; padding: 0 12px; border-radius: 17px; font-size: 0.8125rem; }
+  :root[data-appearance="prism"] #song-root .svc-card > .button-row > .primary { flex: 1 1 100%; min-height: 42px; border-radius: var(--r-pill); font-size: 0.875rem; }
+  :root[data-appearance="prism"] #song-root .svc-card > .button-row > .link.danger { flex: 0 0 auto; border: 1px solid color-mix(in srgb, var(--danger, #c0392b) 30%, var(--line)); color: var(--danger, #c0392b); text-decoration: none; }
+
+  /* Disclosure lists (<details>) get a turning chevron instead of a triangle. */
+  html[data-appearance="prism"] #view summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; list-style: none; cursor: pointer; }
+  html[data-appearance="prism"] #view summary::-webkit-details-marker { display: none; }
+  html[data-appearance="prism"] #view summary::after { content: ""; width: 7px; height: 7px; margin-right: 4px; border: solid var(--muted); border-width: 0 1.6px 1.6px 0; transform: rotate(45deg); transition: transform .25s var(--ease-out); }
+  html[data-appearance="prism"] #view details[open] > summary::after { transform: rotate(-135deg); }
+
+  /* Tighter rhythm between cards and sections. */
+  html[data-appearance="prism"] #view .card { margin-bottom: 12px; }
+}
+
+/* ---- Motion on touch screens ----
+   Presses, the tab icon, list entrances and expanding rows use the shared
+   recipes in motion.css: a press goes down at once and springs back, the
+   chosen tab's icon draws itself in, and rows rise once as a screen opens. */

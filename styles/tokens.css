@@ -1,0 +1,21 @@
+/* One spacing scale and one set of corner radii for every screen.
+   Spacing: 4, 8, 12, 16, 20, 24, 32. Radius: 10 (chips, small controls),
+   14 (rows, inputs), 20 (cards), pill. Loaded right after base.css so every
+   later stylesheet can use them. */
+:root {
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 20px;
+  --s-6: 24px;
+  --s-8: 32px;
+
+  --r-1: 10px;
+  --r-2: 14px;
+  --r-3: 20px;
+  --r-pill: 999px;
+
+  /* Icons: one weight everywhere (app/ui/icons.js). */
+  --icon-stroke: 1.5;
+}

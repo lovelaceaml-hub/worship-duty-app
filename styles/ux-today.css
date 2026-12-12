@@ -1,0 +1,42 @@
+/* What's new (app/ui/welcome.js): one card over a soft dim, then the What's
+   new page (app/screens/whats-new-page.js). */
+
+/* ---- the card ---- */
+html[data-appearance] dialog.wn {
+  position: fixed; inset: 0; display: grid; place-items: center; width: 100%; max-width: none; height: 100%; max-height: none;
+  margin: 0; padding: 20px; border: 0; border-radius: 0; background: transparent; box-shadow: none;
+}
+.wn:not([open]) { display: none !important; }
+.wn::backdrop { background: rgba(0, 0, 0, .28); }
+.wn-card {
+  box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; max-width: 360px;
+  padding: 24px 22px 18px; border-radius: 28px; background: var(--surface); color: var(--ink); box-shadow: 0 24px 60px rgba(0, 0, 0, .18); text-align: center;
+}
+.wn[open] .wn-card { animation: rise .4s var(--ease-rise) both; }
+.wn-sheep { width: 72px; height: 72px; object-fit: contain; filter: drop-shadow(0 8px 18px rgba(0, 0, 0, .10)); }
+.wn-title { margin: 0; font-size: 1.375rem; font-weight: 700; letter-spacing: -.02em; }
+.wn-list { display: flex; flex-direction: column; gap: 10px; width: 100%; margin: 6px 0 4px; padding: 0; list-style: none; text-align: left; }
+.wn-list li { display: flex; align-items: flex-start; gap: 10px; color: var(--ink); font-size: 0.9375rem; line-height: 1.4; }
+.wn-dot { flex: none; width: 22px; height: 22px; border-radius: 8px; background: var(--pc); box-shadow: inset 0 0 0 5px var(--pc), inset 0 0 0 11px var(--pc-dot); }
+.wn-actions { display: flex; gap: 10px; width: 100%; margin-top: 8px; }
+html[data-appearance] .wn-actions button { flex: 1; min-height: 48px; border-radius: 999px; font-weight: 600; }
+html[data-appearance] .wn-more { display: inline-flex; align-items: center; justify-content: center; gap: 4px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+.wn-more .ic { width: 16px; height: 16px; }
+
+/* ---- the page ---- */
+.wn-page { display: flex; flex-direction: column; gap: 12px; padding-bottom: 24px; }
+.wn-lede { margin: 0 0 4px; color: var(--muted); font-size: 0.9375rem; }
+.wn-section { display: grid; grid-template-columns: 6px minmax(0, 1fr); gap: 14px; padding: 16px 16px 16px 14px; border-radius: 20px; background: var(--surface); border: 1px solid var(--line); }
+.wn-mark { border-radius: 3px; background: var(--pc-dot); }
+.wn-body > * { margin: 0; }
+.wn-heading { font-size: 1.0625rem; font-weight: 650; color: var(--ink); }
+.wn-body p { margin-top: 4px; color: var(--muted); font-size: 0.9062rem; line-height: 1.5; }
+.wn-body .try-pill { margin-top: 10px; }
+
+@media (prefers-color-scheme: dark) {
+  .wn-sheep { filter: drop-shadow(0 8px 18px rgba(0, 0, 0, .4)); }
+  .wn::backdrop { background: rgba(0, 0, 0, .5); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wn[open] .wn-card { animation: fade-in .2s ease both !important; }
+}

@@ -16,7 +16,9 @@ test('song history transactions preserve concurrent entries and metadata', async
   await unlock(page);
   await signIn(page, 'M. Ruth');
   await page.locator('nav.tabs [data-tab="songs"]').click();
-  await page.locator('#song-root').waitFor();
+  // The planner (and song-lib.js, which these helpers use) is loaded once it
+  // has mounted, not when its placeholder shows.
+  await page.locator('#song-root[data-mounted]').waitFor();
 
   const result = await page.evaluate(async () => {
     const { fb } = await import('/app/firebase.js');

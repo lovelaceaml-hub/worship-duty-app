@@ -20,6 +20,9 @@ import { roster, rosterLoaded, loadRoster, refreshRosters, departments as state 
 import { answerRequest } from '../../services/requests.js';
 import { canResolveRequest, managedDepartments } from '../../services/access.js';
 import { managedDepartment, setManagedDepartment } from './scope.js';
+import { swapRows } from '../../ui/swap-leader.js';
+import { coverControl } from '../../ui/cover-ask.js';
+import { undoLater } from '../../ui/undo.js';
 
 const OPEN = '__open';
 const departmentOfRequest = request => request.department || (departmentOf(request.duty) || {}).name || '';
@@ -33,11 +36,12 @@ function visible() {
     .sort((a, b) => b.createdAt - a.createdAt);
 }
 
-/* What Approve does with the choice made. */
+/* What Approve does with the choice made. Approving reassigns the duty at
+   once; it does not ask the member chosen first. */
 function approveLabel(choice, people) {
-  if (choice === OPEN) return 'Approve, leave it open';
+  if (choice === OPEN) return 'Approve and leave it open';
   const profile = people.find(item => item.memberUid === choice);
-  return profile ? 'Approve, give it to ' + nameOf(profile.memberName) : 'Approve';
+  return profile ? 'Approve and give to ' + nameOf(profile.memberName) : 'Approve';
 }
 
 /* A request whose service is gone: the leader can only close it. */
@@ -52,7 +56,9 @@ function goneCard(request, working) {
 }
 
 /* Who takes the duty, then Approve and Decline: on a request's card, and
-   under an asked-off duty in the month plan (`compact`, without Open service). */
+   under an asked-off duty in the month plan and on Manage home (`compact`,
+   without Open service). Compact starts with one tap: Approve and give the
+   duty to the top suggestion, or Decline; "Someone else" picks another. */
 export function answerForm(request, stats, { compact = false } = {}) {
   const service = requestService(request, data.services);
   const working = state.busy[choiceKey(request.id)];
@@ -63,21 +69,33 @@ export function answerForm(request, stats, { compact = false } = {}) {
   const people = roster(department);
   const ranked = loaded ? suggestReplacements(service, request.duty, people, stats || workload(data.services, data.members, todayISO()), { exclude: request.name, limit: Infinity }) : [];
   const choice = state.choices[choiceKey(request.id)] || '';
+  const top = compact && !choice && !refused ? ranked[0] : null;
+  const disabled = working ? ' disabled' : '';
+  const decline = html`<button type="button" class="ghost" data-act="request-decline" data-id="${request.id}"${disabled}>Decline</button>`;
   const option = profile => html`<option value="${profile.memberUid}"${choice === profile.memberUid ? ' selected' : ''}>${nameOf(profile.memberName)}</option>`;
-  return html`<form class="request-answer${compact ? ' is-compact' : ''}" data-act="request-approve" data-id="${request.id}">
-      <label class="field"><span>Who takes ${dutyName(request.duty)}?</span>
-        <select name="uid" data-change="request-choice" data-id="${request.id}"${working || !loaded ? ' disabled' : ''}>
-          <option value=""${choice ? '' : ' selected'} disabled>${loaded ? 'Choose…' : 'Loading the ' + department + ' list…'}</option>
+  const picker = html`<select name="uid" data-change="request-choice" data-id="${request.id}" aria-label="Who takes ${dutyName(request.duty)}?"${working || !loaded ? ' disabled' : ''}>
+          <option value=""${choice ? '' : ' selected'} disabled>${!loaded ? 'Loading the ' + department + ' list…' : compact ? 'Someone else…' : 'Choose…'}</option>
           <option value="${OPEN}"${choice === OPEN ? ' selected' : ''}>Leave it open for now</option>
           ${ranked.length ? html`<optgroup label="Suggested">${ranked.slice(0, 3).map(option)}</optgroup>` : ''}
           ${ranked.length > 3 ? html`<optgroup label="Others who can take it">${ranked.slice(3).map(option)}</optgroup>` : ''}
-        </select></label>
+        </select>`;
+  if (top) {
+    return html`<div class="request-answer is-compact is-one-tap">
+      <div class="button-row">
+        <button type="button" class="primary" data-act="request-give" data-id="${request.id}" data-uid="${top.memberUid}"${disabled}>${working ? 'Saving…' : approveLabel(top.memberUid, people)}</button>
+        ${decline}
+      </div>
+      <label class="request-else"><span class="sr-only">Someone else</span>${picker}</label>
+    </div>`;
+  }
+  return html`<form class="request-answer${compact ? ' is-compact' : ''}" data-act="request-approve" data-id="${request.id}">
+      ${compact ? html`<label class="request-else">${picker}</label>` : html`<label class="field"><span>Who takes ${dutyName(request.duty)}?</span>${picker}</label>`}
       ${loaded && !ranked.length ? html`<p class="hint small">No one else in ${department} can take this duty then.</p>` : ''}
       ${refused ? html`<p class="card-note is-warning">${refused}
-        <button type="button" class="link" data-act="request-close" data-id="${request.id}"${working ? ' disabled' : ''}>Close request</button></p>` : ''}
+        <button type="button" class="link" data-act="request-close" data-id="${request.id}"${disabled}>Close request</button></p>` : ''}
       <div class="button-row">
         <button type="submit" class="primary"${working || !choice ? ' disabled' : ''}>${working ? 'Saving…' : choice ? approveLabel(choice, people) : 'Approve and replace'}</button>
-        <button type="button" class="ghost" data-act="request-decline" data-id="${request.id}"${working ? ' disabled' : ''}>Decline</button>
+        ${decline}
         ${compact ? '' : html`<button type="button" class="ghost" data-act="planning-open" data-service="${request.svcId}">Open service</button>`}
       </div>
     </form>`;
@@ -91,6 +109,7 @@ function openCard(request, stats) {
     <div class="card-title-row"><h3 class="card-subtitle">${nameOf(request.name)} · ${dutyName(request.duty)}</h3>${statusChip('pending')}</div>
     <p class="hint">${request.worship} ${request.service}, ${shortDate(request.date)} · asked ${shortStamp(request.createdAt)}</p>
     ${request.note ? html`<blockquote class="note">${request.note}</blockquote>` : ''}
+    ${coverControl(service, request.duty, request)}
     ${answerForm(request, stats)}
   </article>`;
 }
@@ -118,6 +137,7 @@ export function render() {
   const others = elsewhere();
   return html`
     ${others}
+    ${swapRows(managedDepartment())}
     ${open.length ? open.map(request => openCard(request, stats)) : empty(others.length ? 'No requests waiting in ' + managedDepartment() + '.' : 'No requests waiting.')}
     ${done.length ? html`<button type="button" class="link" data-act="expand" data-key="requests-done">${showDone ? 'Hide answered and past requests' : 'Show answered and past requests'}</button>
       ${showDone ? done.map(request => html`<div class="list-item">
@@ -131,9 +151,10 @@ export function opened() {
   refreshRosters(Array.from(new Set(visible().filter(request => isOpen(request, data.services, canonical)).map(departmentOfRequest).filter(Boolean))));
 }
 
-async function answer(id, decision, choice, { closing = false } = {}) {
+async function answer(id, decision, choice, { closing = false, quiet = false } = {}) {
   const request = data.requests.find(item => item.id === id);
-  if (!request || state.busy[choiceKey(id)]) return;
+  if (!request || state.busy[choiceKey(id)]) return false;
+  let ok = false;
   const uid = choice && choice !== OPEN ? choice : '';
   const profile = uid && roster(departmentOfRequest(request)).find(item => item.memberUid === uid);
   state.busy[choiceKey(id)] = true;
@@ -141,7 +162,8 @@ async function answer(id, decision, choice, { closing = false } = {}) {
   try {
     await answerRequest(request, decision, uid);
     delete state.choices[choiceKey(id)];
-    notice(closing ? 'Request closed.' : decision === 'declined' ? 'Request declined. ' + nameOf(request.name) + ' stays on ' + dutyName(request.duty) + '.'
+    ok = true;
+    if (!quiet) notice(closing ? 'Request closed.' : decision === 'declined' ? 'Request declined. ' + nameOf(request.name) + ' stays on ' + dutyName(request.duty) + '.'
       : profile ? 'Approved. ' + nameOf(profile.memberName) + ' has ' + dutyName(request.duty) + ' now.'
         : 'Approved. ' + dutyName(request.duty) + ' is open now; fill it in the month plan.');
   } catch (error) {
@@ -152,6 +174,22 @@ async function answer(id, decision, choice, { closing = false } = {}) {
   }
   delete state.busy[choiceKey(id)];
   renderSoon();
+  return ok;
+}
+
+/* Decline or close at once, with Undo: the request leaves the list on this
+   device now, and the answer (which tells the member) goes when the toast
+   does (ui/undo.js undoLater). */
+function answerLater(id, closing) {
+  const request = data.requests.find(item => item.id === id);
+  if (!request || state.busy[choiceKey(id)]) return;
+  const before = request.status;
+  const find = () => data.requests.find(item => item.id === id);
+  undoLater(closing ? 'Request closed.' : 'Request declined. ' + nameOf(request.name) + ' stays on ' + dutyName(request.duty) + '.', {
+    apply: () => { request.status = 'declined'; renderSoon(); },
+    revert: () => { const item = find(); if (item && item.status === 'declined') item.status = before; renderSoon(); },
+    commit: () => answer(id, 'declined', '', { closing, quiet: true })
+  });
 }
 
 const resolvable = el => canResolveRequest(data.requests.find(item => item.id === el.dataset.id));
@@ -159,6 +197,8 @@ const resolvable = el => canResolveRequest(data.requests.find(item => item.id ==
 defineActions({
   // The department picker's change, from a note about requests waiting there.
   'requests-show': el => { if (setManagedDepartment(el.dataset.department)) { opened(); redraw(); } },
+  // One tap: approve and give the duty to the top suggestion.
+  'request-give': { allowed: resolvable, run: el => answer(el.dataset.id, 'approved', el.dataset.uid) },
   'request-choice': el => { state.choices[choiceKey(el.dataset.id)] = el.value; redraw(); },
   'request-approve': {
     allowed: resolvable,
@@ -169,10 +209,10 @@ defineActions({
   },
   'request-decline': {
     allowed: resolvable,
-    run: el => { if (confirm('Decline this request? The member stays on the duty.')) answer(el.dataset.id, 'declined', ''); }
+    run: el => answerLater(el.dataset.id, false)
   },
   'request-close': {
     allowed: resolvable,
-    run: el => { if (confirm('Close this request? The member is told it was answered.')) answer(el.dataset.id, 'declined', '', { closing: true }); }
+    run: el => answerLater(el.dataset.id, true)
   }
 });

@@ -6,7 +6,7 @@ const TIME_ZONE = 'America/Los_Angeles';
 
 function pad(n) { return (n < 10 ? '0' : '') + n; }
 
-export function toISO(date) {
+function toISO(date) {
   return date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate());
 }
 
@@ -22,6 +22,11 @@ export function addMonths(month, count) {
   const date = new Date(month + '-01T12:00:00');
   date.setMonth(date.getMonth() + count);
   return toISO(date).slice(0, 7);
+}
+
+/* How many months `to` ('YYYY-MM') is after `from`: -1, 0, 2… */
+export function monthsBetween(from, to) {
+  return (Number(to.slice(0, 4)) - Number(from.slice(0, 4))) * 12 + Number(to.slice(5, 7)) - Number(from.slice(5, 7));
 }
 
 function dateOf(iso) { return new Date(iso + 'T12:00:00'); }

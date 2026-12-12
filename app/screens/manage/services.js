@@ -12,10 +12,11 @@ import { defineActions } from '../../actions.js';
 import { data, ui, feature, nameOf, canonical } from '../../store.js';
 import { render as redraw, renderSoon, goTo, mayLeave } from '../../render.js';
 import { notice } from '../../ui/banners.js';
+import { monthChanger } from '../../ui/month-changer.js';
 import { empty } from '../../ui/components.js';
-import { SERVICE_LABELS, DEFAULT_TIMES, departmentOf, departmentNamed, dutyName } from '../../config/duties.js';
+import { departmentOf, departmentNamed, dutyName } from '../../config/duties.js';
 import { serviceId, byStart, isUpcoming } from '../../lib/services.js';
-import { todayISO, addMonths, monthName, shortDate } from '../../lib/dates.js';
+import { todayISO, addMonths, monthName, monthsBetween, shortDate } from '../../lib/dates.js';
 import { fillDuties } from '../../lib/fill.js';
 import { hasDuty } from '../../lib/worship.js';
 import { isAdmin, canCreateService, canEditDuty, managedDepartments } from '../../services/access.js';
@@ -23,12 +24,12 @@ import { loadRoster, refreshRosters } from '../../services/rosters.js';
 import { addService } from '../../services/schedule.js';
 import { saveSettings } from '../../services/data-tools.js';
 import { replacementsNeeded } from '../../services/attention.js';
-import { waitingScope } from '../../services/planner.js';
+import { waitingScope, proposalCount } from '../../services/planner.js';
 import { departmentsShown, planMonth, serviceById, managedDepartment, mayShow, setManagedDepartment } from './scope.js';
 import { planContext } from './plan-cell.js';
 import { grid, list, rosterNotes, filters, monthStats, statCards, askedNotes } from './plan-grid.js';
 import { fillControls, fillHint, fillBar } from './plan-fill.js';
-import { details, worshipControl, choseOther } from './service-details.js';
+import { details, choseOther } from './service-details.js';
 
 /* Open a service's details in the planner, from anywhere in the app. While
    Fill's proposals wait in another month, the planner stays with them. */
@@ -109,58 +110,48 @@ function notes(kind = 'warning') {
   return kind === 'info' ? info : out;
 }
 
-function addForm() {
-  if (draftOnly || !canCreateService()) return '';
-  return html`<details class="plan-add"${ui.plan.adding ? ' open' : ''}>
-    <summary data-act="plan-add-toggle">Add a service</summary>
-    <form class="inline-form add-service" data-act="service-add">
-      <input type="date" name="date" value="${planMonth() + '-01'}" required aria-label="Date">
-      <input type="time" name="time" value="${DEFAULT_TIMES.Morning}" required aria-label="Time">
-      <select name="service" aria-label="Service">${SERVICE_LABELS.map(label => html`<option${label === 'Morning' ? ' selected' : ''}>${label}</option>`)}</select>
-      <span class="plan-worship">${worshipControl('Sabbath Day', html`name="worship" aria-label="Worship" data-change="plan-worship"`)}</span>
-      <button type="submit" class="primary">Add service</button>
-    </form>
-  </details>`;
-}
-
-export function render() {
+/* The month shown, its services still to come (a month that is over shows
+   what happened), and whether Fill can work there. */
+function month() {
   const departments = departmentsShown();
-  departments.forEach(item => loadRoster(item.name));
   const current = planMonth();
-  // The services still to come; a month that is over shows what happened.
   const inMonth = data.services.filter(service => service.date.startsWith(current)).sort(byStart);
   const coming = inMonth.filter(service => isUpcoming(service));
   const services = coming.length ? coming : inMonth;
+  const canFill = coming.length > 0 && departments.some(department => department.duties.some(canEditDuty));
+  return { departments, current, services, canFill };
+}
+
+/* The page's main action, in the top bar on a wide screen: Fill gaps. On a
+   phone it starts the chip row instead. */
+export function action() {
+  return wide() && month().canFill ? fillControls() : '';
+}
+
+export function render() {
+  const { departments, current, services, canFill } = month();
+  departments.forEach(item => loadRoster(item.name));
   const context = planContext(services, fillDuties(data.services, todayISO()));
   const open = ui.plan.open && serviceById(ui.plan.open);
   const visibleServices = open && open.date.startsWith(current) && !services.includes(open)
     ? [...services, open].sort(byStart) : services;
-  const canFill = coming.length > 0 && departments.some(department => department.duties.some(canEditDuty));
   const stats = monthStats(services, context);
-  const summary = [monthName(current).split(' ')[0], plural(services.length, 'service'), stats.empty ? plural(stats.empty, 'empty duty', 'empty duties') : 'every usual duty filled'];
+  // "6 services · 2 empty duties" under the month's name.
+  const summary = [plural(services.length, 'service'), stats.empty ? plural(stats.empty, 'empty duty', 'empty duties') : 'every usual duty filled'];
   const isWide = wide();
   return html`
+    <div class="plan-toolbar">
+      ${monthChanger({ act: html`data-act="plan-month"`, label: monthName(current), sub: summary.join(' · '), offset: monthsBetween(todayISO().slice(0, 7), current) })}
+    </div>
+    ${services.length ? filters(context, services, !isWide && canFill ? fillControls() : '') : ''}
     ${notes()}
     ${askedNotes(services, context)}
-    <div class="plan-toolbar">
-      <div class="month-nav">
-        <div class="month-heading"><h2 class="month-title">${monthName(current)}</h2>
-          <p class="plan-summary">${summary.join(' · ')}</p></div>
-        <div class="month-buttons">
-          <button type="button" class="icon-button" data-act="plan-month" data-step="-1" aria-label="Previous month">‹</button>
-          <button type="button" class="icon-button" data-act="plan-month" data-step="1" aria-label="Next month">›</button>
-        </div>
-      </div>
-      ${canFill ? fillControls() : ''}
-    </div>
-    ${canFill ? fillHint() : ''}
     ${rosterNotes()}
+    ${canFill && !proposalCount() ? fillHint() : ''}
     ${isWide && services.length ? statCards(stats) : ''}
-    ${services.length ? filters(context, services) : ''}
-    ${addForm()}
     ${open && isWide ? html`<section class="card plan-open-card">${details(open, context)}</section>` : ''}
     ${visibleServices.length ? (isWide ? grid(visibleServices, context) : list(visibleServices, context))
-      : empty('No services in ' + monthName(current) + '.' + (!draftOnly && isAdmin() ? ' Add a year of services in Manage, Data, or add one above.' : ''))}
+      : empty('No services in ' + monthName(current) + '.' + (!draftOnly && isAdmin() ? ' Add one with New service on Manage home, or a year of services in Data.' : ''))}
     ${notes('info')}
     ${fillBar()}`;
 }
@@ -211,10 +202,8 @@ defineActions({
       ui.plan.open = '';
       ui.plan.scroll = false;
       ui.schedule = structuredClone(back.schedule);
-      ui.departmentFilter = back.departmentFilter;
-      ui.showPast = back.showPast;
       ui.scheduleFocus = back.serviceId;
-      goTo('schedule');
+      goTo(back.tab === 'my' ? 'my' : 'schedule');
       notice('That service changed or was removed. Choose another service from Schedule.', true);
       return;
     }
@@ -226,14 +215,12 @@ defineActions({
     }
     if (managedDepartment() !== back.department && !setManagedDepartment(back.department)) return;
     ui.schedule = structuredClone(back.schedule);
-    ui.departmentFilter = back.departmentFilter;
-    ui.showPast = back.showPast;
     ui.manageReturn = null;
     ui.scheduleReturn = null;
     ui.plan.open = '';
     ui.plan.scroll = false;
     ui.scheduleFocus = back.serviceId;
-    goTo('schedule');
+    goTo(back.tab === 'my' ? 'my' : 'schedule');
   },
   'plan-month': el => {
     const next = addMonths(planMonth(), Number(el.dataset.step));
@@ -251,17 +238,7 @@ defineActions({
     ui.plan.scroll = !!ui.plan.open;
     redraw();
   },
-  // From the row that opened under a duty: its service's details.
-  'plan-open-row': el => {
-    ui.manageReturn = null;
-    ui.scheduleReturn = null;
-    ui.plan.open = el.dataset.service;
-    ui.plan.row = '';
-    ui.plan.scroll = true;
-    redraw();
-  },
   'plan-close': () => { ui.plan.open = ''; ui.manageReturn = null; ui.scheduleReturn = null; redraw(); },
-  'plan-add-toggle': () => { ui.plan.adding = !ui.plan.adding; },
   'plan-worship': el => { choseOther(el); },
   'planning-open': el => openService(el.dataset.service),
   // From a note about an empty list: that department's roster.
@@ -272,6 +249,7 @@ defineActions({
     ui.plan.open = '';
     ui.plan.scroll = false;
     ui.manage = 'departments';
+    ui.manageBack = '';
     redraw();
   },
   'feast-done': { allowed: () => isAdmin(), run: () => saveSettings({ feastNotice: null }) },
@@ -287,7 +265,9 @@ defineActions({
       if (!fields.date || !fields.time || !mayShow({ month: fields.date.slice(0, 7) })) return;
       const service = await addService(fields);
       if (service) {
-        Object.assign(ui.plan, { month: service.date.slice(0, 7), open: serviceId(service), scroll: true, adding: false });
+        Object.assign(ui.plan, { month: service.date.slice(0, 7), open: serviceId(service), scroll: true, adding: false, filter: 'all', query: '' });
+        ui.manage = 'services';
+        ui.manageBack = 'home';
         ui.manageReturn = null;
         ui.scheduleReturn = null;
         redraw();

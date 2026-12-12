@@ -59,7 +59,7 @@ function resolve(address) {
   return file;
 }
 
-http.createServer(async (request, response) => {
+const server = http.createServer(async (request, response) => {
   const found = resolve(request.url);
   if (typeof found === 'number') { response.writeHead(found, { 'Content-Type': 'text/plain' }).end(http.STATUS_CODES[found]); return; }
   try {
@@ -79,6 +79,8 @@ http.createServer(async (request, response) => {
   } catch (_error) {
     response.writeHead(404, { 'Content-Type': 'text/plain' }).end('Not found');
   }
-}).listen(port, host, () => {
-  console.log('Serving ' + (path.relative(repo, root) || '.') + ' at http://' + (host === '127.0.0.1' ? 'localhost' : host) + ':' + port + (fake ? ' with the fake Firebase' : ''));
+});
+// --port 0 takes a free port; the line below names the one it got.
+server.listen(port, host, () => {
+  console.log('Serving ' + (path.relative(repo, root) || '.') + ' at http://' + (host === '127.0.0.1' ? 'localhost' : host) + ':' + server.address().port + (fake ? ' with the fake Firebase' : ''));
 });

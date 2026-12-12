@@ -1,74 +1,74 @@
 import { draftOnly } from '../preview.js';
-/* My Duties: the signed-in member's duties, one card per day, starting with
-   the next one. A duty stays here until 20 minutes after its service
-   starts, shown as "Now" meanwhile. A member can ask for a change to a duty
-   still to come and withdraw the request while it waits, open the song
-   planner for a Presider duty, and see everyone else serving at the same
-   service. Notifications and the calendar link sit in a quiet card at the end. */
+/* My Duties, shown as the My Duty tab (dutyView below, drawn by
+   schedule/calendar.js): the signed-in member's duties. It opens straight
+   on the duty cards, "This week" then later in the month, each one opening
+   in place to show the team, Add to calendar, Can't make it, Swap and (for
+   a Presider) the song plan. Cover asks, swap offers and requests still
+   waiting sit above them as compact rows, only while something waits. The
+   duties already served (where the app shows past services) follow under
+   "Earlier" as grey rows. A duty stays upcoming until 20 minutes after its
+   service starts, shown as "Now" meanwhile.
+   "Can't make it" opens a bottom sheet (ui/sheet.js) that sends a change
+   request; the member stays on the duty until a leader answers and can
+   withdraw the request while it waits. Past requests, the changes since the
+   last visit, recent updates and the availability link follow the list. */
 import { html, raw, plural } from '../html.js';
 import { defineActions } from '../actions.js';
-import { data, session, ui, feature, canonical, loaded } from '../store.js';
+import { data, session, ui, feature, canonical, loaded, onMemberChange } from '../store.js';
 import { render as redraw, renderSoon, goTo } from '../render.js';
 import { banner } from '../ui/banners.js';
+import { syncSheet } from '../ui/sheet.js';
 import { dutyGroups, statusChip, empty, isCurrent, nowTag } from '../ui/components.js';
-import { dutiesOf, serviceId, serviceClock, isUpcoming, isNow } from '../lib/services.js';
-import { longDate, dayBadge, dayOfMonth, monthShort, weekdayShort, shortDate, addDays, todayISO } from '../lib/dates.js';
-import { openRequestFor, shownStatus, isOpen } from '../lib/requests.js';
+import { dutiesOf, serviceId, serviceClock, isUpcoming, isNow, startTime } from '../lib/services.js';
+import { longDate, dayOfMonth, weekdayShort, shortDate, monthName, addDays, todayISO } from '../lib/dates.js';
+import { openRequestFor, shownStatus } from '../lib/requests.js';
 import { sendRequest, withdrawRequest } from '../services/requests.js';
-import { recentUpdates, clearRecentUpdates, lastDutyVisit, recordDutyVisit, notificationsOn, turnOn, turnOff } from '../services/notifications.js';
+import { recentUpdates, clearRecentUpdates, lastDutyVisit, recordDutyVisit, turnOn, turnOff } from '../services/notifications.js';
 import { canEditSongsFor, onlyDepartment } from '../services/access.js';
-import { dutyName, departmentOf } from '../config/duties.js';
+import { dutyName } from '../config/duties.js';
 import { viewingAs } from '../services/view-as.js';
 import { getSetlist, isDraftSetlist } from '../presider/data.js';
+import { songLine } from '../presider/catalog.js';
+import { swapInbox, swapButton } from '../ui/swap-inbox.js';
+import { coverCards } from '../ui/cover-card.js';
+import { icon } from '../ui/icons.js';
+import { reducedMotion } from '../ui/transitions.js';
+import { scheduleAt } from './schedule/index.js';
+import { servicePastel } from '../lib/pastel.js';
+import { isFeast } from '../lib/worship.js';
 
 const phone = matchMedia('(max-width: 640px)');
 phone.addEventListener('change', renderSoon);
 let visit = null;
 
-const SWAP_ICON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4 3 8l4 4"/><path d="M3 8h13"/><path d="m17 20 4-4-4-4"/><path d="M21 16H8"/></svg>';
-
-const NOTE_ICON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17.5V6l10-2.5v11.5M9 17.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zM19 15a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z"/></svg>';
+/* The row opened or closed in the last draw (its chevron turns and its
+   details rise). The mark lasts one draw. */
+let turned = '';
 
 /* Where focus goes after the next draw, when the control that had it is
-   gone (the request form opening or closing). */
+   gone (a row's details opening). */
 let focusNext = '';
 
-/* ---- notifications and calendar (also in Settings) ---- */
+onMemberChange(() => { turned = ''; syncSheet(''); });
+
+const NOTE_ICON = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 17.5V6l10-2.5v11.5M9 17.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zM19 15a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z"/></svg>';
+const CHEVRON = String(icon('chevron-down', { className: 'duty-chevron' }));
+const PLUS_ICON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M12 6v12M6 12h12"/></svg>';
+const PAST_CHEVRON = String(icon('chevron-right', { className: 'duty-chevron' }));
+
+/* ---- calendar link (the full controls live in Settings) ---- */
 
 function calendarUrl(scheme) {
   return scheme + '//' + location.host + '/ics/' + encodeURIComponent(canonical(ui.me));
 }
 
-/* Android's browser cannot open a webcal: link, so there copying the link
-   is the main way in. */
-export function notifyControls() {
-  if (draftOnly) return '';
-  const canNotify = 'Notification' in window && (feature('notifications') || feature('reminders'));
-  const calendar = feature('calendarExport');
-  if (!canNotify && !calendar) return '';
-  const android = /Android/i.test(navigator.userAgent);
-  return html`
-    ${canNotify ? (Notification.permission === 'denied'
-      ? html`<p class="hint">Notifications are blocked for this site. Allow them in your browser settings to hear about new duties.</p>`
-      : html`<label class="switch-row"><span>Notifications<small>Hear when a duty is added for you, and get a little reminder before each duty.</small></span>
-        <input type="checkbox" role="switch" data-change="notify-switch"${notificationsOn() ? ' checked' : ''}></label>`) : ''}
-    ${calendar ? html`<div class="button-row">${android
-      ? html`<button type="button" class="ghost" data-act="calendar-copy">Copy calendar link</button>`
-      : html`<button type="button" class="ghost" data-act="calendar-subscribe">Add my duties to my calendar</button>`}</div>
-    <details class="help">
-      <summary>How the calendar link works</summary>
-      <p>Your phone calendar follows the schedule, so a moved service updates by itself.</p>
-      <p>On Android, copy the link and add it in Google Calendar under Other calendars, From URL.</p>
-      ${android ? '' : html`<button type="button" class="ghost small" data-act="calendar-copy">Copy calendar link</button>`}
-    </details>` : ''}`;
+function calendarButton(className) {
+  if (draftOnly || !feature('calendarExport')) return '';
+  const act = /Android/i.test(navigator.userAgent) ? 'calendar-copy' : 'calendar-subscribe';
+  return html`<button type="button" class="${className}" data-act="${act}">Add to calendar</button>`;
 }
 
-function reminders() {
-  const controls = notifyControls();
-  return controls ? html`<section class="card reminders"><h2 class="card-title">Notifications and calendar</h2>${controls}</section>` : '';
-}
-
-/* ---- songs for a Presider duty ---- */
+/* ---- songs ---- */
 
 function songState(id) {
   const setlist = getSetlist(id);
@@ -84,31 +84,46 @@ function songLabel(id) {
   return state && state.confirmed && !isDraftSetlist(id) ? 'See your songs' : 'Plan your songs';
 }
 
-function songTag(id) {
+/* Where a Presider's songs stand, for the chip on their duty. */
+function songStatus(id) {
   const state = songState(id);
-  if (!state || !state.count) return '';
+  if (!state || !state.count) return 'No songs yet';
   const songs = plural(state.count, 'song');
-  if (isDraftSetlist(id)) return html`<span class="tag">${songs} · draft</span>`;
-  if (state.confirmed && !isDraftSetlist(id)) return html`<span class="tag is-done">Songs confirmed</span>`;
-  return html`<span class="tag">${songs}${state.changed ? ', confirm again' : ', not confirmed'}</span>`;
+  if (isDraftSetlist(id)) return songs + ' · draft';
+  if (state.confirmed) return 'Songs confirmed';
+  return songs + (state.changed ? ', confirm again' : ', not confirmed');
 }
 
-function songPrompt(duties) {
-  const first = duties.find(item => item.duty === 'Presider');
-  if (!feature('songPicker') || !first) return '';
-  const id = serviceId(first.service);
+function presides(item) {
+  return item.duty === 'Presider' && feature('songPicker');
+}
+
+/* The songs of a service, from its real setlist: the presider sees theirs
+   as they stand, everyone else only once confirmed. Otherwise the choir
+   song, where the member may see it. */
+function songText(item) {
+  const id = serviceId(item.service);
+  const setlist = getSetlist(id);
   const state = songState(id);
-  const when = shortDate(first.service.date);
-  const note = isDraftSetlist(id) ? 'Your song choices for ' + when + ' are saved as a preview draft.'
-    : state && state.confirmed ? 'Your songs for ' + when + ' are confirmed.'
-    : state && state.changed ? 'You changed the songs for ' + when + ' after confirming them. Confirm them again.'
-      : state && state.count ? 'You picked ' + plural(state.count, 'song') + ' for ' + when + ' but have not confirmed them.'
-        : 'You preside on ' + when + '. Pick the songs for that service.';
-  return html`<section class="card song-prompt">
-    <div class="song-prompt-head"><span class="icon-tile" aria-hidden="true">${raw(NOTE_ICON)}</span>
-      <span class="song-prompt-copy"><strong>Songs for ${when}</strong><span class="hint">${note}</span></span></div>
-    <button type="button" class="primary song-prompt-go" data-act="open-songs" data-service="${id}" data-from="prompt">${songLabel(id)}</button>
-  </section>`;
+  if (setlist && state && state.count && (presides(item) || (state.confirmed && !isDraftSetlist(id)))) {
+    const titles = setlist.songs.map(songLine).filter(Boolean);
+    // Until the song list has loaded, the Presider's chip says how many.
+    if (titles.length) return titles.join(', ');
+  }
+  const only = onlyDepartment();
+  if (feature('choirSong') && item.service.choirSong && (!only || only === 'Worship')) return 'Choir · ' + item.service.choirSong;
+  return '';
+}
+
+function songRow(item) {
+  const text = songText(item);
+  return text ? html`<p class="duty-song">${raw(NOTE_ICON)}<span>${text}</span></p>` : '';
+}
+
+function songLink(item) {
+  if (!presides(item)) return '';
+  const id = serviceId(item.service);
+  return html`<button type="button" class="duty-pill" data-act="open-songs" data-service="${id}" data-from="card">${songLabel(id)}</button>`;
 }
 
 /* ---- change requests ---- */
@@ -126,6 +141,10 @@ function openRequest(item) {
   return openRequestFor(data.requests, data.services, serviceId(item.service), item.duty, ui.me);
 }
 
+function pending(item) {
+  return feature('changeRequests') ? openRequest(item) : null;
+}
+
 /* A duty flagged for the member's leader after they marked the day off. */
 function flagged(item) {
   const flag = (item.service.needsReplacement || {})[item.duty];
@@ -133,56 +152,100 @@ function flagged(item) {
   return canonical(flag.memberName) === ui.me || (!!flag.memberUid && !!session.user && flag.memberUid === session.user.uid);
 }
 
-function requestControl(item) {
-  if (!feature('changeRequests') || !isUpcoming(item.service) || openRequest(item) || flagged(item) || draftFor(requestKey(item))) return '';
-  return html`<button type="button" class="icon-button request-button" data-act="request-open" data-key="${requestKey(item)}"
-    aria-label="Ask for a change to ${dutyName(item.duty)}, ${shortDate(item.service.date)}, ${serviceClock(item.service)}" title="Ask for a change">${raw(SWAP_ICON)}</button>`;
+function canAsk(item) {
+  return feature('changeRequests') && isUpcoming(item.service) && !openRequest(item) && !flagged(item);
 }
 
-/* What happens with a duty the member asked about or cannot make. */
-function dutyState(item) {
-  const request = feature('changeRequests') ? openRequest(item) : null;
-  if (request) {
-    return html`<p class="duty-state">Asked. You stay on this duty until your leader answers.
-      <button type="button" class="link" data-act="request-withdraw" data-id="${request.id}">Withdraw</button></p>`;
-  }
-  return flagged(item) ? html`<p class="duty-state">Your leader was told you cannot make it.</p>` : '';
+function cantMakeIt(item, className) {
+  if (!canAsk(item)) return '';
+  return html`<button type="button" class="${className}" data-act="request-open" data-key="${requestKey(item)}"
+    aria-label="Can't make it: ${dutyName(item.duty)}, ${shortDate(item.service.date)}, ${serviceClock(item.service)}">Can't make it</button>`;
 }
 
-function requestForm(item) {
+/* The duty a draft is for, while it is still this member's and still to
+   come. */
+function draftItem() {
+  const draft = ui.requestDraft;
+  if (!draft || draft.owner !== ui.me || !feature('changeRequests')) return null;
+  const item = dutiesOf(ui.me, data.services.filter(isUpcoming)).find(entry => requestKey(entry) === draft.key);
+  return item && (draft.busy || canAsk(item)) ? item : null;
+}
+
+/* Each reason chip writes a short line at the start of the note, which the
+   member can keep, change or add to. "Other" leaves the note to them. */
+const REASONS = [
+  ['Traveling', 'I will be traveling.'],
+  ['Work', 'I have work at that time.'],
+  ['Not feeling well', 'I am not feeling well.'],
+  ['Other', '']
+];
+
+function withReason(note, reason) {
+  let rest = String(note || '');
+  REASONS.forEach(([, line]) => { if (line && rest.startsWith(line)) rest = rest.slice(line.length).trimStart(); });
+  const line = (REASONS.find(([name]) => name === reason) || [])[1] || '';
+  return line ? line + (rest ? ' ' + rest : '') : rest;
+}
+
+function sheetMarkup(item, draft) {
   const key = requestKey(item);
-  const draft = feature('changeRequests') ? draftFor(key) : null;
-  if (!draft) return '';
-  return html`<form class="request-form" data-act="request-send" data-key="${key}" data-service="${serviceId(item.service)}" data-duty="${item.duty}">
-    <label class="field-label" for="request-note">Why do you need a change? (optional)</label>
-    <textarea id="request-note" data-input="request-note" rows="2" maxlength="500">${draft.note}</textarea>
-    <p class="hint">Your leader finds someone else. You stay on this duty until they answer.</p>
-    <div class="button-row">
-      <button type="submit" class="primary"${draft.busy ? ' disabled' : ''}>${draft.busy ? 'Sending…' : 'Send to my leader'}</button>
-      <button type="button" class="ghost" data-act="request-cancel" data-key="${key}">Cancel</button>
+  const department = item.department ? item.department.name : 'your department';
+  return html`<form class="request-sheet" data-act="request-send" data-key="${key}" data-service="${serviceId(item.service)}" data-duty="${item.duty}">
+    <span class="sheet-grabber" aria-hidden="true"></span>
+    <h2 class="sheet-title" id="request-sheet-title">Can't make ${dutyName(item.duty)}?</h2>
+    <p class="sheet-sub">${longDate(item.service.date)} · ${item.service.service} · ${serviceClock(item.service)}</p>
+    <p class="sheet-label" id="request-reason-label">Reason</p>
+    <div class="reason-chips" role="group" aria-labelledby="request-reason-label">
+      ${REASONS.map(([name]) => html`<button type="button" class="reason-chip" data-act="request-reason" data-reason="${name}" aria-pressed="${draft.reason === name}">${name}</button>`)}
     </div>
+    <label class="sr-only" for="request-note">Add a note for your leader (optional)</label>
+    <textarea id="request-note" class="sheet-note" data-input="request-note" rows="3" maxlength="500" placeholder="Add a note for your leader (optional)">${draft.note}</textarea>
+    <p class="sheet-hint">${department} leaders find someone else. You stay on this duty until they answer.</p>
+    <button type="submit" class="sheet-send"${draft.busy ? ' disabled' : ''}>${draft.busy ? 'Sending…' : 'Send request'}</button>
+    <button type="button" class="sheet-cancel" data-act="request-cancel" data-key="${key}">Cancel</button>
   </form>`;
+}
+
+function closeDraft() {
+  ui.requestDraft = null;
+  redraw();
+}
+
+function drawSheet() {
+  const item = draftItem();
+  if (!item) {
+    if (ui.requestDraft && ui.requestDraft.owner === ui.me && !ui.requestDraft.busy) ui.requestDraft = null;
+    syncSheet('');
+    return;
+  }
+  const key = requestKey(item);
+  syncSheet(sheetMarkup(item, ui.requestDraft), {
+    label: 'request-sheet-title',
+    focus: '.reason-chip',
+    dismiss: () => { if (!ui.requestDraft?.busy) closeDraft(); },
+    returnFocus: () => document.querySelector('#view [data-act="request-open"][data-key="' + CSS.escape(key) + '"]')
+  });
 }
 
 /* The member's requests for services still to come or in the last 30 days,
    newest first. */
 function myRequests() {
   const since = addDays(todayISO(), -30);
-  const mine = data.requests.filter(request => request.name === ui.me && String(request.date || '') >= since)
+  // The ones still waiting show at the top (waiting below).
+  const mine = data.requests.filter(request => request.name === ui.me && String(request.date || '') >= since &&
+    shownStatus(request, data.services, canonical) !== 'pending')
     .sort((a, b) => b.createdAt - a.createdAt).slice(0, 6);
-  return {
-    waiting: mine.some(request => isOpen(request, data.services, canonical)),
-    card: mine.length ? html`<section class="card duty-requests">
-      <h2 class="card-title">Your change requests</h2>
-      ${mine.map(request => html`<div class="list-item">
-        <div class="list-item-head"><span>${dutyName(request.duty)} · ${shortDate(request.date)} ${request.service}</span>${statusChip(shownStatus(request, data.services, canonical))}</div>
-        ${request.note ? html`<p class="hint">${request.note}</p>` : ''}
-      </div>`)}
-    </section>` : ''
-  };
+  if (!mine.length) return '';
+  return html`<section class="card duty-requests">
+    <h2 class="card-title">Your change requests</h2>
+    ${mine.map(request => html`<div class="list-item">
+      <div class="list-item-head"><span>${dutyName(request.duty)} · ${shortDate(request.date)} ${request.service}</span>${statusChip(shownStatus(request, data.services, canonical))}</div>
+      ${request.note ? html`<p class="hint">${request.note}</p>` : ''}
+    </div>`)}
+  </section>`;
 }
 
-/* ---- the screen ---- */
+/* ---- below the list ---- */
 
 function recent() {
   const updates = recentUpdates();
@@ -219,7 +282,7 @@ function dutyChanges(next, entering) {
       const added = entry.change === 'added';
       const label = dutyName(entry.dutyId);
       const inner = html`<span class="duty-change-symbol" data-change-kind="${entry.change}">
-        <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="8"/><path d="${added ? 'M6 10h8m-4-4v8' : 'M6 10h8'}"/></svg>
+        <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="${added ? 'M5 10h10m-5-5v10' : 'M5 10h10'}"/></svg>
       </span><span class="duty-change-copy"><strong>${added ? 'Added' : 'Removed'} · ${label}</strong>
         ${service ? html`<small>${shortDate(service.date)} · ${serviceClock(service)}</small>` : html`<small>${entry.txt}</small>`}
       </span>`;
@@ -238,74 +301,241 @@ function availabilityLink() {
   return html`<p class="duty-availability">Can't make a date? <button type="button" class="link" data-act="account" data-view="availability">Set your availability</button></p>`;
 }
 
-function dutyLine(item, open) {
-  const id = serviceId(item.service);
-  return html`<div class="duty-line"><span class="dot" style="--dept: ${item.department.color}"></span><span class="duty-title">${dutyName(item.duty)}</span>${requestControl(item)}</div>
-    ${dutyState(item)}
-    ${open && item.duty === 'Presider' && feature('songPicker') ? html`<div class="duty-extra">${songTag(id)}
-      <button type="button" class="link" data-act="open-songs" data-service="${id}" data-from="card">${songLabel(id)}</button></div>` : ''}
-    ${requestForm(item)}`;
+/* ---- the team: the same service and department ---- */
+
+function teamList(item) {
+  if (!item.department || !feature('whoElse')) return '';
+  return html`<div class="duty-team">${dutyGroups(item.service, { only: item.department.name })}</div>`;
 }
 
-/* One day: the date tile with its month, then each service's time and the
-   member's duties there. Opening the card shows who else serves. */
-function dayCard({ date, services }, duties, next = false) {
-  const key = 'day:' + date;
-  const open = !!ui.expanded[key];
-  const badge = dayBadge(date);
-  return html`<article class="card duty-card${open ? ' is-open' : ''}${next ? ' is-next' : ''}">
-    <button type="button" class="duty-card-toggle" data-act="expand" data-key="${key}" aria-expanded="${open}">
-      <span class="sr-only">${open ? 'Hide' : 'Show'} details for ${longDate(date)}</span>
-    </button>
-    <div class="duty-date" aria-hidden="true"><small class="duty-month">${monthShort(date)}</small><b>${dayOfMonth(date)}</b><small>${weekdayShort(date)}</small></div>
-    <div class="duty-body">
-      <h3 class="sr-only">${longDate(date)}${badge ? ', ' + badge : ''}</h3>
-      ${services.map((service, index) => {
-        const serviceDuties = duties.filter(item => item.service === service);
-        return html`${index ? html`<hr class="duty-divider">` : ''}
-        <button type="button" class="duty-when duty-service-link" data-act="duty-change-service" data-service="${serviceId(service)}"
-          aria-label="View ${longDate(service.date)}, ${serviceClock(service)} ${service.worship || service.service} on Schedule">
-          <span class="duty-worship">${service.worship || service.service}</span>${isNow(service)
-          ? nowTag(service) : index === 0 && badge ? html`<span class="tag">${badge}</span>` : ''}<span class="duty-time">${serviceClock(service)}</span>
-        </button>
-        ${serviceDuties.map(item => dutyLine(item, open))}
-        ${open && feature('whoElse') ? html`<div class="duty-team">${dutyGroups(service, { only: onlyDepartment() })}</div>` : ''}`;
-      })}
-    </div>
+function whenLine(service) {
+  return service.service + ' · ' + serviceClock(service);
+}
+
+/* ---- the list ---- */
+
+function weekday(iso) { return new Date(iso + 'T12:00:00').getDay(); }
+
+/* "This week", then the rest of this month, then each later month. */
+function groupName(date) {
+  const today = todayISO();
+  const month = date.slice(0, 7), thisMonth = today.slice(0, 7);
+  const monthOnly = name => date.slice(0, 4) === today.slice(0, 4) ? name.replace(/ \d{4}$/, '') : name;
+  if (date <= addDays(today, 6 - weekday(today))) return 'This week';
+  return month === thisMonth ? 'Later in ' + monthOnly(monthName(month)) : monthOnly(monthName(month));
+}
+
+function rowChip(item) {
+  if (isNow(item.service)) return nowTag(item.service);
+  if (pending(item)) return html`<span class="duty-chip is-waiting">Waiting</span>`;
+  if (flagged(item)) return html`<span class="duty-chip">Leader told</span>`;
+  if (presides(item)) {
+    const status = songStatus(serviceId(item.service));
+    return status === 'No songs yet' ? '' : html`<span class="duty-chip">${status}</span>`;
+  }
+  return '';
+}
+
+function rowActions(item) {
+  const request = pending(item);
+  if (request) {
+    return html`<span class="duty-pill is-done">Request sent</span>
+      <button type="button" class="duty-pill" data-act="request-withdraw" data-id="${request.id}">Withdraw</button>`;
+  }
+  return html`${cantMakeIt(item, 'duty-pill')}${swapButton(item, 'duty-pill')}`;
+}
+
+/* An opened row's chips, all one style: Service details, Plan your songs
+   (a Presider), Add to calendar, then Can't make it and Swap, or the
+   request already sent. */
+function rowChips(item, past) {
+  const canOpen = isCurrent(item.service) || feature('pastServices');
+  // Round, centered: + opens the whole service day, the note the Presider tab.
+  const round = [
+    canOpen ? html`<button type="button" class="duty-round" data-act="duty-change-service" data-service="${serviceId(item.service)}" data-duty="${item.duty}" aria-label="Service details" title="Service details">${raw(PLUS_ICON)}</button>` : '',
+    past || !presides(item) ? '' : html`<button type="button" class="duty-round" data-act="open-songs" data-service="${serviceId(item.service)}" data-from="card" aria-label="${songLabel(serviceId(item.service))}" title="${songLabel(serviceId(item.service))}">${raw(NOTE_ICON)}</button>`
+  ].filter(Boolean);
+  const chips = [past ? '' : calendarButton('duty-pill'), past ? '' : rowActions(item)].filter(Boolean);
+  return html`${round.length ? html`<div class="duty-round-row">${round}</div>` : ''}${chips.length ? html`<div class="duty-row-actions">${chips}</div>` : ''}`;
+}
+
+/* A duty card: the date tile (ink this week), the duty and its time, a chip
+   and a chevron. A past duty is a grey row of date, duty and ›. Either
+   opens in place. */
+function dutyRow(item, past, index) {
+  const key = requestKey(item);
+  const open = isOpen(key);
+  const id = 'duty-' + key.replace(/[^a-z0-9]+/gi, '-').toLowerCase();
+  const soon = !past && groupName(item.service.date) === 'This week';
+  // A swipe left on a phone offers Can't make it (ui/gestures.js), opening the same sheet.
+  const swipe = !past && canAsk(item) ? html` data-swipe-actions="request-open:Can't make it" data-key="${key}"` : '';
+  const head = past
+    ? html`<span class="duty-past-date">${shortDate(item.service.date)}</span>
+      <span class="duty-item-text"><span class="duty-title">${dutyName(item.duty)}</span><span class="sr-only">, ${whenLine(item.service)}, served</span></span>
+      ${raw(PAST_CHEVRON)}`
+    : html`<span class="duty-item-text is-line"><span class="duty-time">${serviceClock(item.service)}</span><span class="duty-title">${dutyName(item.duty)}</span><span class="sr-only">, ${item.service.service}, ${longDate(item.service.date)}</span></span>
+      ${rowChip(item)}
+      ${raw(CHEVRON)}`;
+  // A card just opened or closed is drawn as it was and turns after the
+  // draw (mountDutyList), so its rows open or close and its chevron turns.
+  // Under Reduce Motion a closed card just closes, an opened one fades in.
+  const turning = turned === key && (open || !reducedMotion());
+  const shownOpen = turning ? !open : open;
+  return html`<article class="${past ? 'duty-item is-past' : 'card duty-item'}${shownOpen ? ' is-open' : ''}${soon ? ' is-soon' : ''}${!past && key === nextKey ? ' is-next' : ''}" data-pastel="${tint(item.service)}"${turning ? raw(' data-turn') : ''} style="--i: ${Math.min(index, 10)}"${swipe}>
+    ${!past && key === nextKey ? raw('<span class="duty-sparkles" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>') : ''}
+    <button type="button" class="duty-item-head" data-act="duty-row" data-key="${key}" aria-expanded="${open}" aria-controls="${id}">${head}</button>
+    ${open || turning ? html`<div class="expand"><div class="expand-inner"><div class="duty-item-body" id="${id}">
+      ${past ? html`<p class="duty-time">${whenLine(item.service)}</p>` : ''}
+      ${songRow(item)}
+      ${teamList(item)}
+      ${past ? '' : html`${flagged(item) ? html`<p class="duty-note">Your leader was told you cannot make it.</p>` : ''}
+        ${pending(item) ? html`<p class="duty-note">You stay on this duty until your leader answers.</p>` : ''}`}
+      ${rowChips(item, past)}
+    </div></div></div>` : ''}
   </article>`;
 }
 
-export function render({ entering = false } = {}) {
-  if (!ui.me) return empty('Sign in to see your duties.');
-  const duties = dutiesOf(ui.me, data.services.filter(isCurrent));
-  const byDate = new Map();
-  duties.forEach(item => {
-    const date = item.service.date;
-    if (!byDate.has(date)) byDate.set(date, { date, services: [] });
-    const day = byDate.get(date);
-    if (!day.services.includes(item.service)) day.services.push(item.service);
-  });
-  const [first, ...rest] = byDate.values();
-  const requests = myRequests();
-  return html`
-    <h2 class="screen-title">My Duties</h2>
-    ${dutyChanges(duties[0]?.service, entering)}
-    ${first ? html`
-      <p class="hint duty-count">You have ${plural(duties.length, 'upcoming duty', 'upcoming duties')}.</p>
-      ${dayCard(first, duties, true)}
-      ${songPrompt(duties)}
-      ${requests.waiting ? requests.card : ''}
-      ${rest.map(day => dayCard(day, duties))}`
-      : loaded.schedule ? empty('You have no upcoming duties. They show up here as soon as one is assigned to you.')
-        : empty('Loading the schedule…')}
-    ${requests.waiting ? '' : requests.card}
-    ${recent()}
-    ${draftOnly ? '' : availabilityLink()}
-    ${reminders()}`;
+/* While the schedule loads: Little looking, then grey duty cards in the
+   real cards' shape, which shimmer as one (styles/motion.css .skeleton).
+   They show only after 250ms, so a fast load never flashes. */
+function loadingDuties() {
+  const card = html`<div class="skeleton-card"><span class="skeleton"></span><span><span class="skeleton"></span><span class="skeleton is-short"></span></span></div>`;
+  return html`${empty('Loading the schedule…')}<div class="duty-skeletons" aria-hidden="true">${card}${card}${card}</div>`;
 }
 
-export function mounted(view) {
+const tint = service => servicePastel(service, startTime(service));
+
+/* The next duty to come opens by itself (Anthony, 2026-12-12) until the
+   member closes it; any other opens when tapped. */
+let nextKey = '';
+function isOpen(key) {
+  const saved = ui.expanded['duty:' + key];
+  return saved === undefined ? key === nextKey : !!saved;
+}
+
+/* How far a day sits from the one before (styles/ux-pastel.css): close for
+   a week of prayer, wider after a Saturday, widest around a feast. */
+const kindOf = services => services.some(service => isFeast(service.worship)) ? 'feast'
+  : services.length && services.every(service => /^(prayer|preaching) week$/i.test(String(service.worship || '').trim())) ? 'light' : '';
+function gapBefore(day, previous) {
+  if (!previous) return 'none';
+  if (day.kind === 'feast' || previous.kind === 'feast') return 'wide';
+  if (day.kind === 'light' && previous.kind === 'light') return 'small';
+  return weekday(previous.date) === 6 ? 'wide' : 'mid';
+}
+
+/* The duties to come as one timeline, as in Manage: every service date in
+   range, the member's duty cards beside theirs and the other dates light,
+   joined by one line. The day's box takes the soft color of its first
+   service (filled this week); a feast day is colored. The next duty opens
+   and shines. */
+function upcomingList(duties, within) {
+  const days = new Map();
+  const dayOf = date => days.get(date) || days.set(date, { date, items: [], services: [] }).get(date);
+  data.services.filter(service => isCurrent(service) && within(service)).forEach(service => dayOf(service.date).services.push(service));
+  duties.forEach(item => {
+    const day = dayOf(item.service.date);
+    day.items.push(item);
+    if (!day.services.includes(item.service)) day.services.push(item.service);
+  });
+  const list = [...days.values()].sort((a, b) => a.date.localeCompare(b.date));
+  list.forEach(day => { day.kind = kindOf(day.services); });
+  nextKey = duties.length ? requestKey(duties[0]) : '';
+  const weekEnd = addDays(todayISO(), 6 - weekday(todayISO()));
+  let index = 0;
+  return html`<section class="duty-group" aria-label="Coming up">
+    <div class="duty-timeline">${list.map((day, at) => {
+      const first = day.items[0] ? day.items[0].service : day.services[0];
+      const classes = ['duty-tl-day', 'gap-' + gapBefore(day, list[at - 1])];
+      if (day.date <= weekEnd) classes.push('is-soon');
+      if (day.kind) classes.push('is-' + day.kind);
+      if (!day.items.length) classes.push('is-free');
+      return html`<div class="${classes.join(' ')}" style="--d: ${at}">
+        <div class="duty-tl-date" aria-hidden="true"><span class="duty-tl-box" data-pastel="${tint(first)}"><b>${dayOfMonth(day.date)}</b><span>${weekdayShort(day.date)}</span></span><span class="duty-tl-rail"></span></div>
+        <div class="duty-tl-cards">${day.items.length
+          ? day.items.map(item => html`<div class="duty-tl-row">${dutyRow(item, false, index++)}</div>`)
+          : html`<p class="duty-tl-free"><span class="sr-only">${longDate(day.date)}: </span>${[...new Set(day.services.map(service => service.worship || 'Sabbath Day'))].join(' · ')}<span class="sr-only">, no duty for you</span></p>`}</div>
+      </div>`;
+    })}</div>
+  </section>`;
+}
+
+/* The duties to come, then the ones served under "Earlier". `none`
+   replaces the empty text for duties to come. */
+function lists(upcomingDuties, pastDuties, none = '', within = () => true) {
+  const upcoming = upcomingDuties.length ? upcomingList(upcomingDuties, within)
+    : none ? html`<p class="duty-empty">${none}</p>`
+      : loaded.schedule ? empty('You have no upcoming duties. They show up here as soon as one is assigned to you.')
+        : loadingDuties();
+  return html`<div class="duty-lists">
+    ${upcoming}
+    ${pastDuties.length ? html`<section class="duty-group duty-earlier" aria-label="Earlier">
+      <h3 class="duty-group-head">Earlier</h3>
+      ${pastDuties.map((item, index) => dutyRow(item, true, upcomingDuties.length + index))}
+    </section>` : ''}
+  </div>`;
+}
+
+/* ---- waiting: cover asks, swaps and requests ---- */
+
+/* The member's change requests still waiting, one compact row each. */
+function askedRows(duties) {
+  const asked = duties.map(item => [item, pending(item)]).filter(([, request]) => request);
+  if (!asked.length) return '';
+  return html`<section class="duty-asked" aria-label="Waiting for your leader">${asked.map(([item, request]) => html`<div class="duty-asked-row">
+    <span class="duty-chip is-waiting">Waiting</span>
+    <span class="duty-asked-text"><strong>${dutyName(item.duty)}</strong> · ${shortDate(item.service.date)}<span class="sr-only">: you asked for a change; you stay on until your leader answers</span></span>
+    <button type="button" class="link" data-act="request-withdraw" data-id="${request.id}">Withdraw</button>
+  </div>`)}</section>`;
+}
+
+/* Everything that waits on the member or their leader, or nothing. */
+function waiting(duties) {
+  const parts = [coverCards(), swapInbox(), askedRows(duties)].map(String).filter(part => part.trim());
+  return parts.length ? html`<div class="duty-waiting">${parts.map(raw)}</div>` : '';
+}
+
+const mineIn = (current, within) => dutiesOf(ui.me, data.services.filter(service => isCurrent(service) === current && within(service)));
+
+/* The My Duty tab (schedule/calendar.js), within the dates from..to: on the week or month that
+   holds today, what is waiting; the duty cards, then the ones served; then
+   the member's past change requests, the changes since their last visit,
+   recent updates and the availability link. `empty` stands in for a list
+   with no duties. */
+export function dutyView({ from = '', to = '', current = true, none: noneLeft = '', empty: nothing = '', entering = false } = {}) {
+  if (!ui.me) return empty('Sign in to see your duties.');
+  const within = service => (!from || service.date >= from) && (!to || service.date <= to);
+  const upcomingDuties = mineIn(true, within);
+  const pastDuties = feature('pastServices') ? mineIn(false, within).reverse() : [];
+  const allUpcoming = mineIn(true, () => true);
+  // Nothing at all yet: the schedule still loading, or no duty to come.
+  const none = !upcomingDuties.length && !pastDuties.length;
+  if (none && current && !allUpcoming.length) {
+    nothing = loaded.schedule ? empty('You have no upcoming duties. They show up here as soon as one is assigned to you.') : loadingDuties();
+  }
+  return html`
+    ${current ? waiting(allUpcoming) : ''}
+    ${none ? nothing : lists(upcomingDuties, pastDuties, noneLeft, within)}
+    ${myRequests()}
+    ${dutyChanges(allUpcoming[0]?.service, entering)}
+    ${recent()}
+    ${draftOnly ? '' : availabilityLink()}`;
+}
+
+/* After a draw of the My Duty view: the visit recorded, the Can't make it
+   sheet, and focus back on the row that was opened or closed. */
+export function mountDutyList(view) {
   if (visit?.through && view.querySelector('.duty-changes')) recordDutyVisit(visit.through);
+  turned = '';
+  view.querySelectorAll('.duty-item[data-turn]').forEach(card => {
+    card.removeAttribute('data-turn');
+    void card.offsetWidth;
+    const open = card.querySelector('.duty-item-head').getAttribute('aria-expanded') === 'true';
+    card.classList.toggle('is-open', open);
+    const rows = card.querySelector(':scope > .expand');
+    if (rows && !open) { rows.inert = true; rows.setAttribute('aria-hidden', 'true'); }
+  });
+  drawSheet();
   if (!focusNext) return;
   const target = view.querySelector(focusNext);
   focusNext = '';
@@ -323,6 +553,17 @@ defineActions({
   },
   'clear-updates': () => { clearRecentUpdates(); redraw(); },
   'duty-changes-more': () => { if (visit) { visit.expanded = !visit.expanded; redraw(); } },
+  'duty-row': {
+    public: true,
+    allowed: () => !!ui.me,
+    run: el => {
+      const key = el.dataset.key;
+      ui.expanded['duty:' + key] = !isOpen(key);
+      turned = key;
+      focusNext = '[data-act="duty-row"][data-key="' + CSS.escape(key) + '"]';
+      redraw();
+    }
+  },
   'duty-change-service': {
     // This only changes the local view. My Duties and Schedule are already
     // visible in the verified, cached, and View As shells.
@@ -331,24 +572,8 @@ defineActions({
     run: el => {
       const service = data.services.find(item => serviceId(item) === el.dataset.service);
       if (!service || (!isCurrent(service) && !feature('pastServices'))) return;
-      if (!isCurrent(service)) ui.showPast = true;
-      const filter = ui.departmentFilter;
-      const memberHasDutyInFilter = filter !== 'All' && Object.entries(service.assignments || {}).some(([duty, name]) =>
-        name === ui.me && (!el.dataset.duty || el.dataset.duty === duty) && departmentOf(duty)?.name === filter);
-      if (filter !== 'All' && !memberHasDutyInFilter) {
-        ui.departmentFilter = 'All';
-      }
-      Object.assign(ui.schedule, {
-        chosen: true, month: service.date.slice(0, 7), date: service.date,
-        service: serviceId(service), query: '', mode: 'day'
-      });
-      if (!goTo('schedule')) return;
-      const title = document.querySelector('.day-panel-title');
-      if (title) {
-        title.tabIndex = -1;
-        title.focus({ preventScroll: true });
-        title.scrollIntoView({ block: 'start' });
-      }
+      scheduleAt(service);
+      goTo('schedule');
     }
   },
   'open-songs': {
@@ -356,14 +581,17 @@ defineActions({
     run: el => goTo('songs', { service: el.dataset.service })
   },
   'request-open': el => {
-    ui.requestDraft = { owner: ui.me, key: el.dataset.key, note: '', busy: false };
-    focusNext = '#request-note';
+    ui.requestDraft = { owner: ui.me, key: el.dataset.key, note: '', reason: '', busy: false };
     redraw();
   },
-  'request-cancel': el => {
-    ui.requestDraft = null;
-    focusNext = '[data-act="request-open"][data-key="' + CSS.escape(el.dataset.key) + '"]';
+  'request-cancel': () => { if (!ui.requestDraft?.busy) closeDraft(); },
+  'request-reason': el => {
+    const draft = ui.requestDraft;
+    if (!draft || draft.busy) return;
+    draft.reason = draft.reason === el.dataset.reason ? '' : el.dataset.reason;
+    draft.note = withReason(draft.note, draft.reason);
     redraw();
+    if (draft.reason === 'Other') document.getElementById('request-note')?.focus();
   },
   'request-note': el => { if (ui.requestDraft) ui.requestDraft.note = el.value; },
   'request-send': {
@@ -371,7 +599,7 @@ defineActions({
       const service = data.services.find(item => serviceId(item) === form.dataset.service);
       return !!service && (service.assignments || {})[form.dataset.duty] === ui.me;
     },
-    // The note stays in the form until the request is stored, so a failed
+    // The note stays in the sheet until the request is stored, so a failed
     // send can be tried again.
     run: async form => {
       const draft = draftFor(form.dataset.key);

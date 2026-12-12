@@ -1,32 +1,71 @@
-/* View as, inside My Duties for an administrator: pick a member and the app
-   shows itself the way they see it, with changes off (services/view-as.js).
-   The account menu's item, and the banner, lead back. */
+/* View as, inside My Duties for an administrator: search for a member, pick
+   them, and a bar at the bottom shows their next duty with "Open their
+   schedule"; the app then shows itself the way they see it, with changes
+   off (services/view-as.js). The side menu's item, and the banner, lead
+   back. */
 import { html } from '../html.js';
 import { defineActions } from '../actions.js';
-import { data, nameOf } from '../store.js';
-import { goTo } from '../render.js';
+import { data, nameOf, onMemberChange } from '../store.js';
+import { goTo, render as redraw } from '../render.js';
+import { initials } from '../lib/names.js';
+import { dutiesOf, upcoming, serviceClock } from '../lib/services.js';
+import { shortDate } from '../lib/dates.js';
 import { canViewAs, viewingAs, roleOf, startViewAs, stopViewAs, realMember } from '../services/view-as.js';
+import { icon } from '../ui/icons.js';
 
-const GROUPS = [['department leader', 'Department leaders'], ['song editor', 'Song editors'], ['member', 'Members'], ['administrator', 'Administrators']];
+let query = '';
+let picked = '';
+onMemberChange(() => { query = ''; picked = ''; });
+
+const ROLE = { administrator: 'Administrator', 'department leader': 'Leader', 'song editor': 'Song editor', member: 'Member' };
+
+function departmentsOf(name) {
+  return Object.keys(data.rosters || {}).filter(department => (data.rosters[department] || []).includes(name)).sort();
+}
+
+/* "Usher #1 · Sat, Jul 11 · 9:00 AM", or that they have none coming. */
+function nextDuty(name) {
+  const [next] = dutiesOf(name, upcoming(data.services));
+  if (!next) return 'No duties coming up.';
+  return 'Next: ' + next.duty + ' · ' + shortDate(next.service.date) + ' · ' + serviceClock(next.service);
+}
+
+const CHECK = icon('check', { className: 'view-as-check' });
 
 export function render() {
   const me = realMember().memberName;
-  const people = data.members.filter(name => name !== me).slice().sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
-  const roles = new Map(people.map(name => [name, roleOf(name)]));
-  return html`<section class="card">
-    <p class="hint">See the app the way another member sees it: their duties, their tabs and what Manage shows them. Nothing can be changed while you look, and nothing is sent to them.</p>
-    <form class="inline-form" data-act="view-as-start">
-      <select name="member" aria-label="Member to view as" required>
-        <option value="">Choose a member</option>
-        ${GROUPS.map(([role, label]) => {
-          const names = people.filter(name => roles.get(name) === role);
-          return names.length ? html`<optgroup label="${label}">${names.map(name => html`<option value="${name}"${name === viewingAs() ? ' selected' : ''}>${nameOf(name)}</option>`)}</optgroup>` : '';
-        })}
-      </select>
-      <button type="submit" class="primary">View as</button>
-    </form>
-    ${viewingAs() ? html`<button type="button" class="ghost" data-act="view-as-stop">Back to me</button>` : ''}
-  </section>`;
+  const selected = viewingAs() || picked;
+  const people = data.members.filter(name => name !== me).slice().sort((a, b) => nameOf(a).localeCompare(nameOf(b)))
+    .map(name => ({ name, departments: departmentsOf(name), role: ROLE[roleOf(name)] || 'Member' }));
+  const words = query.trim().toLowerCase();
+  const shown = words ? people.filter(person => (nameOf(person.name) + ' ' + person.departments.join(' ')).toLowerCase().includes(words)) : people;
+  return html`<div class="view-as${selected ? ' has-pick' : ''}">
+    <p class="account-lede">See the app the way a member sees it. Nothing you do here changes their duties.</p>
+    <label class="view-as-search">
+      ${icon('search')}
+      <span class="sr-only">Search members</span>
+      <input type="search" name="view-as-query" placeholder="Name or department" autocomplete="off" value="${query}" data-input="view-as-search">
+    </label>
+    <div class="view-as-list" role="listbox" aria-label="Members">
+      ${shown.length ? shown.map(person => {
+        const on = person.name === selected;
+        return html`<button type="button" class="view-as-row${on ? ' is-selected' : ''}" role="option" aria-selected="${on ? 'true' : 'false'}" data-act="view-as-pick" data-member="${person.name}">
+          <span class="view-as-avatar" aria-hidden="true">${initials(nameOf(person.name))}</span>
+          <span class="row-text"><span class="row-name">${nameOf(person.name)}</span><span class="row-detail">${[person.departments.join(', '), person.role].filter(Boolean).join(' · ')}</span></span>
+          ${on ? CHECK : ''}
+        </button>`;
+      }) : html`<p class="view-as-none">No member matches that search.</p>`}
+    </div>
+    ${selected ? html`<section class="view-as-bar" aria-label="Preview">
+      <strong>${viewingAs() ? 'Viewing as ' : 'View as '}${nameOf(selected)}</strong>
+      <p>${nextDuty(selected)}</p>
+      <div class="view-as-bar-actions">
+        <button type="button" class="view-as-open" data-act="view-as-start" data-member="${selected}">Open their schedule</button>
+        ${viewingAs() ? html`<button type="button" class="view-as-cancel" data-act="view-as-stop">Stop</button>`
+          : html`<button type="button" class="view-as-cancel" data-act="view-as-clear">Cancel</button>`}
+      </div>
+    </section>` : ''}
+  </div>`;
 }
 
 defineActions({
@@ -37,10 +76,15 @@ defineActions({
       else goTo('my', { account: 'view-as' });
     }
   },
+  'view-as-search': { allowed: canViewAs, run: el => { query = el.value; redraw(); } },
+  'view-as-pick': { allowed: canViewAs, run: el => { picked = el.dataset.member; redraw(); } },
+  'view-as-clear': { allowed: canViewAs, run: () => { picked = ''; redraw(); } },
   'view-as-start': {
     allowed: canViewAs,
-    run: form => {
-      const name = String(new FormData(form).get('member') || '');
+    run: el => {
+      const name = el.dataset.member;
+      if (name === viewingAs()) { goTo('schedule', { asked: true }); return; }
+      picked = '';
       if (startViewAs(name)) goTo('schedule', { asked: true });
     }
   },

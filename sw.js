@@ -94,6 +94,8 @@ try {
   firebase.messaging().onBackgroundMessage(payload => {
     const data = (payload && payload.data) || {};
     self.registration.showNotification(data.title || 'Worship duty update', { body: data.body || '', icon: 'icon.svg' });
+    // The app icon's number: the count the server sends, else a plain mark until the app opens.
+    if (self.navigator.setAppBadge) (data.badge != null && data.badge !== '' ? self.navigator.setAppBadge(Number(data.badge) || 0) : self.navigator.setAppBadge()).catch(() => {});
   });
 } catch (_error) {
   // Offline: the cached app still opens.

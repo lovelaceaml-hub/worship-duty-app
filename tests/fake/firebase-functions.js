@@ -8,6 +8,7 @@
    either) to make a call fail, and
    window.__fakeDelay = { callableName: ms } to slow one down. */
 import { doc, getDoc, getDocs, collection, setDoc, updateDoc, deleteDoc } from './firebase-firestore.js';
+import { coverHandlers } from './cover-fake.js';
 
 const accounts = window.__fakeAccounts = window.__fakeAccounts || structuredClone((window.__fixture || {}).accounts || {});
 const invites = {};
@@ -22,7 +23,9 @@ const DEFAULT_REASONS = { 'invalid-argument': 'invalid-input', unauthenticated: 
 function fail(code, message = code, reason = '', extra = {}) {
   throw Object.assign(new Error(message), { code: 'functions/' + code, details: Object.assign({ reason: reason || DEFAULT_REASONS[code] || 'server-error' }, extra) });
 }
-const me = () => decodeURIComponent((localStorage.getItem('fake-auth-member') || ''));
+// Who is calling; acting is set while a fake handler acts as another member (cover-fake.js).
+let acting = '';
+const me = () => acting || decodeURIComponent((localStorage.getItem('fake-auth-member') || ''));
 const profileRef = (department, uid) => doc(null, 'departments', department, 'members', uid);
 const clone = value => structuredClone(value);
 
@@ -136,6 +139,47 @@ async function flagDuties(profileData, departmentId, memberUid) {
 async function serviceFor(id) {
   const snapshot = await getDoc(doc(null, 'schedule', id));
   return snapshot.exists() ? snapshot.data() : null;
+}
+
+/* A leader's answer to a swap (a request with type 'swap'), as
+   functions/workflows.js approveSwap: declined while it waits at either
+   step; approved once the teammate accepted, when both still hold their
+   duties and each can take the other's by the planner's rule. */
+async function answerSwap(data, request, service) {
+  const open = data.decision === 'declined' ? ['pending', 'accepted'] : ['accepted'];
+  if (!open.includes(request.status)) {
+    if (request.status === 'pending') fail('failed-precondition', 'The teammate has not accepted this swap yet.', 'swap-not-accepted');
+    fail('failed-precondition', 'That request was already answered or withdrawn.', 'request-closed', { status: request.status });
+  }
+  const answer = async (status, extra = {}) => setDoc(doc(null, 'requests', data.requestId),
+    Object.assign({ status, resolvedAt: Date.now(), resolvedByName: me() }, extra), { merge: true });
+  if (data.decision === 'declined') {
+    await answer('declined');
+    return { ok: true, requestStatus: 'declined' };
+  }
+  if (data.replacementMemberUid) fail('invalid-argument', 'A swap goes to the teammate it names.');
+  if (!service) fail('not-found', 'That service was moved or deleted.', 'service-missing');
+  if (hasStarted(service)) fail('failed-precondition', 'That service has already started.', 'service-started');
+  if ((service.assignments || {})[data.duty] !== request.name) fail('failed-precondition', 'That member is no longer on that duty.', 'not-holder');
+  const partner = await profile(data.departmentId, request.partnerUid);
+  const same = request.returnSvcId === data.serviceId;
+  const other = request.returnDuty ? (same ? service : await serviceFor(request.returnSvcId)) : null;
+  if (request.returnDuty && !other) fail('not-found', 'That service was moved or deleted.', 'service-missing');
+  if (other && (other.assignments || {})[request.returnDuty] !== partner.memberName) fail('failed-precondition', 'The teammate is no longer on that duty.', 'not-holder');
+  const first = Object.assign({}, service.assignments, { [data.duty]: partner.memberName });
+  const second = other ? (same ? first : Object.assign({}, other.assignments)) : null;
+  if (second) second[request.returnDuty] = request.name;
+  const refuse = why => fail(why === 'no-profile' ? 'not-found' : 'failed-precondition', 'That change is not allowed.', why === 'no-profile' ? 'profile-missing' : why);
+  const why = refusal(partner, service, data.duty, first);
+  if (why) refuse(why);
+  if (other) {
+    const back = refusal(await profile(data.departmentId, request.requesterUid), other, request.returnDuty, second);
+    if (back) refuse(back);
+  }
+  await setDoc(doc(null, 'schedule', data.serviceId), Object.assign({}, service, { assignments: first }));
+  if (other && !same) await setDoc(doc(null, 'schedule', request.returnSvcId), Object.assign({}, other, { assignments: second }));
+  await answer('approved', { replacementName: partner.memberName });
+  return { ok: true, requestStatus: 'approved', memberName: partner.memberName };
 }
 
 const handlers = {
@@ -317,6 +361,7 @@ const handlers = {
       const snapshot = await getDoc(doc(null, 'requests', data.requestId));
       if (!snapshot.exists()) fail('not-found', 'The request was not found.', 'request-missing');
       request = snapshot.data();
+      if (request.type === 'swap') return answerSwap(data, request, service);
       if (request.status !== 'pending') fail('failed-precondition', 'That request was already answered or withdrawn.', 'request-closed', { status: request.status });
     }
     const answer = async status => {
@@ -446,6 +491,41 @@ const handlers = {
     }
     return { ok: true, departmentId: data.departmentId, planBatch, saved, skipped };
   },
+  /* My Duties, Swap: the teammates who can take the member's duty, as
+     functions/swaps.js listSwapPartners, by the same rule. */
+  async listSwapPartners(data) {
+    const service = await serviceFor(data.serviceId);
+    if (!service) fail('not-found', 'That service was moved or deleted.', 'service-missing');
+    if (hasStarted(service)) fail('failed-precondition', 'That service has already started.', 'service-started');
+    const department = permissions().departmentForDuty(data.duty);
+    const requester = await profile(department, 'member:' + me());
+    if ((service.assignments || {})[data.duty] !== me()) fail('failed-precondition', 'You are no longer on that duty.', 'not-holder');
+    const roster = (await getDocs(collection(null, 'departments', department, 'members'))).docs.map(item => item.data());
+    const services = (await getDocs(collection(null, 'schedule'))).docs.map(item => item.data()).filter(item => !hasStarted(item))
+      .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+    // As functions/swaps.js swapOptions: each service as it will be after the swap.
+    const own = permissions().DEPARTMENT_DUTIES[department] || [];
+    const partners = [];
+    roster.forEach(person => {
+      const name = person.memberName;
+      if (!name || name === me()) return;
+      const first = Object.assign({}, service.assignments, { [data.duty]: name });
+      const oneWay = !refusal(person, service, data.duty, first);
+      const returns = [];
+      services.forEach(item => own.forEach(other => {
+        const same = item.date === service.date && item.service === service.service;
+        if (returns.length >= 6 || (item.assignments || {})[other] !== name || (same && other === data.duty)) return;
+        const mine = Object.assign({}, service.assignments, { [data.duty]: name });
+        const theirs = same ? mine : Object.assign({}, item.assignments);
+        theirs[other] = me();
+        if (refusal(person, service, data.duty, mine) || refusal(requester, item, other, theirs)) return;
+        returns.push({ serviceId: item.date + '_' + slug(item.service), duty: other, date: item.date, service: item.service, worship: item.worship || '' });
+      }));
+      if (oneWay || returns.length) partners.push({ memberUid: person.memberUid, memberName: name, oneWay, returns });
+    });
+    partners.sort((a, b) => a.memberName.localeCompare(b.memberName));
+    return { ok: true, serviceId: data.serviceId, duty: data.duty, departmentId: department, partners };
+  },
   async checkSheet() {
     mustLeadAny();
     const settings = (await getDoc(doc(null, 'app', 'settings'))).data() || {};
@@ -472,6 +552,10 @@ const handlers = {
     return { ok: true, added, sheetRows: 0, from: data.year + '-12-01', to: (data.year + 1) + '-12-31' };
   }
 };
+
+// Asks to cover (cover-fake.js).
+Object.assign(handlers, coverHandlers({ fail, me, mustLead, refusal, hasStarted, serviceFor, profileRef, resolve: handlers.resolveDutyAttention,
+  runAs: async (name, run) => { acting = name; try { return await run(); } finally { acting = ''; } } }));
 
 export const getFunctions = () => ({ fake: true });
 export function httpsCallable(_functions, name) {

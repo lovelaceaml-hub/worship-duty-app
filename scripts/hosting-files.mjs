@@ -2,7 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 
 const ROOT_FILES = ['index.html', 'permissions-data.js', 'permissions.js', 'firebase-config.js', 'song-lib.js', 'song-seed.js', 'sw.js', 'manifest.json', 'icon.svg'];
-const FOLDERS = { app: '.js', styles: '.css', assets: '.webp' };
+const FOLDERS = { app: ['.js'], styles: ['.css'], assets: ['.webp', '.json'], vendor: ['.js'] };
 
 export const hostingPaths = [...ROOT_FILES, ...Object.keys(FOLDERS)];
 
@@ -10,7 +10,7 @@ export function isHostingFile(relative) {
   if (ROOT_FILES.includes(relative)) return true;
   const [folder, ...parts] = relative.split(path.sep);
   return Object.hasOwn(FOLDERS, folder) && parts.length > 0 &&
-    parts.every(part => part && !part.startsWith('.')) && path.extname(relative) === FOLDERS[folder];
+    parts.every(part => part && !part.startsWith('.')) && FOLDERS[folder].includes(path.extname(relative));
 }
 
 export async function hostingFiles(root) {

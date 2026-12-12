@@ -77,6 +77,8 @@ window.__fake = {
   set: (path, value) => write(path, clone(value), 'test'),
   remove: path => write(path, undefined, 'test'),
   paths: prefix => [...store.keys()].filter(path => path.startsWith(prefix)),
+  /* Whether a listener on `path` has had its first snapshot. */
+  delivered: path => Array.from(listeners).some(listener => listener.ref.path === path && listener.delivered),
   confirmScheduleServer: () => Array.from(listeners).filter(listener => listener.ref.path === 'schedule').forEach(listener => listener.deliver(false))
 };
 
@@ -118,6 +120,7 @@ export function onSnapshot(ref, options, next, fail) {
     deliver: fromCache => {
       const snapshot = changesFor(listener, snapshotOf(ref, fromCache));
       snapshot.metadata = { fromCache };
+      listener.delivered = true;
       callback(snapshot);
     }
   };

@@ -1,12 +1,21 @@
 /* The round button that opens Little Assistant. It is also the notification
    light: its sheep is white and floats when nothing is new, and turns the
    color of the most important waiting item (see services/alerts.js), bobbing
-   with a soft ring in that color. It lives outside #view so live redraws leave
-   the open assistant alone. Problem reports and suggestions go through the
-   assistant, which sends them after the member confirms. */
+   with a soft ring in that color. A tap always opens the chat; anything
+   waiting shows there as Little's own messages, above the conversation
+   (screens/manage/plan-assistant.js). It lives outside #view so live redraws
+   leave it alone.
+   The sheep floats on its own (ui/little-spot.js): at the bottom right by
+   default, above the bottom bar on a phone, and can be dragged anywhere; a
+   double tap on a moved sheep puts it back in the corner. It listens,
+   nods while Little answers and hops when something goes well
+   (ui/little.js, styles/ux-pieces.css). */
 import { SHEEP } from '../services/alerts.js';
+import { floatSheep } from './little-spot.js';
 
-let button = null, openAssistant = null;
+let button = null, openAssistant = null, sheep = null;
+
+const open = () => { if (button && !button.hidden) openAssistant?.(); };
 
 export function syncFeedbackButton(show, assistant = null, alert = { kind: 'none', text: '' }) {
   openAssistant = assistant;
@@ -15,9 +24,12 @@ export function syncFeedbackButton(show, assistant = null, alert = { kind: 'none
     button.type = 'button';
     button.className = 'feedback-button assistant-launch';
     button.setAttribute('aria-haspopup', 'dialog');
-    button.innerHTML = '<span class="assistant-launch-ring" aria-hidden="true"></span><img class="assistant-launch-sheep" alt="" width="58" height="58">';
-    button.addEventListener('click', () => openAssistant?.());
+    // The sheep sits in a wrapper that follows Little's state (ui/little.js:
+    // a tilt, a nod, a hop with three dots), so its own float and bob stay.
+    button.innerHTML = '<span class="assistant-launch-ring" aria-hidden="true"></span><span class="little-motion"><img class="assistant-launch-sheep" alt="" width="58" height="58" draggable="false"></span><span class="little-dots" aria-hidden="true"><i></i><i></i><i></i></span>';
     document.body.appendChild(button);
+    // A long press, right click or the context-menu key opens the chat too.
+    sheep = floatSheep(button, { onTap: open, onMenu: open });
   }
   if (!button) return;
   button.hidden = !show || !openAssistant;
@@ -26,9 +38,10 @@ export function syncFeedbackButton(show, assistant = null, alert = { kind: 'none
     button.dataset.alert = kind;
     button.querySelector('img').src = SHEEP[kind];
   }
-  // The name stays "Ask Little"; what is waiting is its description.
-  if (button.getAttribute('aria-label') !== 'Ask Little') button.setAttribute('aria-label', 'Ask Little');
+  sheep.place();
+  // The name stays "Little Assistant"; what is waiting is its description.
+  if (button.getAttribute('aria-label') !== 'Little Assistant') button.setAttribute('aria-label', 'Little Assistant');
   if (alert.text) button.setAttribute('aria-description', alert.text); else button.removeAttribute('aria-description');
-  const title = 'Ask Little' + (alert.text ? ': ' + alert.text : '');
+  const title = 'Little Assistant' + (alert.text ? ': ' + alert.text : '');
   if (button.title !== title) button.title = title;
 }

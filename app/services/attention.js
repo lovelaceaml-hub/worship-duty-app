@@ -1,9 +1,11 @@
-/* What needs a leader's look in Manage: open change requests, double duties
-   nobody has marked OK, and duties flagged as needing a replacement. Counts
+/* What needs a leader's look in Manage: open change requests, swaps the
+   teammate accepted (ready for a leader to approve), double duties nobody
+   has marked OK, and duties flagged as needing a replacement. Counts
    only what this member may act on. */
 import { draftOnly } from '../preview.js';
 import { data, canonical } from '../store.js';
 import { isOpen } from '../lib/requests.js';
+import { isWaiting } from '../lib/swaps.js';
 import { openDoubleDuties } from '../lib/conflicts.js';
 import { upcoming, serviceId } from '../lib/services.js';
 import { departmentOf } from '../config/duties.js';
@@ -17,6 +19,13 @@ function mine(departments) {
 
 function openRequests() {
   return data.requests.filter(request => isOpen(request, data.services, canonical) && canResolveRequest(request));
+}
+
+/* Swaps a leader can approve now: the teammate said yes. One still waiting
+   for the teammate is not the leader's to act on yet. */
+export function swapsToApprove() {
+  if (draftOnly) return [];
+  return (data.swaps || []).filter(swap => swap.status === 'accepted' && isWaiting(swap, data.services) && canResolveRequest(swap));
 }
 
 export function openConflicts() {
@@ -49,7 +58,8 @@ export function replacementsNeeded() {
 
 export function attentionCounts() {
   const requests = draftOnly ? 0 : openRequests().length;
+  const swaps = swapsToApprove().length;
   const conflicts = openConflicts().length;
   const replacements = replacementsNeeded().length;
-  return { requests, conflicts, replacements, total: requests + conflicts + replacements };
+  return { requests, swaps, conflicts, replacements, total: requests + swaps + conflicts + replacements };
 }

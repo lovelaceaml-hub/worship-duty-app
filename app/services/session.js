@@ -8,6 +8,7 @@ import { renderSoon, setLeaveGuard } from '../render.js';
 import { resetDepartments } from './rosters.js';
 import { acceptPendingInvite } from './departments.js';
 import { watchRequests } from './requests.js';
+import { watchCoverAsks } from './cover.js';
 import { watchSetlists } from '../sync.js';
 import { afterSignIn, unregisterPush, forgetDutyAlerts } from './notifications.js';
 import { countOnce } from './usage.js';
@@ -92,6 +93,7 @@ function setMember(member, user) {
     writeText('wds-me', member.mustChangePin ? null : member.memberName);
   }
   watchRequests();
+  watchCoverAsks();
   watchSetlists(session.status === 'verified');
 }
 

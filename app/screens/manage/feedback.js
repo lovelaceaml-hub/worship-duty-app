@@ -9,6 +9,7 @@ import { KINDS, feedback, loadFeedback, markDone, deleteFeedback } from '../../s
 import { SCREEN_NAMES } from '../../ui/header.js';
 import { isAdmin } from '../../services/access.js';
 import { shortStamp } from '../../lib/dates.js';
+import { undoLater } from '../../ui/undo.js';
 
 function entry(item) {
   const kind = (KINDS.find(([value]) => value === item.kind) || KINDS[0])[1];
@@ -45,7 +46,17 @@ defineActions({
   'feedback-show-done': () => { feedback.showDone = !feedback.showDone; redraw(); },
   'feedback-done': {
     allowed: () => isAdmin(),
-    run: el => { if (confirm('Mark this note done? ' + (el.dataset.name ? nameOf(el.dataset.name) : 'The sender') + ' gets a notification that it was read.')) markDone(el.dataset.id); }
+    run: el => {
+      // Done at once, with Undo; the sender's notification goes when the toast does.
+      const entry = (feedback.list || []).find(item => item.id === el.dataset.id);
+      if (!entry || entry.status === 'done') return;
+      const before = entry.status;
+      undoLater('Marked done. ' + (el.dataset.name ? nameOf(el.dataset.name) : 'The sender') + ' gets a notification if their alerts are on.', {
+        apply: () => { entry.status = 'done'; redraw(); },
+        revert: () => { entry.status = before; redraw(); },
+        commit: () => markDone(entry.id, { quiet: true })
+      });
+    }
   },
   'feedback-delete': {
     allowed: () => isAdmin(),

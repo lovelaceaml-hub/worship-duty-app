@@ -8,21 +8,12 @@ function fileOption(label, id, accept, path, camera = false) {
     <input id="${id}" type="file" aria-label="${label}" accept="${accept}" data-change="assistant-file"${camera ? ' capture="environment"' : ''}></label>`;
 }
 
-export function attachmentPanel(state, sheetLinked) {
+export function attachmentPanel() {
   const images = 'image/png,image/jpeg,image/webp';
   return html`<div class="assistant-attachments" id="assistant-attachments" hidden>
     ${fileOption('Camera', 'assistant-camera', images, 'M3 7h4l2-3h6l2 3h4v13H3ZM16 13a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z', true)}
     ${fileOption('Photos', 'assistant-photos', images, 'M3 4h18v16H3ZM3 17l6-6 4 4 3-3 5 5M16 8h.01')}
     ${fileOption('Files', 'assistant-file', images + ',.csv,.tsv,.xlsx,text/csv,text/tab-separated-values,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'M8 14l8-8a3 3 0 0 1 4 4L10 20a5 5 0 0 1-7-7L14 2')}
-    <div class="assistant-sheet-options">
-      ${sheetLinked ? html`<button type="button" data-act="assistant-sheet">Use linked Google Sheet</button>` : ''}
-      <details${state.table ? ' open' : ''}><summary>Paste rows or a Sheets link</summary>
-        <form class="assistant-form" data-act="assistant-table">
-          <textarea aria-label="Rows with column headers or a Sheets link" name="table" rows="3" maxlength="60000" data-input="assistant-table-edit" placeholder="Paste rows with column headers or a Google Sheets link">${state.table}</textarea>
-          <button type="submit">Review rows ${arrow}</button>
-        </form>
-      </details>
-    </div>
   </div>`;
 }
 

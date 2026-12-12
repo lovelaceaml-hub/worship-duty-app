@@ -1,6 +1,6 @@
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { startServer, launch, openPage, unlock, signIn } from './harness.mjs';
+import { startServer, launch, openPage, unlock, signIn, openAssistant } from './harness.mjs';
 
 let server, browser;
 before(async () => { server = await startServer(); browser = await launch(); });
@@ -61,7 +61,7 @@ test('assistant renders catalog-verified song review in place without a Firestor
     } });
   });
   const writesBefore = await page.evaluate(() => window.__fake.writes.length);
-  await page.getByRole('button', { name: 'Ask Little', exact: true }).click();
+  await openAssistant(page);
   const assistant = page.getByRole('dialog', { name: 'Little Assistant' });
   await assistant.getByRole('button', { name: 'Add attachment' }).click();
   await assistant.locator('#assistant-file').setInputFiles({

@@ -114,7 +114,7 @@ export async function markDoubleDuty(service, name, ok) {
    server saves it in app/settings okPairs, which every device then reads. */
 export const canSetOkPair = duties => duties.length === 2 && duties.some(duty => canManageDepartment((departmentOf(duty) || {}).name));
 
-export async function setOkPair(duties, ok) {
+export async function setOkPair(duties, ok, { quiet = false } = {}) {
   const [a, b] = duties;
   const key = okPairKey(a, b);
   const before = data.settings.okPairs;
@@ -124,11 +124,14 @@ export async function setOkPair(duties, ok) {
   try {
     const result = await call('setOkPair', { duties: [a, b], ok });
     data.settings.okPairs = result.okPairs;
-    notice(ok ? dutyName(a) + ' and ' + dutyName(b) + ' are OK together for anyone now.'
+    if (!quiet) notice(ok ? dutyName(a) + ' and ' + dutyName(b) + ' are OK together for anyone now.'
       : dutyName(a) + ' and ' + dutyName(b) + ' together are a double duty again.');
+    renderSoon();
+    return true;
   } catch (error) {
     data.settings.okPairs = before;
     notice('That was not saved: ' + problem(error), true);
+    renderSoon();
+    return false;
   }
-  renderSoon();
 }

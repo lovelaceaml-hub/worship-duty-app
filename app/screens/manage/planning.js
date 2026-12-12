@@ -6,7 +6,6 @@ import { html } from '../../html.js';
 import { defineActions } from '../../actions.js';
 import { data, ui, nameOf } from '../../store.js';
 import { empty } from '../../ui/components.js';
-import { notice } from '../../ui/banners.js';
 import { departmentOf, dutyName } from '../../config/duties.js';
 import { upcoming, serviceId } from '../../lib/services.js';
 import { shortDate, todayISO, addDays } from '../../lib/dates.js';
@@ -15,13 +14,14 @@ import { fillDuties } from '../../lib/fill.js';
 import { byTitle } from '../../lib/names.js';
 import { roster, profileOf, loadRoster, refreshRosters } from '../../services/rosters.js';
 import { legacyRoster } from '../../services/departments.js';
-import { saveDuty } from '../../services/planner.js';
 import { openConflicts } from '../../services/attention.js';
 import { canEditDuty } from '../../services/access.js';
 import { canSetOkPair } from '../../services/schedule.js';
 import { managedDepartment, shownFor, departmentsShown, serviceById } from './scope.js';
 import { openServiceFromChecks } from './services.js';
 import { planContext, needsLook } from './plan-cell.js';
+import { saveDutyWithUndo } from '../../ui/undo-duty.js';
+import { railLayout } from '../../ui/pieces.js';
 
 function conflicts(stats) {
   const list = openConflicts().filter(item => shownFor(managedDepartment())(item.service));
@@ -29,7 +29,7 @@ function conflicts(stats) {
   return html`<div class="card conflict-list">${list.map(({ service, conflict }) => html`<article class="conflict">
     <div class="conflict-head">
       <h3 class="conflict-who">${nameOf(conflict.name)} <span>${conflict.duties.map(dutyName).join(' + ')}</span></h3>
-      ${draftOnly ? '' : html`<button type="button" class="link small" data-act="double-duty" data-service="${serviceId(service)}" data-name="${conflict.name}" data-ok="true">Mark OK</button>`}
+      ${draftOnly ? '' : html`<button type="button" class="ghost small mark-ok" data-act="double-duty" data-service="${serviceId(service)}" data-name="${conflict.name}" data-ok="true">Mark OK</button>`}
     </div>
     <button type="button" class="link small conflict-when" data-act="planning-checks-open" data-service="${serviceId(service)}">${shortDate(service.date)} · ${service.worship} ${service.service}</button>
     ${draftOnly ? '' : conflict.duties.filter(canEditDuty).map(duty => {
@@ -54,7 +54,7 @@ function openDuties(coming) {
     return missing.length ? { service, missing } : null;
   }).filter(Boolean);
   return html`<section class="card">
-    <h3 class="card-subtitle">Not filled, next 4 weeks</h3>
+    <h3 class="card-subtitle" id="plan-open">Not filled, next 4 weeks</h3>
     <p class="hint">Duties services like these usually have. Fill them in the month plan.</p>
     ${rows.length ? rows.map(({ service, missing }) => html`<p class="open-duty"><button type="button" class="link open-duty-when" data-act="planning-checks-open" data-service="${serviceId(service)}">${shortDate(service.date)} · ${service.service}</button>
       <span>${missing.map(dutyName).join(', ')}</span></p>`) : html`<p class="hint">Every service in the next 4 weeks has its usual duties filled.</p>`}
@@ -72,7 +72,7 @@ function namesToCheck(coming) {
     .filter(item => item.look && !item.look.double).map(item => Object.assign(item, { why: item.look.note }));
   if (!rows.length) return '';
   return html`<section class="card">
-    <h3 class="card-subtitle">Names to check, next 4 weeks</h3>
+    <h3 class="card-subtitle" id="plan-names">Names to check, next 4 weeks</h3>
     <p class="hint">People on a duty they can no longer take. Give it to someone else in the month plan.</p>
     ${rows.map(({ service, duty, why }) => html`<p class="open-duty"><button type="button" class="link open-duty-when" data-act="planning-checks-open" data-service="${serviceId(service)}">${shortDate(service.date)} · ${service.service}</button>
       <span>${dutyName(duty)}: ${nameOf(service.assignments[duty])} (${why.charAt(0).toLowerCase() + why.slice(1)})</span></p>`)}
@@ -92,7 +92,7 @@ function workloadTable(stats) {
       roster(department).some(profile => profile.memberName === name));
   names.sort((a, b) => recentLoad(stats, b) - recentLoad(stats, a) || byTitle(a, b));
   return html`<section class="card">
-    <h3 class="card-subtitle">Who is serving how much</h3>
+    <h3 class="card-subtitle" id="plan-load">Who is serving how much</h3>
     <p class="hint">Duties each member has, busiest first (the last 8 weeks plus the ones coming up).</p>
     <div class="table-wrap scroll-x" tabindex="0" role="region" aria-label="Who is serving how much"><table class="table">
       <thead><tr><th>Member</th><th>4 weeks</th><th>8 weeks</th><th>Coming up</th><th>So far in ${year}</th><th>Last served</th><th>Next</th></tr></thead>
@@ -109,12 +109,15 @@ export function render() {
   departmentsShown().forEach(department => loadRoster(department.name));
   const stats = workload(data.services, data.members, todayISO());
   // Every coming service: one where the department has no one yet needs it most.
-  return html`<h3 class="section-heading">Double duties</h3>
-    ${conflicts(stats)}
-    ${okPairs()}
-    ${namesToCheck(upcoming(data.services))}
-    ${openDuties(upcoming(data.services))}
-    ${workloadTable(stats)}`;
+  const parts = [
+    ['plan-double', 'Double duties', html`<h3 class="section-heading" id="plan-double">Double duties</h3>${conflicts(stats)}`],
+    ['plan-ok', 'Always OK together', okPairs(), 1],
+    ['plan-names', 'Names to check', namesToCheck(upcoming(data.services))],
+    ['plan-open', 'Not filled', openDuties(upcoming(data.services))],
+    ['plan-load', 'Who is serving how much', workloadTable(stats)]
+  ].filter(([, , markup]) => String(markup).trim());
+  // "On this page" leads to each part (ui/pieces.js).
+  return railLayout(parts.map(([id, label, , depth]) => ({ id, label, depth: depth || 0 })), parts.map(([, , markup]) => markup));
 }
 
 /* The two duties marked always OK together, for anyone, with a way back
@@ -123,7 +126,7 @@ function okPairs() {
   const saved = Array.isArray(data.settings.okPairs) ? data.settings.okPairs : [];
   if (!saved.length) return '';
   return html`<section class="card">
-    <h3 class="card-subtitle">Always OK together</h3>
+    <h3 class="card-subtitle" id="plan-ok">Always OK together</h3>
     <p class="hint">Anyone may hold these two duties in one service. Fill may propose them together.</p>
     ${saved.map(key => {
       const duties = key.split(' + ');
@@ -155,12 +158,7 @@ defineActions({
       const service = serviceById(el.dataset.service);
       const profile = profileOf(departmentOf(el.dataset.duty).name, el.dataset.uid);
       if (!service || !profile) return;
-      const holder = (service.assignments || {})[el.dataset.duty] || '';
-      if (!confirm('Give ' + dutyName(el.dataset.duty) + ' on ' + shortDate(service.date) + ' ' + service.service + ' to ' + nameOf(profile.memberName) + '?' +
-        (holder ? ' ' + nameOf(holder) + ' comes off it.' : ''))) return;
-      saveDuty(service, el.dataset.duty, profile).then(saved => {
-        if (saved) notice(nameOf(profile.memberName) + ' has ' + dutyName(el.dataset.duty) + ' on ' + shortDate(service.date) + ' now.');
-      });
+      saveDutyWithUndo(service, el.dataset.duty, profile);
     }
   }
 });
