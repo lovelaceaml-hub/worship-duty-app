@@ -70,11 +70,55 @@ html[data-appearance="prism"] #view .sch-daycard .sch-time[aria-pressed="true"] 
 :root[data-appearance="prism"] #song-root .guide-slot-text { grid-template-columns: 118px minmax(0, 1fr); }
 :root[data-appearance="prism"] #song-root .guide-slot .guide-label { white-space: nowrap; }
 :root[data-appearance="prism"] #song-root .guide-results { padding-inline: 12px !important; }
-:root[data-appearance="prism"] #song-root .guide-tag { flex: none; padding: 2px 7px; font-size: 0.6875rem; }
 :root[data-appearance="prism"] #song-root .guide-result .title { min-width: 0; }
 
 /* ---- Can't make it: a swipe left on a phone (gestures.js, 640px and under), a button elsewhere ---- */
 @media (pointer: coarse) and (max-width: 640px) {
   html[data-appearance="prism"] #view .duty-row-actions .duty-ask { display: none; }
   html[data-appearance="prism"] #view .duty-row-actions:not(:has(> :not(.duty-ask))) { display: none; }
+}
+
+/* ---- Songs on Home only (Anthony, 2026-12-12): every song shows its length,
+   a chosen song glows instead of carrying a tag, a filter button sits before
+   the search, and the preparation songs show their total time ---- */
+:root[data-appearance="prism"] #song-root .guide-search-row { display: flex; align-items: center; gap: 8px; margin: 10px 0 4px; }
+:root[data-appearance="prism"] #song-root .guide-search-row input.guide-search { flex: 1; min-width: 0; margin: 0; }
+:root[data-appearance="prism"] #song-root .guide-filter { display: grid; place-items: center; flex: none; width: 40px; min-width: 40px; height: 40px; min-height: 40px; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: var(--surface); color: var(--muted); cursor: pointer; }
+:root[data-appearance="prism"] #song-root .guide-filter svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+:root[data-appearance="prism"] #song-root .guide-filter[aria-expanded="true"] { border-color: var(--ink); color: var(--ink); }
+:root[data-appearance="prism"] #song-root .guide-filter.is-on { border-color: var(--accent); background: var(--accent-fill); color: var(--on-accent); }
+:root[data-appearance="prism"] #song-root .guide-filter-choices { margin: 6px 0 4px; }
+:root[data-appearance="prism"] #song-root .guide-filter-on { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 6px 2px 4px; color: var(--muted); font-size: 0.8125rem; }
+
+:root[data-appearance="prism"] #song-root .guide-result { grid-template-columns: 34px minmax(0, 1fr) auto; }
+:root[data-appearance="prism"] #song-root .guide-result .time,
+:root[data-appearance="prism"] #song-root .guide-prep .time { color: var(--muted); font-size: 0.75rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+:root[data-appearance="prism"] #song-root .guide-result.is-static { cursor: default; }
+
+:root[data-appearance="prism"] #song-root .guide-hit.is-picked .guide-result {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent), 0 0 14px color-mix(in srgb, var(--accent) 40%, transparent);
+}
+:root[data-appearance="prism"] #song-root .guide-hit.is-picked .guide-result .title { color: var(--ink); font-weight: 600; }
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-appearance="prism"] #song-root .guide-hit.is-picked .guide-result { animation: guide-glow 2.4s ease-in-out infinite alternate; }
+}
+@keyframes guide-glow {
+  from { box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent), 0 0 6px color-mix(in srgb, var(--accent) 25%, transparent); }
+  to { box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent), 0 0 16px color-mix(in srgb, var(--accent) 50%, transparent); }
+}
+
+:root[data-appearance="prism"] #song-root .guide-prep-total { color: var(--muted); font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+:root[data-appearance="prism"] #song-root .guide-prep li { grid-template-columns: 34px minmax(0, 1fr) auto auto auto; }
+:root[data-appearance="prism"] #song-root .guide-prep .guide-song { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:root[data-appearance="prism"] #song-root .guide-move { display: inline-flex; gap: 2px; }
+:root[data-appearance="prism"] #song-root .guide-move .icon-button[disabled] { opacity: .3; }
+:root[data-appearance="prism"] #song-root .guide-slot:has(> .guide-slot-clear) { grid-template-columns: minmax(0, 1fr) auto auto; }
+:root[data-appearance="prism"] #song-root .guide-slot-clear { flex: none; width: 32px; min-width: 32px; height: 32px; min-height: 32px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--muted); }
+
+:root[data-appearance="prism"] #song-root .guide-browse { margin-top: 16px; }
+:root[data-appearance="prism"] #song-root .age-detail.can-manage li { grid-template-columns: 56px minmax(0, 1fr) auto auto; align-items: baseline; }
+:root[data-appearance="prism"] #song-root .age-detail li.age-add-row { display: block; margin-top: 2px; }
+@media (pointer: coarse) {
+  :root[data-appearance="prism"] #song-root :is(.guide-filter, .guide-slot-clear, .guide-move .icon-button) { width: 44px; min-width: 44px; height: 44px; min-height: 44px; }
 }

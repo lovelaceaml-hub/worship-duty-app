@@ -94,6 +94,36 @@ test('a coloured sheep opens the chat with what is waiting as Little’s message
   assert.deepEqual(errors, []);
 });
 
+/* Each of Little's messages has a clear button, and Clear all takes them all;
+   a cleared one stays cleared after a reload until it changes. */
+test('Little’s messages can be cleared one at a time or all at once', async t => {
+  const server = await startServer('.');
+  t.after(server.stop);
+  const browser = await launch();
+  t.after(() => browser.close());
+  const { page, errors } = await openPage(browser, server.url, { fixture: waitingFixture });
+  await unlock(page);
+  await signIn(page, 'B. Adam');
+  const sheep = page.locator('.assistant-launch');
+  await page.waitForFunction(() => document.querySelector('.assistant-launch')?.dataset.alert === 'x');
+  await sheep.click();
+  const dialog = page.getByRole('dialog', { name: 'Little Assistant' });
+  await dialog.waitFor();
+  const notes = dialog.locator('.assistant-noticed .little-note');
+  assert.equal(await notes.count(), 3);
+  await dialog.getByRole('button', { name: 'Clear: 1 duty needs a replacement' }).click();
+  await page.waitForFunction(() => document.querySelectorAll('.assistant-noticed .little-note').length === 2);
+  assert.deepEqual(await notes.evaluateAll(rows => rows.map(row => row.dataset.alert)), ['warning', 'check']);
+  await dialog.locator('.little-clear-all [data-act="little-clear"]', { hasText: 'Clear all' }).click();
+  await dialog.locator('.assistant-noticed').waitFor({ state: 'detached' });
+  await page.reload();
+  await unlock(page);
+  await page.locator('.assistant-launch').click();
+  await dialog.waitFor();
+  assert.equal(await dialog.locator('.assistant-noticed').count(), 0, 'cleared messages stay cleared');
+  assert.deepEqual(errors, []);
+});
+
 test('the white sheep opens the chat on the usual welcome', async t => {
   const server = await startServer('.');
   t.after(server.stop);

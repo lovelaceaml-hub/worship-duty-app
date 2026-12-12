@@ -7,8 +7,9 @@
    > green (a change you asked for was approved) > white. Pink (a reply
    waiting) needs replies stored on the server, so it is not shown yet.
    Leader items stay until handled; blue, purple and green clear once the
-   member opens the My Duty tab. */
-import { data, ui, canonical, readJSON, writeJSON, onMyDuties } from '../store.js';
+   member opens the My Duty tab. In Little's chat a member can also clear a
+   card by hand (littleAlerts, clearAlerts). */
+import { data, loaded, ui, canonical, readJSON, writeJSON, onMyDuties } from '../store.js';
 import { dutiesOf, upcoming, startsAt } from '../lib/services.js';
 import { hasStarted } from '../lib/requests.js';
 import { pacificNow } from '../lib/dates.js';
@@ -100,11 +101,52 @@ export function markAlertsSeen(attention = canManageAnyDepartment() ? attentionC
   writeJSON(seenKey(), allAlerts(attention).map(signature));
 }
 
+/* Clearing Little's cards (Anthony, 2026-12-12): a member can clear one
+   card, or all of them, from Little's welcome. A cleared card stays away
+   until it changes (another count or kind) or until it goes and comes
+   back, such as "You serve soon" for the next duty. The Tasks page still
+   lists everything, so nothing is lost. */
+const clearedKey = () => 'wds-little-cleared-' + (ui.me || '');
+
+/* The cleared cards still waiting; the rest are forgotten, but only once
+   the schedule and the change requests have loaded, so a card missing for
+   a moment while the app starts stays cleared. */
+function stillCleared(alerts) {
+  if (!ui.me) return [];
+  const cleared = readJSON(clearedKey(), []);
+  if (!Array.isArray(cleared) || !cleared.length) return [];
+  if (!loaded.schedule || !loaded.requests) return cleared;
+  const now = alerts.map(signature);
+  const kept = cleared.filter(sig => now.includes(sig));
+  if (kept.length !== cleared.length) writeJSON(clearedKey(), kept);
+  return kept;
+}
+
+/* What Little shows: everything waiting but the cards cleared. */
+export function littleAlerts(attention) {
+  const alerts = allAlerts(attention);
+  const cleared = stillCleared(alerts);
+  return cleared.length ? alerts.filter(item => !cleared.includes(signature(item))) : alerts;
+}
+
+/* Clear one card (its alertKey) or, with none, every card showing. */
+export function clearAlerts(key = null) {
+  if (!ui.me || viewingAs()) return;
+  const alerts = allAlerts();
+  const keys = key ? [key] : alerts.map(signature);
+  const cleared = stillCleared(alerts);
+  writeJSON(clearedKey(), Array.from(new Set(cleared.concat(keys))));
+}
+
+export const alertKey = signature;
+
 /* The sheep's colour: the first item waiting that is new since Little was
    last opened, or the white sheep. */
 export function currentAlert(attention = {}) {
   const seen = ui.me ? readJSON(seenKey(), []) : [];
-  return allAlerts(attention).find(item => !seen.includes(signature(item))) || NONE;
+  const alerts = allAlerts(attention);
+  stillCleared(alerts); // forget cleared cards that are no longer waiting
+  return alerts.find(item => !seen.includes(signature(item))) || NONE;
 }
 
 /* Go to where an item is handled. */

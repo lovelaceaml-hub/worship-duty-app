@@ -32,7 +32,7 @@ import { roster, loadRoster, profileNamed } from '../services/rosters.js';
 import { openService } from '../screens/manage/services.js';
 import { draftEmptyDuties } from '../screens/manage/plan-fill.js';
 import { setManagedDepartment } from '../screens/manage/scope.js';
-import { planner, view as songView } from '../presider/state.js';
+import { planner } from '../presider/state.js';
 import { songNumber } from '../presider/catalog.js';
 import { icon } from './icons.js';
 import { scheduleAt } from '../screens/schedule/index.js';
@@ -121,8 +121,8 @@ function whenMounted(selector, wait = 5000) {
 async function openSong(song) {
   if (!goTo('songs')) return;
   if (!await whenMounted('#song-root[data-mounted]') || ui.tab !== 'songs') return;
-  Object.assign(songView, { section: 'library', search: songNumber(song), category: 'All', page: 0, more: 0, openSong: song.id });
-  (await import('../presider/index.js')).draw();
+  // Home is where songs are found: the song, with who sang it and when open.
+  (await import('../presider/index.js')).showSong(songNumber(song), song.id);
 }
 
 /* ---- songs (the New Song list, loaded once when a presider searches) ---- */
