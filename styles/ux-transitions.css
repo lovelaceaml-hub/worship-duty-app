@@ -1,31 +1,11 @@
-/* Shared-element transitions (app/ui/transitions.js) and phone gestures
-   (app/ui/gestures.js). Motion is transform and opacity only; under Reduce
+/* Phone gestures (app/ui/gestures.js); the shared-element transitions of
+   app/ui/transitions.js are styled in motion.css. Motion is transform and opacity only; under Reduce
    Motion the screen swaps at once and nothing springs or bounces. */
 
-/* ---- view transitions ---- */
-
-::view-transition-group(root),
-::view-transition-group(wds-hero) {
-  animation-duration: .42s;
-  animation-timing-function: cubic-bezier(.16, 1, .3, 1);
-}
-::view-transition-old(root) { animation: vt-out .22s cubic-bezier(.16, 1, .3, 1) both; }
-::view-transition-new(root) { animation: vt-in .38s cubic-bezier(.16, 1, .3, 1) both; }
-/* The card keeps its text unstretched while it grows into the header. */
-::view-transition-group(wds-hero) { overflow: clip; border-radius: 20px; }
-::view-transition-old(wds-hero),
-::view-transition-new(wds-hero) { height: 100%; object-fit: none; object-position: left top; }
-::view-transition-old(wds-hero) { animation-duration: .2s; }
-@keyframes vt-out { to { opacity: 0; } }
-@keyframes vt-in { from { opacity: 0; } }
-
-/* The screen's own entrance would play twice inside a transition. */
-html[data-vt="running"] #view[data-enter],
-html[data-vt="running"] #view[data-enter] * { animation: none !important; }
-
-@media (prefers-reduced-motion: reduce) {
-  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
-}
+/* ---- view transitions ----
+   Named in one place: styles/motion.css (the header and tabs stay, the
+   screen fades and rises on a tab change, slides 24px on a push, and the
+   card grows into the page's header). */
 
 /* ---- phone gestures ---- */
 
@@ -61,27 +41,46 @@ html[data-vt="running"] #view[data-enter] * { animation: none !important; }
 .edge-back[data-state="pull"], .edge-back[data-state="ready"] { opacity: 1; transition: opacity .2s ease; }
 .edge-back[data-state="ready"] { color: var(--ink, #111113); border-color: var(--ink, #111113); }
 
-/* Pull to refresh: the white sheep comes down with the finger, bounces
-   while the app checks, then settles back up. */
+/* Pull to refresh: the white sheep comes down with the finger inside a
+   52px ring that fills as it comes (--p, 0 to 1, openai.com's progress
+   ring). Full, the ring turns ink and the sheep pops on a spring. While the
+   app checks, the ring spins and the sheep bobs, with "Little is on it!"
+   shimmering under it; done, the ring draws a tick, then all settles up. */
 .pull-sheep {
-  position: fixed; z-index: 60; top: calc(env(safe-area-inset-top, 0px) - 52px); left: 50%;
-  width: 44px; height: 44px; margin-left: -22px; pointer-events: none; opacity: 0;
-  transform: translateY(var(--pull, 0px)) rotate(var(--spin, 0deg));
+  position: fixed; z-index: 75; top: calc(env(safe-area-inset-top, 0px) - 40px); left: 50%;
+  display: grid; justify-items: center; gap: 6px; width: 160px; margin-left: -80px; pointer-events: none; opacity: 0;
+  transform: translateY(var(--pull, 0px));
 }
-.pull-sheep img { display: block; width: 44px; height: 44px; filter: drop-shadow(0 4px 10px rgba(0, 0, 0, .12)); }
-.pull-sheep[data-state="pull"], .pull-sheep[data-state="ready"] { opacity: 1; }
-.pull-sheep[data-state="ready"] img { transform: scale(1.08); transition: transform .2s cubic-bezier(.34, 1.56, .64, 1); }
-.pull-sheep[data-state="refreshing"] { opacity: 1; transition: transform .35s cubic-bezier(.34, 1.56, .64, 1); }
-.pull-sheep[data-state="refreshing"] img { animation: sheep-bounce .7s cubic-bezier(.16, 1, .3, 1) infinite; }
-.pull-sheep[data-state="settle"] { opacity: 0; transition: transform .45s cubic-bezier(.16, 1, .3, 1), opacity .3s ease .1s; }
+.pull-ring { position: relative; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: var(--surface, #fff); box-shadow: 0 6px 18px rgba(0, 0, 0, .10); }
+.pull-ring svg { position: absolute; inset: 0; width: 52px; height: 52px; fill: none; stroke-linecap: round; }
+.pull-ring .pull-arc { transform: rotate(-90deg); }
+.pull-ring .pull-track { stroke: var(--line, #e7e7ea); stroke-width: 2.5; }
+.pull-ring .pull-fill { stroke: var(--muted, #6e6e73); stroke-width: 2.5; stroke-dasharray: 1; stroke-dashoffset: calc(1 - var(--p, 0)); transition: stroke .2s; }
+.pull-ring .pull-tick { stroke: var(--ink, #111113); stroke-width: 2.4; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; }
+.pull-sheep img { display: block; width: 36px; height: 36px; transition: transform .38s var(--ease-spring, cubic-bezier(.34, 1.36, .64, 1)), opacity .2s; }
+.pull-label { color: var(--muted, #6e6e73); font-size: 0.75rem; font-weight: 600; opacity: 0; transition: opacity .2s; }
+.pull-sheep:is([data-state="pull"], [data-state="ready"], [data-state="refreshing"], [data-state="done"]) { opacity: 1; }
+.pull-sheep[data-state="ready"] .pull-fill { stroke: var(--ink, #111113); }
+.pull-sheep[data-state="ready"] img { transform: scale(1.08); }
+.pull-sheep[data-state="refreshing"] { transition: transform .35s var(--ease-spring, cubic-bezier(.34, 1.36, .64, 1)); }
+.pull-sheep[data-state="refreshing"] .pull-fill { stroke: var(--ink, #111113); stroke-dashoffset: .75; transition: none; }
+.pull-sheep[data-state="refreshing"] .pull-arc { animation: pull-spin .9s linear infinite; }
+.pull-sheep[data-state="refreshing"] img { animation: sheep-bounce .7s var(--ease-rise, cubic-bezier(.16, 1, .3, 1)) infinite; }
+.pull-sheep:is([data-state="refreshing"], [data-state="done"]) .pull-label { opacity: 1; }
+.pull-sheep[data-state="done"] .pull-fill { stroke: var(--ink, #111113); stroke-dashoffset: 0; }
+.pull-sheep[data-state="done"] img { opacity: 0; }
+.pull-sheep[data-state="done"] .pull-tick { opacity: 1; animation: draw .4s var(--ease-draw, ease) forwards; }
+.pull-sheep[data-state="settle"] { opacity: 0; transition: transform .45s var(--ease-rise, cubic-bezier(.16, 1, .3, 1)), opacity .3s ease .1s; }
+@keyframes pull-spin { from { transform: rotate(-90deg); } to { transform: rotate(270deg); } }
 @keyframes sheep-bounce {
   0%, 100% { transform: translateY(0) scale(1); }
-  35% { transform: translateY(-12px) scale(1.04, .97); }
+  35% { transform: translateY(-6px) scale(1.04, .97); }
   60% { transform: translateY(0) scale(1.06, .94); }
 }
 
 @media (prefers-reduced-motion: reduce) {
   [data-swipe-state] > *, .edge-back, .pull-sheep, .pull-sheep img { transition: none !important; }
-  .pull-sheep[data-state="refreshing"] img { animation: none; }
-  .pull-sheep { transform: translateY(var(--pull, 0px)); }
+  .pull-sheep[data-state="refreshing"] :is(img, .pull-arc) { animation: none; }
+  .pull-sheep[data-state="ready"] img { transform: none; }
+  .pull-sheep[data-state="done"] .pull-tick { stroke-dashoffset: 0; }
 }

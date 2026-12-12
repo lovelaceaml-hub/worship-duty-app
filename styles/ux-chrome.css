@@ -33,13 +33,30 @@ html[data-appearance="prism"] .header :is(.header-settings, .header-view) { widt
 /* The menu button: two thin lines at the left edge, no box; a press shows a pill. */
 html[data-appearance="prism"] .header .menu-button { justify-self: start; margin-left: -9px; }
 
+/* Phones: round 44px glass buttons (motion.css .glass-btn): the menu on
+   the left, View options, search and Settings on the right, the screen's
+   name centred between them, 17px. */
 @media (max-width: 640px) {
-  html[data-appearance="prism"] .header { grid-template-columns: 38px minmax(0, 1fr) auto; gap: var(--s-2); }
-  html[data-appearance="prism"] .header-tools { gap: 0; }
-  /* 38px targets, no boxes; a soft pill only on press. */
-  html[data-appearance="prism"] .header-icon { width: 38px; height: 38px; }
-  html[data-appearance="prism"] .header-icon .ic { width: 21px; height: 21px; }
-  html[data-appearance="prism"] .header .menu-button { margin-left: -8px; }
+  /* The side columns size to their buttons, so the title never runs under
+     the icons on a narrow phone; it centres in the room between them. */
+  html[data-appearance="prism"] .header { grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--s-2); }
+  html[data-appearance="prism"] .header > .menu-button { grid-column: 1; justify-self: start; }
+  html[data-appearance="prism"] .header > .header-title { grid-column: 2; justify-self: center; min-width: 0; max-width: 100%; overflow: hidden; }
+  html[data-appearance="prism"] .header > .header-title .brand-screen { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  html[data-appearance="prism"] .header > .header-tools { grid-column: 3; justify-self: end; gap: 8px; }
+  html[data-appearance="prism"] .header-icon,
+  html[data-appearance="prism"] .header :is(.header-settings, .header-view) {
+    width: 44px; height: 44px; background: var(--glass-bg);
+    -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+    box-shadow: inset 0 0 0 1px var(--glass-ring), 0 6px 18px rgba(0, 0, 0, .06), 0 1px 2px rgba(0, 0, 0, .04);
+  }
+  html[data-appearance="prism"] .header-icon:is(:hover, :active, .is-pressed, [aria-expanded="true"]) { background: color-mix(in srgb, var(--surface) 90%, transparent); }
+  html[data-appearance="prism"] .header-icon .ic { width: 22px; height: 22px; stroke-width: 1.9; }
+  html[data-appearance="prism"] .header .menu-button { margin-left: 0; }
+  html[data-appearance="prism"] .header .header-title .brand-screen { font-size: 1.0625rem; font-weight: 650; letter-spacing: -.01em; }
+}
+@media (max-width: 640px) and (prefers-reduced-transparency: reduce) {
+  html[data-appearance="prism"] .header-icon { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 
 /* ---- the sheets ---- */
@@ -51,13 +68,15 @@ html[data-appearance="prism"] .header .menu-button { justify-self: start; margin
   border: 1px solid var(--line); border-bottom: 0; border-radius: var(--r-3) var(--r-3) 0 0;
   background: var(--surface); color: var(--ink); box-shadow: 0 -12px 40px rgba(0, 0, 0, .12);
 }
-.ux-sheet::backdrop { background: rgba(0, 0, 0, .28); }
-html[data-appearance] dialog[open].ux-sheet { animation: ux-sheet-up .4s var(--ease-rise, ease) both; }
-@keyframes ux-sheet-up { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+/* It slides up as every sheet does (motion.css); on a computer it is a
+   centred dialog that scales in. */
 @media (min-width: 641px) {
   .ux-sheet { inset: 0; width: min(480px, calc(100% - 48px)); margin: auto; border-bottom: 1px solid var(--line); border-radius: var(--r-3); box-shadow: var(--dialog-shadow, 0 20px 60px rgba(0, 0, 0, .18)); }
-  html[data-appearance] dialog[open].ux-sheet { animation-name: ux-sheet-in; }
-  @keyframes ux-sheet-in { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: none; } }
+  html[data-appearance] dialog[open].ux-sheet { animation: dialog-in .22s var(--ease-dialog) both; }
+}
+/* The grab handle every phone sheet shows at its top. */
+@media (max-width: 640px) {
+  .ux-sheet::before { content: ""; display: block; width: 36px; height: 5px; margin: 8px auto 0; border-radius: 3px; background: var(--field-line); }
 }
 .ux-sheet-head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); padding: var(--s-3) var(--s-3) var(--s-2) var(--s-5); background: var(--surface); }
 .ux-sheet-head h2 { margin: 0; color: var(--ink); font-size: 1.0625rem; font-weight: 650; letter-spacing: -.01em; }
@@ -73,21 +92,31 @@ html[data-appearance] dialog[open].ux-sheet { animation: ux-sheet-up .4s var(--e
 .ux-empty { margin: var(--s-2) 0 var(--s-4); color: var(--muted); font-size: 0.875rem; line-height: 1.45; }
 .ux-sheet-link { display: inline-flex; align-items: center; min-height: 36px; margin-top: var(--s-3); padding: 0 var(--s-4); border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--surface); color: var(--ink); font-size: 0.8438rem; font-weight: 550; }
 
-/* ---- compact header on scroll (phones) ----
-   html[data-scrolled]: the page has moved; the header turns frosted with a
-   hairline. html[data-header-compact]: past the top; it shrinks, and grows
-   back on the way up to the top. Labels pin under the compact edge. */
+/* ---- the header fades into the page (phones) ----
+   html[data-past-top]: the page has moved more than 4px; a frosted band
+   behind the header fades in over .2s. It has no edge: its mask runs from
+   solid at the top to clear 24px below the header, on openai.com's eased
+   ramp, so the page dissolves under it (the tab bar has its own band,
+   redesign-base.css). html[data-scrolled]: the screen's name shows.
+   html[data-header-compact]: past the top; the header shrinks, and grows
+   back on the way up. Labels pin under the compact edge. */
 @media (max-width: 640px) {
+  html[data-appearance="prism"] { --fade-ramp: linear-gradient(to bottom, #000 0%, #000000f5 15%, #000000db 30%, #00000094 50%, #0000003d 70%, #00000014 85%, transparent 100%); }
   html[data-appearance="prism"] .app > .header { position: sticky; top: 0; z-index: 70; }
   html[data-appearance="prism"] .app > .header::before {
-    content: ""; position: absolute; z-index: -1; top: -12px; bottom: 0; left: 50%; width: 100vw;
+    content: ""; position: absolute; z-index: -1; top: -12px; bottom: -24px; left: 50%; width: 100vw;
     transform: translateX(-50%); pointer-events: none;
-    border-bottom: 1px solid var(--line);
-    background: color-mix(in srgb, var(--canvas) 90%, transparent);
-    -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4);
-    opacity: 0; transition: opacity .3s var(--ease-out, ease);
+    background: color-mix(in srgb, var(--canvas) 80%, transparent);
+    -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+    -webkit-mask-image: var(--fade-ramp); mask-image: var(--fade-ramp);
+    opacity: 0; transition: opacity .2s var(--ease-out, ease);
   }
-  html[data-appearance="prism"][data-header-compact] .app > .header::before { opacity: 1; }
+  html[data-appearance="prism"][data-past-top] .app > .header::before { opacity: 1; }
+}
+@media (max-width: 640px) and (prefers-reduced-transparency: reduce) {
+  html[data-appearance="prism"] .app > .header::before { background: var(--canvas); -webkit-backdrop-filter: none; backdrop-filter: none; -webkit-mask-image: none; mask-image: none; bottom: 0; }
+}
+@media (max-width: 640px) {
   /* The screen's name joins the header once its big title has scrolled away. */
   html[data-appearance="prism"] .header .header-title .brand-screen {
     position: static; width: auto; height: auto; overflow: hidden; clip-path: none;
@@ -119,7 +148,7 @@ html[data-appearance] dialog[open].ux-sheet { animation: ux-sheet-up .4s var(--e
   html[data-appearance="prism"] .header .header-title .brand-screen { transform: translateY(6px); }
   html[data-appearance="prism"][data-scrolled] .header .header-title .brand-screen { transform: none; }
   html[data-appearance="prism"][data-header-compact] .app > .header { transform: translateY(-6px); }
-  html[data-appearance="prism"][data-header-compact] .app > .header::before { transform: translateX(-50%) scaleY(.923); }
+  html[data-appearance="prism"][data-header-compact] .app > .header::before { transform: translateX(-50%) translateY(6px); }
   html[data-appearance="prism"][data-header-compact] .header .menu-button { transform: scale(.92); }
   html[data-appearance="prism"][data-header-compact] .header .header-icon { transform: scale(.92); }
 }

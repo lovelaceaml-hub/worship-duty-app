@@ -1,5 +1,6 @@
-/* The app's one toast: a short message that slides up above the tab bar and
-   goes away by itself. banners.js notice(text) uses it for confirmations;
+/* The app's one toast: a short frosted pill that rises above the tab bar
+   and goes away by itself. A new toast takes the place of the one before,
+   cross-fading in the same spot (styles/motion.css), rather than stacking. banners.js notice(text) uses it for confirmations;
    undo.js adds an Undo or Retry button.
 
      showToast(text, { action, kind, duration, onClose })
@@ -15,7 +16,7 @@
 
 import { toastMotion } from './motion.js';
 
-const MAX = 3;
+const MAX = 1;
 const live = new Set();
 
 function region() { return document.getElementById('toasts'); }
@@ -60,7 +61,7 @@ export function showToast(text, { action = null, kind = 'info', duration = 0, on
     live.delete(entry);
     item.classList.add('is-leaving');
     item.setAttribute('aria-hidden', 'true');
-    setTimeout(() => item.remove(), reduced() || reason === 'cleared' ? 0 : 260);
+    setTimeout(() => item.remove(), reason === 'cleared' ? 0 : reduced() ? 160 : 220);
     if (onClose) onClose(reason);
   }
   handle.closed = false;

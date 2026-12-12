@@ -7,9 +7,11 @@
      data-act with the row's other data-* values (My Duties: "Can't make it"
      opens the change request for that duty). It snaps open or shut.
    - Pull to refresh: at the top of the page, pulling down brings the white
-     sheep down with the finger; let go past the mark and it bounces while the
-     app checks for news (the same check as coming back to the app), then
-     settles.
+     sheep down with the finger (with resistance: 70 * (1 - e^(-dy / 140)))
+     inside a ring that fills as it comes; full, the ring turns ink, the
+     sheep pops and the phone ticks. Let go then and the ring spins while
+     the app checks for news (the same check as coming back to the app),
+     draws a tick, then all settles up.
    Each gesture locks to one direction after a few pixels, so vertical
    scrolling is never blocked; rows set touch-action: pan-y. Under Reduce
    Motion everything moves at once, with no spring or bounce. */
@@ -23,8 +25,8 @@ const EDGE = 24;          // px from the left edge where the menu swipe starts
 const LOCK = 8;           // px before a gesture picks its direction
 const ACTION = 72;        // px per swipe action button
 const MENU_AT = 90;       // px to swipe before the side menu opens
-const PULL_AT = 70;       // px the sheep comes down before a release refreshes
-const PULL_MAX = 110;
+const PULL_AT = 50;       // px of pull (after resistance) that fills the ring: about 180px of finger
+const PULL_MAX = 70;      // where the resistance tops out
 const SKIP = 'input, select, textarea, [contenteditable], dialog, [data-slot="menu"], .assistant-body, #song-root';
 // A control marked data-no-swipe still lets a pull down through, but not
 // the edge swipe or a row's actions.
@@ -134,7 +136,11 @@ function sheepMark() {
   sheep = document.createElement('div');
   sheep.className = 'pull-sheep';
   sheep.setAttribute('role', 'status');
-  sheep.innerHTML = '<img alt="" width="44" height="44"><span class="sr-only"></span>';
+  sheep.innerHTML = '<span class="pull-ring" aria-hidden="true">' +
+    '<svg class="pull-arc" viewBox="0 0 52 52"><circle class="pull-track" cx="26" cy="26" r="24"/><circle class="pull-fill" cx="26" cy="26" r="24" pathLength="1"/></svg>' +
+    '<img alt="" width="36" height="36">' +
+    '<svg class="pull-done" viewBox="0 0 52 52"><path class="pull-tick" pathLength="1" d="M18.5 26.5l5 5L34 21"/></svg></span>' +
+    '<span class="pull-label" aria-hidden="true"></span><span class="sr-only"></span>';
   sheep.querySelector('img').src = SHEEP.none;
   document.body.append(sheep);
   return sheep;
@@ -142,10 +148,14 @@ function sheepMark() {
 
 function pullTo(distance, state) {
   const mark = sheepMark();
+  if (state === 'ready' && mark.dataset.state !== 'ready' && !reducedMotion()) navigator.vibrate?.(8);
   mark.dataset.state = state;
   mark.style.setProperty('--pull', distance + 'px');
-  mark.style.setProperty('--spin', (state === 'refreshing' ? 0 : Math.round(distance * 1.6)) + 'deg');
+  mark.style.setProperty('--p', String(Math.min(1, distance / PULL_AT).toFixed(3)));
 }
+
+/* The finger's travel, with resistance: it tops out near 70px. */
+const resist = dy => PULL_MAX * (1 - Math.exp(-Math.max(0, dy) / 140));
 
 /* The check the app runs when it comes back into view: reminders, a fresh
    draw of the live data, and a look for a new release. */
@@ -162,10 +172,16 @@ async function resync() {
 async function refresh() {
   refreshing = true;
   const mark = sheepMark();
+  const label = mark.querySelector('.pull-label');
   mark.querySelector('.sr-only').textContent = 'Refreshing';
+  // "Little is on it!" shimmers; under Reduce Motion a still "Refreshing…".
+  label.textContent = reducedMotion() ? 'Refreshing…' : 'Little is on it!';
+  label.classList.toggle('shimmer', !reducedMotion());
   pullTo(PULL_AT, 'refreshing');
   try { await resync(); } finally {
     mark.querySelector('.sr-only').textContent = '';
+    pullTo(PULL_AT, 'done');
+    await new Promise(done => setTimeout(done, reducedMotion() ? 200 : 400));
     pullTo(0, 'settle');
     refreshing = false;
   }
@@ -212,7 +228,7 @@ function move(event) {
     if (x < -width) x = -width + (x + width) / 4;      // and past open
     moveRow(g.row, Math.round(x), 'drag');
   } else if (g.kind === 'pull') {
-    const distance = Math.max(0, Math.min(PULL_MAX, g.dy * 0.55));
+    const distance = resist(g.dy);
     pullTo(Math.round(distance), distance >= PULL_AT ? 'ready' : 'pull');
   }
 }
@@ -233,7 +249,7 @@ function end(event, cancelled) {
     const x = g.base + g.dx;
     if (!cancelled && x < -width / 2) openRowAt(g.row); else closeRow(g.row);
   } else if (g.kind === 'pull') {
-    if (!cancelled && g.dy * 0.55 >= PULL_AT) refresh();
+    if (!cancelled && resist(g.dy) >= PULL_AT) refresh();
     else pullTo(0, 'settle');
   }
 }

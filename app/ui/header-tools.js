@@ -16,6 +16,7 @@ import { draftOnly } from '../preview.js';
 import { icon } from './icons.js';
 import { statusChip } from './components.js';
 import { replaceMarkup } from './replace.js';
+import { enterSheet } from './motion.js';
 import { recentUpdates, hasNewDuties } from '../services/notifications.js';
 import { canManageAnyDepartment, canResolveRequest } from '../services/access.js';
 import { shownStatus } from '../lib/requests.js';
@@ -129,7 +130,7 @@ function show(name) {
   openSheet = name;
   if (name === 'activity') { unreadAtOpen = whatsNewUnread(); markWhatsNewSeen(); }
   fill();
-  if (!el.open) el.showModal();
+  if (!el.open) { el.showModal(); enterSheet(el); }
 }
 
 /* Called with every header paint (ui/header.js). */
@@ -180,9 +181,10 @@ document.addEventListener('click', event => {
 });
 
 /* ---- compact header on scroll ----
-   Past the top of the page html[data-header-compact] is set: on a phone the
-   header shrinks and turns frosted (styles/ux-chrome.css), and section
-   labels pin under it. Back at the top it grows again. One passive
+   Once the page moves (4px) html[data-past-top] is set: on a phone a
+   frosted band fades in behind the header, melting into the page
+   (styles/ux-chrome.css). Past the top html[data-header-compact] is set:
+   the header shrinks and section labels pin under it. Back at the top it grows again. One passive
    listener, read once per frame. */
 let ticking = false;
 function onScroll() {
@@ -194,6 +196,7 @@ function onScroll() {
   if (!compact && y > 24) root.setAttribute('data-header-compact', '');
   else if (compact && y < 8) root.removeAttribute('data-header-compact');
   root.toggleAttribute('data-scrolled', y > 40);
+  root.toggleAttribute('data-past-top', y > 4);
 }
 window.addEventListener('scroll', () => {
   if (ticking) return;

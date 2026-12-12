@@ -48,8 +48,10 @@ function isBack(el) {
 }
 
 /* Run `update` (which changes the screen synchronously) as a transition that
-   morphs the element keyed `key` from the old screen into the new one. */
-function transition(key, update) {
+   morphs the element keyed `key` from the old screen into the new one. The
+   rest of the screen slides 24px the way it goes: in from the right going
+   forward (dir 1), from the left going back (-1). styles/motion.css. */
+function transition(key, update, dir = 1) {
   const root = document.documentElement;
   if (reducedMotion()) { update(); return null; }
   if (typeof document.startViewTransition !== 'function') {
@@ -60,6 +62,8 @@ function transition(key, update) {
   unname();
   name(keyed(key));
   root.dataset.vt = 'running';
+  root.dataset.transition = 'push';
+  root.style.setProperty('--dir', String(dir));
   let done;
   try {
     done = document.startViewTransition(() => {
@@ -70,12 +74,15 @@ function transition(key, update) {
   } catch (_error) {
     unname();
     delete root.dataset.vt;
+    delete root.dataset.transition;
+    root.style.removeProperty('--dir');
     update();
     return null;
   }
   done.finished.catch(() => {}).finally(() => {
     unname();
     if (root.dataset.vt === 'running') delete root.dataset.vt;
+    if (root.dataset.transition === 'push') { delete root.dataset.transition; root.style.removeProperty('--dir'); }
   });
   // A refused update (an action that threw) must not stop the click.
   done.updateCallbackDone.catch(() => {});
@@ -117,6 +124,6 @@ export function watchTransitions() {
     if (reducedMotion()) return; // an instant swap: the click goes on as usual
     const target = event.target;
     event.stopImmediatePropagation();
-    transition(key, () => replay(target));
+    transition(key, () => replay(target), back ? -1 : 1);
   }, true);
 }
