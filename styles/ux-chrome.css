@@ -1,0 +1,172 @@
+/* App chrome shared by every screen (app/ui/header-tools.js, app/ui/icons.js):
+   the header's two icons (search and Settings), the Recent activity and
+   Filters sheet, one icon weight, the compact header on scroll, and section
+   labels that stay pinned under it. Motion is transform and opacity only, and none of it
+   moves under Reduce Motion. */
+
+/* ---- one icon set ---- */
+.ic { flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: var(--icon-stroke, 1.5); stroke-linecap: round; stroke-linejoin: round; }
+/* Icons other screens still draw inline take the same weight. */
+html[data-appearance="prism"] :is(.tabs .tab svg.ic-line, .side-menu button svg, .department-tile svg, .icon-tile svg, .manage-tool svg, .whats-new-bell svg, .assistant-option svg) {
+  stroke-width: var(--icon-stroke, 1.5); stroke-linecap: round; stroke-linejoin: round;
+}
+@media (max-width: 640px) {
+  html[data-appearance="prism"] .tabs .tab svg.ic-line,
+  html[data-appearance="prism"] .tabs .tab.is-active svg.ic-line { stroke-width: var(--icon-stroke, 1.5); }
+}
+
+/* ---- header: icon group at the top right ---- */
+html[data-appearance="prism"] .header { grid-template-columns: 44px minmax(0, 1fr) auto; }
+html[data-appearance="prism"] .header-tools { display: flex; align-items: center; gap: var(--s-1); min-width: 0; }
+html[data-appearance="prism"] .header-icon {
+  position: relative; display: grid; place-items: center; flex: none;
+  width: 40px; height: 40px; min-height: 0; padding: 0; border: 0; border-radius: var(--r-pill);
+  background: transparent; color: var(--ink); box-shadow: none;
+  transition: background-color .2s var(--ease-out, ease), transform .3s var(--ease-rise, ease);
+}
+html[data-appearance="prism"] .header-icon[hidden] { display: none; }
+html[data-appearance="prism"] .header-icon .ic { width: 22px; height: 22px; }
+html[data-appearance="prism"] .header-icon:is(:hover, :active, [aria-expanded="true"]) { background: var(--pill); }
+html[data-appearance="prism"] .header-icon:focus-visible { outline: 2px solid var(--focus, var(--accent)); outline-offset: 1px; }
+/* The Settings gear: 38px, no box, at every width. */
+html[data-appearance="prism"] .header :is(.header-settings, .header-view) { width: 38px; height: 38px; }
+/* The menu button: two thin lines at the left edge, no box; a press shows a pill. */
+html[data-appearance="prism"] .header .menu-button { justify-self: start; margin-left: -9px; }
+
+/* Phones: round 44px glass buttons (motion.css .glass-btn): the menu on
+   the left, View options, search and Settings on the right, the screen's
+   name centred between them, 17px. */
+@media (max-width: 640px) {
+  /* The side columns size to their buttons, so the title never runs under
+     the icons on a narrow phone; it centres in the room between them. */
+  html[data-appearance="prism"] .header { grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--s-2); }
+  html[data-appearance="prism"] .header > .menu-button { grid-column: 1; justify-self: start; }
+  html[data-appearance="prism"] .header > .header-title { grid-column: 2; justify-self: center; min-width: 0; max-width: 100%; overflow: hidden; }
+  html[data-appearance="prism"] .header > .header-title .brand-screen { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  html[data-appearance="prism"] .header > .header-tools { grid-column: 3; justify-self: end; gap: 8px; }
+  html[data-appearance="prism"] .header-icon,
+  html[data-appearance="prism"] .header :is(.header-settings, .header-view) {
+    width: 44px; height: 44px; background: var(--glass-bg);
+    -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+    box-shadow: inset 0 0 0 1px var(--glass-ring), 0 6px 18px rgba(0, 0, 0, .06), 0 1px 2px rgba(0, 0, 0, .04);
+  }
+  html[data-appearance="prism"] .header-icon:is(:hover, :active, .is-pressed, [aria-expanded="true"]) { background: color-mix(in srgb, var(--surface) 90%, transparent); }
+  html[data-appearance="prism"] .header-icon .ic { width: 22px; height: 22px; stroke-width: 1.9; }
+  html[data-appearance="prism"] .header .menu-button { margin-left: 0; }
+  html[data-appearance="prism"] .header .header-title .brand-screen { font-size: 1.0625rem; font-weight: 650; letter-spacing: -.01em; }
+}
+@media (max-width: 640px) and (prefers-reduced-transparency: reduce) {
+  html[data-appearance="prism"] .header-icon { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+
+/* ---- the sheets ---- */
+.ux-sheet {
+  position: fixed; inset: auto 0 0; box-sizing: border-box;
+  width: min(560px, 100%); max-width: 100%; max-height: min(80vh, 640px); margin: 0 auto;
+  padding: 0 0 max(var(--s-4), env(safe-area-inset-bottom));
+  overflow: auto; overscroll-behavior: contain;
+  border: 1px solid var(--line); border-bottom: 0; border-radius: var(--r-3) var(--r-3) 0 0;
+  background: var(--surface); color: var(--ink); box-shadow: 0 -12px 40px rgba(0, 0, 0, .12);
+}
+/* It slides up as every sheet does (motion.css); on a computer it is a
+   centred dialog that scales in. */
+@media (min-width: 641px) {
+  .ux-sheet { inset: 0; width: min(480px, calc(100% - 48px)); margin: auto; border-bottom: 1px solid var(--line); border-radius: var(--r-3); box-shadow: var(--dialog-shadow, 0 20px 60px rgba(0, 0, 0, .18)); }
+  html[data-appearance] dialog[open].ux-sheet { animation: dialog-in .22s var(--ease-dialog) both; }
+}
+/* The grab handle every phone sheet shows at its top. */
+@media (max-width: 640px) {
+  .ux-sheet::before { content: ""; display: block; width: 36px; height: 5px; margin: 8px auto 0; border-radius: 3px; background: var(--field-line); }
+}
+.ux-sheet-head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); padding: var(--s-3) var(--s-3) var(--s-2) var(--s-5); background: var(--surface); }
+.ux-sheet-head h2 { margin: 0; color: var(--ink); font-size: 1.0625rem; font-weight: 650; letter-spacing: -.01em; }
+.ux-sheet-body { padding: 0 var(--s-5) var(--s-2); }
+.ux-group + .ux-group { margin-top: var(--s-4); }
+.ux-label { margin: var(--s-2) 0 var(--s-2); color: var(--muted); font-size: 0.7812rem; font-weight: 600; letter-spacing: 0; }
+.ux-list { margin: 0; padding: 0; list-style: none; border: 1px solid var(--line); border-radius: var(--r-2); }
+.ux-row { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); padding: var(--s-3) var(--s-4); }
+.ux-row + .ux-row { border-top: 1px solid var(--line); }
+.ux-row-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ux-row-copy strong { font-size: 0.875rem; font-weight: 550; line-height: 1.35; }
+.ux-row-copy small { color: var(--muted); font-size: 0.7812rem; }
+.ux-empty { margin: var(--s-2) 0 var(--s-4); color: var(--muted); font-size: 0.875rem; line-height: 1.45; }
+.ux-sheet-link { display: inline-flex; align-items: center; min-height: 36px; margin-top: var(--s-3); padding: 0 var(--s-4); border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--surface); color: var(--ink); font-size: 0.8438rem; font-weight: 550; }
+
+/* ---- the header fades into the page (phones) ----
+   html[data-past-top]: the page has moved more than 4px; a frosted band
+   behind the header fades in over .2s. It has no edge: its mask runs from
+   solid at the top to clear 24px below the header, on openai.com's eased
+   ramp, so the page dissolves under it (the tab bar has its own band,
+   redesign-base.css). html[data-scrolled]: the screen's name shows.
+   html[data-header-compact]: past the top; the header shrinks, and grows
+   back on the way up. Labels pin under the compact edge. */
+@media (max-width: 640px) {
+  html[data-appearance="prism"] { --fade-ramp: linear-gradient(to bottom, #000 0%, #000000f5 15%, #000000db 30%, #00000094 50%, #0000003d 70%, #00000014 85%, transparent 100%); }
+  html[data-appearance="prism"] .app > .header { position: sticky; top: 0; z-index: 70; }
+  html[data-appearance="prism"] .app > .header::before {
+    content: ""; position: absolute; z-index: -1; top: -12px; bottom: -24px; left: 50%; width: 100vw;
+    transform: translateX(-50%); pointer-events: none;
+    background: color-mix(in srgb, var(--canvas) 80%, transparent);
+    -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+    -webkit-mask-image: var(--fade-ramp); mask-image: var(--fade-ramp);
+    opacity: 0; transition: opacity .2s var(--ease-out, ease);
+  }
+  html[data-appearance="prism"][data-past-top] .app > .header::before { opacity: 1; }
+}
+@media (max-width: 640px) and (prefers-reduced-transparency: reduce) {
+  html[data-appearance="prism"] .app > .header::before { background: var(--canvas); -webkit-backdrop-filter: none; backdrop-filter: none; -webkit-mask-image: none; mask-image: none; bottom: 0; }
+}
+@media (max-width: 640px) {
+  /* The screen's name joins the header once its big title has scrolled away. */
+  html[data-appearance="prism"] .header .header-title .brand-screen {
+    position: static; width: auto; height: auto; overflow: hidden; clip-path: none;
+    font-size: 0.9375rem; font-weight: 600; opacity: 0; transition: opacity .3s var(--ease-out, ease), transform .4s var(--ease-rise, ease);
+  }
+  html[data-appearance="prism"][data-scrolled] .header .header-title .brand-screen { opacity: 1; }
+  /* Sync, on a phone: nothing while live. Connecting or offline, a small
+     pill with its word at the top, and a clean 8px dot beside the screen
+     name once that shows. The live dot's ring is never drawn. */
+  html[data-appearance="prism"] .header .header-title .sync-status.is-live { display: none; }
+  html[data-appearance="prism"] .header .header-title .sync-status:not(.is-live) {
+    display: inline-flex; align-items: center; gap: 6px; flex: none; width: auto; height: auto; min-height: 0; margin: 0; padding: 3px 9px;
+    overflow: visible; border: 0; border-radius: 999px; background: var(--pill); color: var(--muted); font-size: 0.6875rem; font-weight: 600; line-height: 1.2; white-space: nowrap;
+  }
+  html[data-appearance="prism"][data-scrolled] .header .header-title .sync-status:not(.is-live) {
+    width: 8px; height: 8px; margin-left: 6px; padding: 0; overflow: hidden; background: none; color: transparent; font-size: 0;
+  }
+  html[data-appearance="prism"] .header .header-title .sync-status::before { flex: none; width: 6px; height: 6px; box-shadow: none; }
+  html[data-appearance="prism"][data-scrolled] .header .header-title .sync-status::before { width: 8px; height: 8px; }
+  /* At the top the pill stands in for the hidden screen name. */
+  html[data-appearance="prism"]:not([data-scrolled]) .header .header-title:has(.sync-status:not(.is-live)) .brand-screen { display: none; }
+}
+/* The phone header is 66px (--head-h). Compact, it shows 54px: the row
+   moves up 6px, the band under it shortens, and the round buttons shrink. */
+@media (max-width: 640px) and (prefers-reduced-motion: no-preference) {
+  html[data-appearance="prism"] .app > .header { transition: transform .35s var(--ease-rise, ease); }
+  html[data-appearance="prism"] .app > .header::before { transform-origin: 50% 0; transition: opacity .3s var(--ease-out, ease), transform .35s var(--ease-rise, ease); }
+  html[data-appearance="prism"] .header :is(.header-icon) { transition: transform .35s var(--ease-rise, ease), background-color .2s; }
+  html[data-appearance="prism"] .header .header-title .brand-screen { transform: translateY(6px); }
+  html[data-appearance="prism"][data-scrolled] .header .header-title .brand-screen { transform: none; }
+  html[data-appearance="prism"][data-header-compact] .app > .header { transform: translateY(-6px); }
+  html[data-appearance="prism"][data-header-compact] .app > .header::before { transform: translateX(-50%) translateY(6px); }
+  html[data-appearance="prism"][data-header-compact] .header .menu-button { transform: scale(.92); }
+  html[data-appearance="prism"][data-header-compact] .header .header-icon { transform: scale(.92); }
+}
+
+/* ---- section labels pinned under the header ---- */
+html[data-appearance="prism"] { --label-top: 0px; --frost: color-mix(in srgb, var(--canvas) 86%, transparent); }
+@media (max-width: 640px) { html[data-appearance="prism"] { --label-top: var(--head-h, 66px); } }
+@media (max-width: 640px) and (prefers-reduced-motion: no-preference) {
+  html[data-appearance="prism"] { --label-top: calc(var(--head-h, 66px) - 12px); }
+}
+@media (min-width: 641px) and (min-height: 600px) { html[data-appearance="prism"] { --label-top: var(--sticky-top, 0px); } }
+html[data-appearance="prism"]:has(#view [data-subpage]) { --label-top: 0px; }
+
+/* Section labels scroll with the page; none follows under the header
+   (Anthony, 2026-12-12: "I don't like the header row following"). */
+
+/* Icons from the one set (ui/icons.js) that keep their old, smaller size. */
+html[data-appearance] :is(.ic.row-chevron, .ic.plan-chevron) { width: 14px; height: 14px; }
+html[data-appearance] :is(.ic.duty-chevron, .ic.help-chevron, .ic.manage-row-chevron, .back-link .ic) { width: 16px; height: 16px; }
+html[data-appearance] .ic.sch-chevron { width: 16px; height: 16px; }
+html[data-appearance] :is(.avail-save .ic, .view-as-search .ic) { width: 18px; height: 18px; }

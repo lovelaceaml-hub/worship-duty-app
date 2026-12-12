@@ -1,15 +1,19 @@
 /* The planner's sections. */
+import { lyricMatch } from './lyrics.js';
 import { html, plural, raw } from '../html.js';
-import { data, ui, nameOf } from '../store.js';
+import { data, nameOf } from '../store.js';
 import { draftOnly } from '../preview.js';
 import { planner, view, SECTIONS, SECTION_NAMES, SORTS, RECENT_DAYS } from './state.js';
 import { canEdit, canManageSongs } from './access.js';
 import { myServices, current, isConfirmed, changedSinceConfirmed, totalTime, countedSongs } from './data.js';
-import { serviceCard, serviceSheet, kindOf, missingSongs, confirmedCheck } from './cards.js';
-import { filteredSongs, pages, categories, categoryColor, songNumber, minutes, statsFor } from './catalog.js';
-import { serviceId, byStart } from '../lib/services.js';
-import { shortDate, longDate, dayBadge, todayISO, daysSince, daysUntil, relativeDay } from '../lib/dates.js';
+import { serviceCard, serviceSheet, kindOf, missingSongs, confirmedCheck, songStatus, signalText } from './cards.js';
+import { filteredSongs, pages, categories, categoryColor, songNumber, songLine, minutes, statsFor } from './catalog.js';
+import { serviceId, serviceClock, byStart } from '../lib/services.js';
+import { shortDate, longDate, dayBadge, todayISO, daysSince, relativeDay, weekdayShort } from '../lib/dates.js';
 import { SERVICE_LABELS, WORSHIP_TYPES } from '../config/duties.js';
+import { sheepLoading } from '../ui/sheep-art.js';
+import { dotsPager } from '../ui/dots-pager.js';
+import { numberedSteps, callout, shimmerCard } from '../ui/pieces.js';
 
 /* ---- frame ---- */
 
@@ -32,19 +36,44 @@ function tile(name) {
 
 const TITLES = { home: 'Songs', library: 'Library', services: 'Services', history: 'History' };
 
+/* The Presider service Home plans: the one the member chose below, else
+   their next one. */
+function guided() {
+  const mine = myServices();
+  return mine.find(service => serviceId(service) === view.guide) || mine[0] || null;
+}
+
+/* With more than one Presider service coming up, the dots pager moves
+   between them (the "Upcoming as presider" rows still list them all). */
+function servicePager(service) {
+  const mine = myServices();
+  if (mine.length < 2) return '';
+  const index = mine.indexOf(service);
+  return html`<div class="guide-pager"><span class="guide-pager-text">Service ${index + 1} of ${mine.length}</span>
+    ${dotsPager({ act: html`data-act="song-guide-step"`, index, count: mine.length, label: 'Your Presider services', back: 'Previous service', next: 'Next service', countdown: 'presider-guide' })}</div>`;
+}
+
 function header() {
-  const next = myServices()[0];
+  const service = view.section === 'home' ? guided() : null;
+  // Home plans one service, so it is the title: "Sat morning", then its date.
+  if (service) {
+    // Runsheet sits beside the title, so the head is two rows, not three.
+    return html`<div class="guide-title-row"><h2 class="planner-title">${weekdayShort(service.date)} ${String(service.service).toLowerCase()}</h2>
+        <button type="button" class="link guide-runsheet" data-act="song-runsheet" data-id="${serviceId(service)}">Runsheet</button></div>
+      <p class="planner-head guide-date"><span>${longDate(service.date)} · ${service.worship} · ${serviceClock(service)}</span></p>
+      ${servicePager(service)}`;
+  }
+  // As on the department board: a title, then one quiet summary line.
+  const role = editorOnly() ? 'Song editor' : 'Presider';
+  // The summary line shows on Home only; the other sections just have a title.
   return html`<h2 class="planner-title">${TITLES[view.section] || 'Songs'}</h2>
-  <div class="planner-head">${tile('music')}
-    <span class="planner-who"><span class="planner-role">${editorOnly() ? 'Song editor' : 'Presider'}</span><span class="planner-name">${nameOf(ui.me)}</span></span>
-    ${next ? html`<span class="planner-next">Next: ${shortDate(next.date)} · ${next.service}</span>` : ''}
-  </div>`;
+  ${view.section === 'home' ? html`<p class="planner-head"><span class="planner-role">${role}</span></p>` : ''}`;
 }
 
 function sections() {
-  return html`<nav class="planner-sections" aria-label="Presider sections" data-subnav>
+  return html`<nav class="planner-sections edge-fade" aria-label="Presider sections" data-subnav>
     ${SECTIONS.map(section => html`<button type="button" class="${view.section === section ? 'is-active' : ''}" data-act="song-section"
-      data-section="${section}"${view.section === section ? ' aria-current="page"' : ''}>${SECTION_NAMES[section]}</button>`)}
+      data-section="${section}"${view.section === section ? html` aria-current="page"` : ''}>${SECTION_NAMES[section]}</button>`)}
   </nav>`;
 }
 
@@ -72,29 +101,225 @@ function serviceFor(setlist) { return data.services.find(service => serviceId(se
 function pastBlock(list) {
   if (!list.length) return '';
   return html`<div class="center"><button type="button" class="link" data-act="song-toggle-past">${view.showPast ? 'Hide past services' : 'Show ' + list.length + ' past services'}</button></div>
-    ${view.showPast ? list.map(setlist => serviceCard(serviceFor(setlist), setlist, { home: true })) : ''}`;
+    ${view.showPast ? list.map(setlist => serviceCard(serviceFor(setlist), setlist)) : ''}`;
 }
 
-/* ---- Home ---- */
+/* ---- Home: Pick, Confirm and Share for one Presider service ---- */
+
+const STEPS = [['pick', 'Pick'], ['confirm', 'Confirm'], ['share', 'Share']];
+
+/* The step a list is on. Members move between steps themselves; until then
+   a confirmed list opens on Share and any other on Pick. A list changed
+   since (here or from Signal) goes back to Confirm. */
+function stepOf(setlist) {
+  const chosen = view.step && view.step.id === setlist.id ? view.step.step : null;
+  const confirmed = isConfirmed(setlist) && !draftOnly;
+  const songs = (setlist.songs || []).length;
+  if (chosen === 'share' && !confirmed) return songs ? 'confirm' : 'pick';
+  if (chosen === 'confirm' && !songs) return 'pick';
+  return chosen || (confirmed ? 'share' : 'pick');
+}
+
+/* Pick, Confirm and Share as numbered boxes on a line (ui/pieces.js): the
+   step in progress holds its panel, a step done says what was done, and
+   a step to come says what it is for. */
+const AHEAD = { confirm: 'Check the order and the time, then confirm.', share: 'Copy the list for Signal in one tap.' };
+
+function steps(step, setlist, panel) {
+  const at = STEPS.findIndex(([name]) => name === step);
+  const done = name => name === 'pick'
+    ? html`<p class="guide-done">${plural((setlist.songs || []).length, 'song')} chosen</p>`
+    : html`<p class="guide-done">${isConfirmed(setlist) ? 'Confirmed' : 'Reviewed'}</p>`;
+  return numberedSteps(STEPS.map(([name, label], index) => ({
+    key: name,
+    title: label,
+    body: index === at ? html`<div class="guide-panel">${panel}</div>` : index < at ? done(name) : html`<p class="guide-ahead">${AHEAD[name]}</p>`
+  })), at, { label: 'Steps', className: 'guide-steps' });
+}
+
+/* One Glory, Thanks or Choir row: its label, the song, and Pick / Change /
+   Choosing. A choir song is text on the service, such as "#311 I Repent of My Sin". */
+function slotLine(slot, setlist, service) {
+  const text = slot === 'choir' ? (service && service.choirSong) || '' : songLine(setlist[slot + 'Song']);
+  const active = view.slot === slot;
+  const fixed = slot === 'choir' && (draftOnly || !service);
+  return html`<div class="guide-slot${active ? ' is-active' : ''}">
+    <span class="guide-slot-text"><span class="guide-label">${SLOT_NAMES[slot]} song</span>
+      <span class="guide-song${text ? '' : ' is-empty'}">${text || 'Not chosen'}</span></span>
+    ${fixed ? '' : html`<button type="button" class="guide-pick" data-act="song-slot" data-slot="${slot}" aria-pressed="${active}"
+      aria-label="${(active ? 'Choosing the ' : text ? 'Change the ' : 'Pick the ') + SLOT_NAMES[slot] + ' song'}">${active ? 'Choosing' : text ? 'Change' : 'Pick'}</button>`}
+  </div>`;
+}
+
+/* How long since a song was sung, as a small circle with how many times
+   (Anthony, 2026-12-12): red within 10 days, yellow within 31, grey after
+   that, an empty ring when never sung. In the Pick list it is a button that
+   opens who sang it and when, kept compact. */
+function ageClass(stats) {
+  if (!stats.lastSung || !stats.timesSung) return 'is-never';
+  const days = daysSince(stats.lastSung);
+  return days <= 10 ? 'is-red' : days <= 31 ? 'is-yellow' : 'is-grey';
+}
+function ageWords(stats) {
+  return stats.timesSung ? 'Sung ' + plural(stats.timesSung, 'time') + ', last ' + relativeDay(stats.lastSung) : 'Never sung';
+}
+function ageDot(song, tappable = false) {
+  const stats = statsFor(song.id);
+  const inner = stats.timesSung || '';
+  return tappable
+    ? html`<button type="button" class="age-dot ${ageClass(stats)}" data-act="song-age" data-id="${song.id}" aria-expanded="${view.ageOpen === song.id}" aria-label="${ageWords(stats)}. Who sang it">${inner}</button>`
+    : html`<span class="age-dot ${ageClass(stats)}" title="${ageWords(stats)}"><span aria-hidden="true">${inner}</span><span class="sr-only">${ageWords(stats)}</span></span>`;
+}
+function ageDetail(song) {
+  const history = (statsFor(song.id).history || []).slice().sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  if (!history.length) return html`<p class="age-detail is-empty">Never sung.</p>`;
+  return html`<ul class="age-detail">${history.map(entry => {
+    const list = planner.setlists[entry.service];
+    const label = String(entry.service || '').split('_')[1] || '';
+    const where = list ? list.serviceLabel || list.worshipType || '' : label.charAt(0).toUpperCase() + label.slice(1);
+    const day = entry.date ? new Date(entry.date + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: entry.date.slice(0, 4) === todayISO().slice(0, 4) ? undefined : '2-digit' }) : '';
+    return html`<li><span>${day}</span><span>${where}</span><span>${entry.by ? nameOf(entry.by) : ''}</span></li>`;
+  })}</ul>`;
+}
+
+/* The slider over the whole list: a stop every 100 songs, then Appendix. */
+function jumpMark(song) {
+  if (/^appx/i.test(song.id) || /appendix/i.test(song.category || '')) return 'appx';
+  const number = parseInt(song.number, 10);
+  return Number.isFinite(number) ? String(Math.floor((number - 1) / 100)) : null;
+}
+function jumpMarks() {
+  return [...new Set(planner.songs.map(jumpMark).filter(mark => mark !== null))];
+}
+function jumpSlider() {
+  if (view.pick.trim()) return '';
+  const marks = jumpMarks();
+  if (marks.length < 2) return '';
+  const label = mark => mark === 'appx' ? 'Appx' : String(Number(mark) * 100 + 1);
+  return html`<div class="guide-jump">
+    <input type="range" min="0" max="${marks.length - 1}" step="1" value="0" data-input="song-jump" data-marks="${marks.join(',')}"
+      aria-label="Jump through the songs" aria-valuetext="From ${label(marks[0])}">
+    <div class="guide-jump-marks" aria-hidden="true">${marks.map(mark => html`<span>${label(mark)}</span>`)}</div>
+  </div>`;
+}
+
+/* The whole song list, or the songs that match "Number or title", for
+   the slot being chosen. */
+function results(setlist) {
+  const query = view.pick.trim().toLowerCase();
+  const byNumber = query ? planner.songs.filter(song => songNumber(song).toLowerCase().startsWith(query) || String(song.number).toLowerCase().startsWith(query)) : planner.songs;
+  const byTitle = query ? planner.songs.filter(song => !byNumber.includes(song) && song.title.toLowerCase().includes(query)) : [];
+  // Then songs whose lyrics have the words, with those words shown.
+  const lines = {};
+  const byLyrics = query.length >= 3 ? planner.songs.filter(song => !byNumber.includes(song) && !byTitle.includes(song) && (lines[song.id] = lyricMatch(song.id, query))) : [];
+  const found = byNumber.concat(byTitle, byLyrics);
+  if (!found.length) return html`<p class="hint guide-hint">No songs match.</p>`;
+  const target = view.slot ? SLOT_NAMES[view.slot] + ' song' : 'preparation song';
+  let lastMark = null;
+  return found.map(song => {
+    const mark = query ? null : jumpMark(song);
+    const first = mark !== null && mark !== lastMark;
+    if (first) lastMark = mark;
+    const used = song.id === setlist.glorySong ? 'Glory' : song.id === setlist.thanksSong ? 'Thanks' : (setlist.songs || []).includes(song.id) ? 'Preparation' : '';
+    const tag = used ? 'Used for ' + used : '';
+    return html`<div class="guide-hit"${first ? html` data-jump="${mark}"` : ''}><button type="button" class="guide-result" data-act="song-add" data-id="${song.id}" data-list="${setlist.id}"><span class="sr-only">${(view.slot ? 'Use' : 'Add') + ' as the ' + target + ': '}</span><span class="num">${songNumber(song)}</span>
+      <span class="title">${song.title}${lines[song.id] ? html`<span class="guide-lyric">${lines[song.id]}</span>` : ''}</span>${tag ? html`<span class="guide-tag">${tag}</span>` : ''}</button>
+      ${ageDot(song, true)}${view.ageOpen === song.id ? ageDetail(song) : ''}</div>`;
+  });
+}
+
+function pickStep(setlist, service) {
+  const kind = kindOf(setlist, service);
+  const prep = (setlist.songs || []).map((id, index) => ({ id, index })).filter(item => item.id !== setlist.glorySong && item.id !== setlist.thanksSong);
+  const choosing = !view.slot;
+  return html`<section class="card guide-slots">
+      <div class="guide-slot${choosing ? ' is-active' : ''}">
+        <span class="guide-slot-text"><span class="guide-label">Preparation songs</span>
+          ${prep.length ? '' : html`<span class="guide-song is-empty">None yet</span>`}</span>
+        <button type="button" class="guide-pick" data-act="song-slot-cancel" aria-pressed="${choosing}"
+          aria-label="${choosing ? 'Choosing preparation songs' : 'Pick preparation songs'}">${choosing ? 'Choosing' : prep.length ? 'Add' : 'Pick'}</button>
+        ${prep.length ? html`<ol class="guide-prep">${prep.map(item => {
+          const song = planner.songById[item.id];
+          return html`<li><span class="num">${song ? songNumber(song) : ''}</span><span class="guide-song">${song ? song.title : item.id}</span>
+            <button type="button" class="icon-button" data-act="song-remove" data-index="${item.index}" data-list="${setlist.id}" aria-label="Remove ${song ? song.title : item.id}">&times;</button></li>`;
+        })}</ol>` : ''}
+      </div>
+      ${slotLine('glory', setlist, service)}
+      ${kind.thanks || setlist.thanksSong ? slotLine('thanks', setlist, service) : ''}
+      ${kind.choir ? slotLine('choir', setlist, service) : ''}
+    </section>
+    <input type="search" class="guide-search" data-input="song-pick-search" value="${view.pick}" placeholder="Number, title or lyrics"
+      aria-label="Find a ${view.slot ? SLOT_NAMES[view.slot] + ' song' : 'preparation song'}" autocomplete="off">
+    ${jumpSlider()}
+    <div class="guide-results">${results(setlist)}</div>
+    <button type="button" class="primary guide-next" data-act="song-step" data-id="${setlist.id}" data-step="confirm"${(setlist.songs || []).length ? '' : ' disabled'}>Review songs</button>`;
+}
+
+function confirmStep(setlist, service) {
+  const missing = missingSongs(setlist, service);
+  const counted = countedSongs(setlist).length;
+  return html`<section class="card guide-review">
+      <h3 class="card-subtitle">Your songs</h3>
+      ${serviceSheet(setlist, service)}
+      <p class="hint guide-total">${plural(counted, 'song')} · ${minutes(totalTime(setlist))}</p>
+      ${missing.length ? html`<p class="guide-missing">${missing.join(' ')}</p>` : ''}
+    </section>
+    ${draftOnly ? callout('Draft only. Songs are not confirmed or shared in this preview.', { role: 'status' }) : ''}
+    <div class="guide-actions">
+      <button type="button" class="ghost" data-act="song-step" data-id="${setlist.id}" data-step="pick">Back</button>
+      ${draftOnly ? '' : html`<button type="button" class="primary" data-act="song-confirm" data-id="${setlist.id}" data-flow="share">${changedSinceConfirmed(setlist) ? 'Confirm again' : 'Confirm songs'}</button>`}
+    </div>`;
+}
+
+function shareStep(setlist) {
+  const copied = view.copied === setlist.id;
+  return html`<p class="guide-confirmed">${confirmedCheck(setlist.id)}Songs confirmed${setlist.confirmedBy ? ' by ' + nameOf(setlist.confirmedBy) : ''}</p>
+    <section class="card guide-message"><h3 class="card-subtitle">Message preview</h3>
+      <div class="guide-preview">${signalText(setlist)}</div></section>
+    <button type="button" class="primary guide-copy${copied ? ' is-copied' : ''}" data-act="song-copy" data-id="${setlist.id}" data-flow="share">${copied ? '✓ Copied' : 'Copy for Signal'}</button>
+    <div class="center"><button type="button" class="link guide-edit" data-act="song-step" data-id="${setlist.id}" data-step="pick">Edit songs</button></div>`;
+}
+
+/* Every Presider duty coming up, the one being planned marked. */
+function upcomingRows(currentId) {
+  return html`<section class="guide-upcoming"><h3 class="section-heading">Upcoming as presider</h3>
+    <div class="card guide-rows">${myServices().map(service => {
+      const id = serviceId(service);
+      const here = id === currentId;
+      return html`<button type="button" class="guide-row${here ? ' is-current' : ''}" data-act="song-guide" data-id="${id}"${here ? html` aria-current="true"` : ''}>
+        <span class="guide-when">${shortDate(service.date)} · ${service.service}<span class="guide-clock">${serviceClock(service)}</span></span>
+        <span class="guide-status">${songStatus(planner.setlists[id])[1]}</span></button>`;
+    })}</div></section>`;
+}
+
+/* No Presider duty coming up: say so, and keep the Library a tap away. */
+function noDuty() {
+  return shimmerCard({
+    icon: 'calendar',
+    title: 'No Presider duty coming up',
+    body: 'When you are scheduled to preside, you pick, confirm and share your songs here. The Library is open any time.',
+    action: html`<button type="button" class="primary" data-act="song-section" data-section="library">Open the Library</button>
+    ${canManageSongs() ? html`<button type="button" class="ghost" data-act="song-section" data-section="services">Songs for every service</button>` : ''}`,
+    className: 'guide-empty'
+  });
+}
 
 export function home() {
-  const mine = view.scope === 'mine' && (view.scopeChosen || !editorOnly());
-  const items = mine ? myServices().map(service => ({ service, setlist: planner.setlists[serviceId(service)] || null })) : allCurrent();
-  // A Presider duty in the next three days with no songs yet.
-  const soon = mine && items.find(item => daysUntil(item.service.date) <= 3 && !(item.setlist && (item.setlist.songs || []).length));
+  const service = guided();
   const loading = !data.services.length || !planner.loaded.setlists;
-  const past = pastLists().filter(setlist => !mine || setlist.presider === ui.me || (serviceFor(setlist) || { assignments: {} }).assignments.Presider === ui.me);
-  return html`
-    <div class="segmented planner-scope" role="group" aria-label="Which services">
-      <button type="button" data-act="song-scope" data-scope="mine" aria-pressed="${mine}">My services</button>
-      <button type="button" data-act="song-scope" data-scope="all" aria-pressed="${!mine}">All services</button>
+  if (!service) return loading ? sheepLoading('Loading the schedule…') : noDuty();
+  const id = serviceId(service);
+  const setlist = planner.setlists[id];
+  if (!setlist) return html`<p class="empty">Opening your song list…</p>${upcomingRows(id)}`;
+  if (!canEdit(setlist)) {
+    return html`<section class="card"><p class="hint">These songs were counted as sung after the service, so they stay as they are.</p>
+      ${serviceSheet(setlist, service)}</section>${upcomingRows(id)}`;
+  }
+  const step = stepOf(setlist);
+  return html`<div class="guide${view.stepEnter ? ' is-entering' : ''}" data-step="${step}">
+      ${steps(step, setlist, step === 'pick' ? pickStep(setlist, service) : step === 'confirm' ? confirmStep(setlist, service) : shareStep(setlist))}
     </div>
-    ${soon ? html`<div class="banner"><span><strong>${soon.service.worship} ${soon.service.service}</strong> on ${shortDate(soon.service.date)} has no songs yet.</span>
-      <button type="button" class="link" data-act="song-edit" data-id="${serviceId(soon.service)}">Pick songs</button></div>` : ''}
-    ${items.length ? items.map(item => serviceCard(item.service, item.setlist, { home: true }))
-      : loading ? html`<p class="empty">Loading the schedule…</p>`
-        : html`<p class="empty">${mine ? 'You have no Presider duty coming up.' : 'No services coming up.'}</p>`}
-    ${pastBlock(past)}`;
+    ${upcomingRows(id)}`;
 }
 
 /* ---- Library: the song list being built, then the songs ---- */
@@ -180,7 +405,7 @@ function builder(setlist) {
       ${kind.choir && service ? (draftOnly ? html`<li class="set-row is-slot"><span></span><span class="title">Choir song · ${service.choirSong || 'Not set'}</span><span></span></li>` : slotRow('choir', null, service.choirSong)) : ''}
     </ol>
     ${main.length ? '' : html`<p class="hint">No preparation songs yet. Tap + next to a song below.</p>`}
-    ${draftOnly ? html`<p class="card-note" role="status">Draft only. These song changes are not published.</p>` : sung ? '' : isConfirmed(setlist)
+    ${draftOnly ? callout('Draft only. These song changes are not published.', { role: 'status' }) : sung ? '' : isConfirmed(setlist)
       ? html`<p class="confirm is-done">${confirmedCheck(setlist.id)}Songs confirmed${setlist.confirmedBy ? ' by ' + nameOf(setlist.confirmedBy) : ''}. Change them any time and confirm again.</p>`
       : songs.length ? html`<div class="confirm${changedSinceConfirmed(setlist) ? ' is-changed' : ''}">
           <p>${changedSinceConfirmed(setlist) ? 'You changed the songs after confirming. Confirm again so others see the final list.' : 'Ready? Confirm so the list shows as done.'}
@@ -206,7 +431,7 @@ function songRow(song, setlist) {
   return html`<div class="song${open ? ' is-open' : ''}">
     <button type="button" class="song-row" data-act="song-open" data-id="${song.id}" aria-expanded="${open}">
       <span class="num">${songNumber(song)}</span><span class="dot" style="background: ${categoryColor(song.category)}" title="${song.category}"></span>
-      <span class="title">${song.title}</span><span class="time">${minutes(song.durationSec)}</span><span class="times" title="Times sung">${stats.timesSung}×</span>
+      <span class="title">${song.title}</span><span class="time">${minutes(song.durationSec)}</span>${ageDot(song)}
     </button>
     ${canAdd ? html`<button type="button" class="add${inList ? ' is-in' : ''}${recent ? ' is-recent' : ''}" data-act="song-add" data-id="${song.id}"
       aria-label="${view.slot ? 'Use ' + song.title : 'Add ' + song.title}">+${inList ? html`<span class="add-count">${inList}</span>` : ''}</button>` : ''}
@@ -236,7 +461,7 @@ export function library() {
     <section class="library-songs" aria-label="Songs">
       <div class="song-controls">
         <input type="search" data-input="song-search" value="${view.search}" placeholder="Search by title or number" aria-label="Search songs" autocomplete="off">
-        <div class="chips scroll-x" role="group" aria-label="Category">${['All', 'Appendix'].concat(categories()).map(category => html`<button type="button"
+        <div class="chips scroll-x edge-fade" role="group" aria-label="Category">${['All', 'Appendix'].concat(categories()).map(category => html`<button type="button"
           class="chip${view.category === category ? ' is-active' : ''}" data-act="song-category" data-category="${category}" aria-pressed="${view.category === category}">${category}</button>`)}</div>
         <label class="sort"><span>Sort</span><select data-change="song-sort">${SORTS.map(([value, label]) => html`<option value="${value}"${view.sort === value ? ' selected' : ''}>${label}</option>`)}</select>
           <span class="hint">${list.length} songs</span></label>
@@ -246,7 +471,7 @@ export function library() {
         <span>${groups.slice(view.page, last + 1).map(group => group.label).join(', ')}</span>
         <button type="button" class="icon-button" data-act="song-page" data-page="${last + 1}"${last >= groups.length - 1 ? ' disabled' : ''} aria-label="Next group">›</button>
       </div>` : ''}
-      <div class="song-list">${shown.length ? shown.map(song => songRow(song, setlist)) : html`<p class="empty">No songs match.</p>`}</div>
+      <div class="song-list">${shown.length ? shown.map(song => songRow(song, setlist)) : sheepNotice('No songs match.')}</div>
       ${last < groups.length - 1 ? html`<div class="center"><button type="button" class="ghost small" data-act="song-more">Show the next ${groups[last + 1].songs.length} songs</button></div>` : ''}
     </section>
   </div>`;
@@ -257,7 +482,7 @@ export function library() {
 export function services() {
   const items = allCurrent();
   return html`<h3 class="section-heading">Coming up</h3>
-    ${items.length ? items.map(item => serviceCard(item.service, item.setlist)) : html`<p class="empty">No services coming up.</p>`}
+    ${items.length ? items.map(item => serviceCard(item.service, item.setlist)) : sheepNotice('No services coming up.')}
     ${pastBlock(pastLists())}`;
 }
 
@@ -312,7 +537,7 @@ function runsheet() {
   if (!setlist && !service) { view.runsheet = null; return home(); }
   const date = (service || setlist).date;
   return html`<section class="runsheet">
-    ${draftOnly ? html`<p class="card-note" role="status">Song choices here stay in this preview as drafts. Reloading clears them.</p>` : ''}
+    ${draftOnly ? callout('Song choices here stay in this preview as drafts. Reloading clears them.', { role: 'status' }) : ''}
     <div class="runsheet-head"><h2>${(setlist && setlist.worshipType) || service.worship} · ${(setlist && setlist.serviceLabel) || service.service}</h2>
       <button type="button" class="ghost small" data-act="song-runsheet-close">Close</button></div>
     <p class="hint">${longDate(date)}</p>
@@ -322,5 +547,5 @@ function runsheet() {
 
 export function frame(body) {
   if (view.runsheet) return runsheet();
-  return html`${header()}${draftOnly ? html`<p class="card-note" role="status">Song choices here stay in this preview as drafts. Reloading clears them.</p>` : ''}${sections()}<div class="planner-body">${body}</div>`;
+  return html`${header()}${draftOnly ? callout('Song choices here stay in this preview as drafts. Reloading clears them.', { role: 'status' }) : ''}${sections()}<div class="planner-body">${body}</div>`;
 }

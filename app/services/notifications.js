@@ -1,13 +1,13 @@
 /* Alerts about a member's own duties.
    - Duty changes: when the schedule gains a duty for this member since they
      last looked, or a duty they held goes to someone else, it is added to
-     "Recent updates" on My Duties and the My Duties tab gets a dot.
+     "Recent updates" on the My Duty tab, which gets a dot.
    - Reminder: once, in the 24 hours before each duty.
    With notifications turned on, both also show as phone notifications. When
    the server can reach the phone by push, it sends them instead, so they are
    not shown twice. */
 import { fb, ensureMessaging } from '../firebase.js';
-import { data, loaded, session, ui, feature, canonical, readJSON, writeJSON, readText, writeText } from '../store.js';
+import { data, loaded, session, ui, feature, canonical, readJSON, writeJSON, readText, writeText, onMyDuties } from '../store.js';
 import { endSession } from './session.js';
 import { renderSoon } from '../render.js';
 import { notice, banner, dismiss } from '../ui/banners.js';
@@ -15,6 +15,7 @@ import { dutiesOf, upcoming, serviceId, startsAt, serviceClock, isUpcoming } fro
 import { shortDate, pacificNow } from '../lib/dates.js';
 import { dutyName } from '../config/duties.js';
 import { viewingAs } from './view-as.js';
+import { wantsNotification } from './notify-prefs.js';
 
 let scheduleConfirmed = false;
 let pushGeneration = 0;
@@ -65,12 +66,6 @@ export function forgetDutyAlerts(name) {
   writeJSON('wds-reminded', reminded);
 }
 
-function dutiesChangedText(added, removed) {
-  if (added && removed) return 'Your duties changed.';
-  if (added) return added === 1 ? 'You have a new duty.' : 'You have ' + added + ' new duties.';
-  return removed === 1 ? 'You are no longer on one of your duties.' : 'You are no longer on ' + removed + ' of your duties.';
-}
-
 function checkNewDuties() {
   if (!ui.me || session.status !== 'verified' || viewingAs() || !scheduleConfirmed || !loaded.settings) return;
   // The member's name was fixed while they were signed in: their duties now
@@ -106,16 +101,16 @@ function checkNewDuties() {
   fresh.forEach(id => {
     const text = describe(current[id].duty, current[id].service);
     updates.unshift({ t, serviceId: serviceId(current[id].service), dutyId: current[id].duty, change: 'added', txt: 'New duty: ' + text });
-    if (!pushActive()) showNotification('New duty for you', text);
+    if (!pushActive() && wantsNotification('newDuty')) showNotification('New duty for you', text);
   });
   gone.forEach(id => {
     const [svc, duty] = id.split('|');
     updates.unshift({ t, serviceId: svc, dutyId: duty, change: 'removed', txt: 'No longer on: ' + describe(duty, services.get(svc)) });
   });
   writeJSON('wds-alerts-' + ui.me, updates.slice(0, 30));
-  if (ui.tab !== 'my') {
+  if (!onMyDuties()) {
     writeText('wds-unread-' + ui.me, String(Number(readText('wds-unread-' + ui.me, '0')) + fresh.length + gone.length));
-    banner(dutiesChangedText(fresh.length, gone.length), { id: 'duties', action: { label: 'Open My Duties', act: 'tab', data: { tab: 'my' } } });
+    // The sheep turns blue (alerts.js) and the Schedule tab shows a dot; no banner.
   }
   renderSoon();
 }
@@ -136,7 +131,8 @@ export function checkReminders() {
     return true;
   });
   if (!due.length) { if (pruned) writeJSON('wds-reminded', reminded); return; }
-  due.forEach(item => { if (!pushActive()) showNotification('A little reminder', describe(item.duty, item.service)); });
+  // The member's own choice (Settings) also governs this device's own alerts.
+  if (wantsNotification('reminder')) due.forEach(item => { if (!pushActive()) showNotification('A little reminder', describe(item.duty, item.service)); });
   banner(due.length === 1 ? 'A little reminder: ' + describe(due[0].duty, due[0].service) : 'A little reminder: you have ' + due.length + ' duties in the next 24 hours.', { id: 'reminder' });
   writeJSON('wds-reminded', reminded);
 }

@@ -22,7 +22,21 @@ const banner = (page, text) => page.locator('#banners .banner, #toasts .toast', 
 const fakeDoc = (page, docPath) => page.evaluate(docPath => window.__fake.get(docPath), docPath);
 const setDoc = (page, docPath, value) => page.evaluate(([docPath, value]) => window.__fake.set(docPath, value), [docPath, value]);
 const calls = (page, name) => page.evaluate(name => window.__fakeCalls.filter(call => call.name === name).map(call => call.payload), name);
-const activeSection = page => page.locator('#view .sections button.is-active').getAttribute('data-section');
+const activeSection = page => page.locator('#view .manage-page').getAttribute('data-page');
+const managed = page => page.evaluate(async () => (await import('/app/screens/manage/scope.js')).managedDepartment());
+
+/* Open a department from Manage home, then go back to the page the test was
+   on. A switch refused (Fill's proposals wait elsewhere) leaves it there. */
+async function pick(page, name) {
+  const before = await activeSection(page);
+  await section(page, 'manage-section', 'home');
+  const all = page.locator('#view [data-act="manage-scope"][data-scope="all"]');
+  if (await all.count()) await all.click();
+  await page.locator(`#view .department-open[data-department="${name}"]`).click();
+  await page.waitForTimeout(150);
+  const target = before === 'home' || (before === 'departments' && name === 'All') ? 'services' : before;
+  if (await activeSection(page) !== target) await section(page, 'manage-section', target);
+}
 const accept = page => page.once('dialog', dialog => dialog.accept());
 const cellAt = (page, id, duty) => page.locator(`#view td.plan-cell:has(select[data-service="${id}"][data-duty="${duty}"])`);
 
@@ -35,29 +49,44 @@ async function monthPlan(page) {
 /* Two Saturday mornings with nothing filled, for Fill to work on. */
 const emptyMornings = { 'schedule/2026-07-18_morning': { assignments: {} }, 'schedule/2026-07-25_morning': { assignments: {} } };
 
-test('Manage opens on Requests when one waits, else on the month plan; the picker shows only where it applies', async () => {
+test('Manage opens on home, or straight on a leader\'s only department; a request is answered in its duty', async () => {
   const leader = await as('S. Grace');
   await tab(leader.page, 'manage');
-  assert.equal(await activeSection(leader.page), 'requests', 'S. Leah\'s request waits');
+  assert.equal(await activeSection(leader.page), 'services', 'S. Grace leads only Usher Sisters');
+  assert.equal(await leader.page.locator('#view .manage-page-title').innerText(), 'Usher Sisters');
+  await leader.page.locator('#view .plan-asked', { hasText: 'S. Leah asked off' }).click();
   accept(leader.page);
-  await leader.page.locator('#view [data-act="request-decline"]').click();
+  await leader.page.locator('#view .plan-more [data-act="request-decline"]').click();
   await banner(leader.page, 'Request declined.');
-  await leader.page.locator('#view .empty', { hasText: 'No requests waiting.' }).waitFor();
-  assert.equal(await activeSection(leader.page), 'requests', 'answering the last one does not move the leader');
+  await leader.page.locator('#view .plan-asked').waitFor({ state: 'detached' });
+  assert.equal(await activeSection(leader.page), 'services', 'answering the last one does not move the leader');
+  // Back goes to Manage home: her department, then the tools she may use.
+  await leader.page.locator('#view .manage-back').click();
+  assert.equal(await activeSection(leader.page), 'home');
+  assert.deepEqual(await leader.page.locator('#view .department-open').evaluateAll(rows => rows.map(row => row.dataset.department)), ['Usher Sisters']);
+  assert.deepEqual(await leader.page.locator('#view .manage-tool').evaluateAll(rows => rows.map(row => row.dataset.section)), ['data']);
   await leader.context.close();
 
-  const joseph = await as('E. Joseph', { viewport: DESKTOP });
+  const joseph = await as('E. Joseph');
   await tab(joseph.page, 'manage');
-  assert.equal(await activeSection(joseph.page), 'services');
-  assert.deepEqual(await joseph.page.locator('#view .sections button').evaluateAll(buttons => buttons.map(button => button.firstChild.textContent.trim())),
-    ['Month plan', 'Requests', 'Checks', 'Departments', 'Data']);
-  assert.equal(await joseph.page.locator('#view select[data-change="manage-department"]').count(), 1);
+  assert.equal(await activeSection(joseph.page), 'home', 'two departments: Manage home');
+  assert.deepEqual(await joseph.page.locator('#view .department-open').evaluateAll(rows => rows.map(row => row.dataset.department)).then(list => list.sort()), ['Media', 'Worship']);
+  assert.equal(await joseph.page.locator('#view [data-act="manage-scope"]').count(), 0, 'only administrators switch to All');
+  await joseph.page.locator('#view .department-open[data-department="Worship"]').click();
+  assert.equal(await joseph.page.locator('#view .manage-page-title').innerText(), 'Worship');
+  assert.deepEqual(await joseph.page.locator('#view .manage-tool').evaluateAll(rows => rows.map(row => row.dataset.section)), ['requests', 'planning', 'departments']);
+  await joseph.page.locator('#view .manage-tool[data-section="departments"]').click();
+  assert.equal(await joseph.page.locator('#view .manage-page-title').innerText(), 'Members');
+  await joseph.page.locator('#view .manage-back').click();
+  assert.equal(await activeSection(joseph.page), 'services', 'a department page goes back to its duties');
   await joseph.context.close();
 
   const admin = await as('B. Adam', { viewport: DESKTOP });
   await tab(admin.page, 'manage');
-  await section(admin.page, 'manage-section', 'features');
-  assert.equal(await admin.page.locator('#view select[data-change="manage-department"]').count(), 0, 'Features ignores the department');
+  assert.equal(await activeSection(admin.page), 'home');
+  assert.deepEqual(await admin.page.locator('#view .manage-tool').evaluateAll(rows => rows.map(row => row.dataset.section)), ['planning', 'leaders', 'features', 'data', 'feedback']);
+  await admin.page.locator('#view .manage-tool[data-section="features"]').click();
+  assert.equal(await admin.page.locator('#view .manage-page-title').innerText(), 'Features');
   assert.deepEqual(admin.errors, []);
   await admin.context.close();
 });
@@ -65,27 +94,27 @@ test('Manage opens on Requests when one waits, else on the month plan; the picke
 test('Fill\'s proposals stay with their department and month until saved or discarded', async () => {
   const { context, page, errors } = await as('E. Joseph', { viewport: DESKTOP, fixture: { patch: emptyMornings } });
   await monthPlan(page);
-  await page.locator('#view select[data-change="manage-department"]').selectOption('Worship');
+  await pick(page, 'Worship');
   await page.locator('#view [data-act="plan-fill"]').click();
   await page.locator('#view .plan-cell.is-proposed').first().waitFor();
   const proposed = await page.locator('#view .plan-cell.is-proposed').count();
   assert.ok(proposed > 3);
 
   // The department picker, the month arrows and opening another month's service all stay.
-  await page.locator('#view select[data-change="manage-department"]').selectOption('Media');
+  await pick(page, 'Media');
   await banner(page, 'waiting in Worship, July 2026 first.');
-  assert.equal(await page.locator('#view select[data-change="manage-department"]').inputValue(), 'Worship');
+  assert.equal(await managed(page), 'Worship');
   await page.locator('#view [data-act="plan-month"][data-step="1"]').click();
-  assert.equal(await page.locator('#view .plan-toolbar .month-title').innerText(), 'July 2026');
+  assert.equal(await page.locator('#view .plan-toolbar .mc-label').innerText(), 'July 2026');
   await page.evaluate(async () => (await import('/app/screens/manage/services.js')).openService('2026-08-08_morning'));
-  await page.locator('#view .plan-toolbar .month-title', { hasText: 'July 2026' }).waitFor();
+  await page.locator('#view .plan-toolbar .mc-label', { hasText: 'July 2026' }).waitFor();
   assert.equal(await page.locator('#view .plan-cell.is-proposed').count(), proposed, 'the proposals are still on screen');
 
   // More than three proposals: Discard asks first.
   accept(page);
   await page.locator('#view [data-act="plan-discard"]').click();
   await page.locator('#view .plan-cell.is-proposed').first().waitFor({ state: 'detached' });
-  await page.locator('#view select[data-change="manage-department"]').selectOption('Media');
+  await pick(page, 'Media');
   await page.locator('#view tbody th[scope="row"]', { hasText: 'Media Booth #1' }).first().waitFor();
   assert.equal((await calls(page, 'saveDepartmentAssignments')).length, 0, 'nothing was saved');
   assert.deepEqual(errors, []);
@@ -350,7 +379,7 @@ test('a service that has started shows what happened and changes nothing', async
   const { context, page, errors } = await as('S. Grace', { viewport: DESKTOP });
   await monthPlan(page);
   await page.locator('#view [data-act="plan-month"][data-step="-1"]').click();
-  await page.locator('#view .plan-toolbar .month-title', { hasText: 'June 2026' }).waitFor();
+  await page.locator('#view .plan-toolbar .mc-label', { hasText: 'June 2026' }).waitFor();
   await page.locator('#view [data-act="plan-open"]').first().click();
   const details = page.locator('#view .plan-detail');
   await details.locator('.hint', { hasText: 'This service has started' }).waitFor();
@@ -412,11 +441,10 @@ test('a duty someone can no longer make in another month is named above the mont
   const { context, page, errors } = await as('S. Grace', { viewport: DESKTOP, fixture });
   assert.equal((await fakeDoc(page, 'schedule/2026-08-08_morning')).assignments['Usher Door'], 'S. Naomi');
   await monthPlan(page);
-  await page.locator('#view .sections [data-section="services"] .count', { hasText: '1' }).waitFor();
   const note = page.locator('#view .card-note', { hasText: 'S. Naomi can no longer make Usher Door on Sat, Aug 8 Morning.' });
   await note.waitFor();
   await note.locator('button', { hasText: 'Open' }).click();
-  await page.locator('#view .plan-toolbar .month-title', { hasText: 'August 2026' }).waitFor();
+  await page.locator('#view .plan-toolbar .mc-label', { hasText: 'August 2026' }).waitFor();
   await page.locator('#view .plan-detail form[data-act="replace-duty"]', { hasText: 'S. Naomi can no longer make Usher Door.' }).waitFor();
   assert.equal(await page.locator('#view .card-note', { hasText: 'can no longer make Usher Door on' }).count(), 0, 'in its own month the cell says it');
   assert.deepEqual(errors, []);
@@ -431,7 +459,6 @@ test('a flag on a duty stored under an older spelling of the name still shows', 
   } };
   const { context, page, errors } = await as('S. Grace', { viewport: DESKTOP, fixture });
   await monthPlan(page);
-  await page.locator('#view .sections [data-section="services"] .count', { hasText: '1' }).waitFor();
   await cellAt(page, '2026-07-11_morning', 'Usher Door').locator('.plan-note', { hasText: 'Can no longer make it' }).waitFor();
   await page.locator('#view [data-act="plan-open"][data-service="2026-07-11_morning"]').click();
   const form = page.locator('#view form[data-act="replace-duty"]', { hasText: 'S. Naomi can no longer make Usher Door.' });
@@ -483,7 +510,7 @@ test('a flagged duty another leader gave away meanwhile is not kept or emptied',
 test('a service with Fill\'s proposals waiting is not moved or deleted until they are saved or discarded', async () => {
   const { context, page, errors } = await as('B. Adam', { viewport: DESKTOP, fixture: { patch: emptyMornings } });
   await monthPlan(page);
-  await page.locator('#view select[data-change="manage-department"]').selectOption('Usher Sisters');
+  await pick(page, 'Usher Sisters');
   await page.locator('#view [data-act="plan-fill"]').click();
   await page.locator('#view .plan-cell.is-proposed').first().waitFor();
   const proposed = await page.locator('#view .plan-cell.is-proposed').count();
@@ -528,13 +555,13 @@ test('Requests: a past request leaves the count, and one for a deleted service c
   } };
   const { context, page, errors } = await as('S. Grace', { viewport: DESKTOP, fixture });
   await tab(page, 'manage');
-  await page.locator('#view .sections [data-section="requests"] .count', { hasText: '2' }).waitFor();
+  await page.locator('#view .manage-tool[data-section="requests"] .count', { hasText: '2' }).waitFor();
+  await page.locator('#view .manage-tool[data-section="requests"]').click();
   const gone = page.locator('#view .request', { hasText: 'This service was moved or deleted' });
   await gone.waitFor();
-  accept(page);
   await gone.locator('[data-act="request-close"]').click();
   await banner(page, 'Request closed.');
-  assert.equal((await fakeDoc(page, 'requests/gone')).status, 'declined');
+  await page.waitForFunction(() => window.__fake.get('requests/gone').status === 'declined');
   await page.locator('#view [data-act="expand"][data-key="requests-done"]').click();
   await page.locator('#view .list-item', { hasText: 'Sat, Jul 4' }).locator('.status', { hasText: /past/i }).waitFor();
   assert.deepEqual(errors, []);
@@ -547,15 +574,18 @@ test('a leader of two departments is told where the requests counted wait', asyn
   'schedule/2026-07-11_morning': { assignments: { 'Media Booth #1': 'B. Titus' } } } };
   const { context, page, errors } = await as('E. Joseph', { viewport: DESKTOP, fixture });
   await tab(page, 'manage');
-  assert.equal(await activeSection(page), 'requests');
-  assert.equal(await page.locator('#view select[data-change="manage-department"]').inputValue(), 'Worship');
-  await page.locator('#view .sections [data-section="requests"] .count', { hasText: '1' }).waitFor();
+  assert.equal(await activeSection(page), 'home');
+  await page.locator('#view .department-row', { hasText: 'Media' }).locator('.department-pill', { hasText: '1 request' }).waitFor();
+  await page.locator('#view .department-open[data-department="Worship"]').click();
+  assert.equal(await managed(page), 'Worship');
+  await page.locator('#view .manage-tool[data-section="requests"] .count', { hasText: '1' }).waitFor();
+  await page.locator('#view .manage-tool[data-section="requests"]').click();
   await page.locator('#view .empty', { hasText: 'No requests waiting in Worship.' }).waitFor();
   const note = page.locator('#view .card-note', { hasText: '1 request waits in Media.' });
   await note.waitFor();
   await note.locator('button', { hasText: 'Show Media' }).click();
   await page.locator('#view .request', { hasText: 'Media Booth #1' }).waitFor();
-  assert.equal(await page.locator('#view select[data-change="manage-department"]').inputValue(), 'Media');
+  assert.equal(await managed(page), 'Media');
   assert.equal(await page.locator('#view .card-note', { hasText: 'waits in' }).count(), 0);
   assert.deepEqual(errors, []);
   await context.close();
@@ -564,15 +594,16 @@ test('a leader of two departments is told where the requests counted wait', asyn
 test('when Approve can no longer work, the request card offers to close it', async () => {
   const { context, page, errors } = await as('S. Grace', { viewport: DESKTOP });
   await tab(page, 'manage');
+  await section(page, 'manage-section', 'requests');
   const card = page.locator('#view .request', { has: page.locator('.card-subtitle', { hasText: 'S. Leah' }) });
   await card.locator('select[name="uid"]').selectOption('__open');
   await page.evaluate(() => { window.__fakeFail = { resolveDutyAttention: { code: 'failed-precondition', reason: 'not-holder', message: 'That member is no longer on that duty.' } }; });
-  await card.locator('button[type="submit"]', { hasText: 'Approve, leave it open' }).click();
+  await card.locator('button[type="submit"]', { hasText: 'Approve and leave it open' }).click();
   await card.locator('.card-note', { hasText: 'That member is no longer on that duty. Decline the request to close it' }).waitFor();
   await page.evaluate(() => { window.__fakeFail = {}; });
-  accept(page);
   await card.locator('[data-act="request-close"]').click();
   await banner(page, 'Request closed.');
+  await page.waitForFunction(() => window.__fake.paths('requests/').map(item => window.__fake.get(item)).some(item => item.name === 'S. Leah' && item.status === 'declined'));
   const request = await page.evaluate(() => window.__fake.paths('requests/').map(item => window.__fake.get(item)).find(item => item.name === 'S. Leah'));
   assert.equal(request.status, 'declined');
   assert.deepEqual(errors, []);
@@ -591,13 +622,13 @@ test('Checks lists the usual duties not filled in the next 4 weeks, unplanned se
   await page.locator('#view .open-duty', { hasText: 'Sat, Jul 11 · Morning' }).locator('span', { hasText: 'Usher Door: S. Naomi (not available then)' }).waitFor();
   await page.evaluate(async () => { (await import('/app/store.js')).ui.plan.month = '2026-06'; });
   await page.locator('#view .open-duty', { hasText: 'Sat, Jul 11 · Morning' }).locator('[data-act="planning-checks-open"]').click();
-  await page.locator('#view .plan-toolbar .month-title', { hasText: 'July 2026' }).waitFor();
-  assert.equal(await page.locator('#view .picker-single').innerText(), 'Usher Sisters');
+  await page.locator('#view .plan-toolbar .mc-label', { hasText: 'July 2026' }).waitFor();
+  assert.equal(await page.locator('#view .manage-page-title').innerText(), 'Usher Sisters');
   await page.locator('#view .plan-detail[data-service="2026-07-11_morning"]').waitFor();
   await page.locator('#view [data-act="plan-back-checks"]').click();
-  await page.locator('#view [data-act="manage-section"][data-section="planning"].is-active').waitFor();
+  await page.locator('#view .manage-page[data-page="planning"]').waitFor();
   assert.equal(await page.evaluate(async () => (await import('/app/store.js')).ui.plan.month), '2026-06');
-  assert.equal(await page.locator('#view .picker-single').innerText(), 'Usher Sisters');
+  assert.equal(await page.locator('#view .manage-bar-title').innerText(), 'Checks', 'the page name, small, in the top bar');
   assert.equal(await page.locator('#view [data-act="planning-checks-open"][data-service="2026-07-11_morning"]').evaluate(el => el === document.activeElement), true);
   assert.deepEqual(errors, []);
   await context.close();
@@ -732,7 +763,7 @@ test('a leader of two departments has no "All departments" link, resets only a m
   await section(page, 'manage-section', 'departments');
   // The roster's title is the department picker at the top of Manage.
   await page.locator('#view .department-leaders').waitFor();
-  assert.equal(await page.locator('#view .manage-head select[data-change="manage-department"]').inputValue(), 'Worship');
+  assert.equal(await managed(page), 'Worship');
   assert.equal(await page.locator('#view [data-act="department-list"]').count(), 0);
   await page.locator('#view [data-act="department-member"]', { hasText: 'B. Adam' }).click();
   await page.locator('#view .screen-title', { hasText: 'B. Adam' }).waitFor();
@@ -769,11 +800,11 @@ test('Sheet writing needs a checked Sheet; the passcode is typed twice', async (
 
 test('a member\'s availability saves after it changed elsewhere, and the save names the duties it flagged', async () => {
   const { context, page, errors } = await as('S. Naomi');
-  await page.locator('[data-slot="member"]').click();
+  await page.locator('.header [data-act="open-side-menu"]').click();
   await page.locator('[data-slot="menu"] [data-view="availability"]').click();
-  const form = page.locator('form[data-act="availability-add"]');
-  await form.locator('input[name="date"]').fill('2026-07-18');
-  await form.locator('button[type="submit"]').click();
+  // A tap on the calendar marks the whole day.
+  await page.locator('[data-act="availability-day"][data-date="2026-07-18"]').click();
+  await page.locator('[data-act="availability-day"][data-date="2026-07-18"][aria-pressed="true"]').waitFor();
   // A leader changes her profile meanwhile.
   const path = 'departments/Usher Sisters/members/member:S. Naomi';
   await setDoc(page, path, Object.assign({}, await fakeDoc(page, path), { revision: 4, updatedAt: Date.parse('2026-07-07T09:00:00Z') }));
@@ -788,8 +819,8 @@ test('a member\'s availability saves after it changed elsewhere, and the save na
 
 test('the kind of worship is chosen from a list, with Other for a feast\'s own name', async () => {
   const { context, page, errors } = await as('B. Adam', { viewport: DESKTOP });
-  await monthPlan(page);
-  await page.locator('#view .plan-add summary').click();
+  await tab(page, 'manage');
+  await page.locator('#view [data-act="manage-new-service"]').click();
   const form = page.locator('#view form[data-act="service-add"]');
   await form.locator('input[name="date"]').fill('2026-07-23');
   await form.locator('select[name="service"]').selectOption('Evening');
@@ -810,14 +841,18 @@ test('the kind of worship is chosen from a list, with Other for a feast\'s own n
 test('an administrator views the app as a leader and as a member, with changes off, then comes back', async () => {
   const { page, context } = await as('B. Adam', { viewport: DESKTOP });
   const menuItem = page.locator('[data-slot="view-as"]');
-  await page.locator('[data-slot="member"]').click();
+  await page.locator('.header [data-act="open-side-menu"]').click();
   await menuItem.click();
-  await page.locator('#view select[name="member"]').selectOption('S. Grace');
-  await page.locator('#view form[data-act="view-as-start"] button[type="submit"]').click();
+  await page.locator('#view .view-as-row[data-member="S. Grace"]').click();
+  await page.locator('#view .view-as-bar', { hasText: 'View as S. Grace' }).waitFor();
+  await page.locator('#view [data-act="view-as-start"]').click();
   await banner(page, 'Viewing as S. Grace (department leader). Changes are off.');
   await tab(page, 'manage');
-  const sections = async () => page.locator('#view .sections button').evaluateAll(buttons => buttons.map(button => button.dataset.section));
-  assert.deepEqual(await sections(), ['services', 'requests', 'planning', 'departments', 'data'], 'the leader\'s sections, no admin ones');
+  const sections = async () => page.locator('#view .manage-tool').evaluateAll(buttons => buttons.map(button => button.dataset.section));
+  assert.equal(await activeSection(page), 'services', 'her department\'s page');
+  assert.deepEqual(await sections(), ['requests', 'planning', 'departments']);
+  await page.locator('#view .manage-back').click();
+  assert.deepEqual(await sections(), ['data'], 'the leader\'s tools, no admin ones');
   await section(page, 'manage-section', 'data');
   assert.deepEqual(await page.locator('#view .card button').allTextContents(), ['Import now', 'Check the Sheet']);
   await page.locator('#view [data-act="sheet-import"]').click();
@@ -826,13 +861,16 @@ test('an administrator views the app as a leader and as a member, with changes o
 
   await page.locator('#banners [data-act="view-as-stop"]').click();
   await tab(page, 'manage');
+  await section(page, 'manage-section', 'home');
   assert.ok((await sections()).includes('features'), 'back to the administrator\'s own Manage');
   assert.equal(await page.locator('#banners [data-banner="view-as"]').count(), 0);
 
-  await page.locator('[data-slot="member"]').click();
+  await page.locator('.header [data-act="open-side-menu"]').click();
   await menuItem.click();
-  await page.locator('#view select[name="member"]').selectOption('B. Amos');
-  await page.locator('#view form[data-act="view-as-start"] button[type="submit"]').click();
+  await page.locator('#view input[data-input="view-as-search"]').fill('amos');
+  assert.deepEqual(await page.locator('#view .view-as-row .row-name').allInnerTexts(), ['B. Amos'], 'the search narrows the list');
+  await page.locator('#view .view-as-row[data-member="B. Amos"]').click();
+  await page.locator('#view [data-act="view-as-start"]').click();
   await banner(page, 'Viewing as B. Amos (member).');
   assert.equal(await page.locator('.tabs [data-tab="manage"]').isVisible(), false, 'a member has no Manage');
   assert.equal(await page.locator('[data-slot="person"]').first().textContent(), 'B. Amos');
@@ -841,7 +879,7 @@ test('an administrator views the app as a leader and as a member, with changes o
 
 test('View as is offered to administrators only', async () => {
   const { page, context } = await as('S. Grace');
-  await page.locator('[data-slot="member"]').click();
+  await page.locator('.header [data-act="open-side-menu"]').click();
   assert.equal(await page.locator('[data-slot="view-as"]').isVisible(), false);
   await context.close();
 });
@@ -859,12 +897,28 @@ test('on a phone the month plan is a dated step list; an asked-off duty opens to
   await row.locator('.plan-dot').waitFor();
   const more = page.locator('#view .plan-more');
   await more.locator('.plan-more-note', { hasText: 'Family visiting that weekend.' }).waitFor();
-  await more.locator('form.request-answer button[type="submit"]', { hasText: 'Approve and replace' }).waitFor();
   await more.locator('[data-act="request-decline"]').waitFor();
+  // One tap gives the duty to the top suggestion; Someone else picks another.
+  const give = more.locator('[data-act="request-give"]');
+  await give.waitFor();
+  const top = await give.getAttribute('data-uid');
+  assert.match(await give.innerText(), /^Approve and give to /);
+  const other = await more.locator('select[name="uid"] option').evaluateAll((options, top) => options.map(option => option.value).find(value => value && value !== top && value !== '__open'), top);
+  await more.locator('select[name="uid"]').selectOption(other);
+  await more.locator('form.request-answer button[type="submit"]', { hasText: /^Approve and give to / }).waitFor();
+  assert.equal(await more.locator('[data-act="request-give"]').count(), 0);
   assert.match(await page.locator('#view .plan-chip[aria-pressed="true"]').innerText(), /Asked off/);
-  // The chip goes back to every duty; the row closes again.
-  await page.locator('#view .plan-chip[data-filter="all"]').click();
-  await page.locator('#view .plan-chip[data-filter="all"][aria-pressed="true"]').waitFor();
+  // The chip pressed again shows every duty.
+  await page.locator('#view .plan-chip[data-filter="asked"]').click();
+  await page.locator('#view .plan-chip[aria-pressed="true"]').waitFor({ state: 'detached' });
+  // Empty only, then one service and one member.
+  await page.locator('#view .plan-chip[data-filter="empty"]').click();
+  assert.deepEqual([...new Set(await page.locator('#view .plan-row .plan-value').allInnerTexts())], ['Empty']);
+  await page.locator('#view .plan-chip[data-filter="empty"]').click();
+  await page.locator('#view select[data-change="plan-filter-member"]').selectOption('S. Esther');
+  assert.deepEqual([...new Set(await page.locator('#view .plan-row .plan-value').allInnerTexts())], ['S. Esther']);
+  await page.locator('#view select[data-change="plan-filter-service"]').selectOption('Morning');
+  assert.deepEqual([...new Set(await page.locator('#view .plan-service strong').allInnerTexts())], ['Morning']);
   assert.deepEqual(errors, []);
   await context.close();
 });
@@ -885,7 +939,7 @@ test('the month plan searches and filters its duties; a filled duty opens to Rem
   const id = '2026-07-11_morning';
   await page.locator(`#view .plan-table tr.plan-row:has(select[data-service="${id}"][data-duty="Usher Door"]) .plan-dots`).click();
   const more = page.locator('#view .plan-table .plan-more');
-  await more.locator('[data-act="plan-open-row"]').waitFor();
+  await more.locator('[data-act="plan-pick"]', { hasText: 'Swap' }).waitFor();
   const holder = (await fakeDoc(page, 'schedule/' + id)).assignments['Usher Door'];
   if (holder) {
     accept(page);
@@ -899,7 +953,6 @@ test('the month plan searches and filters its duties; a filled duty opens to Rem
 test('Manage home lists departments with icon tiles and status pills; the featured card pages between them', async () => {
   const { context, page, errors } = await as('B. Adam', { viewport: DESKTOP });
   await tab(page, 'manage');
-  await section(page, 'manage-section', 'departments');
   const feature = page.locator('#view .manage-feature');
   await feature.waitFor();
   assert.equal(await feature.locator('.manage-tile').count(), 6);
@@ -913,12 +966,12 @@ test('Manage home lists departments with icon tiles and status pills; the featur
   // Rows: a grey tile, a pill where something waits, and a menu.
   const sisters = page.locator('#view .department-row', { has: page.locator('[data-department="Usher Sisters"]') });
   await sisters.locator('.department-tile svg').waitFor();
-  await sisters.locator('.department-pill', { hasText: '1 asked off' }).waitFor();
+  await sisters.locator('.department-pill', { hasText: '1 request' }).waitFor();
   await sisters.locator('[data-act="department-menu"]').click();
   await sisters.locator('.department-menu [data-act="department-plan"]').click();
   await page.locator('#view .plan-toolbar').waitFor();
   assert.equal(await activeSection(page), 'services');
-  assert.equal(await page.locator('#view select[data-change="manage-department"]').inputValue(), 'Usher Sisters');
+  assert.equal(await managed(page), 'Usher Sisters');
   assert.deepEqual(errors, []);
   await context.close();
 });
@@ -927,11 +980,117 @@ test('the featured card does not float or move by itself under Reduce Motion', a
   const { context, page, errors } = await as('B. Adam', { viewport: DESKTOP });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await tab(page, 'manage');
-  await section(page, 'manage-section', 'departments');
   const tile = page.locator('#view .manage-tile').first();
   await tile.waitFor();
   assert.equal(await tile.evaluate(el => getComputedStyle(el).animationName), 'none');
   assert.equal(await tile.locator('.manage-tile-face').evaluate(el => getComputedStyle(el).animationName), 'none');
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test('on a phone Manage home is a summary: numbers, what needs the leader, the departments and the tools; a department page has its own top bar', async () => {
+  const { context, page, errors } = await as('B. Adam');
+  await tab(page, 'manage');
+  assert.equal(await page.locator('#view .manage-feature').count(), 0, 'the featured card is for wider screens');
+  const lede = await page.locator('#view .manage-lede').innerText();
+  assert.match(lede, /^(\d+ open items need|One open item needs) you this week\.$/);
+  assert.deepEqual(await page.locator('#view .manage-stat span').allInnerTexts(), ['Services left', 'Members', 'Open this week']);
+  // The lede and the tile count the same items.
+  const open = await page.locator('#view .manage-stat strong').nth(2).innerText();
+  assert.equal(lede.startsWith('One ') ? '1' : lede.split(' ')[0], open);
+  const queue = await page.locator('#view .manage-queue').boundingBox();
+  const grid = await page.locator('#view .manage-grid').boundingBox();
+  const tools = await page.locator('#view .manage-tools').boundingBox();
+  assert.ok(queue.y < grid.y && grid.y < tools.y);
+  // A change request is answered in its card, in one tap.
+  const request = page.locator('#view .manage-queue-card.is-request', { hasText: 'S. Leah asked off' });
+  await request.locator('[data-act="request-give"]', { hasText: /^Approve and give to / }).waitFor();
+  await request.locator('[data-act="request-decline"]').waitFor();
+  // Double duties held by several people say how many; once only one
+  // person's is left (the others marked OK), the card names them.
+  await page.locator('#view .manage-queue-card.is-double', { hasText: /\d+ people have two duties in one service this week\./ }).first().waitFor();
+  await page.evaluate(async () => {
+    const { doubleDuties } = await import('/app/lib/conflicts.js');
+    window.__fake.paths('schedule/').forEach(path => {
+      const service = window.__fake.get(path);
+      const others = doubleDuties(service).filter(item => item.name !== 'B. Adam');
+      if (!others.length) return;
+      const conflictOk = Object.assign({}, service.conflictOk);
+      others.forEach(item => { conflictOk[item.name] = item.duties; });
+      window.__fake.set(path, Object.assign(service, { conflictOk }));
+    });
+  });
+  await page.locator('#view .manage-queue-card.is-double', { hasText: 'B. Adam has two duties in one service this week.' }).first().waitFor();
+  // Two columns of departments, each with a status line.
+  const cards = page.locator('#view .manage-grid .department-open');
+  const [first, second] = [await cards.nth(0).boundingBox(), await cards.nth(1).boundingBox()];
+  assert.ok(Math.abs(first.y - second.y) < 1 && second.x > first.x, 'side by side');
+  await page.locator('#view .manage-grid-card[data-department="Usher Sisters"] .manage-grid-detail', { hasText: '1 request' }).waitFor();
+  await page.locator('#view .manage-tool[data-section="data"] .department-meta', { hasText: 'Google Sheet' }).waitFor();
+  assert.equal(await page.locator('#view .sheet-bar').count(), 0, 'the Sheet line lives in the Data row');
+  // My departments and All, on the page.
+  await page.locator('#view [data-act="manage-scope"][data-scope="all"][aria-pressed="true"]').waitFor();
+  await page.locator('#view .department-open[data-department="Usher Sisters"]').click();
+  await page.locator('#view .manage-bar[data-subpage] .manage-back').waitFor();
+  // Fill gaps starts the chip row on a phone, not the top bar.
+  assert.equal(await page.locator('#view .manage-bar [data-act="plan-fill"]').count(), 0);
+  await page.locator('#view .plan-chips [data-act="plan-fill"]', { hasText: 'Fill gaps' }).waitFor();
+  assert.equal(await page.locator('#view .plan-toolbar .mc-label').innerText(), 'July 2026');
+  assert.match(await page.locator('#view .plan-toolbar .mc-sub').innerText(), /^\d+ services · /);
+  await page.locator('#view .plan-chip[data-filter="empty"]', { hasText: 'Empty only' }).waitFor();
+  await page.locator('#view .plan-chip.is-pick select[data-change="plan-filter-service"]').waitFor({ state: 'attached' });
+  await page.locator('#view .plan-chip.is-pick select[data-change="plan-filter-member"]').waitFor({ state: 'attached' });
+  await page.locator('#view .manage-back').click();
+  await page.locator('#view .manage-home-head').waitFor();
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test('on a phone, Build next month\'s schedule drafts that month with Fill; approving from Manage home gives the duty at once', async () => {
+  const plain = await as('S. Grace');
+  await tab(plain.page, 'manage');
+  await plain.page.locator('#view .manage-back').click();
+  await plain.page.locator('#view .manage-grid').waitFor();
+  assert.equal(await plain.page.locator('#view [data-act="manage-build"]').count(), 0, 'nothing to build when August is filled');
+  await plain.context.close();
+  const { context, page, errors } = await as('S. Grace', { fixture: { patch: { 'schedule/2026-08-01_morning': { assignments: {} } } } });
+  await tab(page, 'manage');
+  await page.locator('#view .manage-back').click();
+  const build = page.locator('#view [data-act="manage-build"]');
+  assert.equal(await build.innerText(), 'Build August schedule');
+  const request = page.locator('#view .manage-queue-card.is-request', { hasText: 'S. Leah asked off' });
+  const give = request.locator('[data-act="request-give"]');
+  await give.waitFor();
+  const name = (await give.innerText()).replace('Approve and give to ', '');
+  await give.click();
+  await banner(page, 'Approved. ' + name + ' has ');
+  await request.waitFor({ state: 'detached' });
+  await build.click();
+  await page.locator('#view .plan-toolbar').waitFor();
+  assert.equal(await activeSection(page), 'services');
+  assert.equal(await page.locator('#view .plan-toolbar .mc-label').innerText(), 'August 2026');
+  await page.locator('#view .plan-actions').waitFor();
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test('Leaders is one compact row per department, with remove and an inline add', async () => {
+  const { context, page, errors } = await as('B. Adam');
+  await tab(page, 'manage');
+  await section(page, 'manage-section', 'leaders');
+  const rows = page.locator('#view .leader-row');
+  assert.equal(await page.locator('#view .leader-list').first().locator('.leader-row').count(), 9);
+  const worship = rows.filter({ has: page.locator('.leader-role', { hasText: /^Worship$/ }) });
+  await worship.locator('.leader-chip', { hasText: 'E. Joseph' }).waitFor();
+  const box = await worship.boundingBox();
+  assert.ok(box.height < 100, 'a row, not a card');
+  await worship.locator('select[data-change="role-pick"]').selectOption('B. Caleb');
+  await banner(page, 'B. Caleb is a Worship leader now.');
+  const [payload] = await calls(page, 'updateRoleConfiguration');
+  assert.deepEqual([payload.roleType, payload.department, payload.memberName, payload.enabled], ['departmentLeader', 'Worship', 'B. Caleb', true]);
+  accept(page);
+  await worship.locator('[data-act="role-remove"][data-name="E. Joseph"]').click();
+  await page.waitForFunction(() => window.__fakeCalls.filter(call => call.name === 'updateRoleConfiguration').length === 2);
   assert.deepEqual(errors, []);
   await context.close();
 });

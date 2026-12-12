@@ -3,6 +3,7 @@
 import { draftOnly } from './preview.js';
 import { session } from './store.js';
 import { reasonText } from './lib/reasons.js';
+import { saving } from './services/saving.js';
 
 const SDK = 'https://www.gstatic.com/firebasejs/12.19.0/';
 let firebaseApp = null, messagingReady = null;
@@ -78,10 +79,15 @@ export function ensureMessaging() {
 
 export function connected() { return !!fb.db; }
 
+/* Callables that only read; every other one changes something and shows
+   the save marker (services/saving.js). */
+const READS = new Set(['verifyMemberPin', 'listDepartmentRoster', 'plannerAssistant', 'searchDepartmentCandidates', 'checkSheet']);
+
 /* Call a Cloud Function and return its data. */
 export async function call(name, payload) {
   if (!fb.callable) throw Object.assign(new Error('The app is not connected.'), { code: 'unavailable' });
-  const result = await fb.callable(name)(payload);
+  const run = () => fb.callable(name)(payload);
+  const result = await (READS.has(name) ? run() : saving(run));
   return result && result.data;
 }
 
@@ -90,7 +96,7 @@ export async function call(name, payload) {
 export async function write(run) {
   if (!fb.db) throw Object.assign(new Error('The app is not connected.'), { code: 'unavailable' });
   if (session.status !== 'verified') throw Object.assign(new Error('Sign in first.'), { code: 'unauthenticated' });
-  return run(fb);
+  return saving(() => run(fb));
 }
 
 /* Plain words for a failed call or write. A refusal from the server names

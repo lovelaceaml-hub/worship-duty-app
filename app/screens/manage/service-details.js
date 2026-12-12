@@ -10,6 +10,7 @@ import { defineActions } from '../../actions.js';
 import { data, ui, nameOf, canonical } from '../../store.js';
 import { render as redraw, renderSoon } from '../../render.js';
 import { notice } from '../../ui/banners.js';
+import { withUndo } from '../../ui/undo.js';
 import { WORSHIP_TYPES, departmentOf, dutyName } from '../../config/duties.js';
 import { serviceId, isUpcoming, serviceClock } from '../../lib/services.js';
 import { hasChoir } from '../../lib/worship.js';
@@ -26,6 +27,7 @@ import { overrideDuty, keepOnDuty } from '../../services/planner.js';
 import { problem } from '../../firebase.js';
 import { departmentsShown, serviceById, mayShow, mayMove, managedDepartment } from './scope.js';
 import { field, planned, atService, showsPrayers, prayers } from './plan-cell.js';
+import { coverControl } from '../../ui/cover-ask.js';
 
 const KEEP = '__keep', OPEN = '__open', OTHER = '__other';
 
@@ -129,7 +131,7 @@ export function details(service, context) {
   return html`<div class="service-editor plan-detail" data-service="${id}">
     <div class="card-title-row"><h3 class="card-subtitle">${longDate(service.date)} · ${service.worship || 'Service'} ${service.service} · ${serviceClock(service)}</h3>
       ${ui.manageReturn?.serviceId === id && ui.manageReturn.department === managedDepartment() ? html`<button type="button" class="link" data-act="plan-back-checks">Back to checks</button>` : ''}
-      ${ui.scheduleReturn?.serviceId === id && ui.scheduleReturn.department === managedDepartment() ? html`<button type="button" class="link" data-act="plan-back-schedule">Back to Schedule</button>` : ''}
+      ${ui.scheduleReturn?.serviceId === id && ui.scheduleReturn.department === managedDepartment() ? html`<button type="button" class="link" data-act="plan-back-schedule">Back to ${ui.scheduleReturn.tab === 'my' ? 'My Duty' : 'Schedule'}</button>` : ''}
       <button type="button" class="link" data-act="plan-close">Close</button></div>
     ${upcoming ? '' : html`<p class="hint">This service has started, so it shows what happened and nothing here can be changed.</p>`}
     ${upcoming && (admin || songs) ? html`<div class="field-grid">
@@ -145,7 +147,7 @@ export function details(service, context) {
       const duties = department.duties.filter(duty => atService(service, duty));
       return duties.length ? html`<div class="duty-group" style="--dept: ${department.color}">
         <h4 class="duty-group-name">${department.name}</h4>
-        <div class="field-grid">${duties.map(duty => html`<div>${field(service, duty, context)}${upcoming && admin ? overrideForm(service, duty, context) : ''}</div>`)}</div>
+        <div class="field-grid">${duties.map(duty => html`<div>${field(service, duty, context)}${coverControl(service, duty)}${upcoming && admin ? overrideForm(service, duty, context) : ''}</div>`)}</div>
       </div>` : '';
     })}
     ${admin ? html`<div class="right"><button type="button" class="link danger" data-act="service-delete" data-service="${id}">Delete this service</button></div>` : ''}
@@ -215,8 +217,9 @@ defineActions({
     run: el => {
       const duties = String(el.dataset.duties || '').split('|');
       const words = duties.map(dutyName).join(' and ');
-      if (el.dataset.ok === 'true' && !confirm('Allow ' + words + ' together for anyone, from now on? Fill may then propose them together too.')) return;
-      setOkPair(duties, el.dataset.ok === 'true');
+      const ok = el.dataset.ok === 'true';
+      withUndo(ok ? words + ' are OK together for anyone now.' : words + ' together are a double duty again.',
+        () => setOkPair(duties, ok, { quiet: true }), () => setOkPair(duties, !ok, { quiet: true }));
     }
   },
   'replace-choice': el => { departmentState.choices[el.dataset.key] = el.value; redraw(); },

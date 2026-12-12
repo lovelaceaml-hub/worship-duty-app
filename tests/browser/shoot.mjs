@@ -4,7 +4,7 @@
    Files are named <viewport>-<screen>.png. */
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { startServer, launch, openPage, unlock, signIn, tab, section, PHONE, DESKTOP } from './harness.mjs';
+import { startServer, launch, openPage, unlock, signIn, tab, section, manageDepartment, PHONE, DESKTOP } from './harness.mjs';
 
 const args = process.argv.slice(2);
 const option = (name, fallback) => { const at = args.indexOf(name); return at === -1 ? fallback : args[at + 1]; };
@@ -17,10 +17,10 @@ const server = await startServer(option('--root', '.'));
 const browser = await launch();
 const problems = [];
 
-async function shoot(page, name) {
+async function shoot(page, name, { fullPage = true } = {}) {
   if (only && !name.includes(only)) return;
   await page.waitForTimeout(250);
-  await page.screenshot({ path: path.join(out, name + '.png'), fullPage: true });
+  await page.screenshot({ path: path.join(out, name + '.png'), fullPage });
 }
 
 for (const [label, viewport] of [['phone', PHONE], ['desktop', DESKTOP]]) {
@@ -30,34 +30,101 @@ for (const [label, viewport] of [['phone', PHONE], ['desktop', DESKTOP]]) {
   await unlock(page);
   await shoot(page, label + '-sign-in');
   await signIn(page, 'B. Adam');
+  // The Schedule tab (Month, the default) and its day card, Week, View
+  // options, then the My Duty tab with a card closed and open.
+  const schedule = async (act, attr, value) => { await page.locator(`[data-act="${act}"][${attr}="${value}"]`).click(); await page.waitForTimeout(350); };
+  const viewOptions = async () => { await page.locator('.header [data-act="schedule-filters"]').click(); await page.locator('#schedule-view-options').waitFor(); };
+  await page.evaluate(() => window.scrollTo(0, 0));
   await shoot(page, label + '-schedule');
-  const allButton = page.locator('[data-act="schedule-mode"][data-mode="all"]');
-  if (await allButton.count()) { await allButton.click(); await shoot(page, label + '-schedule-all'); await page.locator('[data-act="schedule-mode"][data-mode="day"]').click(); }
+  await shoot(page, label + '-schedule-month', { fullPage: false });
+  await page.locator('#view .sch-daycard').scrollIntoViewIfNeeded();
+  await page.evaluate(() => window.scrollBy(0, -80));
+  await shoot(page, label + '-schedule-day', { fullPage: false });
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await viewOptions();
+  await shoot(page, label + '-schedule-view-options', { fullPage: false });
+  await schedule('schedule-mode', 'data-mode', 'week');
+  await page.keyboard.press('Escape');
+  await shoot(page, label + '-schedule-week');
+  await viewOptions();
+  await schedule('schedule-mode', 'data-mode', 'month');
+  await page.keyboard.press('Escape');
+  await tab(page, 'my');
+  await shoot(page, label + '-my-duty-tab');
+  await viewOptions();
+  await shoot(page, label + '-my-duty-view-options', { fullPage: false });
+  await page.keyboard.press('Escape');
+  await tab(page, 'schedule');
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.locator('[data-act="open-side-menu"]').click();
+  await page.waitForTimeout(500);
+  await shoot(page, label + '-menu');
+  await page.keyboard.press('Escape');
   await tab(page, 'my');
   await shoot(page, label + '-my-duties');
-  await page.locator('.duty-card-toggle').first().click();
+  await page.locator('.duty-item-head').first().click();
   await shoot(page, label + '-my-duties-open');
-  await page.locator('[data-slot="member"]').click();
+  await page.locator('#view [data-act="request-open"]').first().click();
+  await page.locator('dialog.sheet [data-act="request-reason"]').first().click();
+  await page.waitForTimeout(400);
+  await shoot(page, label + '-my-duties-sheet');
+  await page.locator('dialog.sheet [data-act="request-cancel"]').click();
+  await page.waitForTimeout(500);
+  if (await page.locator('#view .duty-earlier').count()) {
+    await page.locator('#view .duty-earlier .duty-item-head').first().click();
+    await page.locator('#view .duty-earlier').scrollIntoViewIfNeeded();
+    await page.waitForTimeout(300);
+    await shoot(page, label + '-my-duties-past', { fullPage: false });
+    await page.evaluate(() => window.scrollTo(0, 0));
+  }
+  await page.locator('[data-act="open-side-menu"]').click();
   await page.locator('[data-slot="menu"] [data-view="availability"]').click();
   await page.waitForTimeout(400);
   await shoot(page, label + '-availability');
-  await page.locator('[data-slot="member"]').click();
+  await page.locator('[data-act="open-side-menu"]').click();
   await page.locator('[data-slot="menu"] [data-view="settings"]').click();
   await shoot(page, label + '-settings');
+  await page.locator('#view [data-act="account"][data-view="help"]').click();
+  await page.waitForTimeout(600);
+  await shoot(page, label + '-help');
+  await page.locator('#view .help-next').click();
+  await page.locator('#view .help-next').click();
+  await page.waitForTimeout(600);
+  await shoot(page, label + '-help-little');
+  // Little's chat: anything waiting shows as Little's messages above the welcome.
+  await page.locator('.assistant-launch').click();
+  await page.locator('#schedule-assistant-dialog[open]').waitFor();
+  await page.waitForTimeout(400);
+  await shoot(page, label + '-little-chat', { fullPage: false });
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(300);
+  await page.locator('[data-act="open-side-menu"]').click();
+  await page.locator('[data-slot="view-as"]').click();
+  await page.locator('#view .view-as-row').nth(2).click();
+  await page.waitForTimeout(500);
+  await shoot(page, label + '-view-as');
   await tab(page, 'songs');
   await page.locator('#song-root .planner-sections').waitFor({ state: 'attached' });
   await shoot(page, label + '-presider-home');
+  // Home's guided steps: Confirm, then Share (Confirm asks first while the Glory song is missing).
+  await page.locator('#song-root [data-act="song-step"][data-step="confirm"]').click();
+  await page.waitForTimeout(600);
+  await shoot(page, label + '-presider-confirm');
+  page.once('dialog', dialog => dialog.accept());
+  await page.locator('#song-root .guide [data-act="song-confirm"]').click();
+  await page.locator('#song-root .guide-confirmed').waitFor();
+  await page.waitForTimeout(600);
+  await shoot(page, label + '-presider-share');
   for (const name of ['library', 'services', 'history']) {
     await section(page, 'song-section', name);
     await shoot(page, label + '-presider-' + name);
   }
   await tab(page, 'manage');
-  for (const name of ['departments', 'services', 'planning', 'requests', 'leaders', 'features', 'data', 'feedback']) {
+  for (const name of ['home', 'services', 'planning', 'requests', 'leaders', 'features', 'data', 'feedback']) {
     await section(page, 'manage-section', name);
     await shoot(page, label + '-manage-' + name);
   }
-  await section(page, 'manage-section', 'departments');
-  await page.locator('[data-act="department-open"][data-department="Media"]').click();
+  await manageDepartment(page, 'Media', 'departments');
   await page.waitForTimeout(500);
   await shoot(page, label + '-manage-roster');
   await page.locator('[data-act="department-member"]').first().click();

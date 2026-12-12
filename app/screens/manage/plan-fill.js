@@ -9,6 +9,7 @@ import { defineActions } from '../../actions.js';
 import { data, ui, session, nameOf, readText, writeText } from '../../store.js';
 import { render as redraw } from '../../render.js';
 import { notice } from '../../ui/banners.js';
+import { withUndo } from '../../ui/undo.js';
 import { departmentOf, dutyName } from '../../config/duties.js';
 import { isUpcoming } from '../../lib/services.js';
 import { todayISO, shortDate } from '../../lib/dates.js';
@@ -26,18 +27,20 @@ import { dutyDefaults, planned } from './plan-cell.js';
 const fillMode = () => ui.plan.fillMode || readText('wds-fill-mode', 'pattern');
 const mode = () => FILL_MODES.find(([value]) => value === fillMode()) || FILL_MODES[0];
 
+/* Fill gaps: the black pill in the department page's top bar. */
 export function fillControls() {
   const busy = ui.plan.busy || ui.plan.filling;
-  return html`<div class="fill-controls">
-    <label class="fill-mode"><span>Fill by</span>
-      <select data-change="plan-fill-mode">${FILL_MODES.map(([value, label]) => html`<option value="${value}"${mode()[0] === value ? ' selected' : ''}>${label}</option>`)}</select></label>
-    <button type="button" class="primary" data-act="plan-fill"${proposalCount() || busy ? ' disabled' : ''}>${ui.plan.filling ? 'Reading the lists…' : 'Fill empty duties'}</button>
-  </div>`;
+  return html`<button type="button" class="primary fill-button" data-act="plan-fill"${proposalCount() || busy ? ' disabled' : ''}>${ui.plan.filling ? 'Reading…' : 'Fill gaps'}</button>`;
 }
 
-/* One line under the toolbar: what the chosen way does, and what Fill fills. */
+/* A quiet line over the month: how Fill chooses, which can be changed (what
+   the chosen way does is read out with it). */
 export function fillHint() {
-  return html`<p class="hint fill-hint">${mode()[2]} ${draftOnly ? 'Review proposed assignments below.' : 'Review your proposed assignments before saving.'}</p>`;
+  return html`<div class="fill-controls">
+    <label class="fill-mode"><span>Fill gaps by</span>
+      <select data-change="plan-fill-mode" aria-describedby="fill-hint">${FILL_MODES.map(([value, label]) => html`<option value="${value}"${mode()[0] === value ? ' selected' : ''}>${label}</option>`)}</select></label>
+    <p class="sr-only fill-hint" id="fill-hint">${mode()[2]} ${draftOnly ? 'Review proposed assignments below.' : 'Review your proposed assignments before saving.'}</p>
+  </div>`;
 }
 
 /* The proposals as the bar counts them: duties, people, and ushers who also
@@ -175,9 +178,17 @@ defineActions({
     allowed: () => !ui.plan.busy && !ui.plan.filling,
     run: () => {
       const count = proposalCount();
-      if (count > 3 && !confirm('Discard the ' + plural(count, 'filled duty', 'filled duties') + '? Nothing was saved yet.')) return;
-      discardProposals();
-      redraw();
+      if (!count) { discardProposals(); redraw(); return; }
+      // Nothing was saved yet, so Undo simply puts the filled duties back.
+      const kept = ['proposals', 'unfilled', 'skipped', 'scope', 'source'].map(key => [key, ui.plan[key]]);
+      const plan = ui.plan;
+      withUndo('Discarded ' + plural(count, 'filled duty', 'filled duties') + '.',
+        () => { discardProposals(); redraw(); },
+        () => {
+          if (ui.plan !== plan || proposalCount()) return false;
+          kept.forEach(([key, value]) => { ui.plan[key] = value; });
+          redraw();
+        });
     }
   },
   'plan-show': () => {

@@ -94,17 +94,19 @@ export async function saveProfile(department, uid) {
 
 /* Make a member inactive, or active again. Only the status is sent; other
    unsaved edits to the profile stay unsaved. */
-export async function setStatus(department, uid, status) {
+export async function setStatus(department, uid, status, { quiet = false } = {}) {
   const profile = profileOf(department, uid);
-  if (!profile) return;
+  if (!profile) return false;
   const result = await updateProfile(department, profile, { status }, { keepDraft: true });
-  if (!result) return;
+  if (!result) return false;
   const name = nameOf(profile.memberName);
   const own = (departmentNamed(department) || { duties: [] }).duties;
   const held = upcoming(data.services).flatMap(service => own.filter(duty => (service.assignments || {})[duty] === profile.memberName).map(duty => ({ service, duty })));
-  if (status === 'active') notice(name + ' is active again.');
-  else notice(name + ' is inactive now, so Fill and the planner no longer offer them.' +
+  // quiet: the Undo toast already says it; duties still held are still said.
+  if (status === 'active') { if (!quiet) notice(name + ' is active again.'); }
+  else if (!quiet || held.length) notice(name + ' is inactive now, so Fill and the planner no longer offer them.' +
     (held.length ? ' They still have ' + dutyList(held) + '. Find someone else in the month plan.' : ''), held.length > 0);
+  return true;
 }
 
 /* ---- adding members ---- */
