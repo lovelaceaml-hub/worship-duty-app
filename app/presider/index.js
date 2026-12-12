@@ -3,6 +3,7 @@
    service; Library builds a service's song list
    from the New Song list; Services lists every service; History shows what
    has been sung. */
+import { loadLyrics } from './lyrics.js';
 import { defineActions } from '../actions.js';
 import { data, ui, writeText } from '../store.js';
 import { notice } from '../ui/banners.js';
@@ -179,7 +180,7 @@ defineActions({
     view.guide = serviceId(next); view.step = null; view.slot = null; view.pick = ''; draw();
   },
   'song-step': el => { goTo(el.dataset.id, el.dataset.step); draw(); window.scrollTo({ top: 0 }); },
-  'song-pick-search': el => { view.pick = el.value; draw(); },
+  'song-pick-search': el => { view.pick = el.value; loadLyrics(draw); draw(); },
   'song-toggle-past': () => { view.showPast = !view.showPast; draw(); },
   'song-toggle-songs': el => { view.songsShown[el.dataset.id] = el.getAttribute('aria-expanded') !== 'true'; draw(); },
   'song-runsheet': el => { view.runsheet = el.dataset.id; draw(); window.scrollTo({ top: 0 }); },

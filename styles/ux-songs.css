@@ -57,3 +57,7 @@
 :root[data-appearance="prism"] #song-root .card.guide-rows { padding: 0; border: 0; background: none; box-shadow: none; }
 :root[data-appearance="prism"] #song-root .guide-row { min-height: 40px; border-bottom: 0; }
 :root[data-appearance="prism"] #song-root .guide-upcoming .section-heading { margin-bottom: 4px; }
+
+/* A lyrics match: the words found, small and grey under the title. */
+:root[data-appearance="prism"] #song-root .guide-result:has(.guide-lyric) { min-height: 50px; padding-block: 4px; }
+:root[data-appearance="prism"] #song-root .guide-result .guide-lyric { display: block; overflow: hidden; color: var(--muted); font-size: 0.75rem; font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }

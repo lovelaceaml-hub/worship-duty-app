@@ -1,4 +1,5 @@
 /* The planner's sections. */
+import { lyricMatch } from './lyrics.js';
 import { html, plural, raw } from '../html.js';
 import { data, nameOf } from '../store.js';
 import { draftOnly } from '../preview.js';
@@ -156,7 +157,10 @@ function results(setlist) {
   const query = view.pick.trim().toLowerCase();
   const byNumber = query ? planner.songs.filter(song => songNumber(song).toLowerCase().startsWith(query) || String(song.number).toLowerCase().startsWith(query)) : planner.songs;
   const byTitle = query ? planner.songs.filter(song => !byNumber.includes(song) && song.title.toLowerCase().includes(query)) : [];
-  const found = byNumber.concat(byTitle);
+  // Then songs whose lyrics have the words, with those words shown.
+  const lines = {};
+  const byLyrics = query.length >= 3 ? planner.songs.filter(song => !byNumber.includes(song) && !byTitle.includes(song) && (lines[song.id] = lyricMatch(song.id, query))) : [];
+  const found = byNumber.concat(byTitle, byLyrics);
   if (!found.length) return html`<p class="hint guide-hint">No songs match.</p>`;
   const target = view.slot ? SLOT_NAMES[view.slot] + ' song' : 'preparation song';
   return found.map(song => {
@@ -165,7 +169,7 @@ function results(setlist) {
     const tag = used ? 'Used for ' + used : daysSince(last) <= RECENT_DAYS ? 'Sung ' + relativeDay(last) : '';
     return html`<button type="button" class="guide-result" data-act="song-add" data-id="${song.id}" data-list="${setlist.id}"
       aria-label="${(view.slot ? 'Use ' : 'Add ') + song.title + ' as the ' + target}"><span class="num">${songNumber(song)}</span>
-      <span class="title">${song.title}</span>${tag ? html`<span class="guide-tag${used ? '' : ' is-recent'}">${tag}</span>` : ''}</button>`;
+      <span class="title">${song.title}${lines[song.id] ? html`<span class="guide-lyric">${lines[song.id]}</span>` : ''}</span>${tag ? html`<span class="guide-tag${used ? '' : ' is-recent'}">${tag}</span>` : ''}</button>`;
   });
 }
 
@@ -189,7 +193,7 @@ function pickStep(setlist, service) {
       ${kind.thanks || setlist.thanksSong ? slotLine('thanks', setlist, service) : ''}
       ${kind.choir ? slotLine('choir', setlist, service) : ''}
     </section>
-    <input type="search" class="guide-search" data-input="song-pick-search" value="${view.pick}" placeholder="Number or title"
+    <input type="search" class="guide-search" data-input="song-pick-search" value="${view.pick}" placeholder="Number, title or lyrics"
       aria-label="Find a ${view.slot ? SLOT_NAMES[view.slot] + ' song' : 'preparation song'}" autocomplete="off">
     <div class="guide-results">${results(setlist)}</div>
     <button type="button" class="primary guide-next" data-act="song-step" data-id="${setlist.id}" data-step="confirm"${(setlist.songs || []).length ? '' : ' disabled'}>Review songs</button>`;
