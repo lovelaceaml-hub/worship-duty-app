@@ -73,8 +73,8 @@ html[data-appearance="prism"] #view .sch-daycard .sch-time[aria-pressed="true"] 
 :root[data-appearance="prism"] #song-root .guide-tag { flex: none; padding: 2px 7px; font-size: 0.6875rem; }
 :root[data-appearance="prism"] #song-root .guide-result .title { min-width: 0; }
 
-/* ---- Can't make it: a swipe left on a touch screen, a button on a computer ---- */
-@media (pointer: coarse) {
+/* ---- Can't make it: a swipe left on a phone (gestures.js, 640px and under), a button elsewhere ---- */
+@media (pointer: coarse) and (max-width: 640px) {
   html[data-appearance="prism"] #view .duty-row-actions .duty-ask { display: none; }
   html[data-appearance="prism"] #view .duty-row-actions:not(:has(> :not(.duty-ask))) { display: none; }
 }

@@ -287,7 +287,9 @@ function dutyChanges(next, entering) {
 
 function teamList(item, all = false) {
   if (!feature('whoElse')) return '';
-  if (all) return html`<div class="duty-team is-all">${dutyGroups(item.service)}</div>`;
+  /* Every duty, unless this member may only see their own department. */
+  const only = onlyDepartment();
+  if (all) return html`<div class="duty-team is-all">${dutyGroups(item.service, only ? { only } : undefined)}</div>`;
   if (!item.department) return '';
   return html`<div class="duty-team">${dutyGroups(item.service, { only: item.department.name })}</div>`;
 }
