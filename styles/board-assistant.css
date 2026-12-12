@@ -42,8 +42,12 @@ html[data-appearance="prism"] .little-dot { width: 8px; height: 8px; border-radi
 html[data-appearance="prism"] .little-text { font-size: 0.9375rem; line-height: 1.4; }
 html[data-appearance="prism"] .little-text small { display: block; color: var(--as-muted); font-size: 0.75rem; font-weight: 500; line-height: 1.3; }
 html[data-appearance="prism"] .little-go { min-height: 40px; padding: 0 14px; border: 1px solid var(--as-line); border-radius: 20px; background: var(--as-bg); color: var(--as-ink); font-size: 0.875rem; font-weight: 600; white-space: nowrap; transition: transform .15s; }
-html[data-appearance="prism"] .little-go.is-first { border-color: transparent; background: var(--as-primary); color: var(--as-on-primary); }
+html[data-appearance="prism"] .little-go.is-on { border-color: transparent; background: var(--as-primary); color: var(--as-on-primary); }
 html[data-appearance="prism"] .little-go:active { transform: scale(.96); }
+/* Several items: the selected button fills left to right behind its label,
+   a lighter grey over the black, then the next one is selected. */
+html[data-appearance="prism"] .little-items[data-countdown] .little-go { position: relative; isolation: isolate; overflow: hidden; }
+html[data-appearance="prism"] .little-go .countdown-fill { background: color-mix(in srgb, var(--as-on-primary) 26%, transparent); }
 
 @media (prefers-reduced-motion: reduce) {
   html[data-appearance="prism"] .little-note { animation: none; }

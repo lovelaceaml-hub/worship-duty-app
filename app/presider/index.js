@@ -21,6 +21,7 @@ import { serviceId } from '../lib/services.js';
 import { todayISO } from '../lib/dates.js';
 import { draftOnly } from '../preview.js';
 import { celebrate } from '../ui/motion.js';
+import { onCountdown } from '../ui/countdown.js';
 
 let root = null, started = false;
 const wired = new WeakSet();
@@ -153,6 +154,15 @@ function copiedOn(el, id) {
   el.textContent = '✓ Copied';
   setTimeout(() => { if (view.copied === id) { view.copied = null; draw(); } }, 2000);
 }
+
+/* The pager's countdown moves on to the next Presider service by itself,
+   back to the first after the last (ui/countdown.js). */
+onCountdown('presider-guide', () => {
+  const mine = myServices();
+  if (mine.length < 2 || view.section !== 'home') return;
+  const at = Math.max(0, mine.findIndex(service => serviceId(service) === view.guide));
+  view.guide = serviceId(mine[(at + 1) % mine.length]); view.step = null; view.slot = null; view.pick = ''; draw();
+});
 
 defineActions({
   'song-section': el => { view.section = el.dataset.section; view.slot = null; view.runsheet = null; view.pick = ''; view.step = null; draw(); },

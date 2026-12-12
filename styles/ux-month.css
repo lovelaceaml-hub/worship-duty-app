@@ -38,6 +38,10 @@ html[data-appearance="prism"] .dp-dots i { background: color-mix(in srgb, var(--
   border-radius: calc(var(--dot) / 2); background: var(--ink);
   transform: translateX(calc(var(--at) * (var(--dot) + var(--gap))));
 }
+/* Counting down to the next service (ui/countdown.js): the bar is a grey
+   track and the ink fills it from the left. */
+html[data-appearance="prism"] .dp[data-countdown] .dp-bar { isolation: isolate; overflow: hidden; background: color-mix(in srgb, var(--ink) 26%, transparent); }
+html[data-appearance="prism"] .dp[data-countdown] .countdown-fill { background: var(--ink); }
 .dp.is-changing .dp-bar { animation: dp-bar var(--dur-base) var(--ease-rise) both; }
 @keyframes dp-bar {
   from { transform: translateX(calc(var(--from) * (var(--dot) + var(--gap)))); }

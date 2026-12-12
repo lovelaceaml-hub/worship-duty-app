@@ -27,6 +27,7 @@
   --dur-slow: .5s;
   --stagger-start: .11s;
   --stagger-step: 22ms;
+  --dur-countdown: 6s;
   --glass-bg: color-mix(in srgb, var(--surface, #fff) 72%, transparent);
   --glass-blur: blur(12px) saturate(1.4);
   --glass-ring: color-mix(in srgb, var(--ink, #111113) 12%, transparent);
@@ -328,6 +329,23 @@ html[data-appearance] .tab.is-active.is-drawing .ic-fill { display: none; }
 .motion-celebrate[data-leaving] { animation: fade-out .25s ease both; }
 .motion-celebrate-mark { width: 112px; height: 112px; padding: 14px; border-radius: 32px; background: color-mix(in srgb, var(--surface, #fff) 92%, transparent); box-shadow: 0 18px 50px rgba(0, 0, 0, .14); color: var(--ink, #111113); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); animation: celebrate-in var(--dur-base) var(--ease-rise) both; }
 
+/* ---- Countdown pills (app/ui/countdown.js) ----
+   The selected pill of a set ([data-countdown]) fills left to right behind
+   its label, as openai.com's tabs do: empty for the first third, then a
+   linear fill; when it ends the next pill is selected. Hover, focus or a
+   finger on the set pauses it. Reduce Motion: none is drawn (and the
+   shared rule at the end stops any animation). */
+.countdown-fill {
+  position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+  transform: scaleX(0); transform-origin: left center;
+  animation: countdown-fill var(--dur-countdown) linear forwards;
+}
+@keyframes countdown-fill {
+  0%, 33% { transform: scaleX(0); }
+  100% { transform: scaleX(1); }
+}
+[data-countdown]:is(:hover, :focus-within, [data-held]) .countdown-fill { animation-play-state: paused; }
+
 /* ---- A hidden tab runs nothing ---- */
 html[data-hidden] *, html[data-hidden] *::before, html[data-hidden] *::after { animation-play-state: paused !important; }
 
@@ -345,6 +363,7 @@ html[data-hidden] *, html[data-hidden] *::before, html[data-hidden] *::after { a
    fades. */
 @media (prefers-reduced-motion: reduce) {
   html, *, *::before, *::after { scroll-behavior: auto !important; }
+  .countdown-fill { display: none !important; }
   *, *::before, *::after {
     animation-name: none !important;
     transition-property: opacity, color, background-color, border-color, outline-color, box-shadow, fill, stroke !important;
