@@ -2,9 +2,13 @@
 
 The deployed Hosting commit is available in the [live release record](https://lv-zion-duties.web.app/release.json). For backend versions, use the [Functions drift reports](https://github.com/lovelaceaml-hub/worship-duty-app/actions/workflows/functions-drift.yml). The dated notes below describe earlier releases.
 
-## Not released yet: gliding song slider
+## Not released yet: bump stops on the song slider
 
-App only. The slider over the Pick list now moves one song at a time, and the list glides along with the thumb (`app/presider/glide.js`) instead of jumping by 100 songs. The 100s and Appendix marks sit under the song where each starts. Scrolling the list moves the thumb to match. Under Reduce Motion the list moves at once.
+App only. While a finger or the mouse drags the song slider, the thumb catches on each mark (1, 101, 201, 301, 401, Appx) for about 12px either side, the mark darkens, and phones that support web vibration (Android, not iPhone) give a small tick. Arrow keys still move one song at a time.
+
+## Released 2026-12-12: gliding song slider
+
+App only ([PR #82](https://github.com/lovelaceaml-hub/worship-duty-app/pull/82), 94b17eb, release r1797096692836). The slider over the Pick list now moves one song at a time, and the list glides along with the thumb (`app/presider/glide.js`) instead of jumping by 100 songs. The 100s and Appendix marks sit under the song where each starts. Scrolling the list moves the thumb to match. Under Reduce Motion the list moves at once.
 
 ## Released 2026-12-12: round 8
 
