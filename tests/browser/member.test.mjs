@@ -279,34 +279,46 @@ test('the chosen name on the sign-in screen stays through a live update', async 
   await context.close();
 });
 
-test('My Duty opens straight on the duty cards, keeps every action inside them, and ends with the availability link', async () => {
+test('My Duty opens straight on the duty cards; the arrow steps from your department to all duties, then closes', async () => {
   const { context, page, errors } = await as('B. Adam');
   await tab(page, 'my');
   const view = page.locator('#view .schedule-calendar.is-mine');
-  // The month, then straight to the list; the extras after it.
+  // The month, then straight to the list; no availability line (round 7).
   const order = await view.evaluate(root => [...root.children].map(el => el.className.split(' ').filter(name => name !== 'card').join('.')));
   assert.deepEqual(order.slice(0, 2), ['sch-period', 'duty-lists']);
-  assert.equal(order[order.length - 1], 'duty-availability', 'notifications live in Settings, not here');
-  // No next-duty hero, Today card, Little hint or Upcoming / Past switch above the cards.
+  assert.equal(await view.locator('.duty-availability').count(), 0);
   assert.equal(await view.locator('.duty-next, [data-today-card], .little-hints, [data-act="duty-list"]').count(), 0);
 
-  // The month's duties by week, paged by the month changer.
   assert.equal(await view.locator('.sch-period .mc-label').innerText(), 'July 2026');
-  // One timeline, no week labels: every service date, his cards beside his.
   assert.equal(await view.locator('.duty-lists > .duty-group:not(.duty-earlier) > .duty-group-head').count(), 0);
   assert.equal(await view.locator('.duty-tl-day').first().evaluate(el => el.classList.contains('is-free')), true, 'today\'s service, with no duty of his');
   assert.equal(await view.locator('.duty-tl-day:not(.is-free) .duty-tl-box').first().innerText(), '11\nSAT');
   const presider = view.locator('.duty-item', { has: page.locator('[data-act="duty-row"][data-key="2026-07-11_morning:Presider"]') });
-  assert.equal(await presider.locator('.duty-item-head .duty-chip').innerText(), '2 songs, not confirmed');
+  // No song tag: a small note after "Presider", grey until the songs are planned.
+  assert.equal(await presider.locator('.duty-item-head .duty-chip').count(), 0);
+  const note = presider.locator('.duty-note-button');
+  assert.equal(await note.getAttribute('aria-label'), 'Plan your songs');
+  assert.equal(await note.evaluate(el => el.classList.contains('is-planned')), false);
+  const gap = await presider.evaluate(card => {
+    const words = document.createRange();
+    words.selectNodeContents(card.querySelector('.duty-title'));
+    return card.querySelector('.duty-note-button').getBoundingClientRect().left - words.getBoundingClientRect().right;
+  });
+  assert.ok(gap >= -1 && gap <= 4, 'the note sits right after the word: ' + gap);
 
-  // The next duty starts open in place: the team, round + (Service details)
-  // and note (the song plan) buttons, Add to calendar, Can't make it and Swap.
+  // The next duty starts open on his department, with no calendar, + or
+  // round buttons; Can't make it shows only without touch.
   await presider.locator('.duty-team .duty-group-name', { hasText: 'Worship' }).waitFor();
   assert.equal(await presider.locator('.duty-item-head').getAttribute('aria-expanded'), 'true');
-  assert.equal(await presider.locator('[data-act="open-songs"]').getAttribute('aria-label'), 'Plan your songs');
-  assert.equal(await presider.locator('[data-act="calendar-subscribe"]').innerText(), 'Add to calendar');
+  assert.equal(await presider.locator('.duty-team .duty-group').count(), 1);
+  assert.equal(await presider.locator('[data-act="calendar-subscribe"], [data-act="calendar-copy"], [data-act="duty-change-service"], .duty-round').count(), 0);
   assert.equal(await presider.locator('[data-act="request-open"]').getAttribute('aria-label'), 'Can\'t make it: Presider, Sat, Jul 11, 9:00 AM');
-  assert.equal(await presider.locator('[data-act="duty-change-service"]').getAttribute('aria-label'), 'Service details');
+  // The arrow: all duties, then closed.
+  await presider.locator('.duty-item-head').click();
+  await page.waitForFunction(() => document.querySelectorAll('#view .duty-item.is-all .duty-team .duty-group').length > 1);
+  assert.equal(await presider.locator('.duty-item-head').getAttribute('aria-expanded'), 'true');
+  await presider.locator('.duty-item-head').click();
+  await presider.locator('.duty-item-head[aria-expanded="false"]').waitFor();
 
   // The duties already served follow under Earlier, as grey rows that open on tap.
   const earlier = view.locator('.duty-earlier');
@@ -314,57 +326,10 @@ test('My Duty opens straight on the duty cards, keeps every action inside them, 
     assert.equal(await earlier.locator('.duty-group-head').innerText(), 'Earlier');
     const past = earlier.locator('.duty-item.is-past').first();
     await past.locator('.duty-item-head').click();
-    await past.locator('.duty-item-body [data-act="duty-change-service"]').waitFor();
+    await past.locator('.duty-item-body').waitFor();
     assert.equal(await past.locator('[data-act="request-open"]').count(), 0);
   }
-  await view.locator('[data-act="account"][data-view="availability"]', { hasText: 'Set your availability' }).click();
-  await page.locator('#view .availability').waitFor();
   assert.deepEqual(errors, []);
-  await context.close();
-});
-
-test('a member opens the exact personal service from My Duties on phone and desktop', async () => {
-  const member = 'S. Hannah';
-  const { context, page, errors } = await as(member, { viewport: PHONE });
-  for (const viewport of [PHONE, DESKTOP]) {
-    await page.setViewportSize(viewport);
-    await tab(page, 'my');
-
-    // The first duty card's Service details.
-    const firstRow = page.locator('#view .duty-item:not(.is-past)').first();
-    if ((await firstRow.locator('.duty-item-head').getAttribute('aria-expanded')) !== 'true') await firstRow.locator('.duty-item-head').click();
-    const serviceLink = firstRow.locator('[data-act="duty-change-service"]');
-    const service = await serviceLink.getAttribute('data-service');
-    const label = await serviceLink.getAttribute('aria-label');
-    const longDay = await page.evaluate(async id => (await import('/app/lib/dates.js')).longDate(id.slice(0, 10)), service);
-    const departments = await page.evaluate(({ service, member }) => {
-      const schedule = window.__fake.get('schedule/' + service);
-      return Object.entries(window.WorshipDutyPermissions.DEPARTMENT_DUTIES)
-        .filter(([, duties]) => duties.some(duty => schedule.assignments[duty] === member))
-        .map(([department]) => department);
-    }, { service, member });
-    const viewLabel = label && label !== 'Service details' ? label : null;
-    if (viewLabel) assert.match(viewLabel, /^View .* on Schedule$/);
-    assert.ok(departments[0]);
-    const expectedDate = viewLabel ? viewLabel.match(/^View (.*?): /)?.[1] : longDay;
-    assert.ok(expectedDate);
-
-    // With a department picked that is not hers, the link still shows her
-    // service: the Schedule widens to show it.
-    await tab(page, 'schedule');
-    await scheduleDepartment(page, 'Parking Lot');
-    await tab(page, 'my');
-    await page.locator('#view .duty-item:not(.is-past)').first().locator('[data-act="duty-change-service"]').focus();
-    await page.keyboard.press('Enter');
-    const card = page.locator(`#view .sch-card[data-service="${service}"]`);
-    await card.waitFor();
-    assert.equal(await page.locator('#view .sch-cell[aria-pressed="true"]').getAttribute('data-date'), service.slice(0, 10));
-    assert.equal(await card.locator('.sch-card-head').evaluate(element => element === document.activeElement), true);
-    assert.ok(await card.locator('.sch-rows > .is-mine').count() >= 1, 'her duty is marked');
-    assert.ok(expectedDate && departments.length);
-    assert.equal(await page.locator('#view [data-act="schedule-edit"]').count(), 0);
-    assert.deepEqual(errors, []);
-  }
   await context.close();
 });
 

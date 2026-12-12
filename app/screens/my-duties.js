@@ -1,4 +1,3 @@
-import { draftOnly } from '../preview.js';
 /* My Duties, shown as the My Duty tab (dutyView below, drawn by
    schedule/calendar.js): the signed-in member's duties. It opens straight
    on the duty cards, "This week" then later in the month, each one opening
@@ -53,19 +52,12 @@ onMemberChange(() => { turned = ''; syncSheet(''); });
 
 const NOTE_ICON = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 17.5V6l10-2.5v11.5M9 17.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zM19 15a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z"/></svg>';
 const CHEVRON = String(icon('chevron-down', { className: 'duty-chevron' }));
-const PLUS_ICON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M12 6v12M6 12h12"/></svg>';
 const PAST_CHEVRON = String(icon('chevron-right', { className: 'duty-chevron' }));
 
 /* ---- calendar link (the full controls live in Settings) ---- */
 
 function calendarUrl(scheme) {
   return scheme + '//' + location.host + '/ics/' + encodeURIComponent(canonical(ui.me));
-}
-
-function calendarButton(className) {
-  if (draftOnly || !feature('calendarExport')) return '';
-  const act = /Android/i.test(navigator.userAgent) ? 'calendar-copy' : 'calendar-subscribe';
-  return html`<button type="button" class="${className}" data-act="${act}">Add to calendar</button>`;
 }
 
 /* ---- songs ---- */
@@ -120,12 +112,6 @@ function songRow(item) {
   return text ? html`<p class="duty-song">${raw(NOTE_ICON)}<span>${text}</span></p>` : '';
 }
 
-function songLink(item) {
-  if (!presides(item)) return '';
-  const id = serviceId(item.service);
-  return html`<button type="button" class="duty-pill" data-act="open-songs" data-service="${id}" data-from="card">${songLabel(id)}</button>`;
-}
-
 /* ---- change requests ---- */
 
 function requestKey(item) { return serviceId(item.service) + ':' + item.duty; }
@@ -156,14 +142,14 @@ function canAsk(item) {
   return feature('changeRequests') && isUpcoming(item.service) && !openRequest(item) && !flagged(item);
 }
 
-function cantMakeIt(item, className) {
+/* The duty a draft is for, while it is still this member's and still to
+   come. */
+function cantMakeIt(item) {
   if (!canAsk(item)) return '';
-  return html`<button type="button" class="${className}" data-act="request-open" data-key="${requestKey(item)}"
+  return html`<button type="button" class="duty-pill duty-ask" data-act="request-open" data-key="${requestKey(item)}"
     aria-label="Can't make it: ${dutyName(item.duty)}, ${shortDate(item.service.date)}, ${serviceClock(item.service)}">Can't make it</button>`;
 }
 
-/* The duty a draft is for, while it is still this member's and still to
-   come. */
 function draftItem() {
   const draft = ui.requestDraft;
   if (!draft || draft.owner !== ui.me || !feature('changeRequests')) return null;
@@ -297,15 +283,23 @@ function dutyChanges(next, entering) {
   </section>`;
 }
 
-function availabilityLink() {
-  return html`<p class="duty-availability">Can't make a date? <button type="button" class="link" data-act="account" data-view="availability">Set your availability</button></p>`;
-}
-
 /* ---- the team: the same service and department ---- */
 
-function teamList(item) {
-  if (!item.department || !feature('whoElse')) return '';
+function teamList(item, all = false) {
+  if (!feature('whoElse')) return '';
+  if (all) return html`<div class="duty-team is-all">${dutyGroups(item.service)}</div>`;
+  if (!item.department) return '';
   return html`<div class="duty-team">${dutyGroups(item.service, { only: item.department.name })}</div>`;
+}
+
+/* The small note after "Presider": grey until the songs are planned
+   (confirmed), blue once they are; it opens the Presider tab. */
+function songNote(item, past) {
+  if (past || !presides(item)) return '';
+  const id = serviceId(item.service);
+  const state = songState(id);
+  const planned = !!(state && state.confirmed && !isDraftSetlist(id));
+  return html`<button type="button" class="duty-note-button${planned ? ' is-planned' : ''}" data-act="open-songs" data-service="${id}" data-from="card" aria-label="${songLabel(id)}" title="${songStatus(id)}">${raw(NOTE_ICON)}</button>`;
 }
 
 function whenLine(service) {
@@ -329,34 +323,24 @@ function rowChip(item) {
   if (isNow(item.service)) return nowTag(item.service);
   if (pending(item)) return html`<span class="duty-chip is-waiting">Waiting</span>`;
   if (flagged(item)) return html`<span class="duty-chip">Leader told</span>`;
-  if (presides(item)) {
-    const status = songStatus(serviceId(item.service));
-    return status === 'No songs yet' ? '' : html`<span class="duty-chip">${status}</span>`;
-  }
   return '';
 }
 
-function rowActions(item) {
-  const request = pending(item);
-  if (request) {
-    return html`<span class="duty-pill is-done">Request sent</span>
-      <button type="button" class="duty-pill" data-act="request-withdraw" data-id="${request.id}">Withdraw</button>`;
-  }
-  return html`${cantMakeIt(item, 'duty-pill')}${swapButton(item, 'duty-pill')}`;
-}
-
-/* An opened row's chips, all one style: Service details, Plan your songs
-   (a Presider), Add to calendar, then Can't make it and Swap, or the
-   request already sent. */
+/* An opened row's actions: only a request already sent and its Withdraw. */
 function rowChips(item, past) {
-  const canOpen = isCurrent(item.service) || feature('pastServices');
-  // Round, centered: + opens the whole service day, the note the Presider tab.
-  const round = [
-    canOpen ? html`<button type="button" class="duty-round" data-act="duty-change-service" data-service="${serviceId(item.service)}" data-duty="${item.duty}" aria-label="Service details" title="Service details">${raw(PLUS_ICON)}</button>` : '',
-    past || !presides(item) ? '' : html`<button type="button" class="duty-round" data-act="open-songs" data-service="${serviceId(item.service)}" data-from="card" aria-label="${songLabel(serviceId(item.service))}" title="${songLabel(serviceId(item.service))}">${raw(NOTE_ICON)}</button>`
-  ].filter(Boolean);
-  const chips = [past ? '' : calendarButton('duty-pill'), past ? '' : rowActions(item)].filter(Boolean);
-  return html`${round.length ? html`<div class="duty-round-row">${round}</div>` : ''}${chips.length ? html`<div class="duty-row-actions">${chips}</div>` : ''}`;
+  // Round 7 (Anthony, 2026-12-12): no Add to calendar, Can't make it or +
+  // in the card. Can't make it stays on a swipe left; a request already
+  // sent keeps its Withdraw.
+  if (past) return '';
+  const request = pending(item);
+  if (!request) {
+    // Can't make it shows only where there is no touch to swipe with
+    // (a computer); on a phone it is the swipe left (styles/ux-round7.css).
+    const chips = [cantMakeIt(item), swapButton(item, 'duty-pill')].filter(Boolean);
+    return chips.length ? html`<div class="duty-row-actions">${chips}</div>` : '';
+  }
+  return html`<div class="duty-row-actions"><span class="duty-pill is-done">Request sent</span>
+      <button type="button" class="duty-pill" data-act="request-withdraw" data-id="${request.id}">Withdraw</button></div>`;
 }
 
 /* A duty card: the date tile (ink this week), the duty and its time, a chip
@@ -376,18 +360,21 @@ function dutyRow(item, past, index) {
     : html`<span class="duty-item-text is-line"><span class="duty-time">${serviceClock(item.service)}</span><span class="duty-title">${dutyName(item.duty)}</span><span class="sr-only">, ${item.service.service}, ${longDate(item.service.date)}</span></span>
       ${rowChip(item)}
       ${raw(CHEVRON)}`;
+  const level = past ? (open ? 1 : 0) : openLevel(key);
+  const step = ['Show your department', 'Show every duty', 'Close'][level];
   // A card just opened or closed is drawn as it was and turns after the
   // draw (mountDutyList), so its rows open or close and its chevron turns.
   // Under Reduce Motion a closed card just closes, an opened one fades in.
   const turning = turned === key && (open || !reducedMotion());
   const shownOpen = turning ? !open : open;
-  return html`<article class="${past ? 'duty-item is-past' : 'card duty-item'}${shownOpen ? ' is-open' : ''}${soon ? ' is-soon' : ''}${!past && key === nextKey ? ' is-next' : ''}" data-pastel="${tint(item.service)}"${turning ? raw(' data-turn') : ''} style="--i: ${Math.min(index, 10)}"${swipe}>
+  return html`<article class="${past ? 'duty-item is-past' : 'card duty-item'}${shownOpen ? ' is-open' : ''}${level === 2 ? ' is-all' : ''}${soon ? ' is-soon' : ''}${!past && key === nextKey ? ' is-next' : ''}" data-pastel="${tint(item.service)}"${turning ? raw(' data-turn') : ''} style="--i: ${Math.min(index, 10)}"${swipe}>
     ${!past && key === nextKey ? raw('<span class="duty-sparkles" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>') : ''}
-    <button type="button" class="duty-item-head" data-act="duty-row" data-key="${key}" aria-expanded="${open}" aria-controls="${id}">${head}</button>
+    <button type="button" class="duty-item-head" data-act="duty-row" data-key="${key}" aria-expanded="${open}" aria-controls="${id}">${head}${past ? '' : html`<span class="sr-only">. ${step}</span>`}</button>
+    ${songNote(item, past)}
     ${open || turning ? html`<div class="expand"><div class="expand-inner"><div class="duty-item-body" id="${id}">
       ${past ? html`<p class="duty-time">${whenLine(item.service)}</p>` : ''}
       ${songRow(item)}
-      ${teamList(item)}
+      ${teamList(item, level === 2)}
       ${past ? '' : html`${flagged(item) ? html`<p class="duty-note">Your leader was told you cannot make it.</p>` : ''}
         ${pending(item) ? html`<p class="duty-note">You stay on this duty until your leader answers.</p>` : ''}`}
       ${rowChips(item, past)}
@@ -408,10 +395,17 @@ const tint = service => servicePastel(service, startTime(service));
 /* The next duty to come opens by itself (Anthony, 2026-12-12) until the
    member closes it; any other opens when tapped. */
 let nextKey = '';
-function isOpen(key) {
+// The days fade in only when My Duty is first drawn, not on every redraw
+// (a card opening or closing redraws the page).
+let enteringNow = false;
+/* A card's three steps (Anthony, 2026-12-12): closed, the member's own
+   department, every duty of the service; the arrow moves to the next. */
+function openLevel(key) {
   const saved = ui.expanded['duty:' + key];
-  return saved === undefined ? key === nextKey : !!saved;
+  if (saved === undefined) return key === nextKey ? 1 : 0;
+  return saved === true ? 1 : Number(saved) || 0;
 }
+function isOpen(key) { return openLevel(key) > 0; }
 
 /* How far a day sits from the one before (styles/ux-pastel.css): close for
    a week of prayer, wider after a Saturday, widest around a feast. */
@@ -444,7 +438,7 @@ function upcomingList(duties, within) {
   const weekEnd = addDays(todayISO(), 6 - weekday(todayISO()));
   let index = 0;
   return html`<section class="duty-group" aria-label="Coming up">
-    <div class="duty-timeline">${list.map((day, at) => {
+    <div class="duty-timeline${enteringNow ? ' is-entering' : ''}">${list.map((day, at) => {
       const first = day.items[0] ? day.items[0].service : day.services[0];
       const classes = ['duty-tl-day', 'gap-' + gapBefore(day, list[at - 1])];
       if (day.date <= weekEnd) classes.push('is-soon');
@@ -503,6 +497,7 @@ const mineIn = (current, within) => dutiesOf(ui.me, data.services.filter(service
    recent updates and the availability link. `empty` stands in for a list
    with no duties. */
 export function dutyView({ from = '', to = '', current = true, none: noneLeft = '', empty: nothing = '', entering = false } = {}) {
+  enteringNow = entering;
   if (!ui.me) return empty('Sign in to see your duties.');
   const within = service => (!from || service.date >= from) && (!to || service.date <= to);
   const upcomingDuties = mineIn(true, within);
@@ -518,8 +513,7 @@ export function dutyView({ from = '', to = '', current = true, none: noneLeft = 
     ${none ? nothing : lists(upcomingDuties, pastDuties, noneLeft, within)}
     ${myRequests()}
     ${dutyChanges(allUpcoming[0]?.service, entering)}
-    ${recent()}
-    ${draftOnly ? '' : availabilityLink()}`;
+    ${recent()}`;
 }
 
 /* After a draw of the My Duty view: the visit recorded, the Can't make it
@@ -527,6 +521,17 @@ export function dutyView({ from = '', to = '', current = true, none: noneLeft = 
 export function mountDutyList(view) {
   if (visit?.through && view.querySelector('.duty-changes')) recordDutyVisit(visit.through);
   turned = '';
+  // Looping effects keep their place across a redraw instead of restarting.
+  view.style.setProperty('--loop-at', -(Date.now() % 3600000) + 'ms');
+  // The Presider's note sits right after the word Presider, over the head.
+  view.querySelectorAll('.duty-item > .duty-note-button').forEach(note => {
+    const title = note.parentElement.querySelector('.duty-item-head .duty-title');
+    if (!title) return;
+    const words = document.createRange();
+    words.selectNodeContents(title);
+    const x = words.getBoundingClientRect().right - note.parentElement.getBoundingClientRect().left;
+    note.style.setProperty('--note-x', Math.round(x) + 'px');
+  });
   view.querySelectorAll('.duty-item[data-turn]').forEach(card => {
     card.removeAttribute('data-turn');
     void card.offsetWidth;
@@ -558,8 +563,12 @@ defineActions({
     allowed: () => !!ui.me,
     run: el => {
       const key = el.dataset.key;
-      ui.expanded['duty:' + key] = !isOpen(key);
-      turned = key;
+      const past = !!el.closest('.duty-item.is-past');
+      const was = openLevel(key);
+      const next = past ? (was ? 0 : 1) : (was + 1) % 3;
+      ui.expanded['duty:' + key] = next;
+      // Only opening or closing turns the card; a step to all duties just grows.
+      if (!was !== !next) turned = key;
       focusNext = '[data-act="duty-row"][data-key="' + CSS.escape(key) + '"]';
       redraw();
     }
