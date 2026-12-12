@@ -36,7 +36,20 @@ async function load(id) {
     notifyPrefs.loading = false;
     renderSoon();
   }
+  if (memberId() === id) loadedListeners.forEach(listener => { try { listener(); } catch (error) { console.warn(error); } });
 }
+
+/* Whether this member's saved choices have been read (or could not be,
+   which falls back to the defaults). */
+export function prefsKnown() {
+  const id = memberId();
+  return !id || !fb.db || notifyPrefs.owner === id;
+}
+
+/* Run after a member's choices are read (the device's own reminder check
+   waits for them). */
+const loadedListeners = [];
+export function onPrefsLoaded(listener) { loadedListeners.push(listener); }
 
 /* Whether the member wants this kind, for the alerts this device shows
    itself when the server cannot reach it. */
