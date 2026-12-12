@@ -3,6 +3,8 @@
      enterView(view)        on the app's first screen only, marks it
                             (#view[data-enter]) and numbers its blocks and
                             list rows (--i) for one short, soft stagger
+     revealWords(el)        a new reply appears word by word, each word
+                            flashing grey to its own colour
      transitionView(update) runs a tab change inside a View Transition (the
                             header and tabs stay; the screens crossfade and
                             the new one rises 6px) where supported
@@ -52,6 +54,51 @@ const LISTS = '.duty-group, .duty-waiting, .settings-groups, .department-list, .
    short crossfade of transitionView() or transitions.js, with nothing on
    screen starting invisible; live redraws of the same screen never animate.
    The mark comes off once the entrance is over. */
+
+/* Word reveal with a grey flash (motion.css .wf): each word of `el` pops
+   up 6px and settles from a muted grey to its own colour, 30ms apart, the
+   whole run kept within 600ms. Nested markup (bold, lists) stays; text in
+   `skip` (buttons, results, screen-reader labels) is left alone. A screen
+   reader reads each original phrase once from a hidden copy, never word by
+   word; the animated words are aria-hidden and not copied with a selection
+   of the copy. Off under Reduce Motion. Returns the number of words. */
+const REVEAL_SKIP = 'button, a, input, select, textarea, time, details, .sr-only, [aria-hidden="true"]';
+const REVEAL_MAX = 240;
+export function revealWords(el, { skip = '' } = {}) {
+  if (!el || reduced() || el.dataset.revealed !== undefined) return 0;
+  const avoid = skip ? REVEAL_SKIP + ', ' + skip : REVEAL_SKIP;
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, {
+    acceptNode: node => node.data.trim() && !node.parentElement.closest(avoid) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT
+  });
+  const nodes = [];
+  while (walker.nextNode()) nodes.push(walker.currentNode);
+  const total = nodes.reduce((sum, node) => sum + node.data.trim().split(/\s+/).length, 0);
+  if (!total || total > REVEAL_MAX) return 0;
+  el.dataset.revealed = '';
+  const step = total > 1 ? Math.min(30, 600 / (total - 1)) : 0;
+  let at = 0;
+  for (const node of nodes) {
+    const text = node.data;
+    const spoken = document.createElement('span');
+    spoken.className = 'sr-only reveal-text';
+    spoken.textContent = text;
+    const shown = document.createElement('span');
+    shown.className = 'reveal-words';
+    shown.setAttribute('aria-hidden', 'true');
+    // Keep the original spacing, so words still wrap and join as before.
+    shown.append(...text.split(/(\s+)/).filter(Boolean).map(part => {
+      if (/^\s+$/.test(part)) return document.createTextNode(part);
+      const word = document.createElement('span');
+      word.className = 'wf';
+      word.style.setProperty('--d', Math.round(at++ * step) + 'ms');
+      word.textContent = part;
+      return word;
+    }));
+    node.replaceWith(spoken, shown);
+  }
+  return total;
+}
+
 export function enterView(view) {
   if (!view) return;
   clearTimeout(timer);

@@ -7,8 +7,8 @@
    in a View Transition, splits headlines into words, plays the Lottie files
    in assets/motion/, slides switch and segmented thumbs across redraws and
    keeps the scroll edge fades.
-   Only transform, opacity, a short blur, clip-path and background-position
-   animate (the card expand moves grid rows, as openai.com does); nothing
+   Only transform, opacity, a short blur, clip-path, background-position
+   and the grey flash of revealed words (colour) animate (the card expand moves grid rows, as openai.com does); nothing
    delays a tap. Reduce Motion keeps fades and colour changes only (end of
    file). A hidden tab pauses everything. */
 :root {
@@ -30,11 +30,14 @@
   --glass-bg: color-mix(in srgb, var(--surface, #fff) 72%, transparent);
   --glass-blur: blur(12px) saturate(1.4);
   --glass-ring: color-mix(in srgb, var(--ink, #111113) 12%, transparent);
+  --ease-reveal: cubic-bezier(.33, 1, .68, 1);
+  --flash-color: #8e8e93;
 }
 @media (prefers-color-scheme: dark) {
   :root {
     --glass-bg: color-mix(in srgb, #2a2a2e 70%, transparent);
     --glass-ring: rgba(255, 255, 255, .14);
+    --flash-color: #6e6e73;
   }
 }
 
@@ -93,6 +96,14 @@
 /* Cards whose own stylesheets give them an entrance keep still in the
    screen: they would replay on every tab change and every redraw. */
 #view :is(.leader-row, .manage-stat, .manage-queue-card, .manage-grid-card, .settings-group, .settings-profile, .plan-stat, .plan-day, .plan-row, .department-row, .cover-card) { animation: none; }
+
+/* New replies and empty-state headings: each word pops up 6px and settles
+   from a muted grey to its own colour (motion.js revealWords sets --d,
+   30ms apart, 600ms at most in all). */
+@keyframes word-reveal { 0% { opacity: 0; transform: translateY(6px); } 0.01% { opacity: 1; } 100% { opacity: 1; transform: none; } }
+@keyframes color-flash { 0% { color: var(--flash-color); } 100% { color: inherit; } }
+.wf { display: inline-block; animation: word-reveal .42s var(--ease-reveal) both, color-flash .6s var(--ease-reveal) both; animation-delay: var(--d, 0ms); }
+.reveal-text { -webkit-user-select: none; user-select: none; }
 
 /* ---- Page and tab transitions: named regions ----
    The header and the tab bar never move; only the screen changes. A tab
@@ -358,6 +369,7 @@ html[data-hidden] *, html[data-hidden] *::before, html[data-hidden] *::after { a
   .account-menu:not([hidden]), .side-scrim:not([hidden]) { animation-name: fade-in !important; }
   .expand { transition: none !important; }
   .expand > .expand-inner { translate: none; transition: opacity .15s ease !important; transition-delay: 0s !important; }
+  .w, .wf { animation: none !important; }
   .draw :is(path, circle, rect, line, polyline) { stroke-dashoffset: 0; }
   .skeleton, [aria-busy="true"] .skeleton-line { background: color-mix(in srgb, var(--ink, #111113) 7%, transparent); }
   .shimmer { color: inherit; -webkit-text-fill-color: currentColor; background: none; }
