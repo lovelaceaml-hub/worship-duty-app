@@ -9,6 +9,8 @@ import { ui } from '../store.js';
 import { SHEEP } from '../services/alerts.js';
 import { planAssistantAvailable } from './manage/plan-assistant.js';
 import { icon } from '../ui/icons.js';
+import { turning } from '../ui/motion.js';
+import { reducedMotion } from '../ui/transitions.js';
 
 const bar = (width, extra = '') => html`<span class="help-bar${extra}" style="width:${width}%"></span>`;
 
@@ -106,9 +108,11 @@ function questions() {
     <div class="settings-card">
       ${FAQS.map(([question, answer], i) => {
         const open = !!ui.expanded['help-faq-' + i];
+        // Just opened or closed: drawn as it was, then it turns (ui/motion.js).
+        const moving = turning('help-faq-' + i) && (open || !reducedMotion());
         return html`<button type="button" class="settings-row is-link help-faq" data-act="expand" data-key="help-faq-${i}" aria-expanded="${open ? 'true' : 'false'}" aria-controls="help-faq-${i}">
           <span class="row-name">${question}</span>${CHEVRON}</button>
-          ${open ? html`<p class="settings-note help-answer" id="help-faq-${i}">${answer}</p>` : ''}`;
+          ${open || moving ? html`<div class="expand help-expand${(moving ? !open : open) ? ' is-open' : ''}" data-open="${open}"${moving ? html` data-turn` : ''}><div class="expand-inner"><p class="settings-note help-answer" id="help-faq-${i}">${answer}</p></div></div>` : ''}`;
       })}
     </div>
   </section>`;

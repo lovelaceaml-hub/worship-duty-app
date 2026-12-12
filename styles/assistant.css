@@ -44,10 +44,14 @@ dialog.assistant-sheet[open] {
 dialog.assistant-sheet[open]::backdrop { background: rgba(17, 17, 19, 0.08); }
 @keyframes as-open { from { opacity: 0; transform: scale(.96) translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes as-wobble { 0%, 100% { transform: rotate(-4deg) scale(1, 1); } 25% { transform: rotate(0) scale(1.04, .96); } 50% { transform: rotate(4deg) scale(1, 1); } 75% { transform: rotate(0) scale(.96, 1.04); } }
-@keyframes as-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
 @keyframes as-dot { 0%, 60%, 100% { opacity: .25; transform: none; } 30% { opacity: 1; transform: translateY(-3px); } }
 /* The sheep sits on the name pill, wobbling slowly; faster while it works. */
-.assistant-header[data-busy] .assistant-status { max-height: 1.5em; max-width: min(240px, 100%); color: transparent; background: linear-gradient(90deg, var(--as-muted) 30%, var(--as-line) 50%, var(--as-muted) 70%) 0 0 / 200% 100%; -webkit-background-clip: text; background-clip: text; animation: as-shimmer 1.4s linear infinite; }
+.assistant-header[data-busy] .assistant-status {
+  --spread: calc(3ch + 40px); --shimmer-base: var(--as-muted); --shimmer-light: color-mix(in srgb, var(--as-muted) 25%, transparent);
+  max-height: 1.5em; max-width: min(240px, 100%); color: transparent; -webkit-text-fill-color: transparent; -webkit-background-clip: text; background-clip: text;
+  background-image: linear-gradient(110deg, var(--shimmer-base) calc(50% - var(--spread)), var(--shimmer-light) 50%, var(--shimmer-base) calc(50% + var(--spread)));
+  background-size: calc(250% + var(--spread) * 2) 100%; background-repeat: no-repeat; animation: shimmer-text 2s linear infinite;
+}
 .assistant-header[data-busy] .assistant-scope { display: none; }
 .assistant-body > :first-child { margin-top: auto; }
 .assistant-body > * { flex-shrink: 0; }
@@ -132,6 +136,8 @@ dialog.assistant-sheet[open]::backdrop { background: rgba(17, 17, 19, 0.08); }
     border-radius: 0;
     box-shadow: none;
     transform-origin: bottom center;
+    /* It slides up as every phone sheet does (motion.css). */
+    animation: sheet-up var(--dur-sheet) var(--ease-sheet) both, fade-in .2s ease both;
   }
   dialog.assistant-sheet.assistant-keyboard[open] { top: var(--assistant-top); bottom: var(--assistant-bottom); }
   dialog.assistant-sheet.assistant-keyboard[open] .assistant-sheep { display: none; }
@@ -217,7 +223,7 @@ dialog.assistant-sheet[open]::backdrop { background: rgba(17, 17, 19, 0.08); }
    after the one before. */
 .assistant-welcome { display: grid; gap: 10px; }
 .assistant-hello { margin: 0 0 8px; font-size: 1.75rem; font-weight: 650; line-height: 1.15; letter-spacing: -.03em; }
-.assistant-hello span { display: inline-block; animation: rise .5s cubic-bezier(.16,1,.3,1) both; }
+/* Its words rise one by one (.w, motion.css). */
 .assistant-welcome .assistant-starters { gap: 10px; }
 /* Recent activity (ui/header-tools.js): one quiet row at the top, with a
    small dot while something there is unseen. */
@@ -246,7 +252,7 @@ dialog.assistant-sheet[open]::backdrop { background: rgba(17, 17, 19, 0.08); }
 /* Topics and earlier chats: a sheet that rises over the conversation. */
 .assistant-topics-slot { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
 .assistant-topics-slot:has(> .assistant-topics:not([hidden])) { pointer-events: auto; background: rgba(17, 17, 19, 0.12); animation: fade-in .25s ease both; }
-.assistant-topics { position: absolute; inset: 40px 0 0; display: flex; flex-direction: column; overflow: hidden; border-radius: 28px 28px 0 0; background: var(--as-bg); box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.12); animation: as-sheet .38s cubic-bezier(.16,1,.3,1) both; }
+.assistant-topics { position: absolute; inset: 40px 0 0; display: flex; flex-direction: column; overflow: hidden; border-radius: 28px 28px 0 0; background: var(--as-bg); box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.12); animation: sheet-up var(--dur-sheet) var(--ease-sheet) both; }
 .assistant-topics[hidden] { display: none; }
 .assistant-topics::before { content: ""; position: absolute; top: -40px; right: -30px; width: 240px; height: 160px; border-radius: 50%; background: #dfe3ea; filter: blur(40px); opacity: .8; pointer-events: none; }
 @media (prefers-color-scheme: dark) { .assistant-topics::before { background: #2a2d35; } }
@@ -264,11 +270,10 @@ dialog.assistant-sheet[open]::backdrop { background: rgba(17, 17, 19, 0.08); }
 .assistant-chats span { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .assistant-chats time { flex: none; color: var(--as-muted); font-size: 0.75rem; font-weight: 400; }
 .assistant-topics-note { margin: 10px 0 0; color: var(--as-muted); font-size: 0.8125rem; line-height: 1.45; }
-@keyframes as-sheet { from { transform: translateY(100%); } to { transform: none; } }
 @media (max-height: 540px) { .assistant-topics-who img { display: none; } }
 @media (prefers-reduced-motion: reduce) {
   dialog.assistant-sheet *, dialog.assistant-sheet[open] { animation: none !important; transition: none !important; }
-  .assistant-header[data-busy] .assistant-status { color: var(--as-muted); background: none; }
+  .assistant-header[data-busy] .assistant-status { color: var(--as-muted); -webkit-text-fill-color: currentColor; background: none; }
 }
 
 /* Little Assistant: the tagline sits under the name while idle; while it

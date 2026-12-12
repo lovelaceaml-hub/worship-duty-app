@@ -279,7 +279,7 @@ function conversation() {
       ${activityEntry()}
       ${noticed()}
       <p class="assistant-intro" aria-hidden="true">Hi, ${session.member?.memberName}. I’m Little.</p>
-      <h3 class="assistant-hello" aria-label="Hi, ${session.member?.memberName}. I’m Little. What can I help with?">${'What can I help with?'.split(' ').map((word, at) => html`<span aria-hidden="true" style="animation-delay:${at * 60}ms">${word}</span> `)}</h3>
+      <h3 class="assistant-hello" aria-label="Hi, ${session.member?.memberName}. I’m Little. What can I help with?">${'What can I help with?'.split(' ').map((word, at) => html`<span class="w" aria-hidden="true" style="--i:${at}">${word}</span> `)}</h3>
       ${shortcuts()}</section>`];
   }
   const messages = state.messages.map((message, index) => html`<div class="assistant-message" data-turn="${index}">

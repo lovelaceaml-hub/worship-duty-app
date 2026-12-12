@@ -1,112 +1,282 @@
 /* Motion: the one home for the app's motion tokens, shared keyframes and
-   entrances. Generic selectors, so every screen gets them, including new
-   ones. Values follow the reference sites in
-   docs/design/redesign-2026-12/README.md. app/ui/motion.js marks
-   #view[data-enter] for a moment after each screen change, runs tab changes
-   in a View Transition, plays the Lottie files in assets/motion/ and slides
-   switch and segmented thumbs across redraws.
-   Only transform, opacity (and the rise's short blur) animate; nothing
+   recipes. Generic selectors, so every screen gets them, including new
+   ones. Values follow the motion spec of December 11, 2026 (read from
+   anthropic.com, openai.com, antigravity.google, labs.google and AI Studio).
+   app/ui/motion.js marks #view[data-enter] for a moment after each screen
+   change (and numbers the blocks and list rows with --i), runs tab changes
+   in a View Transition, splits headlines into words, plays the Lottie files
+   in assets/motion/, slides switch and segmented thumbs across redraws and
+   keeps the scroll edge fades.
+   Only transform, opacity, a short blur, clip-path and background-position
+   animate (the card expand moves grid rows, as openai.com does); nothing
    delays a tap. Reduce Motion keeps fades and colour changes only (end of
    file). A hidden tab pauses everything. */
 :root {
   --ease-out: cubic-bezier(.165, .84, .44, 1);
   --ease-rise: cubic-bezier(.16, 1, .3, 1);
+  --ease-fluid: cubic-bezier(.22, 1, .36, 1);
+  --ease-sheet: cubic-bezier(.2, .8, .2, 1);
+  --ease-spring: cubic-bezier(.34, 1.36, .64, 1);
+  --ease-draw: cubic-bezier(.65, 0, .35, 1);
+  --ease-opacity: cubic-bezier(.2, .7, .1, 1);
   --ease-dialog: cubic-bezier(.17, .17, .3, 1);
+  --dur-tap: .12s;
   --dur-fast: .15s;
   --dur-base: .3s;
+  --dur-sheet: .42s;
   --dur-slow: .5s;
-  --stagger-start: .05s;
-  --stagger-step: .06s;
+  --stagger-start: .11s;
+  --stagger-step: 22ms;
+  --glass-bg: color-mix(in srgb, var(--surface, #fff) 72%, transparent);
+  --glass-blur: blur(12px) saturate(1.4);
+  --glass-ring: color-mix(in srgb, var(--ink, #111113) 12%, transparent);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --glass-bg: color-mix(in srgb, #2a2a2e 70%, transparent);
+    --glass-ring: rgba(255, 255, 255, .14);
+  }
 }
 
 /* ---- Shared keyframes: use these names, not copies ---- */
-@keyframes rise { from { opacity: 0; transform: translateY(8px); filter: blur(3px); } to { opacity: 1; transform: none; filter: none; } }
+/* The one entrance: 6px up, a 2px blur clearing. */
+@keyframes rise { from { opacity: 0; transform: translateY(6px); filter: blur(2px); } to { opacity: 1; transform: none; filter: none; } }
+/* Headline words: a little further, a little softer. */
+@keyframes word-rise { from { opacity: 0; transform: translateY(.32em); filter: blur(3px); } to { opacity: 1; transform: none; filter: none; } }
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes fade-out { from { opacity: 1; } to { opacity: 0; } }
 @keyframes fade-down { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
 @keyframes dialog-in { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: none; } }
 @keyframes menu-in { from { opacity: 0; transform: scale(.92); } to { opacity: 1; transform: none; } }
-@keyframes toast-up { from { opacity: 0; transform: translateY(16px) scale(.98); } to { opacity: 1; transform: none; } }
+/* The floating toast arrives and leaves (openai.com's floating bar). */
+@keyframes arrive { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes leave { to { opacity: 0; transform: var(--leave, translateY(8px)); } }
+/* Every bottom sheet (antigravity.google's dls sheet). */
+@keyframes sheet-up { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes sheet-down { from { transform: none; } to { transform: translateY(100%); } }
+/* Sideways: a pushed page, the calendar's day card and month grid. */
+@keyframes slide-in { from { opacity: 0; transform: translateX(calc(var(--dir, 1) * var(--from-x, 16px))); filter: blur(var(--from-blur, 0px)); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes slide-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateX(calc(var(--dir, 1) * var(--to-x, -12px))); } }
+/* One ping (an attention ring). */
+@keyframes ping { 0% { transform: scale(.375); opacity: .5; } 100% { transform: scale(1.25); opacity: 0; } }
 @keyframes dot-pop { from { transform: scale(0); } 70% { transform: scale(1.25); } to { transform: scale(1); } }
 @keyframes shake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
-@keyframes shimmer { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
 @keyframes celebrate-in { from { opacity: 0; transform: scale(.9); } to { opacity: 1; transform: none; } }
+/* A line icon draws itself (pathLength="1"). */
+@keyframes draw { to { stroke-dashoffset: 0; } }
+@keyframes spin { to { transform: rotate(360deg); } }
+/* Skeletons and shimmer text sweep a highlight across. */
+@keyframes sk { from { background-position: -1000px 0; } to { background-position: 1000px 0; } }
+@keyframes shimmer-text { from { background-position: 100% 0; } to { background-position: 0 0; } }
 
 /* ---- Generic classes for any screen ---- */
 .rise-in { animation: rise var(--dur-slow) var(--ease-rise) both; }
 .fade-down { animation: fade-down var(--dur-base) var(--ease-rise) both; }
 .menu-in { transform-origin: top right; animation: menu-in .18s var(--ease-dialog) both; }
-/* Children rise a beat apart: .05s + .06s each, the 8th and later together. */
-.stagger > * { animation: rise var(--dur-slow) var(--ease-rise) both; animation-delay: calc(var(--stagger-start) + min(var(--i, 0), 7) * var(--stagger-step)); }
+/* One stagger for every list: .11s, then 22ms a row (the 11th and later
+   together). --i comes from the markup or from motion.js. */
+.stagger > * { animation: rise .42s var(--ease-rise) both; animation-delay: calc(var(--stagger-start) + min(var(--i, 0), 10) * var(--stagger-step)); }
 
-/* ---- Screen entrance: on every screen change ---- */
-/* The screen's blocks rise in a beat apart (capped at 8)... */
-#view[data-enter] > *,
-#view[data-enter] > :only-child > * { animation: rise var(--dur-slow) var(--ease-rise) both; animation-delay: var(--d, var(--stagger-start)); }
-/* ...and cards and list rows follow in their own stagger. */
-#view[data-enter] :is(ul, ol, .week-list, .settings-groups, .plan-days, .department-list, .song-list) > *,
-#view[data-enter] :is(.card, .week-card, .duty-card, .svc-card, .settings-group, .department-row, .plan-day):not(#view > *, #view > :only-child > *) {
-  animation: rise var(--dur-slow) var(--ease-rise) both; animation-delay: calc(.1s + var(--d, var(--stagger-start)));
+/* ---- Screen entrance: on every screen change ----
+   The screen's blocks, then its cards and list rows, rise in on the one
+   stagger. motion.js numbers them (--i) once, when the screen opens. */
+#view[data-enter] > :not(.sch-pop),
+#view[data-enter] > :only-child > :not(.sch-pop),
+#view[data-enter] [data-stagger] > * {
+  animation: rise .42s var(--ease-rise) both;
+  animation-delay: calc(var(--stagger-start) + min(var(--i, 0), 10) * var(--stagger-step));
 }
-#view[data-enter] :is(*):nth-child(1) { --d: .05s; }
-#view[data-enter] :is(*):nth-child(2) { --d: .11s; }
-#view[data-enter] :is(*):nth-child(3) { --d: .17s; }
-#view[data-enter] :is(*):nth-child(4) { --d: .23s; }
-#view[data-enter] :is(*):nth-child(5) { --d: .29s; }
-#view[data-enter] :is(*):nth-child(6) { --d: .35s; }
-#view[data-enter] :is(*):nth-child(7) { --d: .41s; }
-#view[data-enter] :is(*):nth-child(n + 8) { --d: .47s; }
 
-/* Tab changes run in a View Transition: the old screen cross-fades out as
-   the new one rises 8px. Only #view takes part; the header and tabs stay. */
+/* Headlines rise word by word (motion.js splits them into .w). */
+.w { display: inline-block; animation: word-rise .6s var(--ease-rise) both, fade-in .5s var(--ease-opacity) both; animation-delay: calc(min(var(--i, 0), 8) * 40ms); }
+
+/* ---- Page and tab transitions: named regions ----
+   The header and the tab bar never move; only the screen changes. A tab
+   change fades the old screen out in 90ms and raises the new one 6px; a
+   page pushed from a card (transitions.js) slides 24px the way it goes. */
+html[data-transition] .app > .header { view-transition-name: head; }
+html[data-transition] nav.tabs { view-transition-name: tabs; }
 html[data-transition] #view { view-transition-name: view; }
-::view-transition-old(view) { animation: fade-out var(--dur-fast) var(--ease-out) both; }
+::view-transition-group(head), ::view-transition-group(tabs) { animation: none; }
+::view-transition-old(head), ::view-transition-old(tabs) { display: none; }
+::view-transition-new(head), ::view-transition-new(tabs) { animation: none; }
+::view-transition-group(root) { animation-duration: .14s; }
+::view-transition-old(root) { animation: fade-out .14s var(--ease-out) both; }
+::view-transition-new(root) { animation: fade-in .14s var(--ease-out) both; }
+::view-transition-group(view) { animation: none; }
+::view-transition-old(view) { animation: fade-out 90ms var(--ease-out) both; }
 ::view-transition-new(view) { animation: rise var(--dur-base) var(--ease-rise) both; }
-::view-transition-old(root), ::view-transition-new(root) { animation-duration: var(--dur-fast); }
+html[data-transition="push"]::view-transition-old(view) { animation: fade-out .12s var(--ease-out) both; }
+html[data-transition="push"]::view-transition-new(view) { --from-x: 24px; animation: slide-in .32s var(--ease-fluid) both; }
+/* The card that grows into the page's header (transitions.js). */
+::view-transition-group(wds-hero) { overflow: clip; border-radius: 20px; animation-duration: .42s; animation-timing-function: var(--ease-rise); }
+::view-transition-old(wds-hero),
+::view-transition-new(wds-hero) { height: 100%; object-fit: none; object-position: left top; }
+::view-transition-old(wds-hero) { animation-duration: .2s; }
+/* The screen's own entrance would play twice inside a transition. */
+html[data-transition] #view[data-enter],
+html[data-transition] #view[data-enter] *,
+html[data-vt="running"] #view[data-enter],
+html[data-vt="running"] #view[data-enter] * { animation: none !important; }
 
-/* ---- Taps and controls ---- */
-/* Buttons press in to .96 and spring back; links and rows too. */
-:is(button, .primary, .ghost, .chip, [role="button"], a.button) { transition: transform var(--dur-fast) var(--ease-out), background-color .2s, color .2s, border-color .2s, box-shadow .2s, opacity .2s; }
-:is(button, .primary, .ghost, .chip, [role="button"], a.button):not(:disabled, .tab, [aria-disabled="true"]):active { transform: scale(.96); }
+/* ---- Presses that feel like haptics ----
+   Down at once (also .is-pressed, set on pointerdown for iOS), back up on
+   a spring. Depth by kind: .97 cards and rows, .92 round icon buttons,
+   .95 pills and chips, .9 tab icons. Rows also darken to the pill grey. */
+:is(button, .primary, .ghost, .chip, [role="button"], a.button, .settings-row, .svc-card) {
+  --press: .97;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform .38s var(--ease-spring), background-color .2s, color .2s, border-color .2s, box-shadow .2s, opacity .2s;
+}
+:is(.header-icon, .glass-btn, .mc-step, .dp-step, .icon-button, .ux-sheet-close, .assistant-launch) { --press: .92; }
+:is(.chip, .duty-pill, .reason-chip, .sch-time, .sch-pop-quick button, .toast-action, .link, .segmented button, .sch-switch button) { --press: .95; }
+:is(button, .primary, .ghost, .chip, [role="button"], a.button, .settings-row, .svc-card):not(:disabled, .tab, [aria-disabled="true"], .duty-item-head, .sch-card-head, .sch-cell):is(:active, .is-pressed) {
+  transform: scale(var(--press)); transition-duration: .08s; transition-timing-function: var(--ease-out);
+}
+/* Whole cards press from their head, so the card's outline moves too. */
+.duty-item, .sch-card { transition: transform .38s var(--ease-spring), border-color .2s, box-shadow .2s; }
+.duty-item:has(> .duty-item-head:is(:active, .is-pressed)) { transform: scale(.985); transition-duration: .08s; transition-timing-function: var(--ease-out); }
+:is(.duty-item-head, .sch-card-head, .sch-cell):is(:active, .is-pressed) { background-color: var(--pill); }
+.tab svg { transition: transform .38s var(--ease-spring); }
+.tab:is(:active, .is-pressed) svg { transform: scale(.9); transition-duration: .08s; }
 
 /* Switches slide their thumb; segmented controls and tabs change colour
-   smoothly (ui/motion.js slides the chosen segment across redraws). */
+   smoothly (motion.js slides the chosen segment across redraws). */
 input[role="switch"] { transition: background-color var(--dur-base) var(--ease-out); }
 input[role="switch"]::after { transition: transform var(--dur-base) var(--ease-rise), background-color var(--dur-fast); }
-.segmented button { transition: background-color var(--dur-base) var(--ease-out), color var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out), transform var(--dur-fast) var(--ease-out); }
+.segmented button { transition: background-color var(--dur-base) var(--ease-out), color var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out), transform .38s var(--ease-spring); }
 
-/* A details chevron turns as it opens. */
-details > summary :is(.chevron, svg:last-child:not(:first-child)) { transition: transform var(--dur-base) var(--ease-rise); }
-details[open] > summary :is(.chevron, svg:last-child:not(:first-child)) { transform: rotate(180deg); }
-details > summary::after { transition: transform var(--dur-base) var(--ease-rise); }
-#view details[open] > :not(summary) { animation: fade-down var(--dur-base) var(--ease-rise) both; }
+/* ---- Expand and collapse: grid rows, as openai.com's accordion ----
+   <div class="expand"><div class="expand-inner">…</div></div> after the
+   button that opens it. The rows open from 0fr to 1fr and the content
+   fades in a beat later; the chevron turns. Open under .is-open. A screen
+   that redraws draws the old state, then flips .is-open (my-duties.js). */
+.expand { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .32s var(--ease-fluid); }
+.expand > .expand-inner { min-height: 0; overflow: hidden; overflow: clip; opacity: 0; translate: 0 -4px; transition: opacity .2s var(--ease-out), translate .32s var(--ease-fluid); }
+:is(.is-open > .expand, .expand.is-open) { grid-template-rows: 1fr; }
+:is(.is-open > .expand, .expand.is-open) > .expand-inner { opacity: 1; translate: 0 0; transition-delay: .08s; }
+.chevron, .duty-chevron { transition: rotate .22s var(--ease-fluid); }
+
+/* A details chevron turns as it opens, and its content fades down. */
+details > summary :is(.chevron, svg:last-child:not(:first-child)) { transition: rotate .22s var(--ease-fluid); }
+details[open] > summary :is(.chevron, svg:last-child:not(:first-child)) { rotate: 180deg; }
+details > summary::after { transition: rotate .22s var(--ease-fluid); }
+#view details[open] > :not(summary) { animation: fade-down var(--dur-base) var(--ease-fluid) both; }
 
 /* Cards lift a hair on hover. */
 @media (hover: hover) {
-  html[data-appearance] .card { transition: box-shadow .25s var(--ease-out), transform .25s var(--ease-out); }
   html[data-appearance] .card:has(> button:only-child, > a:only-child):hover { transform: translateY(-1px); box-shadow: 0 10px 30px rgba(0, 0, 0, .07); }
 }
 
+/* ---- Glass: round header buttons and floating pills ---- */
+.glass-btn {
+  display: grid; place-items: center; width: 44px; height: 44px; min-height: 0; padding: 0; border: 0; border-radius: 50%;
+  background: var(--glass-bg); color: var(--ink);
+  -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+  box-shadow: inset 0 0 0 1px var(--glass-ring), 0 6px 18px rgba(0, 0, 0, .06), 0 1px 2px rgba(0, 0, 0, .04);
+}
+.glass-btn:is(:active, .is-pressed) { background: color-mix(in srgb, var(--surface, #fff) 90%, transparent); }
+.glass-btn svg { width: 22px; height: 22px; stroke-width: 1.9; }
+
 /* ---- Sheets, dialogs, menus ---- */
-/* Dialogs and sheets scale in from .96 and fade, as on openai.com. */
-dialog[open]:not(.assistant-sheet), .sheet:not([hidden]), [role="dialog"]:not([hidden], dialog) { animation: dialog-in .22s var(--ease-dialog) both; }
+/* Dialogs scale in from .96 and fade, as on openai.com. Bottom sheets on a
+   phone slide up from their edge (one recipe, below). */
+dialog[open]:not(.assistant-sheet, .sheet, .ux-sheet, .swap-sheet, .search-sheet), [role="dialog"]:not([hidden], dialog) { animation: dialog-in .22s var(--ease-dialog) both; }
 dialog[open]::backdrop { animation: fade-in .2s ease both; }
 .account-menu:not([hidden]):not(.side-menu) { transform-origin: top right; animation: menu-in .18s var(--ease-dialog) both; }
 
-/* ---- Toasts, banners, dots ---- */
-.toast { animation: toast-up .32s var(--ease-rise) both; }
+/* One bottom sheet. Opening: opacity .2s and the slide .42s on the sheet
+   curve; closing (.is-closing): .2s and .26s, easing in. The scrim is a
+   4px blur over a 36% dark wash. Rows inside rise .11s + 22ms apart, once,
+   as it opens (enterSheet() in motion.js). */
+:is(dialog.ux-sheet, dialog.swap-sheet, dialog.sheet, dialog.search-sheet)::backdrop {
+  background: rgba(18, 19, 23, .36); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); animation: fade-in .2s ease both;
+}
+:is(dialog.ux-sheet, dialog.swap-sheet, dialog.sheet).is-closing::backdrop { animation: fade-out .2s ease-in both; }
+@media (max-width: 640px) {
+  html[data-appearance] :is(dialog.ux-sheet[open], dialog.swap-sheet[open], dialog.search-sheet[open], dialog.sheet[open] > .sheet-panel) {
+    animation: sheet-up var(--dur-sheet) var(--ease-sheet) both, fade-in .2s ease both;
+  }
+  html[data-appearance] :is(dialog.ux-sheet.is-closing, dialog.swap-sheet.is-closing, dialog.sheet.is-closing > .sheet-panel) {
+    animation: sheet-down .26s ease-in both, fade-out .2s ease-in both;
+  }
+}
+@media (min-width: 641px) {
+  html[data-appearance] :is(dialog.swap-sheet[open], dialog.search-sheet[open]) { animation: dialog-in .22s var(--ease-dialog) both; }
+}
+dialog[data-entering] :is(.reason-chips, .ux-list, .swap-list) > * { animation: rise .42s var(--ease-rise) both; animation-delay: calc(var(--stagger-start) + min(var(--i, 0), 10) * var(--stagger-step)); }
+
+/* ---- The floating toast ----
+   A frosted pill above the tab bar (openai.com's floating bar): it arrives
+   in .22s, its mark 80ms later, and leaves in .2s. A new toast takes the
+   place of the one before (toast.js), cross-fading in the same spot. */
+.toasts { grid-template-areas: "toast"; }
+.toasts > .toast { grid-area: toast; }
+.toast { animation: arrive .22s var(--ease-fluid) both; }
 .toast.has-mark { display: flex; align-items: center; gap: 8px; text-align: left; }
-.toast-mark { flex: none; width: 22px; height: 22px; color: inherit; }
+.toast-mark { flex: none; width: 22px; height: 22px; color: inherit; animation: fade-in .2s ease .08s both; }
+html[data-appearance] .toast:not(.is-error) {
+  padding: 10px 18px; border: 1px solid var(--glass-ring); border-radius: 22px;
+  background: color-mix(in srgb, var(--surface, #fff) 86%, transparent); color: var(--ink);
+  -webkit-backdrop-filter: blur(12px) saturate(1.4); backdrop-filter: blur(12px) saturate(1.4);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, .10), 0 1px 3px rgba(0, 0, 0, .05);
+  font-size: 0.875rem; font-weight: 550;
+}
+html[data-appearance] .toast.has-action:not(.is-error) { padding: 6px 6px 6px 18px; }
+html[data-appearance] .toast.has-mark:not(.is-error) { padding-left: 12px; }
+html[data-appearance] .toast:not(.is-error) .toast-action { background: color-mix(in srgb, var(--ink) 16%, transparent); color: var(--ink); }
 #banners > * { animation: fade-down var(--dur-base) var(--ease-rise) both; }
 .tab-dot:not([hidden]) { animation: dot-pop .4s var(--ease-rise) both; }
 
 /* The existing wrong-PIN shake, under its shared name. */
 .gate:has(.form-error) input[type="password"], .shake { animation: shake .4s cubic-bezier(.36, .07, .19, .97); }
 
-/* ---- Loading ---- */
-/* Skeleton blocks shimmer while something loads. */
-.skeleton, [aria-busy="true"] .skeleton-line { position: relative; overflow: hidden; border-radius: 8px; background: color-mix(in srgb, currentColor 8%, transparent); color: transparent; }
-.skeleton::after, [aria-busy="true"] .skeleton-line::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--surface, #fff) 60%, transparent), transparent); animation: shimmer 1.4s var(--ease-out) infinite; }
+/* ---- Line icons that draw themselves ----
+   Icons from ui/icons.js carry pathLength="1": under .draw each stroke
+   draws in, its parts 80ms apart. */
+.draw :is(path, circle, rect, line, polyline) { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw var(--draw-dur, .6s) var(--ease-draw) var(--draw-delay, 0s) forwards; }
+.draw :is(path, circle, rect, line, polyline):nth-child(2) { animation-delay: calc(var(--draw-delay, 0s) + 80ms); }
+.draw :is(path, circle, rect, line, polyline):nth-child(3) { animation-delay: calc(var(--draw-delay, 0s) + 160ms); }
+.draw :is(path, circle, rect, line, polyline):nth-child(n + 4) { animation-delay: calc(var(--draw-delay, 0s) + 240ms); }
+
+/* A tab that lights up draws its outline in .4s, then shows filled. */
+html[data-appearance] .tab.is-active.is-drawing .ic-line { display: block; }
+html[data-appearance] .tab.is-active.is-drawing .ic-fill { display: none; }
+.tab.is-drawing .ic-line path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw .4s var(--ease-draw) forwards; }
+
+/* ---- Loading: skeletons and shimmer text ----
+   One fixed background sweeps every skeleton block, so the page shimmers as
+   one. Blocks show after 250ms, so a fast load never flashes. */
+.skeleton, [aria-busy="true"] .skeleton-line {
+  border-radius: 8px; color: transparent;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--ink, #111113) 5%, transparent), color-mix(in srgb, var(--ink, #111113) 10%, transparent), color-mix(in srgb, var(--ink, #111113) 5%, transparent)) 0 0 / 1000px 100% fixed;
+  animation: sk 3s linear infinite, fade-in .3s ease .25s both;
+}
+.skeleton-card { display: grid; grid-template-columns: 46px minmax(0, 1fr); align-items: center; gap: 12px; min-height: 74px; margin: 0 0 8px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); animation: fade-in .3s ease .25s both; }
+.skeleton-card > .skeleton:first-child { width: 46px; height: 50px; border-radius: 14px; }
+.skeleton-card > span:last-child { display: grid; gap: 8px; }
+.skeleton-card .skeleton { display: block; height: 12px; }
+.skeleton-card .skeleton.is-short { width: 45%; }
+/* Text that shimmers while something works ("Little is on it!", "Saving…"). */
+.shimmer {
+  --spread: calc(3ch + 40px);
+  color: transparent; -webkit-text-fill-color: transparent; -webkit-background-clip: text; background-clip: text;
+  background-image: linear-gradient(110deg, var(--shimmer-base, var(--muted, #6e6e73)) calc(50% - var(--spread)), var(--shimmer-light, color-mix(in srgb, var(--muted, #6e6e73) 25%, transparent)) 50%, var(--shimmer-base, var(--muted, #6e6e73)) calc(50% + var(--spread)));
+  background-size: calc(250% + var(--spread) * 2) 100%; background-repeat: no-repeat;
+  animation: shimmer-text 2s linear infinite;
+}
+
+/* ---- Scroll edge fades ----
+   A row that scrolls sideways fades 24px at each end that has more to
+   show (motion.js sets data-at-start / data-at-end). */
+[data-edge-fade]:not([data-at-start]) { --fade-l: 24px; }
+[data-edge-fade]:not([data-at-end]) { --fade-r: 24px; }
+[data-edge-fade] {
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 var(--fade-l, 0px), #000 calc(100% - var(--fade-r, 0px)), transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0, #000 var(--fade-l, 0px), #000 calc(100% - var(--fade-r, 0px)), transparent 100%);
+}
+/* A list cut short above its "Show all" fades over its last rows. */
+.fade-bottom { -webkit-mask-image: linear-gradient(#000 calc(100% - 96px), transparent 100%); mask-image: linear-gradient(#000 calc(100% - 96px), transparent 100%); }
 
 /* ---- Lottie marks (assets/motion/) ---- */
 /* Drawn in ink; they take the text colour, so they suit dark mode too. */
@@ -123,10 +293,18 @@ dialog[open]::backdrop { animation: fade-in .2s ease both; }
 /* ---- A hidden tab runs nothing ---- */
 html[data-hidden] *, html[data-hidden] *::before, html[data-hidden] *::after { animation-play-state: paused !important; }
 
+/* ---- Reduce transparency: solid fills for glass ---- */
+@media (prefers-reduced-transparency: reduce) {
+  :root { --glass-bg: var(--surface, #fff); }
+  .glass-btn, html[data-appearance] .toast:not(.is-error) { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--surface, #fff); }
+}
+
 /* ---- Reduce Motion ----
    No movement, blur, parallax or loops. Screens, sheets, toasts and banners
-   still fade, colours still change, and the Lottie success check plays once,
-   quickly (ui/motion.js). The shared keyframes become plain fades. */
+   still fade (.15s to .2s), colours still change, rows open at once with
+   their content fading in, icons show drawn, and the Lottie success check
+   plays once, quickly (ui/motion.js). The shared keyframes become plain
+   fades. */
 @media (prefers-reduced-motion: reduce) {
   html, *, *::before, *::after { scroll-behavior: auto !important; }
   *, *::before, *::after {
@@ -134,17 +312,29 @@ html[data-hidden] *, html[data-hidden] *::before, html[data-hidden] *::after { a
     transition-property: opacity, color, background-color, border-color, outline-color, box-shadow, fill, stroke !important;
   }
   @keyframes rise { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes word-rise { from { opacity: 0; } to { opacity: 1; } }
   @keyframes fade-down { from { opacity: 0; } to { opacity: 1; } }
   @keyframes dialog-in { from { opacity: 0; } to { opacity: 1; } }
   @keyframes menu-in { from { opacity: 0; } to { opacity: 1; } }
-  @keyframes toast-up { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes arrive { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes leave { to { opacity: 0; } }
+  @keyframes slide-in { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes slide-out { from { opacity: 1; } to { opacity: 0; } }
   @keyframes celebrate-in { from { opacity: 0; } to { opacity: 1; } }
-  /* The fades that stay, shortened. */
-  #view[data-enter] > *, #view[data-enter] > :only-child > * { animation-name: rise !important; animation-duration: var(--dur-base) !important; animation-delay: 0s !important; }
-  .toast { animation-name: toast-up !important; }
+  /* The fades that stay, short and all at once. */
+  #view[data-enter] > *, #view[data-enter] > :only-child > * { animation: rise .2s ease both !important; }
+  .toast { animation: arrive .15s ease both !important; }
+  .toast.is-leaving { animation: leave .15s ease forwards !important; }
   #banners > * { animation-name: fade-down !important; }
-  dialog[open], dialog[open]::backdrop, .motion-celebrate { animation-name: fade-in !important; }
-  .motion-celebrate[data-leaving] { animation-name: fade-out !important; }
+  dialog[open], dialog[open]::backdrop, .motion-celebrate, dialog.sheet[open] > .sheet-panel { animation: fade-in .15s ease both !important; }
+  :is(dialog.ux-sheet, dialog.swap-sheet, dialog.sheet, dialog.search-sheet)::backdrop { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  :is(dialog.ux-sheet, dialog.swap-sheet).is-closing, dialog.sheet.is-closing > .sheet-panel, .motion-celebrate[data-leaving] { animation: fade-out .15s ease both !important; }
   .account-menu:not([hidden]), .side-scrim:not([hidden]) { animation-name: fade-in !important; }
-  .skeleton::after, [aria-busy="true"] .skeleton-line::after { display: none; }
+  .expand { transition: none !important; }
+  .expand > .expand-inner { translate: none; transition: opacity .15s ease !important; transition-delay: 0s !important; }
+  .w { animation: none !important; }
+  .draw :is(path, circle, rect, line, polyline) { stroke-dashoffset: 0; }
+  .skeleton, [aria-busy="true"] .skeleton-line { background: color-mix(in srgb, var(--ink, #111113) 7%, transparent); }
+  .shimmer { color: inherit; -webkit-text-fill-color: currentColor; background: none; }
+  :is(button, .primary, .ghost, .chip, [role="button"], a.button, .settings-row, .svc-card, .duty-item, .tab svg):is(:active, .is-pressed, :has(:active)) { transform: none !important; }
 }

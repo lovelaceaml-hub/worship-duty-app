@@ -54,32 +54,7 @@
   html[data-appearance="prism"] #view .card { margin-bottom: 12px; }
 }
 
-/* ---- Motion on touch screens ---- */
-
-/* Everything tappable presses in, then springs back. */
-html[data-appearance="prism"] :is(button, .svc-card, .settings-row, a[href]):not(:disabled) {
-  transition: transform .18s var(--ease-rise), background-color .2s, box-shadow .2s, opacity .2s;
-  -webkit-tap-highlight-color: transparent;
-}
-html[data-appearance="prism"] :is(button, .settings-row, a[href]):not(:disabled, .tab):active { transform: scale(.96); }
-html[data-appearance="prism"] :is(.svc-card):has(:active) { transform: scale(.985); }
-html[data-appearance="prism"] .tab:active svg { transform: scale(.85); }
-
-/* The chosen tab's icon pops when it lights up. */
-html[data-appearance="prism"] .tab.is-active svg { animation: tab-pop .42s var(--ease-rise); }
-@keyframes tab-pop { 0% { transform: scale(.8); } 55% { transform: scale(1.14); } 100% { transform: scale(1.06); } }
-
-/* Cards further down rise and sharpen as they scroll into view. */
-@supports (animation-timeline: view()) {
-  html[data-appearance="prism"] #view :is(.svc-card, .card, .settings-group):nth-child(n + 3) {
-    animation: scroll-in linear both; animation-timeline: view(); animation-range: entry 0% entry 80%;
-  }
-}
-@keyframes scroll-in { from { opacity: 0; transform: translateY(18px) scale(.98); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
-
-/* Expanding sections open with a short fade-down. */
-html[data-appearance="prism"] #view details[open] > :not(summary) { animation: fade-down .3s var(--ease-rise) both; }
-html[data-appearance="prism"] #view [aria-expanded="true"] + * { animation: fade-down .3s var(--ease-rise) both; }
-
-/* The segmented Week/Month switch and chips change colour smoothly. */
-html[data-appearance="prism"] :is(.segmented) button { transition: background-color .25s var(--ease-out), color .25s var(--ease-out), box-shadow .25s var(--ease-out), transform .18s var(--ease-rise); }
+/* ---- Motion on touch screens ----
+   Presses, the tab icon, list entrances and expanding rows use the shared
+   recipes in motion.css: a press goes down at once and springs back, the
+   chosen tab's icon draws itself in, and rows rise once as a screen opens. */

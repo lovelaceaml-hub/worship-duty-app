@@ -21,8 +21,6 @@ html[data-appearance="prism"] {
   }
 }
 
-@keyframes acct-pop { from { opacity: 0; transform: scale(.8); } to { opacity: 1; transform: none; } }
-@keyframes acct-ping { 0% { transform: scale(.375); opacity: .5; } 50% { transform: scale(1.25); opacity: 0; } 100% { opacity: 0; } }
 
 /* ---- shared: titles, groups, cards and rows ---- */
 

@@ -6,6 +6,8 @@
 import { ui } from '../store.js';
 import { accountView, SCREEN_NAMES } from './header.js';
 
+let drawn = false; // the first paint draws nothing
+
 export function paintTabs({ inApp, presider, manager, newDuties, attention }) {
   const nav = document.querySelector('nav.tabs');
   if (!nav) return;
@@ -17,6 +19,12 @@ export function paintTabs({ inApp, presider, manager, newDuties, attention }) {
     if (tab === 'manage') button.hidden = !manager;
     // Settings and Availability belong to no tab: none is lit while they show.
     const active = tab === ui.tab && !accountView();
+    // A tab that lights up draws its outline in (.4s), then shows filled.
+    if (active && !button.classList.contains('is-active') && drawn && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      button.classList.add('is-drawing');
+      clearTimeout(button._drawn);
+      button._drawn = setTimeout(() => button.classList.remove('is-drawing'), 450);
+    }
     button.classList.toggle('is-active', active);
     if (active) button.setAttribute('aria-current', 'page'); else button.removeAttribute('aria-current');
     const dot = tab === 'my' ? newDuties : tab === 'manage' ? attention && ui.tab !== 'manage' : false;
@@ -24,6 +32,7 @@ export function paintTabs({ inApp, presider, manager, newDuties, attention }) {
     const label = SCREEN_NAMES[tab] + (dot ? (tab === 'my' ? ', duties changed' : ', needs a look') : '');
     if (button.getAttribute('aria-label') !== label) button.setAttribute('aria-label', label);
   });
+  drawn = true;
   // The grey pill slides behind the active tab (phones).
   const shown = [...nav.querySelectorAll('[data-tab]')].filter(button => !button.hidden);
   const at = shown.findIndex(button => button.dataset.tab === ui.tab);

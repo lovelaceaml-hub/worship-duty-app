@@ -72,9 +72,13 @@ export const ICONS = {
 
 const ATTRS = 'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"';
 
+/* Every stroke is measured as length 1 (pathLength), so any icon can draw
+   itself in under .draw (styles/motion.css) with one dash value. */
+const DRAWN = {};
+const drawable = name => DRAWN[name] || (DRAWN[name] = ICONS[name].replace(/<(path|circle|rect|line|polyline)\b/g, '<$1 pathLength="1"'));
+
 /* An icon as trusted markup for html``. Unknown names draw nothing. */
 export function icon(name, { className = '' } = {}) {
-  const body = ICONS[name];
-  if (!body) return raw('');
-  return raw(`<svg class="ic ic-${name}${className ? ' ' + className : ''}" ${ATTRS}>${body}</svg>`);
+  if (!ICONS[name]) return raw('');
+  return raw(`<svg class="ic ic-${name}${className ? ' ' + className : ''}" ${ATTRS}>${drawable(name)}</svg>`);
 }

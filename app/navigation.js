@@ -5,7 +5,7 @@ import { ui } from './store.js';
 import { goTo, render, mayLeave } from './render.js';
 import { signOut } from './services/session.js';
 import { ACCOUNT_VIEWS } from './ui/header.js';
-import { transitionView } from './ui/motion.js';
+import { transitionView, turn } from './ui/motion.js';
 
 const SCHEDULE_TABS = ['my', 'schedule'];
 
@@ -37,5 +37,5 @@ defineActions({
   },
   'sign-out': { public: true, run: () => { if (mayLeave('sign-out')) signOut(); } },
   reload: { public: true, run: () => location.reload() },
-  expand: { public: true, run: el => { ui.expanded[el.dataset.key] = !ui.expanded[el.dataset.key]; render(); } }
+  expand: { public: true, run: el => { ui.expanded[el.dataset.key] = !ui.expanded[el.dataset.key]; turn(el.dataset.key); render(); } }
 });

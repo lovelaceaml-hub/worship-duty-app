@@ -5,13 +5,11 @@
    html[data-appearance="prism"]; phone rules sit in the 640px query. Motion
    stops under Reduce Motion. */
 
-@keyframes board-rise { from { opacity: 0; transform: translateY(8px); filter: blur(3px); } to { opacity: 1; transform: none; filter: none; } }
 @keyframes board-float { 0%, 100% { transform: translateY(2px) rotate(-1.5deg); } 50% { transform: translateY(-3px) rotate(1.5deg); } }
-@keyframes board-sheet { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
 @keyframes board-menu-row { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: none; } }
 
 /* ---- shared: the lede under a title ---- */
-html[data-appearance="prism"] .account-view .account-lede { margin: -4px 2px 0; color: var(--muted); font-size: 0.9375rem; line-height: 1.45; animation: board-rise .5s .04s cubic-bezier(.16, 1, .3, 1) both; }
+html[data-appearance="prism"] .account-view .account-lede { margin: -4px 2px 0; color: var(--muted); font-size: 0.9375rem; line-height: 1.45; }
 html[data-appearance="prism"] .account-view .account-head { margin-bottom: 10px; }
 
 /* ---- H2 side menu ---- */
@@ -78,7 +76,7 @@ html[data-appearance="prism"] .availability input[role="switch"]:focus-visible {
 html[data-appearance="prism"] .availability .settings-card { border-radius: 20px; }
 
 /* ---- A3 the save bar ---- */
-html[data-appearance="prism"] .availability .availability-bar { position: sticky; bottom: 0; z-index: 5; display: flex; flex-direction: column; align-items: stretch; gap: 6px; margin: 0 -2px; padding: 22px 2px 14px; border: 0; border-radius: 0; background: linear-gradient(to bottom, transparent, var(--canvas) 35%); box-shadow: none; animation: board-sheet .35s cubic-bezier(.16, 1, .3, 1) both; }
+html[data-appearance="prism"] .availability .availability-bar { position: sticky; bottom: 0; z-index: 5; display: flex; flex-direction: column; align-items: stretch; gap: 6px; margin: 0 -2px; padding: 22px 2px 14px; border: 0; border-radius: 0; background: linear-gradient(to bottom, transparent, var(--canvas) 35%); box-shadow: none; }
 html[data-appearance="prism"] .availability .availability-unsaved-text { margin: 0; color: var(--muted); font-size: 0.8125rem; text-align: center; }
 html[data-appearance="prism"] .availability .avail-save { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 52px; margin: 0; border: 0; border-radius: 26px; background: var(--ink); color: var(--canvas); font-size: 1rem; font-weight: 600; }
 html[data-appearance="prism"] .availability .avail-discard { align-self: center; min-height: 36px; color: var(--muted); font-size: 0.875rem; }
@@ -86,10 +84,10 @@ html[data-appearance="prism"] .availability .avail-discard { align-self: center;
 /* ---- V1 View as ---- */
 html[data-appearance="prism"] .view-as { display: flex; flex-direction: column; gap: 14px; max-width: 640px; }
 html[data-appearance="prism"] .view-as.has-pick { padding-bottom: 8px; }
-html[data-appearance="prism"] .view-as-search { display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 14px; box-sizing: border-box; border: 1px solid var(--line); border-radius: 24px; background: var(--surface); color: var(--muted); animation: board-rise .5s .08s cubic-bezier(.16, 1, .3, 1) both; }
+html[data-appearance="prism"] .view-as-search { display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 14px; box-sizing: border-box; border: 1px solid var(--line); border-radius: 24px; background: var(--surface); color: var(--muted); }
 html[data-appearance="prism"] .view-as-search input { flex: 1; min-width: 0; height: 44px; min-height: 0; padding: 0; border: 0; outline: 0; background: transparent; color: var(--ink); font-size: 1rem; box-shadow: none; }
 html[data-appearance="prism"] .view-as-search:focus-within { border-color: var(--ink); }
-html[data-appearance="prism"] .view-as-list { display: flex; flex-direction: column; padding: 6px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); animation: board-rise .5s .12s cubic-bezier(.16, 1, .3, 1) both; }
+html[data-appearance="prism"] .view-as-list { display: flex; flex-direction: column; padding: 6px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); }
 html[data-appearance="prism"] .view-as-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 0 10px; border: 0; border-radius: 14px; background: transparent; color: var(--ink); font: inherit; text-align: left; box-shadow: none; transition: background-color .15s; }
 html[data-appearance="prism"] .view-as-row:hover, html[data-appearance="prism"] .view-as-row.is-selected { background: var(--pill); }
 html[data-appearance="prism"] .view-as-row .row-name { font-size: 0.9375rem; font-weight: 600; }
@@ -98,7 +96,7 @@ html[data-appearance="prism"] .view-as-avatar { flex: none; display: grid; place
 html[data-appearance="prism"] .view-as-row.is-selected .view-as-avatar { background: var(--ink); color: var(--canvas); }
 html[data-appearance="prism"] .view-as-check { flex: none; }
 html[data-appearance="prism"] .view-as-none { margin: 0; padding: 18px 10px; color: var(--muted); font-size: 0.875rem; }
-html[data-appearance="prism"] .view-as-bar { position: sticky; bottom: 16px; z-index: 6; padding: 16px; border-radius: 22px; background: var(--ink); color: var(--canvas); box-shadow: 0 14px 40px rgba(0, 0, 0, .18); animation: board-sheet .35s cubic-bezier(.16, 1, .3, 1) both; }
+html[data-appearance="prism"] .view-as-bar { position: sticky; bottom: 16px; z-index: 6; padding: 16px; border-radius: 22px; background: var(--ink); color: var(--canvas); box-shadow: 0 14px 40px rgba(0, 0, 0, .18); }
 html[data-appearance="prism"] .view-as-bar strong { font-size: 1rem; font-weight: 600; }
 html[data-appearance="prism"] .view-as-bar p { margin: 6px 0 14px; font-size: 0.875rem; line-height: 1.45; opacity: .75; }
 html[data-appearance="prism"] .view-as-bar-actions { display: flex; gap: 8px; }
@@ -108,7 +106,7 @@ html[data-appearance="prism"] .view-as-cancel { border: 1px solid rgba(127, 127,
 
 /* ---- W1 How the app works ---- */
 html[data-appearance="prism"] .help { display: flex; flex-direction: column; gap: 16px; max-width: 640px; }
-html[data-appearance="prism"] .help-carousel { overflow: hidden; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); animation: board-rise .55s .08s cubic-bezier(.16, 1, .3, 1) both; }
+html[data-appearance="prism"] .help-carousel { overflow: hidden; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); }
 html[data-appearance="prism"] .help-viewport { overflow: hidden; transition: height .45s cubic-bezier(.16, 1, .3, 1); }
 html[data-appearance="prism"] .help-track { display: flex; align-items: flex-start; transform: translateX(calc(var(--at, 0) * -100%)); transition: transform .45s cubic-bezier(.16, 1, .3, 1); }
 html[data-appearance="prism"] .help-slide { flex: 0 0 100%; box-sizing: border-box; padding: 16px 18px 14px; transition: opacity .45s; }
@@ -147,9 +145,10 @@ html[data-appearance="prism"] .help-dot.is-active { width: 18px; background: var
 html[data-appearance="prism"] .help-questions .settings-card { border-radius: 20px; }
 html[data-appearance="prism"] .help-faq { min-height: 52px; justify-content: space-between; }
 html[data-appearance="prism"] .help-faq .row-name { font-size: 0.9375rem; }
-html[data-appearance="prism"] .help-chevron { flex: none; color: var(--muted); transition: transform .25s cubic-bezier(.16, 1, .3, 1); }
-html[data-appearance="prism"] .help-faq[aria-expanded="true"] .help-chevron { transform: rotate(180deg); }
-html[data-appearance="prism"] .help-answer { border-top: 0; padding-top: 0; font-size: 0.875rem; animation: board-rise .35s cubic-bezier(.16, 1, .3, 1) both; }
+html[data-appearance="prism"] .help-chevron { flex: none; color: var(--muted); transition: rotate .22s var(--ease-fluid); }
+html[data-appearance="prism"] .help-faq:has(+ .expand.is-open) .help-chevron { rotate: 180deg; }
+/* The answer opens on the shared grid-rows expand (motion.css). */
+html[data-appearance="prism"] .help-answer { border-top: 0; padding-top: 0; font-size: 0.875rem; }
 html[data-appearance="prism"] .help-ask { display: flex; align-items: center; gap: 12px; width: 100%; margin: 0; padding: 14px 16px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); color: var(--ink); font: inherit; text-align: left; box-shadow: none; }
 html[data-appearance="prism"] .help-ask:hover { background: var(--pill); }
 html[data-appearance="prism"] .help-ask img { flex: none; width: 40px; height: 40px; }
@@ -167,3 +166,11 @@ html[data-appearance="prism"] .help-ask .row-detail { font-size: 0.8125rem; }
   html[data-appearance="prism"] :is(.account-lede, .side-menu *, .avail-day, .availability input[role="switch"], .availability input[role="switch"]::after, .availability-bar,
     .view-as-search, .view-as-list, .view-as-row, .view-as-avatar, .view-as-bar, .help-carousel, .help-viewport, .help-track, .help-slide, .help-sheep, .help-dot, .help-chevron, .help-answer) { animation: none !important; transition: none !important; }
 }
+
+/* Entrances play when the screen opens, not on every redraw. */
+html[data-appearance="prism"] #view[data-enter] .availability .availability-bar { animation: sheet-up var(--dur-sheet) var(--ease-sheet) both; }
+html[data-appearance="prism"] #view[data-enter] .view-as-bar { animation: sheet-up var(--dur-sheet) var(--ease-sheet) both; }
+html[data-appearance="prism"] #view[data-enter] .account-view .account-lede { animation: rise .5s .04s var(--ease-rise) both; }
+html[data-appearance="prism"] #view[data-enter] .view-as-search { animation: rise .5s .08s var(--ease-rise) both; }
+html[data-appearance="prism"] #view[data-enter] .view-as-list { animation: rise .5s .12s var(--ease-rise) both; }
+html[data-appearance="prism"] #view[data-enter] .help-carousel { animation: rise .55s .08s var(--ease-rise) both; }

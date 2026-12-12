@@ -1,13 +1,18 @@
 /* Motion for the whole app. styles/motion.css holds the tokens, keyframes
-   and entrances; this file adds what CSS cannot do alone:
-     enterView(view)        marks a freshly shown screen (#view[data-enter])
-                            so its blocks rise in, a beat apart
-     transitionView(update) runs a screen change inside a View Transition
-                            (a cross-fade with an 8px rise) where supported
+   and recipes; this file adds what CSS cannot do alone:
+     enterView(view)        marks a freshly shown screen (#view[data-enter]),
+                            numbers its blocks and list rows (--i) for the
+                            one stagger and splits its headlines into words
+     transitionView(update) runs a tab change inside a View Transition (the
+                            header and tabs stay; the screen fades and
+                            rises 6px) where supported
      playLottie(el, name, { loop })
                             plays a Lottie file from assets/motion/ in `el`
      celebrate(name)        a short centred overlay ("sent", "confirmed")
      toastMotion(toast)     a drawn check on a confirmation toast
+   It also keeps presses instant on iOS (.is-pressed on pointerdown), gives a
+   light tick on switches and segmented controls (Android), and keeps the
+   edge fades of rows that scroll sideways (data-at-start / data-at-end).
    Elements with data-lottie="name" (data-loop to repeat) play by themselves
    when they appear in the screen. The player (vendor/lottie_light.min.js)
    loads only when the first animation plays.
@@ -33,29 +38,88 @@ const hidden = () => typeof document !== 'undefined' && document.visibilityState
 
 let timer = 0;
 
-/* The mark comes off once the longest entrance (.5s plus stagger) is over,
-   so live redraws of the same screen never replay it. */
+/* The lists whose rows rise one after another, and the headlines that rise
+   word by word, when a screen opens. */
+const LISTS = '.duty-group, .duty-waiting, .settings-groups, .department-list, .manage-tiles, .plan-days, .song-list, .week-list, .ux-list, .assistant-starters, .help-list, .whats-new-list';
+const HEADLINES = '.sheep-empty-title, .sch-daycard-title, .sch-detail-title, .account-title';
+
+/* A headline split into words (.w) that rise 40ms apart (8 at most), for a
+   screen reader still one phrase. Only plain text is split. */
+function splitWords(el) {
+  if (!el || el.dataset.words !== undefined || el.children.length) return;
+  const text = el.textContent.trim();
+  const words = text.split(/\s+/);
+  if (!text || words.length > 14) return;
+  el.dataset.words = '';
+  if (!el.hasAttribute('aria-label')) el.setAttribute('aria-label', text);
+  el.replaceChildren(...words.flatMap((word, i) => {
+    const span = document.createElement('span');
+    span.className = 'w';
+    span.setAttribute('aria-hidden', 'true');
+    span.style.setProperty('--i', String(i));
+    span.textContent = word;
+    return i ? [document.createTextNode(' '), span] : [span];
+  }));
+}
+
+/* The mark comes off once the longest entrance is over, so live redraws of
+   the same screen never replay it. */
 export function enterView(view) {
   if (!view) return;
   clearTimeout(timer);
   view.removeAttribute('data-enter');
+  const blocks = view.children.length === 1 ? view.firstElementChild.children : view.children;
+  Array.from(blocks).forEach((block, i) => block.style.setProperty('--i', String(i)));
+  view.querySelectorAll(LISTS).forEach(list => {
+    list.setAttribute('data-stagger', '');
+    Array.from(list.children).forEach((row, i) => row.style.setProperty('--i', String(i + 2)));
+  });
+  if (!reduced()) view.querySelectorAll(HEADLINES).forEach(splitWords);
   void view.offsetWidth; // restart the animation on back-to-back changes
   view.setAttribute('data-enter', '');
-  timer = setTimeout(() => view.removeAttribute('data-enter'), 1000);
+  timer = setTimeout(() => view.removeAttribute('data-enter'), 900);
 }
 
-/* A screen change from a tab or a swipe: the old screen cross-fades into the
-   new one as it rises 8px. The browser first takes a picture of the old
-   screen, so `update` runs a frame later; use this only where nothing reads
-   the new screen straight after. Without the API, under Reduce Motion or in
-   a hidden tab, the update runs at once. */
+/* ---- expand and collapse across redraws ----
+   A screen draws a row it just opened or closed as it was, marked
+   data-turn, with data-open saying where it goes; after the draw the row
+   flips, so its grid rows open or close (motion.css .expand). turn(key)
+   notes the row; turning(key) asks whether it is that row. */
+let turned = { key: '', at: 0 };
+export function turn(key) { turned = { key: String(key || ''), at: Date.now() }; }
+export function turning(key) { return !!key && turned.key === key && Date.now() - turned.at < 400; }
+function playTurns(root) {
+  root.querySelectorAll('.expand[data-turn]').forEach(rows => {
+    rows.removeAttribute('data-turn');
+    void rows.offsetWidth;
+    const open = rows.dataset.open === 'true';
+    rows.classList.toggle('is-open', open);
+    if (!open) { rows.inert = true; rows.setAttribute('aria-hidden', 'true'); }
+  });
+}
+
+/* A sheet that has just opened: its chips and rows rise in one after
+   another (motion.css), once; later redraws of the sheet stay still. */
+export function enterSheet(dialog) {
+  if (!dialog) return;
+  dialog.querySelectorAll('.reason-chips, .ux-list, .swap-list').forEach(list =>
+    Array.from(list.children).forEach((row, i) => row.style.setProperty('--i', String(i))));
+  dialog.setAttribute('data-entering', '');
+  setTimeout(() => dialog.removeAttribute('data-entering'), 700);
+}
+
+/* A screen change from a tab: the header and tab bar stay put while the
+   old screen fades out in 90ms and the new one rises 6px. The browser first
+   takes a picture of the old screen, so `update` runs a frame later; use
+   this only where nothing reads the new screen straight after. Without the
+   API, under Reduce Motion or in a hidden tab, the update runs at once. */
 export function transitionView(update) {
   if (typeof document === 'undefined' || !document.startViewTransition || reduced() || hidden()) { update(); return; }
   const root = document.documentElement;
-  root.dataset.transition = '';
+  root.dataset.transition = 'tab';
   try {
     const transition = document.startViewTransition(update);
-    transition.finished.finally(() => delete root.dataset.transition);
+    transition.finished.finally(() => { if (root.dataset.transition === 'tab') delete root.dataset.transition; });
     transition.ready.catch(() => {});
   } catch (_error) {
     delete root.dataset.transition;
@@ -228,17 +292,76 @@ function slide(view) {
   const to = active.getBoundingClientRect();
   const dx = was.from.left - to.left;
   if (Math.abs(dx) < 1) return;
-  active.animate({ transform: ['translateX(' + dx + 'px)', 'none'] }, { duration: 300, easing: ease });
+  active.animate(bounce(dx), { duration: 500, easing: 'linear' });
+}
+
+/* AI Studio's thumb bounce: there at 32%, then 4px past, 2px back and 1px
+   past before it rests. */
+function bounce(dx) {
+  const way = -Math.sign(dx);
+  const at = (x, offset, easing = 'cubic-bezier(.22, 1, .36, 1)') => ({ transform: 'translateX(' + x + 'px)', offset, easing });
+  return [at(dx, 0), at(0, .32, 'ease-in-out'), at(4 * way, .62, 'ease-in-out'), at(-2 * way, .82, 'ease-in-out'), at(way, .93, 'ease-in-out'), { transform: 'none', offset: 1 }];
+}
+
+/* ---- presses ----
+   iOS shows :active late, so a press is marked at once on pointerdown and
+   cleared when the finger lifts, leaves or scrolls. */
+const PRESSABLE = 'button, .primary, .ghost, .chip, [role="button"], a.button, .settings-row, .svc-card';
+let pressedEl = null;
+function pressDown(event) {
+  if (event.button > 0) return;
+  const el = event.target.closest && event.target.closest(PRESSABLE);
+  pressUp();
+  if (!el || el.disabled) return;
+  pressedEl = el;
+  el.classList.add('is-pressed');
+}
+function pressUp() {
+  if (!pressedEl) return;
+  pressedEl.classList.remove('is-pressed');
+  pressedEl = null;
+}
+
+/* A light tick on a switch or a segmented control (Android only). */
+function tick(event) {
+  const el = event.target.closest && event.target.closest('input[role="switch"], .segmented button, .sch-switch button');
+  if (el && !reduced()) navigator.vibrate?.(6);
+}
+
+/* ---- edge fades on rows that scroll sideways ---- */
+const SCROLL_ROWS = '.scroll-x, .plan-chips, .planner-sections';
+function edges(el) {
+  const over = el.scrollWidth - el.clientWidth > 2;
+  el.toggleAttribute('data-edge-fade', over);
+  el.toggleAttribute('data-at-start', !over || el.scrollLeft <= 2);
+  el.toggleAttribute('data-at-end', !over || el.scrollLeft >= el.scrollWidth - el.clientWidth - 2);
+}
+let edgeFrame = 0;
+function allEdges() {
+  if (edgeFrame) return;
+  edgeFrame = requestAnimationFrame(() => {
+    edgeFrame = 0;
+    document.querySelectorAll(SCROLL_ROWS).forEach(edges);
+  });
 }
 
 if (typeof document !== 'undefined' && typeof MutationObserver === 'function') {
   document.addEventListener('pointerdown', remember, true);
+  document.addEventListener('pointerdown', pressDown, { capture: true, passive: true });
+  ['pointerup', 'pointercancel', 'dragstart'].forEach(name => document.addEventListener(name, pressUp, { capture: true, passive: true }));
+  document.addEventListener('scroll', event => {
+    pressUp();
+    if (event.target instanceof Element && event.target.matches(SCROLL_ROWS)) edges(event.target);
+  }, { capture: true, passive: true });
+  document.addEventListener('click', tick, true);
+  window.addEventListener('resize', allEdges, { passive: true });
   document.addEventListener('keydown', event => { if (event.key === ' ' || event.key === 'Enter') remember(event); }, true);
   const start = () => {
     const view = document.getElementById('view');
     if (!view) return;
     playSlots(view);
-    new MutationObserver(() => { slide(view); playSlots(view); }).observe(view, { childList: true, subtree: true });
+    allEdges();
+    new MutationObserver(() => { playTurns(view); slide(view); playSlots(view); allEdges(); }).observe(view, { childList: true, subtree: true });
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true });
   else start();

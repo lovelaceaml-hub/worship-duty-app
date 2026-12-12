@@ -65,10 +65,9 @@ html[data-appearance="prism"] dialog.swap-sheet {
   padding: 0; border: 1px solid var(--line); border-bottom: 0; border-radius: 20px 20px 0 0;
   background: var(--surface); color: var(--ink); box-shadow: var(--menu-shadow); overflow: auto; overscroll-behavior: contain;
 }
-html[data-appearance="prism"] dialog.swap-sheet[open] { animation: swap-sheet-up .32s var(--ease-rise, ease-out) both; }
-html[data-appearance="prism"] dialog.swap-sheet::backdrop { background: rgba(0, 0, 0, .32); animation: swap-fade .2s ease-out both; }
+/* It opens on the one sheet recipe (motion.css). */
 html[data-appearance="prism"] .swap-sheet-body { display: grid; gap: 16px; padding: 10px 20px calc(20px + env(safe-area-inset-bottom)); }
-html[data-appearance="prism"] .swap-grabber { justify-self: center; width: 40px; height: 4px; border-radius: 999px; background: var(--line); }
+html[data-appearance="prism"] .swap-grabber { justify-self: center; width: 36px; height: 5px; border-radius: 999px; background: var(--line); }
 html[data-appearance="prism"] .swap-sheet-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 html[data-appearance="prism"] .swap-sheet-head h2 { margin: 0; font-size: 1.25rem; font-weight: 650; color: var(--heading); }
 html[data-appearance="prism"] .swap-sheet-head .hint { margin: 4px 0 0; }
@@ -87,8 +86,6 @@ html[data-appearance="prism"] .swap-loading { margin: 0; animation: swap-pulse 1
   html[data-appearance="prism"] dialog.swap-sheet { margin: auto; border-bottom: 1px solid var(--line); border-radius: 20px; }
 }
 
-@keyframes swap-sheet-up { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
-@keyframes swap-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes swap-pulse { 50% { opacity: .55; } }
 
 @media (prefers-reduced-motion: reduce) {

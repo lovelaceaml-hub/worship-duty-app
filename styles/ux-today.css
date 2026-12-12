@@ -7,7 +7,7 @@
 .welcome:not([open]) { display: none; }
 html[data-appearance] dialog.welcome { inset: 0; width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; border: 0; border-radius: 0; box-shadow: none; outline: none; background: var(--canvas, #f7f7f8); }
 .welcome::backdrop { background: var(--canvas, #f7f7f8); }
-.welcome[open] { animation: welcome-in .4s cubic-bezier(.16,1,.3,1) both; }
+.welcome[open] { animation: rise .4s var(--ease-rise) both; }
 .welcome-top { display: flex; justify-content: flex-end; padding: max(14px, env(safe-area-inset-top)) 18px 0; }
 .welcome-skip { min-height: 40px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--pill, #efeff1); color: var(--ink); font: inherit; font-size: 0.875rem; font-weight: 600; }
 .welcome-viewport { flex: 1; overflow: hidden; touch-action: pan-y; }
@@ -25,7 +25,7 @@ html[data-appearance] dialog.welcome { inset: 0; width: 100%; max-width: none; h
 .welcome-little { position: relative; display: grid; place-items: center; width: 136px; height: 136px; }
 .welcome-little::before { content: ""; position: absolute; inset: 6px; border: 3px solid #f0862a; border-radius: 50%; background: var(--surface); }
 .welcome-little .welcome-sheep { position: relative; width: 96px; height: 96px; }
-.welcome-ring { position: absolute; inset: 6px; border: 3px solid #f0862a; border-radius: 50%; animation: welcome-ping 1.8s cubic-bezier(0,0,.2,1) infinite; }
+.welcome-ring { position: absolute; inset: 6px; border: 3px solid #f0862a; border-radius: 50%; animation: ping 1.8s cubic-bezier(0,0,.2,1) infinite; }
 .welcome-availability { min-height: 44px; margin-top: 6px; padding: 0 20px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); font: inherit; font-weight: 600; }
 .welcome-foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 22px max(22px, env(safe-area-inset-bottom)); }
 .welcome-dots { display: flex; gap: 8px; }
@@ -33,16 +33,14 @@ html[data-appearance] dialog.welcome { inset: 0; width: 100%; max-width: none; h
 .welcome-dot.is-on { background: var(--ink); transform: scale(1.25); }
 .welcome-next { min-width: 120px; min-height: 48px; border-radius: 999px; font-weight: 600; }
 
-@keyframes welcome-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
-@keyframes welcome-ping { from { opacity: .7; transform: scale(1); } to { opacity: 0; transform: scale(1.25); } }
 
 @media (prefers-color-scheme: dark) {
   .welcome-sheep { filter: drop-shadow(0 10px 22px rgba(0, 0, 0, .4)); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .welcome[open] { animation: welcome-fade .3s ease both; }
+  .welcome[open] { animation: fade-in .2s ease both !important; }
   .welcome-track { transition: none; }
   .welcome-ring { animation: none; opacity: .35; transform: scale(1.1); }
 }
-@keyframes welcome-fade { from { opacity: 0; } to { opacity: 1; } }
+

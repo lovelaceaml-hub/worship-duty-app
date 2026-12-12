@@ -10,6 +10,7 @@
        returnFocus  a function giving the element to focus once it closes
    Styles: styles/board-duties.css (.sheet). */
 import { replaceMarkup } from './replace.js';
+import { enterSheet } from './motion.js';
 
 const CLOSE_MS = 450;
 let dialog = null, panel = null, options = {}, closing = 0;
@@ -61,6 +62,7 @@ export function syncSheet(markup, next = {}) {
   replaceMarkup(panel, String(markup), { keep: !opening });
   if (!opening) return;
   dialog.showModal();
+  enterSheet(dialog);
   const first = next.focus && panel.querySelector(next.focus);
   if (first) first.focus({ preventScroll: true });
 }
