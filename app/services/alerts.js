@@ -7,7 +7,7 @@
    > green (a change you asked for was approved) > white. Pink (a reply
    waiting) needs replies stored on the server, so it is not shown yet.
    Leader items stay until handled; blue, purple and green clear once the
-   member opens the Schedule's My Duty view. */
+   member opens the My Duty tab. */
 import { data, ui, canonical, readJSON, writeJSON, onMyDuties } from '../store.js';
 import { dutiesOf, upcoming, startsAt } from '../lib/services.js';
 import { hasStarted } from '../lib/requests.js';
@@ -33,7 +33,7 @@ export const SHEEP = {
 
 const NONE = { kind: 'none', text: '' };
 /* Where each item leads: Manage home for what a leader answers, the
-   Schedule's My Duty view for the member's own duties. */
+   My Duty tab for the member's own duties. */
 const REVIEW = { action: 'Review', target: 'manage' };
 const DUTIES = { action: 'See duties', target: 'my' };
 
@@ -48,7 +48,7 @@ function serveSoon() {
 }
 
 /* My change requests a leader approved, for services still ahead, that I
-   have not seen. Being on the My Duty view marks them seen, as with new duties. */
+   have not seen. Being on the My Duty tab marks them seen, as with new duties. */
 function approvedUnseen() {
   if (!ui.me || viewingAs()) return [];
   const key = 'wds-approved-seen-' + ui.me;

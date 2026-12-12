@@ -1,9 +1,8 @@
-/* The main tabs: Schedule, Presider, Manage (My Duties is the Schedule's
-   My Duty view). On phones they float at the bottom of the screen; a swipe
-   does not change tabs. A green dot on the Schedule means the member's
-   duties changed (until they see their My Duty view); a red dot on Manage
-   means a request or double duty needs a look. Availability and Settings
-   belong to no tab. */
+/* The main tabs: My Duty, Schedule, Presider, Manage. On phones they
+   float at the bottom of the screen; a swipe does not change tabs. A green
+   dot on My Duty means the member's duties changed (until they see it); a
+   red dot on Manage means a request or double duty needs a look.
+   Availability and Settings belong to no tab. */
 import { ui } from '../store.js';
 import { accountView, SCREEN_NAMES } from './header.js';
 
@@ -13,15 +12,16 @@ export function paintTabs({ inApp, presider, manager, newDuties, attention }) {
   nav.hidden = !inApp;
   nav.querySelectorAll('[data-tab]').forEach(button => {
     const tab = button.dataset.tab;
+    if (tab === 'my') button.hidden = !ui.me;
     if (tab === 'songs') button.hidden = !presider;
     if (tab === 'manage') button.hidden = !manager;
     // Settings and Availability belong to no tab: none is lit while they show.
     const active = tab === ui.tab && !accountView();
     button.classList.toggle('is-active', active);
     if (active) button.setAttribute('aria-current', 'page'); else button.removeAttribute('aria-current');
-    const dot = tab === 'schedule' ? newDuties : tab === 'manage' ? attention && ui.tab !== 'manage' : false;
+    const dot = tab === 'my' ? newDuties : tab === 'manage' ? attention && ui.tab !== 'manage' : false;
     button.querySelector('.tab-dot').hidden = !dot;
-    const label = SCREEN_NAMES[tab] + (dot ? (tab === 'schedule' ? ', duties changed' : ', needs a look') : '');
+    const label = SCREEN_NAMES[tab] + (dot ? (tab === 'my' ? ', duties changed' : ', needs a look') : '');
     if (button.getAttribute('aria-label') !== label) button.setAttribute('aria-label', label);
   });
   // The grey pill slides behind the active tab (phones).

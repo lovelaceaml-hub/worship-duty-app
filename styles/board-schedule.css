@@ -1,6 +1,7 @@
 /* Schedule, after the December 2026 design boards (board-gaps.md, S1 to S5
-   and H4) and Anthony's passes of December 11: a small sticky switch, the
-   month changer (ux-month.css), View options under the header button, a
+   and H4) and Anthony's passes of December 11: My Duty and the Schedule
+   are their own tabs, each with the month changer (ux-month.css), View
+   options under the header button, a
    month calendar with the chosen day's card, the member's own duties
    marked everywhere and a page per service. My Duty uses My Duties' own
    rows (board-duties.css). Every rule is for the prism appearance. */
@@ -10,24 +11,15 @@ html[data-appearance="prism"] .skip-link:not(:focus-visible) { transform: transl
 html[data-appearance="prism"] .skip-link:focus-visible { transform: none; opacity: 1; }
 
 /* ---- S1: the top ----
-   A sticky bar with the small My Duty / Department switch, then the month
-   changer. Week or Month and the departments live in View options, a
-   popover under the header's sliders button. */
+   The month changer. Week or Month and the departments live in View
+   options, a popover under the header's sliders button. */
 html[data-appearance="prism"] { --mine-tint: color-mix(in srgb, var(--ink) 7%, transparent); }
 html[data-appearance="prism"] .schedule-calendar { display: flex; flex-direction: column; gap: 14px; }
 html[data-appearance="prism"] .schedule-calendar.is-department { gap: 10px; }
 /* My Duty: the My Duties blocks keep their own spacing. */
 html[data-appearance="prism"] .schedule-calendar.is-mine { display: block; }
-html[data-appearance="prism"] .schedule-calendar.is-mine > .sch-bar { margin-bottom: 10px; }
 html[data-appearance="prism"] .schedule-calendar.is-mine > .sch-period { margin-bottom: 14px; }
-html[data-appearance="prism"] .sch-bar {
-  position: sticky; top: var(--label-top); z-index: 8; display: flex; align-items: center; gap: 8px; margin: -6px 0 -4px; padding: 6px 0;
-  border-image: linear-gradient(var(--frost), var(--frost)) fill 0 / / 0 100vmax;
-  -webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4);
-}
-html[data-appearance="prism"] .sch-bar:empty { display: none; }
-
-/* The switch and Week / Month: a small pill track whose white thumb slides
+/* Week / Month in View options: a small pill track whose white thumb slides
    to the choice. 32px tall, as wide as its words. */
 html[data-appearance="prism"] .sch-switch {
   position: relative; display: inline-grid; flex: none; grid-auto-columns: 1fr; grid-auto-flow: column; padding: 3px; border-radius: 16px; background: var(--pill);
@@ -229,7 +221,7 @@ html[data-appearance="prism"] .sch-detail .edit-link { align-self: flex-start; m
 /* ---- wider screens ---- */
 @media (min-width: 900px) {
   html[data-appearance="prism"] .schedule-calendar.is-department { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(320px, 1fr); align-items: start; column-gap: 18px; }
-  html[data-appearance="prism"] .schedule-calendar.is-department > :is(.sch-bar, .sch-period, .sch-empty) { grid-column: 1 / -1; }
+  html[data-appearance="prism"] .schedule-calendar.is-department > :is(.sch-period, .sch-empty) { grid-column: 1 / -1; }
   html[data-appearance="prism"] .sch-cell { height: 52px; }
 }
 

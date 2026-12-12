@@ -68,7 +68,7 @@ test('Manage: the empty-duty hint gives the duty to Fill\'s pick, and a dismisse
   await context.close();
 });
 
-test('My Duty has no hint above its cards, Presider none, and the availability hint under the list (phone screenshots)', async () => {
+test('My Duty and Presider have no hints, not even the availability note late in a month (phone screenshots)', async () => {
   // B. Adam serves three times on the next Saturday: that shows on the cards, not as a hint.
   const duties = await as('B. Adam', { now: '2026-07-09T10:00:00-07:00', fixture: { patch: { 'setlists/2026-07-11_morning': { songs: [] } } } });
   await tab(duties.page, 'my');
@@ -83,17 +83,13 @@ test('My Duty has no hint above its cards, Presider none, and the availability h
   assert.deepEqual(duties.errors, []);
   await duties.context.close();
 
-  // The last days of a month: next month's availability.
+  // The last days of a month: no availability note under the list.
   const late = await as('S. Naomi', { now: '2026-07-25T10:00:00-07:00' });
   await tab(late.page, 'my');
-  const mark = late.page.locator('#view .little-hint[data-hint="availability|S. Naomi|2026-08"]');
-  await mark.waitFor();
-  const order = await late.page.locator('#view .schedule-calendar.is-mine').evaluate(root => [...root.children].map(el => el.className));
-  assert.ok(order.indexOf('little-hints') > order.indexOf('duty-lists'), 'under the list: ' + order.join(' | '));
-  await mark.scrollIntoViewIfNeeded();
-  await shoot(late.page, 'my-duties-availability');
-  await mark.locator('[data-act="account"]').click();
-  await late.page.locator('#view .availability').waitFor();
+  await late.page.locator('#view .schedule-calendar.is-mine').waitFor();
+  await late.page.waitForTimeout(300);
+  assert.equal(await late.page.locator('#view .little-hint').count(), 0, 'no availability note');
+  assert.deepEqual(late.errors, []);
   await late.context.close();
 
   const dark = await as('S. Grace', { dark: true, fixture: { patch: doorEmpty } });

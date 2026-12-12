@@ -89,7 +89,7 @@ function departmentsOf(name) {
 }
 
 /* The departments the signed-in member is in, in the app's department
-   order (the Schedule's Department view opens on these). */
+   order (the Schedule tab opens on these). */
 export function memberDepartments() {
   const mine = departmentsOf(ui.me);
   return DEPARTMENTS.map(department => department.name).filter(name => mine.has(name));

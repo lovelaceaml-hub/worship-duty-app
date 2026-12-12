@@ -1,5 +1,6 @@
-/* Where the app opens (app/services/landing.js): always the Schedule, on
-   the next service, unless a link names a tab. With a fake clock on a
+/* Where the app opens (app/services/landing.js): My Duty for a member
+   with duties coming up, else the Schedule, on the next service, unless a
+   link names a tab. With a fake clock on a
    Saturday service day and on a Wednesday with no service.
    Run: node --test tests/browser/landing.test.mjs
    Set WDS_SHOTS to a folder to save phone screenshots there. */
@@ -37,14 +38,32 @@ async function shot(page, name) {
   await page.screenshot({ path: path.join(SHOTS, name + '.png') });
 }
 
-test('the app opens on the Schedule, whoever signs in and whatever waits elsewhere', async () => {
-  // B. Caleb serves this morning and presides with songs to confirm;
-  // E. Joseph leads, with items waiting in Manage.
-  for (const [member, now] of [['B. Caleb', SAT_EARLY], ['B. Caleb', WED], ['E. Joseph', WED], ['S. Joanna', WED]]) {
+test('the app opens on My Duty for a member with duties, else on the Schedule', async () => {
+  // B. Caleb serves Saturday morning and presides with songs to confirm;
+  // S. Joanna has no duties coming up.
+  for (const [member, now] of [['B. Caleb', SAT_EARLY], ['B. Caleb', WED]]) {
     const { context, page, errors } = await open(member, { now });
     try {
-      assert.equal(await activeTab(page), 'schedule', member + ' opens on the Schedule');
-      await page.locator('#view .sch-card[data-next]').waitFor();
+      assert.equal(await activeTab(page), 'my', member + ' opens on My Duty');
+      assert.equal(await page.title(), 'My Duty · LV Zion Worship Duty');
+      await page.locator('#view .schedule-calendar.is-mine .duty-item').first().waitFor();
+      assert.deepEqual(errors, []);
+    } finally { await context.close(); }
+  }
+  const { context, page, errors } = await open('S. Joanna', { now: WED });
+  try {
+    assert.equal(await activeTab(page), 'schedule', 'no duties: the Schedule');
+    await page.locator('#view .sch-card[data-next]').waitFor();
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
+test('links: ?tab=schedule opens the Schedule, and an old Department link does too', async () => {
+  for (const query of ['tab=schedule', 'tab=department']) {
+    const { context, page, errors } = await open('B. Caleb', { now: WED, query });
+    try {
+      assert.equal(await activeTab(page), 'schedule', query);
+      await page.locator('#view .sch-grid').waitFor();
       assert.deepEqual(errors, []);
     } finally { await context.close(); }
   }
@@ -80,12 +99,11 @@ test('no service today: the next one, and nothing moves once the member scrolls'
   } finally { await context.close(); }
 });
 
-test('a link to a tab wins; an old My Duties link opens the Schedule\'s My Duty view', async () => {
+test('a link to a tab wins: ?tab=my opens My Duty, even with no duties', async () => {
   const { context, page, errors } = await open('S. Joanna', { now: WED, query: 'tab=my' });
   try {
-    assert.equal(await activeTab(page), 'schedule');
+    assert.equal(await activeTab(page), 'my');
     await page.locator('#view .schedule-calendar.is-mine .sheep-empty', { hasText: 'You have no upcoming duties.' }).waitFor();
-    assert.equal(await page.locator('#view [data-act="schedule-scope"][data-scope="mine"]').getAttribute('aria-pressed'), 'true');
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 });

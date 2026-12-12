@@ -9,6 +9,8 @@ html[data-appearance="prism"] #song-root .guide-title-row { display: flex; align
 html[data-appearance="prism"] #song-root .guide-title-row .planner-title { margin-bottom: 0; }
 html[data-appearance="prism"] #song-root p.planner-head.guide-date { margin: 2px 0 12px; color: var(--muted); font-size: 0.875rem; }
 html[data-appearance="prism"] #song-root .guide-runsheet { flex: none; min-height: 36px; padding: 0 2px; font-size: 0.8125rem; }
+html[data-appearance="prism"] #song-root .guide-pager { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: -4px 0 12px; }
+html[data-appearance="prism"] #song-root .guide-pager-text { color: var(--muted); font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
 
 /* ---- the three steps: a 4px bar each, ink up to the current one ---- */
 html[data-appearance="prism"] #song-root .guide-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 0 0 12px; padding: 0; list-style: none; }

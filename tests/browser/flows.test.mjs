@@ -499,7 +499,7 @@ test('the Schedule\'s own controls work', async () => {
   await view.locator('[data-act="schedule-step"][data-step="1"]').click();
   await view.locator('.sch-period .mc-label', { hasText: 'August' }).waitFor();
   await view.locator('[data-act="schedule-step"][data-step="-1"]').click();
-  await view.locator('.sch-period .mc-label', { hasText: 'July' }).waitFor();
+  await view.locator('.sch-period .mc-label', { hasText: 'July 2026' }).waitFor();
   await scheduleDepartment(page, 'Media');
   await view.locator('.sch-rows dt', { hasText: 'Media Booth #1' }).first().waitFor();
   assert.equal(await view.locator('.sch-rows dt', { hasText: 'Presider' }).count(), 0, 'Media only');
@@ -507,7 +507,7 @@ test('the Schedule\'s own controls work', async () => {
   await page.locator('[data-act="schedule-mode"][data-mode="week"]').click();
   await page.locator('[data-act="schedule-mode"][data-mode="week"][aria-pressed="true"]').waitFor();
   await page.keyboard.press('Escape');
-  await view.locator('[data-act="schedule-scope"][data-scope="mine"]').click();
+  await page.locator('nav.tabs [data-tab="my"]').click();
   await view.locator('.duty-item .duty-title').first().waitFor();
   assert.deepEqual(errors, []);
   await context.close();
@@ -540,7 +540,7 @@ test('every screen opens without errors for each kind of member', async () => {
     }
     for (const view of ['availability', 'settings']) await openAccount(page, view);
     assert.deepEqual(errors, [], member);
-    assert.ok(tabs.includes('schedule') && !tabs.includes('my'), member + ' sees the Schedule (My Duties is its My Duty view)');
+    assert.deepEqual(tabs.slice(0, 2), ['my', 'schedule'], member + ' sees My Duty, then the Schedule');
     assert.equal(tabs.includes('manage'), ['B. Adam', 'E. Joseph', 'S. Grace'].includes(member), member + ' and Manage');
     await context.close();
   }

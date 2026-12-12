@@ -1,13 +1,12 @@
-/* The Schedule's page: a small sticky switch (My Duty or Department), the
-   month changer (a week in Week), then
-   - My Duty: everything My Duties had, its list within the week or month
-     (my-duties.js dutyView; it replaced the My Duties tab);
-   - Department: a compact calendar of the week or month (a short ink bar
+/* The My Duty and Schedule tabs' page: the month changer (a week in
+   Week), then
+   - My Duty: the member's own duties within the week or month
+     (my-duties.js dutyView);
+   - Schedule: a compact calendar of the week or month (a short ink bar
      on days the member serves, a tiny dot per service) and the chosen
-     day's card under it
-     (cards.js).
-   View options (the header button, Schedule only) is a small popover with
-   Week or Month and the departments. A service opens on its own page
+     day's card under it (cards.js).
+   View options (the header button) is a small popover with Week or Month
+   and, on the Schedule, the departments. A service opens on its own page
    (detail.js). */
 import { html } from '../../html.js';
 import { ui } from '../../store.js';
@@ -44,7 +43,7 @@ function segmented(name, label, options, value, act) {
   </div>`;
 }
 
-/* View options: Week or Month, then the departments the Department view
+/* View options: Week or Month, then (on the Schedule) the departments it
    shows (All, Mine, and one row each). It hangs under the header button. */
 function viewOptions() {
   if (!ui.schedule.filters) return '';
@@ -55,7 +54,7 @@ function viewOptions() {
   return html`<div class="sch-pop" id="schedule-view-options" role="dialog" aria-label="View options">
     <p class="sch-pop-label" id="sch-pop-view">View</p>
     ${segmented('mode', 'View', [['week', 'Week'], ['month', 'Month']], mode(), key => html`data-act="schedule-mode" data-mode="${key}"`)}
-    ${onlyDepartment() ? '' : html`<p class="sch-pop-label">Departments</p>
+    ${onlyDepartment() || scope() === 'mine' ? '' : html`<p class="sch-pop-label">Departments</p>
     <div id="schedule-departments" role="group" aria-label="Departments">
       <div class="sch-pop-quick">
         <button type="button" id="sch-dept-all" data-act="schedule-departments" data-set="all" aria-pressed="${all}">All</button>
@@ -70,13 +69,6 @@ function viewOptions() {
   </div>`;
 }
 
-function top() {
-  return html`<div class="sch-bar">
-    ${ui.me ? segmented('scope', 'Show', [['mine', 'My Duty'], ['department', 'Department']], scope(),
-      key => html`data-act="schedule-scope" data-scope="${key}"`) : ''}
-  </div>`;
-}
-
 /* The month changer, labelled by month or by week. */
 function period(sel) {
   if (sel.mode === 'week') {
@@ -88,9 +80,8 @@ function period(sel) {
     </section>`;
   }
   const month = sel.from.slice(0, 7);
-  const label = month.slice(0, 4) === todayISO().slice(0, 4) ? monthName(month).replace(/ \d{4}$/, '') : monthName(month);
   return html`<section class="sch-period" aria-label="${monthName(month)}">
-    ${monthChanger({ act: STEP, id: 'schedule-title', label, sub: tally(sel), offset: sel.offset })}
+    ${monthChanger({ act: STEP, id: 'schedule-title', label: monthName(month), sub: tally(sel), offset: sel.offset })}
   </section>`;
 }
 
@@ -142,7 +133,6 @@ export function render({ entering = false } = {}) {
   const sel = selection();
   const mine = ui.me && scope() === 'mine';
   return html`<div class="schedule-calendar is-${sel.mode} is-${mine ? 'mine' : 'department'}">
-    ${top()}
     ${viewOptions()}
     ${period(sel)}
     ${mine ? myDutyView(sel, entering) : departmentView(sel)}

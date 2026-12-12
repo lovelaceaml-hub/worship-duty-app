@@ -64,27 +64,27 @@ function gate() {
   return null;
 }
 
+/* My Duty ('my') and the Schedule are one screen (screens/schedule) in
+   two tabs; Settings, Availability and the other account views live under
+   'my' too (ui.account names them). */
 function screen() {
   if (ui.tab === 'songs') return presider;
   if (ui.tab === 'manage') return manage;
-  if (ui.tab === 'my') return account;
+  if (ui.tab === 'my' && accountView()) return account;
   return schedule;
 }
 
-/* My Duties is the Schedule's My Duty view now: a link, a saved place or
-   a screen that still names 'my' (without Settings, Availability and the
-   other views kept under it) opens that. */
-function myDutyView() {
-  Object.assign(ui.schedule, { scope: 'mine', detail: '', filters: false });
-  ui.tab = 'schedule';
+/* My Duty, for a signed-in member (the Schedule without one). */
+function myDutyTab() {
+  ui.tab = ui.me ? 'my' : 'schedule';
   ui.account = '';
 }
 
 /* Keep the tab the member is on only while they may see it. */
 function checkTab() {
-  if (ui.tab === 'my' && !accountView()) myDutyView();
+  if (ui.tab === 'my' && !accountView() && !ui.me) ui.tab = 'schedule';
   if (session.status !== 'verified' && (ui.tab === 'songs' || ui.tab === 'manage')) ui.tab = 'schedule';
-  if (ui.tab === 'songs' && !isPresider()) { myDutyView(); ui.songService = null; }
+  if (ui.tab === 'songs' && !isPresider()) { myDutyTab(); ui.songService = null; }
   if (ui.tab === 'manage' && !canManageAnyDepartment()) ui.tab = 'schedule';
   if (ui.tab !== 'my') ui.account = '';
 }
@@ -207,7 +207,7 @@ export function goTo(tab, options = {}) {
   }
   ui.tab = tab;
   ui.account = options.account || '';
-  if (tab === 'my' && !accountView()) myDutyView();
+  if (tab === 'my' && !accountView()) { ui.account = ''; ui.schedule.filters = false; }
   if (tab === 'songs') { ui.songService = options.service || null; ui.songSuggestion = options.songs || null; ui.songNav = true; }
   window.scrollTo({ top: 0 });
   render();

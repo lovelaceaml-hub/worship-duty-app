@@ -38,7 +38,7 @@ export const session = {
 export const loaded = { schedule: false, members: false, settings: false, rosters: false };
 
 export const ui = {
-  tab: 'schedule',      // schedule, my, songs, manage
+  tab: 'schedule',      // my (My Duty, and the account views), schedule, songs, manage
   account: '',          // '', 'availability', 'settings' (views opened from the side menu)
   manage: '',           // Manage page ('' until picked: home, or the duties of a leader's only department)
   manageBack: '',       // where a Manage page's back button goes ('home', or '' for its department)
@@ -48,12 +48,12 @@ export const ui = {
   me: '',               // signed-in member name
   banners: [],          // [{ text, alert }]
   expanded: {},         // open cards and lists, by key
-  // Schedule (screens/schedule): Week or Month and My Duty or Department
+  // My Duty and Schedule (screens/schedule): Week or Month
   // ('' for the device's choice), the week or month paged to ('' follows the
   // next service), the day picked in the month strip, the departments picked
   // (null for the member's own), My Duty's "Show all", the Filter open, and
   // the service whose page is open.
-  schedule: { mode: '', scope: '', week: '', month: '', date: '', departments: null, allMine: false, filters: false, detail: '', cantPick: '' },
+  schedule: { mode: '', week: '', month: '', date: '', departments: null, allMine: false, filters: false, detail: '', cantPick: '' },
   // Manage, month plan: the month shown and the service whose details are
   // open; Fill's proposals ('serviceId|duty' -> { memberUid, memberName })
   // with the { department, month } they belong to, the duties Fill could not
@@ -64,7 +64,7 @@ export const ui = {
   plan: { month: '', open: '', filter: 'all', query: '', service: '', member: '', row: '', proposals: {}, scope: null, unfilled: {}, skipped: {}, saving: {}, busy: false, filling: false, scroll: false, scrollTo: '', adding: false, fillMode: '' },
   manageReturn: null,   // { section, month, serviceId } when opening a service from Checks
   checksFocus: '',      // service link to restore after returning from its month-plan details
-  scheduleReturn: null, // Schedule view and scope to restore after editing one service
+  scheduleReturn: null, // Schedule view and tab to restore after editing one service
   scheduleFocus: '',    // exact Schedule edit link to focus after returning
   // Unsaved member edits. Each names its owner (the member's name), and a
   // screen drops a draft whose owner is not the member signed in now.
@@ -115,10 +115,10 @@ export function readJSON(key, fallback) {
 export function writeJSON(key, value) {
   try { storage().setItem(key, JSON.stringify(value)); } catch (_error) { /* storage full or blocked */ }
 }
-/* The Schedule's My Duty view is in front (it took the My Duties tab's
-   place): the member's own duty list, not a service's page. */
+/* The My Duty tab is in front: the member's own duty list, not a
+   service's page or an account view. */
 export function onMyDuties() {
-  return !!ui.me && ui.tab === 'schedule' && !ui.schedule.detail && (ui.schedule.scope || readText('wds-schedule-scope', '')) === 'mine';
+  return !!ui.me && ui.tab === 'my' && !ui.account && !ui.schedule.detail;
 }
 
 export function readText(key, fallback = '') {

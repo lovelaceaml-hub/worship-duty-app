@@ -1,9 +1,10 @@
-/* The Schedule after Anthony's December 11 passes: a small My Duty /
-   Department switch; My Duty is My Duties' own list; Department is a month
-   calendar with the chosen day's card; Week or Month and the departments
-   in View options (the header's sliders button); Month by default; no
-   "Show all" toggles; the month changer (here and on Availability) with a
-   longer bar; the member's own duties marked everywhere.
+/* My Duty and the Schedule after Anthony's December 11 passes: four tabs
+   (My Duty, Schedule, Presider, Manage); My Duty is My Duties' own list;
+   the Schedule is a month calendar with the chosen day's card; Week or
+   Month (and, on the Schedule, the departments) in View options (the
+   header's sliders button); Month by default; no "Show all" toggles; the
+   month changer (here and on Availability) is a heading and two plain
+   arrows; the member's own duties marked everywhere.
    Run: node --test tests/browser/schedule.test.mjs */
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -21,7 +22,6 @@ async function signedIn(t, member, options = {}) {
   return opened;
 }
 
-const press = (page, act, attr, value) => page.locator(`[data-act="${act}"][${attr}="${value}"]`).click();
 const viewButton = page => page.locator('.header [data-act="schedule-filters"]');
 async function viewOptions(page) {
   await viewButton(page).click();
@@ -33,7 +33,7 @@ test('Month is the default for everyone, with no Week / Month switch on the page
   const { page, errors } = await signedIn(t, 'B. Adam', { scheduleView: '' });
   assert.equal(await page.evaluate(() => localStorage.getItem('wds-schedule-view')), null, 'nothing chosen yet');
   assert.equal(await page.locator('#view [data-act="schedule-mode"]').count(), 0, 'no Week / Month on the page');
-  assert.equal(await page.locator('#view .sch-period .mc-label').innerText(), 'July');
+  assert.equal(await page.locator('#view .sch-period .mc-label').innerText(), 'July 2026');
   assert.ok(await page.locator('#view .sch-grid .sch-cell').count() >= 35, 'a whole month');
   assert.equal(await page.locator('#view [data-act="schedule-filters"]').count(), 0, 'no Filter button on the page');
   assert.deepEqual(errors, []);
@@ -41,31 +41,86 @@ test('Month is the default for everyone, with no Week / Month switch on the page
 
 test('no "Show all" toggles in either view', async t => {
   const { page, errors } = await signedIn(t, 'B. Adam');
-  for (const view of ['department', 'mine']) {
-    await press(page, 'schedule-scope', 'data-scope', view);
+  for (const view of ['schedule', 'my']) {
+    await tab(page, view);
     assert.equal(await page.locator('[data-act="schedule-show-all"], .sch-toggle').count(), 0);
     assert.doesNotMatch(await page.locator('#view').innerText(), /Show all/);
   }
   assert.deepEqual(errors, []);
 });
 
-test('the My Duty / Department switch is small: 32px tall, 13px text, not full width', async t => {
+test('four tabs in order: My Duty, Schedule, Presider, Manage; no switch on the page', async t => {
+  const { page, errors } = await signedIn(t, 'B. Adam', { viewport: { width: 375, height: 812 } });
+  const nav = page.locator('nav.tabs');
+  assert.deepEqual(await nav.locator('[data-tab]').evaluateAll(items => items.map(item => item.dataset.tab)), ['my', 'schedule', 'songs', 'manage']);
+  const shown = await nav.locator('[data-tab]:not([hidden])').evaluateAll(items => items.map(item => item.dataset.tab));
+  assert.deepEqual(shown, ['my', 'schedule', 'songs', 'manage'], 'all four for a presiding administrator');
+  assert.deepEqual(await nav.locator('[data-tab="my"] .tab-label').innerText(), 'My Duty');
+  assert.equal(await nav.locator('[data-tab="my"]').getAttribute('aria-label'), 'My Duty');
+  assert.equal(await nav.locator('[data-tab="schedule"]').getAttribute('aria-label'), 'Schedule');
+  assert.equal(await page.locator('#view [data-act="schedule-scope"], #view .sch-switch').count(), 0, 'no My Duty / Department switch');
+  // The sliding pill sits under the active tab, for each of the four.
+  for (const name of shown) {
+    await tab(page, name);
+    await page.waitForTimeout(400);
+    const pill = await nav.locator('.tab-pill').boundingBox();
+    const button = await nav.locator(`[data-tab="${name}"]`).boundingBox();
+    assert.ok(Math.abs((pill.x + pill.width / 2) - (button.x + button.width / 2)) <= 2, name + ': pill ' + JSON.stringify(pill) + ' tab ' + JSON.stringify(button));
+    assert.ok(Math.abs(pill.width - button.width) <= 2, name + ' pill as wide as the tab');
+    assert.equal(await nav.locator(`[data-tab="${name}"]`).getAttribute('aria-current'), 'page');
+  }
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 375, 'no sideways scroll');
+  assert.deepEqual(errors, []);
+});
+
+test('My Duty and Schedule each draw their own page and title', async t => {
   const { page, errors } = await signedIn(t, 'B. Adam');
-  const box = await page.locator('#view .sch-switch.is-scope').boundingBox();
-  const width = await page.locator('#view').evaluate(view => view.getBoundingClientRect().width);
-  assert.ok(box.height >= 30 && box.height <= 34, 'about 32px: ' + box.height);
-  assert.ok(box.width < width * 0.75, 'compact: ' + box.width + ' of ' + width);
-  const size = await page.locator('#view [data-act="schedule-scope"]').first().evaluate(el => parseFloat(getComputedStyle(el).fontSize));
-  assert.ok(size >= 13 && size <= 14, 'text ' + size);
-  await press(page, 'schedule-scope', 'data-scope', 'mine');
-  await page.locator('#view .sch-switch.is-scope.is-moving .sch-thumb').waitFor({ state: 'attached' });
+  await tab(page, 'my');
+  assert.equal(await page.title(), 'My Duty · LV Zion Worship Duty');
+  assert.ok(await page.locator('#view .duty-item').count() > 0, 'duty cards');
+  assert.equal(await page.locator('#view .sch-grid').count(), 0, 'no calendar');
+  assert.equal(await page.locator('#view .schedule-calendar.is-mine').count(), 1);
+  await tab(page, 'schedule');
+  assert.equal(await page.title(), 'Schedule · LV Zion Worship Duty');
+  assert.equal(await page.locator('#view .sch-grid').count(), 1, 'the calendar');
+  assert.equal(await page.locator('#view .sch-daycard').count(), 1, 'the day card');
+  assert.equal(await page.locator('#view .duty-item').count(), 0, 'no duty cards');
+  assert.deepEqual(errors, []);
+});
+
+test('the month arrows change the month on My Duty and on the Schedule', async t => {
+  const { page, errors } = await signedIn(t, 'B. Adam', { viewport: { width: 375, height: 812 } });
+  for (const name of ['my', 'schedule']) {
+    await tab(page, name);
+    const label = page.locator('#view .sch-period .mc-label');
+    assert.equal(await label.innerText(), 'July 2026', name);
+    assert.equal(await page.locator('#view .mc-dots, #view .mc-pager, #view .dp').count(), 0, 'no dots pager');
+    const arrows = page.locator('#view .sch-period .mc-step');
+    assert.equal(await arrows.count(), 2);
+    for (const arrow of await arrows.all()) {
+      const box = await arrow.boundingBox();
+      assert.ok(box.width >= 36 && box.width <= 40 && Math.abs(box.width - box.height) < 1, 'round, 36 to 40px: ' + JSON.stringify(box));
+      const look = await arrow.evaluate(el => { const css = getComputedStyle(el); return [css.borderTopWidth, css.borderRadius, css.backgroundColor]; });
+      assert.equal(look[0], '1px', 'thin outline');
+      assert.equal(look[2], 'rgba(0, 0, 0, 0)', 'no fill');
+    }
+    assert.equal(await page.locator('#view .mc-arrows').evaluate(el => [getComputedStyle(el).borderTopWidth, getComputedStyle(el).backgroundColor].join()), '0px,rgba(0, 0, 0, 0)', 'no box around them');
+    await page.locator('#view .sch-period .mc-step[data-step="1"]').click();
+    assert.equal(await label.innerText(), 'August 2026', name + ' next');
+    await page.locator('#view .sch-period .mc-step[data-step="-1"]').click();
+    await page.locator('#view .sch-period .mc-step[data-step="-1"]').click();
+    assert.equal(await label.innerText(), 'June 2026', name + ' back');
+    if (name === 'my') assert.match(await page.locator('#view .sch-period .mc-sub').innerText(), /^(\d+ served · \d+ to go|\d+ services?)$/);
+    else assert.equal(await page.locator('#view .sch-cell[data-date="2026-06-01"]').count(), 1, 'June\'s days');
+  }
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 375, 'no sideways scroll');
   assert.deepEqual(errors, []);
 });
 
 test('My Duty shows the member\'s duty cards, the same as My Duties', async t => {
   const { page, errors } = await signedIn(t, 'B. Adam');
-  await press(page, 'schedule-scope', 'data-scope', 'mine');
-  assert.equal(await page.locator('#view [data-act="schedule-scope"][data-scope="mine"]').getAttribute('aria-pressed'), 'true');
+  await tab(page, 'my');
+  assert.equal(await page.locator('nav.tabs [data-tab="my"]').getAttribute('aria-current'), 'page');
   const cards = page.locator('#view .duty-item');
   assert.ok(await cards.count() > 1);
   assert.equal(await page.locator('#view .duty-group-head').first().innerText(), 'This week');
@@ -99,13 +154,12 @@ test('My Duty shows the member\'s duty cards, the same as My Duties', async t =>
   await page.locator('#view .sch-period .mc-step[data-step="1"]').click();
   const august = await page.locator('#view .duty-item [data-act="duty-row"]').evaluateAll(items => items.map(item => item.dataset.key));
   assert.ok(august.length && august.every(key => key.startsWith('2026-08')), 'August: ' + august);
-  assert.equal(await page.evaluate(() => localStorage.getItem('wds-schedule-scope')), 'mine', 'kept on this device');
   assert.deepEqual(errors, []);
 });
 
-test('Department shows the month calendar and the chosen day\'s card', async t => {
+test('the Schedule shows the month calendar and the chosen day\'s card', async t => {
   const { page, errors } = await signedIn(t, 'B. Adam');
-  assert.equal(await page.locator('#view [data-act="schedule-scope"][data-scope="department"]').getAttribute('aria-pressed'), 'true', 'Department at first');
+  assert.equal(await page.locator('nav.tabs [data-tab="schedule"]').getAttribute('aria-current'), 'page');
   assert.deepEqual(await page.locator('#view .sch-weekdays span').allInnerTexts(), ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']);
   const cells = page.locator('#view .sch-grid > .sch-cell');
   assert.equal((await cells.count()) % 7, 0, 'whole weeks');
@@ -195,28 +249,17 @@ test('View options switches Week and Month, and holds the departments checklist'
   await page.mouse.click(30, 640);
   await pop.waitFor({ state: 'detached' });
   assert.equal(await page.evaluate(() => localStorage.getItem('wds-schedule-view')), 'month');
-  // Only on the Schedule.
+  // On My Duty: Week or Month only, no departments.
+  await tab(page, 'my');
+  assert.equal(await button.isVisible(), true);
+  await viewOptions(page);
+  assert.deepEqual(await pop.locator('[data-act="schedule-mode"]').allInnerTexts(), ['Week', 'Month']);
+  assert.equal(await pop.locator('#schedule-departments').count(), 0, 'no departments on My Duty');
+  await page.keyboard.press('Escape');
+  await pop.waitFor({ state: 'detached' });
+  // Not on the other tabs.
   await tab(page, 'manage');
   assert.equal(await button.isHidden(), true);
-  assert.deepEqual(errors, []);
-});
-
-test('the month changer pages, with a longer bar that fits at 375px', async t => {
-  const { page, errors } = await signedIn(t, 'B. Adam', { viewport: { width: 375, height: 812 } });
-  assert.match(await page.locator('#view .sch-period .mc-sub').innerText(), /^\d+ served · \d+ to go$/);
-  const bar = await page.locator('#view .mc-bar').boundingBox();
-  assert.ok(bar.width >= 22 && bar.width <= 24, 'bar ' + bar.width);
-  const pager = await page.locator('#view .mc-pager').boundingBox();
-  assert.ok(bar.x >= pager.x && bar.x + bar.width <= pager.x + pager.width, 'inside the pager');
-  assert.ok(pager.x + pager.width <= 375, 'fits');
-  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 375, 'no sideways scroll');
-  assert.equal(await page.locator('#view .mc-dots i.is-on').evaluate(dot => [...dot.parentElement.children].indexOf(dot)), 2, 'this month is the middle dot');
-  await page.locator('#view .mc-step[data-step="1"]').click();
-  assert.equal(await page.locator('#view .sch-period .mc-label').innerText(), 'August');
-  assert.equal(await page.locator('#view .sch-cell[data-date="2026-08-01"]').count(), 1);
-  assert.equal(await page.locator('#view .mc-dots i.is-on').evaluate(dot => [...dot.parentElement.children].indexOf(dot)), 3);
-  const moved = await page.locator('#view .mc-bar').boundingBox();
-  assert.ok(moved.x > bar.x, 'the bar slid right');
   assert.deepEqual(errors, []);
 });
 
@@ -269,6 +312,6 @@ test('Availability pages with the same month changer', async t => {
   await changer.locator('.mc-step[data-step="1"]').click();
   assert.equal(await page.locator('#view .avail-calendar .mc-label').innerText(), 'August 2026');
   assert.ok(await page.locator('#view .avail-day[data-date="2026-08-01"]').count() === 1, 'August\'s days');
-  assert.equal(await page.locator('#view .avail-calendar .mc-dots i.is-on').evaluate(dot => [...dot.parentElement.children].indexOf(dot)), 3);
+  assert.equal(await page.locator('#view .avail-calendar .mc-dots').count(), 0, 'plain arrows, no dots');
   assert.deepEqual(errors, []);
 });

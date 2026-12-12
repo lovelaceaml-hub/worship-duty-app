@@ -2,7 +2,7 @@
    with one action, instead of waiting for the chat. Every hint comes from
    the app's own rules on real data: Fill (lib/fill.js) for an empty duty,
    the replacement suggestions (lib/workload.js) for a double duty or someone
-   who asked off, and the member's own availability.
+   who asked off.
    Nothing here reads the store or draws; ui/little-hint.js gathers the
    context and draws the row. Each hint:
      { id, tone, text, label, act: { kind, ...data } }
@@ -17,24 +17,18 @@
      One service in the month plan. `assignments` are its duties as the
      planner shows them; `duties` the ones this leader can change there;
      `usual` the ones it usually has filled.
-   hintsFor('duties', { me, today, own })
-     My Duty, under the list: next month's availability. `own` is the
-     member's own department profiles (null while they load).
-   (The Presider tab has no hint: its guided home already says when no
+   (My Duty and the Presider tab have no hint: its guided home already says when no
    songs are picked yet.) */
 import { fill } from '../lib/fill.js';
 import { suggestReplacements } from '../lib/workload.js';
 import { whyNot } from '../lib/availability.js';
 import { openDoubleDuties } from '../lib/conflicts.js';
 import { serviceId } from '../lib/services.js';
-import { addDays, addMonths, monthName } from '../lib/dates.js';
 import { dutyName } from '../config/duties.js';
 
 const DAY_MS = 864e5;
 /* "Usually takes it": held this duty at least twice in the 8 weeks before. */
 const USUAL_WEEKS = 8, USUAL_TIMES = 2;
-/* The availability hint shows in a month's last 10 days. */
-const LAST_DAYS = 10;
 
 const plain = name => name;
 
@@ -120,30 +114,7 @@ function manageService(ctx) {
   return askedOff(full, id, nameOf).concat(doubled(full, id, nameOf), empty(full, id, nameOf));
 }
 
-/* ---- My Duties ---- */
-
-/* In a month's last days: no day of next month marked yet in any of the
-   member's departments. */
-function availability(ctx) {
-  const own = ctx.own;
-  if (!Array.isArray(own) || !own.length) return [];
-  const month = ctx.today.slice(0, 7);
-  const next = addMonths(month, 1);
-  const lastDay = Number(addDays(next + '-01', -1).slice(8, 10));
-  if (lastDay - Number(ctx.today.slice(8, 10)) >= LAST_DAYS) return [];
-  const marked = own.some(profile => Object.keys(((profile.availability || {}).exceptions) || {}).some(date => date.startsWith(next)));
-  if (marked) return [];
-  const name = monthName(next).split(' ')[0];
-  return [{ id: ['availability', ctx.me, next].join('|'), tone: 'info', text: 'You haven\'t marked availability for ' + name + ' yet.',
-    label: 'Mark days off', act: { kind: 'availability' } }];
-}
-
-function duties(ctx) {
-  if (!ctx || !ctx.me || !ctx.today) return [];
-  return availability(ctx);
-}
-
-const VIEWS = { 'manage-service': manageService, duties };
+const VIEWS = { 'manage-service': manageService };
 
 export function hintsFor(view, context) {
   const rule = VIEWS[view];

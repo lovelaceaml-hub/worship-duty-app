@@ -4,7 +4,7 @@
    dark mode follows the phone. Motion is opacity and transform only. */
 html[data-appearance="prism"] .little-hints { display: grid; gap: 8px; margin: 8px 0 10px; }
 html[data-appearance="prism"] .plan-step > .little-hints { margin: 6px 0 8px; }
-html[data-appearance="prism"] :is(#view, #view .schedule-calendar.is-mine) > .little-hints { margin: 0 0 12px; }
+html[data-appearance="prism"] #view > .little-hints { margin: 0 0 12px; }
 
 html[data-appearance="prism"] .little-hint {
   display: grid;

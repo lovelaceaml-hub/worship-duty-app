@@ -203,7 +203,7 @@ defineActions({
       ui.plan.scroll = false;
       ui.schedule = structuredClone(back.schedule);
       ui.scheduleFocus = back.serviceId;
-      goTo('schedule');
+      goTo(back.tab === 'my' ? 'my' : 'schedule');
       notice('That service changed or was removed. Choose another service from Schedule.', true);
       return;
     }
@@ -220,7 +220,7 @@ defineActions({
     ui.plan.open = '';
     ui.plan.scroll = false;
     ui.scheduleFocus = back.serviceId;
-    goTo('schedule');
+    goTo(back.tab === 'my' ? 'my' : 'schedule');
   },
   'plan-month': el => {
     const next = addMonths(planMonth(), Number(el.dataset.step));

@@ -1,7 +1,7 @@
 /* Alerts about a member's own duties.
    - Duty changes: when the schedule gains a duty for this member since they
      last looked, or a duty they held goes to someone else, it is added to
-     "Recent updates" on the My Duty view and the Schedule tab gets a dot.
+     "Recent updates" on the My Duty tab, which gets a dot.
    - Reminder: once, in the 24 hours before each duty.
    With notifications turned on, both also show as phone notifications. When
    the server can reach the phone by push, it sends them instead, so they are

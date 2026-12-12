@@ -1,6 +1,6 @@
 import { draftOnly } from '../preview.js';
-/* My Duties, shown as the Schedule's My Duty view (dutyView below; the
-   tab of its own is gone): the signed-in member's duties. It opens straight
+/* My Duties, shown as the My Duty tab (dutyView below, drawn by
+   schedule/calendar.js): the signed-in member's duties. It opens straight
    on the duty cards, "This week" then later in the month, each one opening
    in place to show the team, Add to calendar, Can't make it, Swap and (for
    a Presider) the song plan. Cover asks, swap offers and requests still
@@ -31,7 +31,6 @@ import { getSetlist, isDraftSetlist } from '../presider/data.js';
 import { songLine } from '../presider/catalog.js';
 import { swapInbox, swapButton } from '../ui/swap-inbox.js';
 import { coverCards } from '../ui/cover-card.js';
-import { littleHint } from '../ui/little-hint.js'; // Little's availability hint under the duty list
 import { icon } from '../ui/icons.js';
 import { scheduleAt } from './schedule/index.js';
 
@@ -435,8 +434,7 @@ function waiting(duties) {
 
 const mineIn = (current, within) => dutiesOf(ui.me, data.services.filter(service => isCurrent(service) === current && within(service)));
 
-/* The Schedule's My Duty view (schedule/calendar.js), which took the My
-   Duties tab's place, within the dates from..to: on the week or month that
+/* The My Duty tab (schedule/calendar.js), within the dates from..to: on the week or month that
    holds today, what is waiting; the duty cards, then the ones served; then
    the member's past change requests, the changes since their last visit,
    recent updates and the availability link. `empty` stands in for a list
@@ -458,7 +456,6 @@ export function dutyView({ from = '', to = '', current = true, none: noneLeft = 
     ${myRequests()}
     ${dutyChanges(allUpcoming[0]?.service, entering)}
     ${recent()}
-    ${current ? littleHint('duties') : ''}
     ${draftOnly ? '' : availabilityLink()}`;
 }
 

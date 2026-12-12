@@ -59,9 +59,9 @@ const songsArt = html`<div class="help-art" aria-hidden="true">
 
 const SLIDES = [
   { label: 'Schedule', title: 'See every service', art: scheduleArt,
-    body: 'Department shows the month as a calendar. Tap a day, then a time, to see every duty. You show up as You, in bold. The sliders at the top switch to Week.' },
+    body: 'The Schedule shows the month as a calendar. Tap a day, then a time, to see every duty. You show up as You, in bold. The sliders at the top switch to Week.' },
   { label: 'My Duty', title: 'Your duties', art: dutiesArt,
-    body: "My Duty, at the top of the Schedule, lists what you serve. If you can't make it, request a change. Your leader answers in the app." },
+    body: "My Duty, the first tab, lists what you serve. If you can't make it, request a change. Your leader answers in the app." },
   { label: 'Little the sheep', title: 'Little watches for you', art: sheepArt, extra: ringLegend,
     body: 'The ring around the sheep tells you why it needs you. Tap it to see more.' },
   { label: 'Presider', title: 'Songs for your service', art: songsArt,

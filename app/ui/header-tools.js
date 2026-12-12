@@ -137,7 +137,8 @@ export function paintHeaderTools(appShown) {
   inApp = appShown && !!ui.me;
   drawIcons();
   all('[data-slot="header-settings"]').forEach(button => { button.hidden = !inApp || draftOnly; });
-  const viewing = inApp && ui.tab === 'schedule' && !ui.schedule.detail;
+  // View options: on My Duty (Week or Month) and the Schedule (and the departments).
+  const viewing = inApp && (ui.tab === 'schedule' || (ui.tab === 'my' && !ui.account)) && !ui.schedule.detail;
   all('[data-slot="header-view"]').forEach(button => {
     button.hidden = !viewing;
     button.setAttribute('aria-expanded', viewing && ui.schedule.filters ? 'true' : 'false');

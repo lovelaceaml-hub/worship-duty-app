@@ -31,12 +31,10 @@ async function account(page, view) {
   await page.waitForTimeout(300);
 }
 
-/* The Schedule's Department view in Week or Month (View options), left
-   open when `open`. */
+/* The Schedule tab in Week or Month (View options), left open when
+   `open`. */
 async function scheduleView(page, name, ready, open = false) {
   await tab(page, 'schedule');
-  const department = page.locator('#view [data-act="schedule-scope"][data-scope="department"]');
-  if (await department.getAttribute('aria-pressed') !== 'true') await department.click();
   await page.locator('.header [data-act="schedule-filters"]').click();
   await page.getByRole('group', { name: 'View' }).getByRole('button', { name }).click();
   if (!open) await page.keyboard.press('Escape');

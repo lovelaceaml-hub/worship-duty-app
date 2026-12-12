@@ -58,13 +58,14 @@ test('a swipe does not change tabs; opening My Duty marks new duties as seen', a
     const { render } = await import('/app/render.js');
     render();
   });
-  const dot = page.locator('nav.tabs [data-tab="schedule"] .tab-dot');
+  const dot = page.locator('nav.tabs [data-tab="my"] .tab-dot');
   await page.waitForFunction(() => localStorage.getItem('wds-unread-S. Leah') === '2');
   assert.equal(await dot.isVisible(), true);
   await swipeLeft(page);
   assert.equal(await page.evaluate(() => document.documentElement.dataset.screen), 'schedule', 'no tab swipe');
   assert.equal(await dot.isVisible(), true);
-  await page.locator('#view [data-act="schedule-scope"][data-scope="mine"]').click();
+  assert.equal(await page.locator('nav.tabs [data-tab="my"]').getAttribute('aria-label'), 'My Duty, duties changed');
+  await page.locator('nav.tabs [data-tab="my"]').click();
   await page.locator('#view .schedule-calendar.is-mine').waitFor();
   assert.equal(await page.evaluate(() => localStorage.getItem('wds-unread-S. Leah')), '0');
   assert.equal(await dot.isVisible(), false);
@@ -268,15 +269,15 @@ test('My Duty opens straight on the duty cards, keeps every action inside them, 
   const { context, page, errors } = await as('B. Adam');
   await tab(page, 'my');
   const view = page.locator('#view .schedule-calendar.is-mine');
-  // The switch and the month, then straight to the list; the extras after it.
+  // The month, then straight to the list; the extras after it.
   const order = await view.evaluate(root => [...root.children].map(el => el.className.split(' ').filter(name => name !== 'card').join('.')));
-  assert.deepEqual(order.slice(0, 3), ['sch-bar', 'sch-period', 'duty-lists']);
+  assert.deepEqual(order.slice(0, 2), ['sch-period', 'duty-lists']);
   assert.equal(order[order.length - 1], 'duty-availability', 'notifications live in Settings, not here');
   // No next-duty hero, Today card, Little hint or Upcoming / Past switch above the cards.
   assert.equal(await view.locator('.duty-next, [data-today-card], .little-hints, [data-act="duty-list"]').count(), 0);
 
   // The month's duties by week, paged by the month changer.
-  assert.equal(await view.locator('.sch-period .mc-label').innerText(), 'July');
+  assert.equal(await view.locator('.sch-period .mc-label').innerText(), 'July 2026');
   const heads = await view.locator('.duty-lists > .duty-group:not(.duty-earlier) > .duty-group-head').allInnerTexts();
   assert.deepEqual(heads.slice(0, 2), ['This week', 'Later in July']);
   assert.equal(await view.locator('.duty-item .duty-day').first().innerText(), 'Sat\n11');
@@ -508,10 +509,10 @@ test('the Schedule opens on the next service, open, with the member\'s duty mark
   await leader.context.close();
 });
 
-test('the Schedule has its tools: the switch, View options with Week, Month and departments, and the calendar', async () => {
+test('the Schedule has its tools: View options with Week, Month and departments, and the calendar', async () => {
   const { context, page, errors } = await as('S. Leah');
   const view = page.locator('#view');
-  assert.deepEqual(await view.locator('[data-act="schedule-scope"]').allInnerTexts(), ['My Duty', 'Department']);
+  assert.equal(await view.locator('[data-act="schedule-scope"], .sch-switch').count(), 0, 'no My Duty / Department switch');
   assert.equal(await view.locator('[data-act="schedule-mode"]').count(), 0, 'Week and Month are in View options');
   assert.equal(await view.locator('#schedule-search, [data-act="toggle-past"], [data-act="schedule-more"]').count(), 0, 'no search, past switch or All list');
   await scheduleFilters(page);

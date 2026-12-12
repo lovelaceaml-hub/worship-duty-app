@@ -7,8 +7,14 @@ import { signOut } from './services/session.js';
 import { ACCOUNT_VIEWS } from './ui/header.js';
 import { transitionView } from './ui/motion.js';
 
+const SCHEDULE_TABS = ['my', 'schedule'];
+
 export function openTab(tab) {
   if (!mayLeave(tab)) return;
+  // My Duty and the Schedule share their place in time; moving between
+  // them starts again from the next service.
+  const across = SCHEDULE_TABS.includes(tab) && SCHEDULE_TABS.includes(ui.tab) && tab !== ui.tab;
+  if (across) Object.assign(ui.schedule, { week: '', month: '', date: '', time: '', detail: '', cantPick: '', filters: false });
   transitionView(() => goTo(tab, { asked: true }));
 }
 

@@ -30,16 +30,16 @@ for (const [label, viewport] of [['phone', PHONE], ['desktop', DESKTOP]]) {
   await unlock(page);
   await shoot(page, label + '-sign-in');
   await signIn(page, 'B. Adam');
-  // The Schedule: Department (Month, the default) and its day card, Week,
-  // My Duty with a card closed and open, and View options.
+  // The Schedule tab (Month, the default) and its day card, Week, View
+  // options, then the My Duty tab with a card closed and open.
   const schedule = async (act, attr, value) => { await page.locator(`[data-act="${act}"][${attr}="${value}"]`).click(); await page.waitForTimeout(350); };
   const viewOptions = async () => { await page.locator('.header [data-act="schedule-filters"]').click(); await page.locator('#schedule-view-options').waitFor(); };
   await page.evaluate(() => window.scrollTo(0, 0));
   await shoot(page, label + '-schedule');
-  await shoot(page, label + '-schedule-department-month', { fullPage: false });
+  await shoot(page, label + '-schedule-month', { fullPage: false });
   await page.locator('#view .sch-daycard').scrollIntoViewIfNeeded();
   await page.evaluate(() => window.scrollBy(0, -80));
-  await shoot(page, label + '-schedule-department-day', { fullPage: false });
+  await shoot(page, label + '-schedule-day', { fullPage: false });
   await page.evaluate(() => window.scrollTo(0, 0));
   await viewOptions();
   await shoot(page, label + '-schedule-view-options', { fullPage: false });
@@ -49,13 +49,12 @@ for (const [label, viewport] of [['phone', PHONE], ['desktop', DESKTOP]]) {
   await viewOptions();
   await schedule('schedule-mode', 'data-mode', 'month');
   await page.keyboard.press('Escape');
-  await schedule('schedule-scope', 'data-scope', 'mine');
-  await shoot(page, label + '-schedule-my-duty');
-  await page.locator('#view .duty-item-head').first().click();
-  await page.waitForTimeout(300);
-  await shoot(page, label + '-schedule-my-duty-open');
-  await page.locator('#view .duty-item-head').first().click();
-  await schedule('schedule-scope', 'data-scope', 'department');
+  await tab(page, 'my');
+  await shoot(page, label + '-my-duty-tab');
+  await viewOptions();
+  await shoot(page, label + '-my-duty-view-options', { fullPage: false });
+  await page.keyboard.press('Escape');
+  await tab(page, 'schedule');
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.locator('[data-act="open-side-menu"]').click();
   await page.waitForTimeout(500);

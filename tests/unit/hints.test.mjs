@@ -78,27 +78,13 @@ test('Manage, asked off: someone off that day, or flagged, is replaced with the 
   assert.equal(hint.act.flagged, true);
 });
 
-test('My Duty: next month\'s availability in a month\'s last 10 days, and no hint for serving twice', () => {
+test('My Duty has no hints: not next month\'s availability, not serving twice', () => {
   const services = [
     morning('2026-07-18', { 'Usher Door': 'S. Leah' }),
     Object.assign(morning('2026-07-18', { 'Usher Back': 'S. Leah' }), { service: 'Evening', time: '20:00' })
   ];
-  // Serving twice on a day shows on the duty cards themselves, not as a hint.
   assert.deepEqual(hintsFor('duties', { me: 'S. Leah', services, today: '2026-07-07', own: null }), []);
-
-  const own = [profile('S. Leah')];
-  const late = hintsFor('duties', { me: 'S. Naomi', services, today: '2026-07-25', own });
-  assert.equal(late.length, 1);
-  assert.equal(late[0].text, 'You haven\'t marked availability for August yet.');
-  assert.equal(late[0].label, 'Mark days off');
-  assert.deepEqual(late[0].act, { kind: 'availability' });
-  assert.equal(late[0].id, 'availability|S. Naomi|2026-08');
-  // Day 22 of 31 is in the last 10 days; day 21 is not.
-  assert.equal(hintsFor('duties', { me: 'S. Naomi', services, today: '2026-07-22', own }).length, 1);
-  assert.deepEqual(hintsFor('duties', { me: 'S. Naomi', services, today: '2026-07-21', own }), []);
-  // A day of August marked in any department, or profiles not loaded yet: no hint.
-  assert.deepEqual(hintsFor('duties', { me: 'S. Naomi', services, today: '2026-07-25', own: [profile('S. Naomi', { '2026-08-08': { '*': 'available' } })] }), []);
-  assert.deepEqual(hintsFor('duties', { me: 'S. Naomi', services, today: '2026-07-25', own: null }), []);
+  assert.deepEqual(hintsFor('duties', { me: 'S. Naomi', services, today: '2026-07-25', own: [profile('S. Leah')] }), []);
 });
 
 test('the Presider tab and unknown places have no hints', () => {

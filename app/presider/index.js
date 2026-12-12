@@ -157,6 +157,14 @@ function copiedOn(el, id) {
 defineActions({
   'song-section': el => { view.section = el.dataset.section; view.slot = null; view.runsheet = null; view.pick = ''; view.step = null; draw(); },
   'song-guide': el => { view.guide = el.dataset.id; view.step = null; view.slot = null; view.pick = ''; draw(); },
+  /* The dots pager on Home: the previous or next Presider service. */
+  'song-guide-step': el => {
+    const mine = myServices();
+    const at = mine.findIndex(service => serviceId(service) === view.guide);
+    const next = mine[Math.max(0, Math.min(mine.length - 1, Math.max(0, at) + Number(el.dataset.step || 0)))];
+    if (!next) return;
+    view.guide = serviceId(next); view.step = null; view.slot = null; view.pick = ''; draw();
+  },
   'song-step': el => { goTo(el.dataset.id, el.dataset.step); draw(); window.scrollTo({ top: 0 }); },
   'song-pick-search': el => { view.pick = el.value; draw(); },
   'song-toggle-past': () => { view.showPast = !view.showPast; draw(); },

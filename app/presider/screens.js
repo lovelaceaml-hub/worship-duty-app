@@ -11,6 +11,7 @@ import { serviceId, serviceClock, byStart } from '../lib/services.js';
 import { shortDate, longDate, dayBadge, todayISO, daysSince, relativeDay, weekdayShort } from '../lib/dates.js';
 import { SERVICE_LABELS, WORSHIP_TYPES } from '../config/duties.js';
 import { sheepLoading } from '../ui/sheep-art.js';
+import { dotsPager } from '../ui/dots-pager.js';
 
 /* ---- frame ---- */
 
@@ -40,6 +41,16 @@ function guided() {
   return mine.find(service => serviceId(service) === view.guide) || mine[0] || null;
 }
 
+/* With more than one Presider service coming up, the dots pager moves
+   between them (the "Upcoming as presider" rows still list them all). */
+function servicePager(service) {
+  const mine = myServices();
+  if (mine.length < 2) return '';
+  const index = mine.indexOf(service);
+  return html`<div class="guide-pager"><span class="guide-pager-text">Service ${index + 1} of ${mine.length}</span>
+    ${dotsPager({ act: html`data-act="song-guide-step"`, index, count: mine.length, label: 'Your Presider services', back: 'Previous service', next: 'Next service' })}</div>`;
+}
+
 function header() {
   const service = view.section === 'home' ? guided() : null;
   // Home plans one service, so it is the title: "Sat morning", then its date.
@@ -47,7 +58,8 @@ function header() {
     // Runsheet sits beside the title, so the head is two rows, not three.
     return html`<div class="guide-title-row"><h2 class="planner-title">${weekdayShort(service.date)} ${String(service.service).toLowerCase()}</h2>
         <button type="button" class="link guide-runsheet" data-act="song-runsheet" data-id="${serviceId(service)}">Runsheet</button></div>
-      <p class="planner-head guide-date"><span>${longDate(service.date)} · ${service.worship} · ${serviceClock(service)}</span></p>`;
+      <p class="planner-head guide-date"><span>${longDate(service.date)} · ${service.worship} · ${serviceClock(service)}</span></p>
+      ${servicePager(service)}`;
   }
   // As on the department board: a title, then one quiet summary line.
   const role = editorOnly() ? 'Song editor' : 'Presider';

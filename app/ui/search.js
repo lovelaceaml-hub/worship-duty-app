@@ -202,7 +202,7 @@ function people(query) {
     const mine = dutiesOf(name, next).filter(item => duties.includes(item.duty));
     const sub = department ? department + ' · member page'
       : mine.length ? 'Next: ' + dutyName(mine[0].duty) + ' · ' + serviceLine(mine[0].service) : 'No duties coming up';
-    if (name === ui.me) return { title: mark(nameOf(name), words), sub: 'You · Schedule, My Duty', run: () => openTab('my') };
+    if (name === ui.me) return { title: mark(nameOf(name), words), sub: 'You · My Duty', run: () => openTab('my') };
     if (department) return { title: mark(nameOf(name), words), sub, run: () => openMember(name, department) };
     return { title: mark(nameOf(name), words), sub, detail: () => ({
       title: nameOf(name), note: mine.length ? 'Coming up' : 'No duties coming up',
@@ -272,7 +272,7 @@ function pages(query) {
   const words = wordsOf(query);
   if (!words.length) return [];
   // [label, open, other words that find it]
-  const list = [['Schedule', () => openTab('schedule')], ['My Duty', () => openTab('my'), 'my duties schedule']];
+  const list = [['My Duty', () => openTab('my'), 'my duties'], ['Schedule', () => openTab('schedule'), 'calendar department']];
   if (verified() && !draftOnly) {
     list.push(['Availability', () => openAccount('availability')], ['Settings', () => openAccount('settings')]);
     if (ACCOUNT_VIEWS.help) list.push(['How the app works', () => openAccount('help'), 'help guide tour questions']);

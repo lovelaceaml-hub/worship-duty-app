@@ -122,7 +122,7 @@ test('Recent activity opens from inside Little Assistant, with the member\'s dut
 test('a phone header compacts on scroll and section labels stay pinned under it', async t => {
   const { page, errors } = await signedIn(t, 'B. Adam', { scheduleView: 'month' });
   const html = page.locator('html');
-  for (const [name, label] of [['schedule', '#view .sch-bar'], ['manage', '#view .manage-grid-title'], ['my', '#view .duty-group-head']]) {
+  for (const [name, label] of [['schedule', ''], ['manage', '#view .manage-grid-title'], ['my', '#view .duty-group-head']]) {
     await tab(page, name);
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.waitForTimeout(150);
@@ -136,13 +136,16 @@ test('a phone header compacts on scroll and section labels stay pinned under it'
     assert.equal(await html.getAttribute('data-header-compact'), '', name + ': compact after scrolling');
     const header = await page.locator('.app > .header').boundingBox();
     assert.equal(Math.round(header.y), 0, name + ': header stays at the top');
-    // The label in view at the top: the last one scrolled past.
+    // The label in view at the top: the last one scrolled past (the
+    // Schedule has none: its calendar scrolls away).
+    if (label) {
     const pinned = await page.locator(label).evaluateAll(els => {
       const placed = els.map(el => ({ top: el.getBoundingClientRect().top, position: getComputedStyle(el).position }));
       return placed.filter(item => item.top <= 80).pop() || placed[0];
     });
     assert.equal(pinned.position, 'sticky');
     assert.ok(Math.abs(pinned.top - 66) <= 1, name + ': label pinned under the header, at ' + pinned.top);
+    }
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.waitForTimeout(250);
     assert.equal(await html.getAttribute('data-header-compact'), null, name + ': full size back at the top');
@@ -152,9 +155,9 @@ test('a phone header compacts on scroll and section labels stay pinned under it'
 
 test('a 375px phone fits the menu button, View options, search and Settings in the header', async t => {
   const { page } = await signedIn(t, 'B. Adam', { viewport: { width: 375, height: 812 } });
-  // Three tabs (My Duties is the Schedule's My Duty view); the sliding pill sits on the open one.
-  assert.deepEqual(await page.locator('nav.tabs .tab:not([hidden])').evaluateAll(tabs => tabs.map(tab => tab.dataset.tab)), ['schedule', 'songs', 'manage']);
-  for (const name of ['schedule', 'manage']) {
+  // Four tabs; the sliding pill sits on the open one.
+  assert.deepEqual(await page.locator('nav.tabs .tab:not([hidden])').evaluateAll(tabs => tabs.map(tab => tab.dataset.tab)), ['my', 'schedule', 'songs', 'manage']);
+  for (const name of ['my', 'schedule', 'manage']) {
     await tab(page, name);
     await page.waitForTimeout(500);
     const pill = await page.evaluate(() => {
@@ -172,7 +175,7 @@ test('a 375px phone fits the menu button, View options, search and Settings in t
       const title = document.querySelector('.header .header-title').getBoundingClientRect();
       return { count: shown.length, right: last.right, left: menu.left, header: header.right, titleRight: title.right, first: shown[0].getBoundingClientRect().left, overflow: document.documentElement.scrollWidth - innerWidth };
     });
-    assert.equal(sizes.count, name === 'schedule' ? 3 : 2, name + ': the icons');
+    assert.equal(sizes.count, name === 'manage' ? 2 : 3, name + ': the icons');
     assert.ok(sizes.right <= sizes.header + 0.5, name + ': the gear stays inside the header');
     assert.ok(sizes.left >= -0.5, name + ': the menu button stays on screen');
     assert.ok(sizes.titleRight <= sizes.first + 0.5, name + ': the title does not run under the icons');

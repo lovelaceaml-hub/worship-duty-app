@@ -1,4 +1,4 @@
-/* The Department view's day card: the chosen day's date, a tab per service
+/* The Schedule tab's day card: the chosen day's date, a tab per service
    time (a sun or a moon, the time and the service), then the chosen
    service: its name and time (opening its page), the songs, and each
    department's duties with the member's own row marked. Also the songs

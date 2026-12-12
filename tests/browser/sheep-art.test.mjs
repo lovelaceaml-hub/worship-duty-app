@@ -63,7 +63,7 @@ for (const dark of [false, true]) {
   test('a month with nothing for the member on the Schedule shows a resting sheep (' + mode + ')', async () => {
     const { context, page, errors } = await as('S. Leah', { dark });
     const view = page.locator('#view');
-    await view.locator('[data-act="schedule-scope"][data-scope="mine"]').click();
+    await page.locator('nav.tabs [data-tab="my"]').click();
     for (let step = 0; step < 6 && !(await view.locator('.sheep-empty').count()); step++) await view.locator('[data-act="schedule-step"][data-step="-1"]').click();
     const block = view.locator('.sheep-empty', { hasText: 'No duties for you' });
     await checkSheep(block, 'resting', 64);

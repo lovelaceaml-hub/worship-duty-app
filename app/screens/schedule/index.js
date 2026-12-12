@@ -1,10 +1,9 @@
-/* The Schedule tab (calendar.js draws it, detail.js a service's own page).
-   At the top, a small animated switch: "My Duty" (the member's own duties,
-   the same list and rows as My Duties) or "Department" (a calendar of the
-   member's departments' services with the chosen day's card under it).
-   The View options button in the header (Schedule only) opens a small
-   popover with Week or Month (Month unless the member chose Week) and a
-   checklist of departments. The choices are kept on this device.
+/* Two tabs drawn here (calendar.js draws them, detail.js a service's own
+   page): My Duty (the member's own duties) and the Schedule (a calendar
+   of the member's departments' services with the chosen day's card under
+   it). The View options button in the header opens a small popover with
+   Week or Month (Month unless the member chose Week) and, on the Schedule,
+   a checklist of departments. The choices are kept on this device.
 
    Week or Month is paged by the month changer (ui/month-changer.js). Until
    the member pages, both follow the next service: the one under way (for
@@ -26,10 +25,8 @@ import { mountDutyList } from '../my-duties.js';
 import * as calendar from './calendar.js';
 
 const MODES = ['week', 'month'];
-const SCOPES = ['mine', 'department'];
 const ALL = DEPARTMENTS.map(department => department.name);
 const VIEW_KEY = 'wds-schedule-view';
-const SCOPE_KEY = 'wds-schedule-scope';
 
 export function render({ entering = false } = {}) {
   if (entering) ui.schedule.filters = false;   // View options does not stay open across tabs
@@ -51,16 +48,12 @@ export function myDepartments() {
   return only ? [only] : ui.me ? memberDepartments() : [];
 }
 
-/* My Duty or Department, as the member left it on this device, else
-   Department: their own departments, or every one for a member not yet
-   in any (whose My Duty would be empty). Without a member, Department. */
+/* 'mine' on the My Duty tab, else 'department' (the Schedule tab). */
 export function scope() {
-  if (!ui.me) return 'department';
-  const value = ui.schedule.scope || readText(SCOPE_KEY, '');
-  return SCOPES.includes(value) ? value : 'department';
+  return ui.me && ui.tab === 'my' ? 'mine' : 'department';
 }
 
-/* The departments the Department view shows: the member's own until they
+/* The departments the Schedule tab shows: the member's own until they
    pick others in View options (every one for a member in none). */
 const defaultDepartments = () => myDepartments().length ? myDepartments() : ALL;
 export function departments() {
@@ -91,14 +84,14 @@ export function pageDepartments() {
 
 /* ---- what is on the schedule ---- */
 
-function inScope(service) {
-  if (scope() === 'mine') return dutiesOf(ui.me, [service]).length > 0;
+function inScope(service, where = scope()) {
+  if (where === 'mine') return dutiesOf(ui.me, [service]).length > 0;
   const list = departments();
   return everyDepartment(list) || list.some(name => departmentHasAssignments(service, name));
 }
 
 /* The departments a day card lists, in order, each with its filled
-   duties: those shown in the Department view that have any. */
+   duties: those shown on the Schedule tab that have any. */
 export function departmentDuties(service) {
   const assignments = service.assignments || {};
   const shown = departments();
@@ -178,16 +171,16 @@ export function detailService() {
   return id ? data.services.find(service => serviceId(service) === id) || null : null;
 }
 
-/* Another screen (search, My Duties) shows one service: the Department
-   view at its week or month, its day and its time picked, with the
+/* Another screen (search, My Duty) shows one service: the Schedule tab
+   at its week or month, its day and its time picked, with the
    member's own departments there added to those shown. */
 export function scheduleAt(service) {
   const id = serviceId(service);
-  Object.assign(ui.schedule, { scope: 'department', month: service.date.slice(0, 7), week: weekOf(service.date), date: service.date, time: id, detail: '', filters: false });
+  Object.assign(ui.schedule, { month: service.date.slice(0, 7), week: weekOf(service.date), date: service.date, time: id, detail: '', filters: false });
   // The member's own duties there show, and the service is in view.
   const theirs = dutiesOf(ui.me, [service]).map(item => item.department.name);
   if (theirs.some(name => !departments().includes(name))) ui.schedule.departments = ALL.filter(name => departments().includes(name) || theirs.includes(name));
-  if (!inScope(service)) ui.schedule.departments = ALL.slice();
+  if (!inScope(service, 'department')) ui.schedule.departments = ALL.slice();
   ui.scheduleFocus = id;
 }
 
@@ -233,7 +226,7 @@ export function mounted(view) {
     target.focus({ preventScroll: true });
     if (box.matches('.sch-detail')) return;
     const top = box.closest('.sch-daycard').getBoundingClientRect().top;
-    const head = parseFloat(getComputedStyle(view.querySelector('.sch-bar') || view).top) || 0;
+    const head = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--label-top')) || 0;
     if (top < head || top > innerHeight * 0.6) window.scrollTo({ top: Math.max(0, scrollY + top - head - 10), behavior: 'instant' });
   }
 }
@@ -247,16 +240,6 @@ function closeFilters() {
 }
 
 defineActions({
-  'schedule-scope': {
-    public: true,
-    run: el => {
-      const value = SCOPES.includes(el.dataset.scope) ? el.dataset.scope : 'department';
-      ui.schedule.scope = value;
-      writeText(SCOPE_KEY, value);
-      Object.assign(ui.schedule, { week: '', month: '', date: '', time: '', filters: false });
-      redraw();
-    }
-  },
   /* Week or Month, in View options (which stays open). */
   'schedule-mode': {
     public: true,
@@ -300,7 +283,7 @@ defineActions({
       redraw();
     }
   },
-  /* View options: the header button (Schedule only) opens or closes it. */
+  /* View options: the header button (My Duty and Schedule) opens or closes it. */
   'schedule-filters': {
     public: true,
     run: () => {
@@ -386,20 +369,23 @@ defineActions({
       const department = scheduleManageDepartment(shownDepartment());
       const schedule = structuredClone(ui.schedule);
       Object.assign(schedule, { filters: false });
-      openServiceFromSchedule(id, { serviceId: id, schedule, department, planMonth: service.date.slice(0, 7) }, department);
+      openServiceFromSchedule(id, { serviceId: id, schedule, tab: ui.tab === 'my' ? 'my' : 'schedule', department, planMonth: service.date.slice(0, 7) }, department);
     }
   }
 });
 
+/* My Duty or the Schedule is in front (not an account view under 'my'). */
+const onScheduleTabs = () => ui.tab === 'schedule' || (ui.tab === 'my' && !ui.account);
+
 /* View options closes on a tap outside it, or Escape. */
 document.addEventListener('pointerdown', event => {
-  if (!ui.schedule.filters || ui.tab !== 'schedule') return;
+  if (!ui.schedule.filters || !onScheduleTabs()) return;
   if (!event.target.closest || event.target.closest('.sch-pop, .header [data-act="schedule-filters"]')) return;
   // A tap on another control redraws anyway, with the Filter closed.
   if (closeFilters() && !event.target.closest('[data-act], [data-change]')) redraw();
 }, true);
 document.addEventListener('keydown', event => {
-  if (event.key !== 'Escape' || !ui.schedule.filters || ui.tab !== 'schedule') return;
+  if (event.key !== 'Escape' || !ui.schedule.filters || !onScheduleTabs()) return;
   closeFilters();
   focusAfter = '.header [data-act="schedule-filters"]';
   redraw();
