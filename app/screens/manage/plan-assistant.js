@@ -24,7 +24,7 @@ import { draftOnly } from '../../preview.js';
 import { sendRequest } from '../../services/requests.js';
 import { sendFeedback } from '../../services/feedback.js';
 import { openRequestFor } from '../../lib/requests.js';
-import { SHEEP as SHEEPS, allAlerts, followAlert, markAlertsSeen } from '../../services/alerts.js';
+import { SHEEP as SHEEPS, littleAlerts, alertKey, clearAlerts, followAlert, markAlertsSeen } from '../../services/alerts.js';
 import { shownDepartment } from '../schedule/index.js';
 import { setLittle, talkFor } from '../../ui/little.js';
 import { revealWords } from '../../ui/motion.js';
@@ -262,7 +262,7 @@ function shortcuts() {
    one is selected (ui/countdown.js); a tap or swipe there stops it. */
 let littleAt = 0;
 function noticed() {
-  const alerts = allAlerts();
+  const alerts = littleAlerts();
   if (!alerts.length) return '';
   const plays = alerts.length > 1 && countdownOn('little-items');
   const on = littleAt % alerts.length;
@@ -273,7 +273,9 @@ function noticed() {
           <span class="little-dot" aria-hidden="true"></span>
           <span class="little-text"><small>${alert.label}</small>${alert.text}</span>
           <button type="button" class="${at === on ? 'little-go is-on' : 'little-go'}" data-act="little-follow" data-target="${alert.target}" aria-label="${alert.action}: ${alert.text}">${at === on && plays ? countdownFill() : ''}${alert.action}</button>
-        </div></li>`)}</ul></section>`;
+          ${viewingAs() ? '' : html`<button type="button" class="little-clear" data-act="little-clear" data-key="${alertKey(alert)}" aria-label="Clear: ${alert.text}"><span aria-hidden="true">&times;</span></button>`}
+        </div></li>`)}</ul>
+      ${alerts.length > 1 && !viewingAs() ? html`<div class="little-clear-all"><button type="button" class="link" data-act="little-clear">Clear all</button></div>` : ''}</section>`;
 }
 
 /* The countdown moves the selection to the next item in place, so the chat
@@ -852,6 +854,14 @@ const { importFiles, cancelWorkbook, importWorksheet } = createAttachmentActions
 defineActions({
   // A waiting item closes the chat and goes to where it is handled.
   'little-follow': el => { close(false); followAlert(el.dataset.target); },
+  // Clear one of Little's cards, or all of them (services/alerts.js).
+  'little-clear': el => {
+    clearAlerts(el.dataset.key || null);
+    littleAt = 0;
+    paint();
+    // Focus stays in the chat: the next card's clear button, else the question box.
+    dialog()?.querySelector('.little-clear, #assistant-question')?.focus({ preventScroll: true });
+  },
   'assistant-file': { allowed: () => ready() && state.scope.department !== 'Mine', run: input => importFiles(input.files) },
   'assistant-xlsx-cancel': { allowed: () => ready() && !!state.xlsxChoice, run: cancelWorkbook },
   'assistant-xlsx-import': { allowed: () => ready() && !!state.xlsxChoice, run: importWorksheet },

@@ -351,36 +351,54 @@ test('fake song catalog keeps the deterministic local seed without requesting a 
 test('the song planner shows how often songs were sung, adds a song and confirms the list', async () => {
   const { context, page, errors } = await as('B. Adam');
   await tab(page, 'songs');
+  // Home is the one place songs are picked: there is no Library page.
+  assert.equal(await page.locator('#song-root [data-act="song-section"][data-section="library"]').count(), 0);
   await section(page, 'song-section', 'services');
   await page.locator('#song-root .svc-card [data-act="song-edit"]', { hasText: 'Edit songs' }).first().click();
-  const builder = page.locator('#song-root .builder');
-  await builder.waitFor();
-  await builder.locator('.total', { hasText: '2 songs' }).waitFor();
-  const first = page.locator('#song-root .song', { has: page.locator('[data-act="song-add"][data-id="001"]') });
+  const guide = page.locator('#song-root .guide');
+  await guide.waitFor();
+  await guide.locator('.guide-prep-total', { hasText: '2 songs' }).waitFor();
+  const first = guide.locator('.guide-hit', { has: page.locator('[data-act="song-add"][data-id="001"]') });
   await first.locator('.age-dot', { hasText: '3' }).waitFor();
+  // A chosen song glows instead of carrying a tag, and every song shows its length.
+  assert.ok(await first.evaluate(row => row.classList.contains('is-picked')), 'a chosen song glows');
+  assert.equal(await guide.locator('.guide-tag').count(), 0);
+  assert.match(await first.locator('.time').innerText(), /^\d+:\d\d$/);
+  assert.match(await guide.locator('.guide-prep-total').innerText(), /^2 songs · \d+:\d\d$/);
 
-  await page.locator('#song-root [data-act="song-add"][data-id="002"]').click();
-  await builder.locator('.total', { hasText: '3 songs' }).waitFor();
+  await guide.locator('[data-act="song-add"][data-id="002"]').click();
+  await guide.locator('.guide-prep-total', { hasText: '3 songs' }).waitFor();
+  // The preparation songs keep their order with up and down.
+  await guide.locator('.guide-prep [data-act="song-move"][aria-label$=" up"]').last().click();
+  await page.waitForFunction(() => { const list = window.__fake.paths('setlists/').map(docPath => window.__fake.get(docPath))[0]; return list.songs[1] === '002'; });
 
-  // Glory and Choir songs are chosen with their tags; the Glory song is not counted.
-  assert.equal(await builder.locator('textarea').count(), 0);
-  await builder.locator('[data-act="song-slot"][data-slot="glory"]').click();
-  await page.locator('#song-root .selecting', { hasText: 'Selecting Glory song' }).waitFor();
-  await page.locator('#song-root [data-act="song-add"][data-id="003"]').click();
-  await builder.locator('.set-row.is-slot .num', { hasText: '003' }).waitFor();
-  await builder.locator('.total', { hasText: '3 songs' }).waitFor();
-  await builder.locator('[data-act="song-slot"][data-slot="choir"]').click();
-  await page.locator('#song-root .selecting', { hasText: 'Selecting Choir song' }).waitFor();
-  await page.locator('#song-root [data-act="song-add"][data-id="004"]').click();
-  await page.locator('#song-root .selecting').waitFor({ state: 'detached' });
+  // The filter before the search keeps to one category until Show all.
+  await guide.locator('.guide-filter').click();
+  const chip = guide.locator('.guide-filter-choices .chip').nth(2);
+  const category = await chip.innerText();
+  await chip.click();
+  await guide.locator('.guide-filter.is-on').waitFor();
+  await guide.locator('.guide-filter-on', { hasText: category + ' songs only' }).waitFor();
+  await guide.locator('.guide-filter-on [data-act="song-category"]', { hasText: 'Show all' }).click();
+  await guide.locator('.guide-filter-on').waitFor({ state: 'detached' });
 
-  // The Thanks song is not chosen, so Confirm asks first.
+  // Glory and Choir songs are chosen from the same list; the Glory song is not counted.
+  await guide.locator('[data-act="song-slot"][data-slot="glory"]').click();
+  await guide.locator('[data-act="song-slot"][data-slot="glory"]', { hasText: 'Choosing' }).waitFor();
+  await guide.locator('[data-act="song-add"][data-id="003"]').click();
+  await guide.locator('.guide-slot', { hasText: 'Glory song' }).locator('.guide-song', { hasText: '003' }).waitFor();
+  await guide.locator('.guide-prep-total', { hasText: '3 songs' }).waitFor();
+  await guide.locator('[data-act="song-slot"][data-slot="choir"]').click();
+  await guide.locator('[data-act="song-add"][data-id="004"]').click();
+  await guide.locator('.guide-slot', { hasText: 'Choir song' }).locator('.guide-song', { hasText: '004' }).waitFor();
+
+  // The Thanks song is not chosen, so Confirm may ask first.
   page.once('dialog', dialog => dialog.accept());
-  await builder.locator('[data-act="song-confirm"]').click();
-  await builder.locator('.confirm.is-done', { hasText: 'Songs confirmed by B. Adam' }).waitFor();
-  assert.equal(await builder.locator('.confirm.is-done .song-check').count(), 1, 'a green check shows the list is confirmed');
+  await guide.locator('[data-act="song-step"][data-step="confirm"]').click();
+  await guide.locator('[data-act="song-confirm"]').click();
+  await guide.locator('.guide-confirmed', { hasText: 'Songs confirmed' }).waitFor();
   const setlist = (await fakeDocs(page, 'setlists/'))[0];
-  assert.deepEqual(setlist.songs, ['001', '015', '002', '003']);
+  assert.deepEqual(setlist.songs, ['001', '002', '015', '003']);
   assert.equal(setlist.glorySong, '003');
   assert.ok(setlist.confirmedAt >= setlist.updatedAt);
   const service = (await fakeDocs(page, 'schedule/')).find(item => item.date === setlist.date && item.service === 'Morning');
@@ -428,7 +446,8 @@ test('Presider Home guides Pick, Confirm and Share for the next service, then co
   await guide.locator('.guide-slot', { hasText: 'Glory song' }).locator('.guide-song', { hasText: '003' }).waitFor();
   await guide.locator('[data-act="song-slot"][data-slot="thanks"]').click();
   await guide.locator('.guide-search').fill('holy and hon');
-  await guide.locator('.guide-result[data-id="001"] .guide-tag', { hasText: 'Used for Prep' }).waitFor();
+  await guide.locator('.guide-hit.is-picked', { has: page.locator('.guide-result[data-id="001"]') }).waitFor();
+  assert.match(await guide.locator('.guide-prep-total').innerText(), /^2 songs · \d+:\d\d$/);
   await guide.locator('.guide-search').fill('004');
   await guide.locator('.guide-result[data-id="004"]').click();
   // With no slot chosen, a song goes to the preparation songs.
@@ -469,7 +488,7 @@ test('Presider Home guides Pick, Confirm and Share for the next service, then co
   // Edit songs goes back to Pick; a confirmed list opens on Share next time.
   await guide.locator('[data-act="song-step"][data-step="pick"]', { hasText: 'Edit songs' }).click();
   await guide.locator('.guide-search').waitFor();
-  await section(page, 'song-section', 'library');
+  await section(page, 'song-section', 'services');
   await section(page, 'song-section', 'home');
   await guide.locator('.guide-confirmed').waitFor();
   assert.deepEqual(errors, []);

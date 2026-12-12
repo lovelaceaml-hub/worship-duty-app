@@ -70,35 +70,19 @@
 :root[data-appearance="prism"] #song-root .order-step { grid-template-columns: 44px minmax(0, 1fr) auto; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 0.9375rem; }
 :root[data-appearance="prism"] #song-root .order-step:last-child { border-bottom: 0; }
 :root[data-appearance="prism"] #song-root .order-step .who { color: var(--muted); font-weight: 450; font-variant-numeric: tabular-nums; }
-:root[data-appearance="prism"] #song-root :is(.order-step, .set-row, .song-row) .num { min-width: 0; padding: 0; border: 0; border-radius: 0; background: none; color: var(--muted); font-size: 0.8125rem; font-weight: 500; text-align: left; font-variant-numeric: tabular-nums; }
+:root[data-appearance="prism"] #song-root :is(.order-step, .song-row) .num { min-width: 0; padding: 0; border: 0; border-radius: 0; background: none; color: var(--muted); font-size: 0.8125rem; font-weight: 500; text-align: left; font-variant-numeric: tabular-nums; }
 :root[data-appearance="prism"] #song-root .runsheet .order-step .num { padding: 0; background: none; color: var(--muted); }
 
 :root[data-appearance="prism"] #song-root .song-list { margin-top: 12px; overflow: hidden; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); box-shadow: none; }
-:root[data-appearance="prism"] #song-root .song { border-bottom: 1px solid var(--line); }
-:root[data-appearance="prism"] #song-root .song:last-child { border-bottom: 0; }
 :root[data-appearance="prism"] #song-root .song-row { min-height: 56px; padding: 10px 60px 10px 16px; border-radius: 0 !important; font-size: 0.9375rem; }
-:root[data-appearance="prism"] #song-root .song:not(:has(> .add)) > .song-row { padding-right: 16px; }
 :root[data-appearance="prism"] #song-root button.song-row:hover { background: var(--subtle); }
 :root[data-appearance="prism"] #song-root .song-row .title { color: var(--ink); font-weight: 500; }
 :root[data-appearance="prism"] #song-root .song-row.is-static { padding-inline: 0; border-bottom: 1px solid var(--line); }
 :root[data-appearance="prism"] #song-root .song-row.is-static:last-child { border-bottom: 0; }
-:root[data-appearance="prism"] #song-root .add { top: 10px; right: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-weight: 500; }
-:root[data-appearance="prism"] #song-root .add.is-in { border-color: var(--accent-fill); background: var(--accent-fill); color: var(--on-accent); }
-:root[data-appearance="prism"] #song-root .add.is-recent { border-color: var(--warn); }
-:root[data-appearance="prism"] #song-root .song-detail { padding: 0 16px 14px 68px; }
 
 /* The list being built. */
 :root[data-appearance="prism"] #song-root .builder .svc-head { margin-bottom: 2px; }
-:root[data-appearance="prism"] #song-root .total { margin: 12px 0 6px; padding: 12px 14px; border: 0; border-radius: 16px; background: var(--pill); color: var(--muted); }
-:root[data-appearance="prism"] #song-root .total strong { color: var(--ink); font-size: 1.625rem; font-weight: 650; letter-spacing: -.03em; }
-:root[data-appearance="prism"] #song-root .set-row { min-height: 52px; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 0.9375rem; }
-:root[data-appearance="prism"] #song-root .set-row:last-child { border-bottom: 0; }
-:root[data-appearance="prism"] #song-root .set-row .icon-button { border: 1px solid var(--line); border-radius: 50%; background: var(--surface); color: var(--ink); }
 :root[data-appearance="prism"] #song-root .set-row .icon-button[data-act="song-remove"],
-:root[data-appearance="prism"] #song-root .set-row .icon-button[data-act="song-slot-clear"] { color: var(--muted); }
-:root[data-appearance="prism"] #song-root .set-row.is-slot.is-selecting { margin-inline: -8px; padding-inline: 8px; border-radius: 14px; background: var(--pill); }
-:root[data-appearance="prism"] #song-root .slot-tag { border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--surface); color: var(--ink); font-weight: 600; }
-:root[data-appearance="prism"] #song-root .slot-tag[aria-pressed="true"] { border-color: var(--accent-fill); background: var(--accent-fill); color: var(--on-accent); }
 :root[data-appearance="prism"] #song-root .confirm { flex-direction: column; align-items: stretch; margin-top: 14px; padding: 14px; border: 0; border-radius: 16px; background: var(--pill); color: var(--ink); font-size: 0.875rem; }
 :root[data-appearance="prism"] #song-root .confirm p { margin: 0; }
 :root[data-appearance="prism"] #song-root .confirm.is-changed { background: var(--warn-soft); color: var(--warn); }
@@ -106,14 +90,8 @@
 :root[data-appearance="prism"] #song-root .confirm.is-done { display: flex; flex-direction: row; align-items: center; gap: 10px; background: var(--ok-soft); color: var(--ok); font-weight: 600; }
 
 /* ---- Library controls ---- */
-:root[data-appearance="prism"] #song-root .song-controls input[type=search] { min-height: 48px; padding-inline: 16px; border: 1px solid var(--line); border-radius: 24px; background: var(--surface); box-shadow: none; }
-:root[data-appearance="prism"] #song-root .song-controls input[type=search]:focus { border-color: var(--muted); }
 :root[data-appearance="prism"] #song-root .chip { min-height: 36px; padding: 0 14px; border: 0; border-radius: 18px; background: var(--pill); color: var(--muted); font-weight: 600; }
 :root[data-appearance="prism"] #song-root .chip.is-active { background: var(--accent-fill); color: var(--on-accent); }
-:root[data-appearance="prism"] #song-root .sort select { border-radius: 18px; }
-:root[data-appearance="prism"] #song-root .pager { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: var(--muted); font-size: 0.8125rem; }
-:root[data-appearance="prism"] #song-root .pager .icon-button { width: 40px; height: 40px; border: 1px solid var(--line); border-radius: 50%; background: var(--surface); color: var(--ink); }
-:root[data-appearance="prism"] #song-root .banner { border: 0; border-radius: 16px; background: var(--pill); color: var(--ink); }
 :root[data-appearance="prism"] #song-root .section-heading { margin: 4px 0 12px; color: var(--muted); font-size: 0.8125rem; font-weight: 500; letter-spacing: 0; text-transform: none; }
 
 /* ---- History bars ---- */

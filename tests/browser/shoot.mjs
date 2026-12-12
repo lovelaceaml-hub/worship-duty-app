@@ -115,7 +115,7 @@ for (const [label, viewport] of [['phone', PHONE], ['desktop', DESKTOP]]) {
   await page.locator('#song-root .guide-confirmed').waitFor();
   await page.waitForTimeout(600);
   await shoot(page, label + '-presider-share');
-  for (const name of ['library', 'services', 'history']) {
+  for (const name of ['services', 'history']) {
     await section(page, 'song-section', name);
     await shoot(page, label + '-presider-' + name);
   }

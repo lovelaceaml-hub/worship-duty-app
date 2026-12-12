@@ -578,8 +578,9 @@ test('a song editor with no Presider duty sees a clear empty Home, and history d
   await empty.locator('[data-act="song-section"][data-section="services"]').click();
   await page.locator('#song-root .svc-card').first().waitFor();
   await section(page, 'song-section', 'home');
-  await page.locator('#song-root .guide-empty [data-act="song-section"][data-section="library"]').click();
-  await page.locator('#song-root .library-songs').waitFor();
+  // Every song is on Home to look through, with no way to add it anywhere.
+  await page.locator('#song-root .guide-browse .guide-result.is-static .time').first().waitFor();
+  assert.equal(await page.locator('#song-root .guide-browse [data-act="song-add"]').count(), 0);
   await section(page, 'song-section', 'history');
   const longest = page.locator('#song-root .card', { has: page.locator('.card-subtitle', { hasText: 'Not sung for the longest' }) });
   await longest.locator('.hint', { hasText: 'never been sung' }).waitFor();

@@ -35,7 +35,7 @@ export const session = {
   member: null          // verified claims: memberId, memberName, roles, departments
 };
 
-export const loaded = { schedule: false, members: false, settings: false, rosters: false };
+export const loaded = { schedule: false, members: false, settings: false, rosters: false, requests: false };
 
 export const ui = {
   tab: 'schedule',      // my (My Duty, and the account views), schedule, songs, manage
