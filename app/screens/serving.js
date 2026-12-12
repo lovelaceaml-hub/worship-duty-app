@@ -50,7 +50,7 @@ function heatmap(result) {
   return html`<section class="serving-section">
     <h3 class="serving-heading">Serving in ${result.year}</h3>
     <div class="heatmap" data-sweep="${result.year}:${served}">
-      <div class="hm-scroll scroll-x" role="group" aria-label="Days of ${result.year}" tabindex="0">
+      <div class="hm-scroll scroll-x edge-fade" role="group" aria-label="Days of ${result.year}" tabindex="0">
       <svg class="hm-svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="${served} days served in ${result.year}" focusable="false">
         <defs><linearGradient id="hm-half" x1="0" x2="1" y1="0" y2="0"><stop offset=".5" stop-color="currentColor"/><stop offset=".5" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>
         ${raw(dots)}
