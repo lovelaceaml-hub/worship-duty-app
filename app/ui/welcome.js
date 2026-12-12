@@ -41,7 +41,13 @@ function markSeen(name) {
 
 function markup() {
   return html`<div class="wn-card">
-    <img class="wn-sheep" src="${SHEEP}" alt="" width="72" height="72">
+    <div class="wn-hero" aria-hidden="true">
+      <span class="wn-glow"></span>
+      <span class="wn-sparkles"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+      <span class="wn-bounce"><img class="wn-sheep" src="${SHEEP}" alt="" width="84" height="84"></span>
+      <span class="wn-shadow"></span>
+      <span class="wn-hi">Hi!</span>
+    </div>
     <h2 id="wn-title" class="wn-title">What's new</h2>
     <ul class="wn-list">${HIGHLIGHTS.map(([color, text]) => html`<li><span class="wn-dot" data-pastel="${color}" aria-hidden="true"></span>${text}</li>`)}</ul>
     <div class="wn-actions">

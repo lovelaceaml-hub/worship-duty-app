@@ -115,7 +115,7 @@ function serviceBlock(service, next) {
 /* The day card under the calendar. */
 export function dayCard(sel) {
   if (!sel.date) return '';
-  return html`<section class="sch-daycard" data-date="${sel.date}" aria-labelledby="sch-day-title">
+  return html`<section class="sch-daycard" data-date="${sel.date}"${sel.service ? html` data-pastel="${servicePastel(sel.service, startTime(sel.service))}"` : ''} aria-labelledby="sch-day-title">
     <h3 class="sch-daycard-title" id="sch-day-title" tabindex="-1">${longDate(sel.date)}</h3>
     <div class="sch-daycard-body">
       ${timeTabs(sel.onDay, sel.service)}

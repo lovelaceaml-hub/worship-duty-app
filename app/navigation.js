@@ -30,9 +30,18 @@ defineActions({
   account: {
     allowed: el => !!ACCOUNT_VIEWS[el.dataset.view],
     run: el => {
+      // Where the member came from, for Tasks' back (a swipe right).
+      if (el.dataset.view === 'tasks' && ui.account !== 'tasks') ui.accountFrom = { tab: ui.tab, account: ui.account };
       goTo('my', { account: el.dataset.view });
       const heading = document.querySelector('#view h2');
       if (heading) heading.focus({ preventScroll: true });
+    }
+  },
+  'account-back': {
+    run: () => {
+      const from = ui.accountFrom || { tab: 'my', account: '' };
+      ui.accountFrom = null;
+      goTo(from.tab, from.account ? { account: from.account } : {});
     }
   },
   'sign-out': { public: true, run: () => { if (mayLeave('sign-out')) signOut(); } },

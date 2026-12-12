@@ -338,7 +338,7 @@ export function render() {
   const body = view === 'availability' ? availability() : view === 'view-as' && canViewAs() ? viewAs.render()
     : view === 'help' ? help.render() : view === 'serving' ? serving.render() : view === 'whats-new' ? whatsNew.render() : view === 'tasks' ? tasks.render() : settings();
   return html`<div class="account-view is-${view === 'view-as' && !canViewAs() ? 'settings' : view || 'settings'}">
-    <div class="account-head"><h2 class="screen-title" tabindex="-1">${title}</h2></div>
+    <div class="account-head">${view === 'tasks' ? html`<button type="button" class="account-back" data-act="account-back" data-swipe-back aria-label="Back">${icon('chevron-left')}</button>` : ''}<h2 class="screen-title" tabindex="-1">${title}</h2></div>
     ${body}
   </div>`;
 }

@@ -151,6 +151,19 @@ test('on a service\'s page a swipe right goes back instead of opening the menu',
   await context.close();
 });
 
+test('on Tasks a swipe right goes back to the page it was opened from', async () => {
+  const { context, page, errors, cdp } = await phone('S. Grace');
+  await page.locator('#view .sch-card').first().waitFor();
+  await page.locator('.header [data-slot="header-tasks"]').click();
+  await page.locator('#view .account-view.is-tasks').waitFor();
+  await drag(cdp, { x: 60, y: 420 }, { x: 240, y: 428 });
+  await page.locator('#view .account-view.is-tasks').waitFor({ state: 'detached' });
+  assert.equal(await page.locator('[data-slot="menu"]').isHidden(), true, 'no menu');
+  assert.equal(await page.evaluate(() => document.documentElement.dataset.screen), 'schedule');
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
 test('a swipe across the page does not change tabs or months', async () => {
   const { context, page, errors, cdp } = await phone('S. Grace', { scheduleView: 'month' });
   const label = () => page.locator('#view .sch-period .mc-label').innerText();

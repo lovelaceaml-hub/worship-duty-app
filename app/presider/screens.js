@@ -182,6 +182,27 @@ function ageDetail(song) {
   })}</ul>`;
 }
 
+/* The slider over the whole list: a stop every 100 songs, then Appendix. */
+function jumpMark(song) {
+  if (/^appx/i.test(song.id) || /appendix/i.test(song.category || '')) return 'appx';
+  const number = parseInt(song.number, 10);
+  return Number.isFinite(number) ? String(Math.floor((number - 1) / 100)) : null;
+}
+function jumpMarks() {
+  return [...new Set(planner.songs.map(jumpMark).filter(mark => mark !== null))];
+}
+function jumpSlider() {
+  if (view.pick.trim()) return '';
+  const marks = jumpMarks();
+  if (marks.length < 2) return '';
+  const label = mark => mark === 'appx' ? 'Appx' : String(Number(mark) * 100 + 1);
+  return html`<div class="guide-jump">
+    <input type="range" min="0" max="${marks.length - 1}" step="1" value="0" data-input="song-jump" data-marks="${marks.join(',')}"
+      aria-label="Jump through the songs" aria-valuetext="From ${label(marks[0])}">
+    <div class="guide-jump-marks" aria-hidden="true">${marks.map(mark => html`<span>${label(mark)}</span>`)}</div>
+  </div>`;
+}
+
 /* The whole song list, or the songs that match "Number or title", for
    the slot being chosen. */
 function results(setlist) {
@@ -194,10 +215,14 @@ function results(setlist) {
   const found = byNumber.concat(byTitle, byLyrics);
   if (!found.length) return html`<p class="hint guide-hint">No songs match.</p>`;
   const target = view.slot ? SLOT_NAMES[view.slot] + ' song' : 'preparation song';
+  let lastMark = null;
   return found.map(song => {
+    const mark = query ? null : jumpMark(song);
+    const first = mark !== null && mark !== lastMark;
+    if (first) lastMark = mark;
     const used = song.id === setlist.glorySong ? 'Glory' : song.id === setlist.thanksSong ? 'Thanks' : (setlist.songs || []).includes(song.id) ? 'Preparation' : '';
     const tag = used ? 'Used for ' + used : '';
-    return html`<div class="guide-hit"><button type="button" class="guide-result" data-act="song-add" data-id="${song.id}" data-list="${setlist.id}"
+    return html`<div class="guide-hit"${first ? html` data-jump="${mark}"` : ''}><button type="button" class="guide-result" data-act="song-add" data-id="${song.id}" data-list="${setlist.id}"
       aria-label="${(view.slot ? 'Use ' : 'Add ') + song.title + ' as the ' + target}"><span class="num">${songNumber(song)}</span>
       <span class="title">${song.title}${lines[song.id] ? html`<span class="guide-lyric">${lines[song.id]}</span>` : ''}</span>${tag ? html`<span class="guide-tag">${tag}</span>` : ''}</button>
       ${ageDot(song, true)}${view.ageOpen === song.id ? ageDetail(song) : ''}</div>`;
@@ -226,6 +251,7 @@ function pickStep(setlist, service) {
     </section>
     <input type="search" class="guide-search" data-input="song-pick-search" value="${view.pick}" placeholder="Number, title or lyrics"
       aria-label="Find a ${view.slot ? SLOT_NAMES[view.slot] + ' song' : 'preparation song'}" autocomplete="off">
+    ${jumpSlider()}
     <div class="guide-results">${results(setlist)}</div>
     <button type="button" class="primary guide-next" data-act="song-step" data-id="${setlist.id}" data-step="confirm"${(setlist.songs || []).length ? '' : ' disabled'}>Review songs</button>`;
 }

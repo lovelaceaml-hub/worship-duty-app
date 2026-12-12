@@ -382,6 +382,7 @@ function dutyRow(item, past, index) {
   const turning = turned === key && (open || !reducedMotion());
   const shownOpen = turning ? !open : open;
   return html`<article class="${past ? 'duty-item is-past' : 'card duty-item'}${shownOpen ? ' is-open' : ''}${soon ? ' is-soon' : ''}${!past && key === nextKey ? ' is-next' : ''}" data-pastel="${tint(item.service)}"${turning ? raw(' data-turn') : ''} style="--i: ${Math.min(index, 10)}"${swipe}>
+    ${!past && key === nextKey ? raw('<span class="duty-sparkles" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>') : ''}
     <button type="button" class="duty-item-head" data-act="duty-row" data-key="${key}" aria-expanded="${open}" aria-controls="${id}">${head}</button>
     ${open || turning ? html`<div class="expand"><div class="expand-inner"><div class="duty-item-body" id="${id}">
       ${past ? html`<p class="duty-time">${whenLine(item.service)}</p>` : ''}
@@ -449,7 +450,7 @@ function upcomingList(duties, within) {
       if (day.date <= weekEnd) classes.push('is-soon');
       if (day.kind) classes.push('is-' + day.kind);
       if (!day.items.length) classes.push('is-free');
-      return html`<div class="${classes.join(' ')}">
+      return html`<div class="${classes.join(' ')}" style="--d: ${at}">
         <div class="duty-tl-date" aria-hidden="true"><span class="duty-tl-box" data-pastel="${tint(first)}"><b>${dayOfMonth(day.date)}</b><span>${weekdayShort(day.date)}</span></span><span class="duty-tl-rail"></span></div>
         <div class="duty-tl-cards">${day.items.length
           ? day.items.map(item => html`<div class="duty-tl-row">${dutyRow(item, false, index++)}</div>`)
