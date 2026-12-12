@@ -30,6 +30,7 @@ import { icon } from '../../ui/icons.js';
 import { shownDepartment } from '../schedule/index.js';
 import { sheepArt } from '../../ui/sheep-art.js';
 import { setLittle, talkFor } from '../../ui/little.js';
+import { countdownOn, countdownFill, onCountdown } from '../../ui/countdown.js';
 
 const SHEEP = SHEEPS.none;
 const TAGLINE = 'Always here to lend a little help.';
@@ -253,19 +254,37 @@ function shortcuts() {
 
 /* L2: what is waiting for this member (services/alerts.js), as Little's own
    messages: the sheep, then a bubble per item with its colour dot, its words
-   and a button to where it is handled. They rise one after another. */
+   and a button to where it is handled. They rise one after another. With
+   several, the selected item's button fills left to right and then the next
+   one is selected (ui/countdown.js); a tap or swipe there stops it. */
+let littleAt = 0;
 function noticed() {
   const alerts = allAlerts();
   if (!alerts.length) return '';
+  const plays = alerts.length > 1 && countdownOn('little-items');
+  const on = littleAt % alerts.length;
   return html`<section class="assistant-noticed" aria-label="Little noticed">
-      <ul class="little-items">${alerts.map((alert, at) => html`<li class="little-note" data-alert="${alert.kind}" style="animation-delay:${at * 60}ms">
+      <ul class="little-items"${plays ? html` data-countdown="little-items"` : ''}>${alerts.map((alert, at) => html`<li class="little-note" data-alert="${alert.kind}" style="animation-delay:${at * 60}ms">
         <img class="little-avatar" src="${SHEEP}" alt="" width="28" height="28">
         <div class="little-bubble"><span class="sr-only">Little: </span>
           <span class="little-dot" aria-hidden="true"></span>
           <span class="little-text"><small>${alert.label}</small>${alert.text}</span>
-          <button type="button" class="${at ? 'little-go' : 'little-go is-first'}" data-act="little-follow" data-target="${alert.target}" aria-label="${alert.action}: ${alert.text}">${alert.action}</button>
+          <button type="button" class="${at === on ? 'little-go is-on' : 'little-go'}" data-act="little-follow" data-target="${alert.target}" aria-label="${alert.action}: ${alert.text}">${at === on && plays ? countdownFill() : ''}${alert.action}</button>
         </div></li>`)}</ul></section>`;
 }
+
+/* The countdown moves the selection to the next item in place, so the chat
+   around it is not drawn again. */
+onCountdown('little-items', set => {
+  const buttons = Array.from(set.querySelectorAll('.little-go'));
+  if (buttons.length < 2) return;
+  const was = Math.max(0, buttons.findIndex(button => button.classList.contains('is-on')));
+  littleAt = (was + 1) % buttons.length;
+  buttons[was].classList.remove('is-on');
+  buttons[was].querySelector('.countdown-fill')?.remove();
+  buttons[littleAt].classList.add('is-on');
+  buttons[littleAt].insertAdjacentHTML('afterbegin', String(countdownFill()));
+});
 
 /* Recent activity: the member's duty changes, their requests, What's new
    and, for leaders, requests waiting for them (ui/header-tools.js). A dot

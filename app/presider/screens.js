@@ -49,7 +49,7 @@ function servicePager(service) {
   if (mine.length < 2) return '';
   const index = mine.indexOf(service);
   return html`<div class="guide-pager"><span class="guide-pager-text">Service ${index + 1} of ${mine.length}</span>
-    ${dotsPager({ act: html`data-act="song-guide-step"`, index, count: mine.length, label: 'Your Presider services', back: 'Previous service', next: 'Next service' })}</div>`;
+    ${dotsPager({ act: html`data-act="song-guide-step"`, index, count: mine.length, label: 'Your Presider services', back: 'Previous service', next: 'Next service', countdown: 'presider-guide' })}</div>`;
 }
 
 function header() {
