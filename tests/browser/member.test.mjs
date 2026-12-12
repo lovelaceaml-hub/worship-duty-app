@@ -166,6 +166,20 @@ test('a draft left on the device is never shown to the next member who signs in'
   await context.close();
 });
 
+test('a whole day off replaces that day\'s time-specific entries, so the planner sees the day off too', async () => {
+  const partDay = { recurring: {}, exceptions: { '2026-07-25': { morning: 'available' } } };
+  const { context, page, errors } = await as('E. Joseph', { fixture: { patch: { 'departments/Worship/members/member:E. Joseph': { availability: partDay } } } });
+  await openAccount(page, 'availability');
+  await page.locator('[data-act="availability-day"][data-date="2026-07-25"]').click();
+  await page.locator('.avail-off-count', { hasText: '1 day off' }).waitFor();
+  await page.locator('[data-act="availability-save"]').click();
+  await banner(page, 'saved');
+  const [saved] = await calls(page, 'saveMemberAvailability');
+  assert.deepEqual(saved.departments[0].availability.exceptions['2026-07-25'], { '*': 'unavailable' });
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
 test('a member in two departments is told which one has different times, while they edit too', async () => {
   const away = { recurring: { evening: 'unavailable' }, exceptions: {} };
   const { context, page, errors } = await as('E. Joseph', { fixture: { patch: { 'departments/Media/members/member:E. Joseph': { availability: away } } } });

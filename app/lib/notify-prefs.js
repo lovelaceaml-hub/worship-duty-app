@@ -17,6 +17,19 @@ export function normalizePrefs(saved) {
   return prefs;
 }
 
+/* When a duty's reminder is due, in the app's Pacific wall-clock ms (as
+   pacificNow().wall and startsAt), for a service on `date` starting at
+   `start`. Same rule as functions/notify-prefs.js reminderDueAt: "Morning
+   of" is 7:00 AM on the day, unless the service starts less than two hours
+   after that, which keeps the day-before reminder. */
+export function reminderDueAt(date, start, reminderTime) {
+  if (reminderTime === 'morningOf') {
+    const morning = Date.parse(date + 'T07:00:00Z');
+    if (start - morning >= 2 * 3600 * 1000) return morning;
+  }
+  return start - 24 * 3600 * 1000;
+}
+
 /* The kinds that apply to a member: everyone hears about their own duties;
    reminders and requests while those features are on; song reminders for
    Presiders while the song planner is on. */
