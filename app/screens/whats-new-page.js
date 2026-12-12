@@ -14,7 +14,7 @@ const SECTIONS = [
     text: 'Your duties line up by day along a thin line, like a calendar you scroll. Each service has its own soft color: peach for morning, mint for afternoon and lavender for evening. This week\'s days are filled in.',
     action: ['my', 'See My Duty'] },
   { color: 'mint', title: 'Your own color',
-    text: 'Everyone has a soft color of their own, shown as a small dot by their name in the schedule. You can pick a different one for yourself in Settings.',
+    text: 'Everyone has a soft color of their own, on their initials in the menu and Settings. You can pick a different one in Settings. On a service, your own duty is highlighted in that service\'s color.',
     action: ['settings', 'Pick your color'] },
   { color: 'butter', title: 'Little, the sheep',
     text: 'Tap the sheep above the tabs to ask a question, ask for a change or send feedback. It changes color when something is waiting for you, and it always asks before it saves anything.',

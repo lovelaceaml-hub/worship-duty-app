@@ -23,9 +23,10 @@ import { setManagedDepartment } from '../screens/manage/scope.js';
 import { goTo, mayLeave } from '../render.js';
 import { paintHeaderTools } from './header-tools.js';
 import { memberPastel } from './pastel.js';
+import { tasksDot } from '../screens/tasks.js';
 
 export const SCREEN_NAMES = { schedule: 'Schedule', my: 'My Duty', songs: 'Presider', manage: 'Manage' };
-export const ACCOUNT_VIEWS = { availability: 'Availability', settings: 'Settings', 'view-as': 'View as', help: 'Help', serving: 'Your serving', 'whats-new': "What's new" };
+export const ACCOUNT_VIEWS = { availability: 'Availability', settings: 'Settings', 'view-as': 'View as', help: 'Help', serving: 'Your serving', 'whats-new': "What's new", tasks: 'Tasks' };
 
 /* "Usher Sisters · Leader": the member's departments and role, for the
    side menu and the Settings profile card. */
@@ -75,7 +76,17 @@ export function paintHeader(inApp, link) {
   });
   all('[data-slot="admin-label"]').forEach(label => { label.hidden = !(inApp && canViewAs()); });
   all('[data-slot="ask-little"]').forEach(item => { item.hidden = !(inApp && planAssistantAvailable()); });
-  all('[data-slot="search"]').forEach(button => { button.hidden = !person; }); // ui/search.js
+  // The Tasks button (screens/tasks.js) stands where search was; on the
+  // Tasks page itself, search takes its place (ui/search.js).
+  const onTasks = accountView() === 'tasks';
+  all('[data-slot="search"]').forEach(button => { button.hidden = !person || !onTasks; });
+  const dot = !!person && !onTasks && tasksDot();
+  all('[data-slot="header-tasks"]').forEach(button => {
+    button.hidden = !person || onTasks;
+    button.setAttribute('aria-label', dot ? 'Tasks, something new' : 'Tasks');
+    const mark = button.querySelector('.tasks-dot');
+    if (mark) mark.hidden = !dot;
+  });
   // Before sign-in (passcode, sign-in) the menu has nothing to offer.
   all('.header [data-act="open-side-menu"]').forEach(button => { button.hidden = !person; });
   all('[data-slot="initials"]').forEach(el => { setText(el, initials(person)); el.dataset.pastel = inApp ? memberPastel(ui.me) : ''; });

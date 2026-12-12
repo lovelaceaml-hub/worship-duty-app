@@ -1,10 +1,10 @@
-/* The header: the two-line menu button on the left; search and a Settings
-   gear on the right, with View options before them on the Schedule only;
-   Recent activity inside Little Assistant; the compact header on scroll,
-   and section labels pinned under it, on a phone. */
+/* The header: the two-line menu button on the left; the Tasks button and
+   a Settings gear on the right, with View options before them on the
+   Schedule only; the compact header on scroll on a phone, with no section
+   label pinned under it. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { startServer, launch, openPage, unlock, signIn, tab, openAssistant } from './harness.mjs';
+import { startServer, launch, openPage, unlock, signIn, tab } from './harness.mjs';
 
 async function signedIn(t, member, options = {}) {
   const server = await startServer('.');
@@ -17,9 +17,9 @@ async function signedIn(t, member, options = {}) {
   return opened;
 }
 
-const shownTools = page => page.locator('.header-tools > button:not([hidden])').evaluateAll(els => els.map(el => el.id || el.getAttribute('aria-label')));
+const shownTools = page => page.locator('.header-tools > button:not([hidden])').evaluateAll(els => els.map(el => el.id || el.getAttribute('aria-label').replace(/,.*$/, '')));
 
-test('header: search and a Settings gear on the right (View options first on the Schedule), the menu button on the left', async t => {
+test('header: Tasks and a Settings gear on the right (View options first on the Schedule), the menu button on the left', async t => {
   const { page, errors } = await signedIn(t, 'B. Adam', { scheduleView: 'month' });
   assert.equal(await page.locator('.header .brand, .header [data-slot="member"]').count(), 0, 'no LV mark and no initials');
   const menuButton = page.locator('.header [data-act="open-side-menu"]');
@@ -27,10 +27,10 @@ test('header: search and a Settings gear on the right (View options first on the
   assert.equal(await menuButton.locator('svg.ic-menu').getAttribute('stroke-width'), '1.5');
   assert.equal(Math.round((await menuButton.boundingBox()).width), 44, 'a 44px round glass button');
 
-  // Search, then Settings, on every screen; View options before them on the Schedule.
+  // Tasks, then Settings, on every screen; View options before them on the Schedule.
   for (const name of ['schedule', 'songs', 'manage']) {
     await tab(page, name);
-    assert.deepEqual(await shownTools(page), [...name === 'schedule' ? ['View options'] : [], 'search-open', 'Settings'], name);
+    assert.deepEqual(await shownTools(page), [...name === 'schedule' ? ['View options'] : [], 'Tasks', 'Settings'], name);
   }
   assert.equal(await page.locator('.header :is([data-act="header-more"], [data-act="header-sheet"], [aria-label="More"], [aria-label="Recent activity"])').count(), 0,
     'no More or History buttons');
@@ -91,36 +91,6 @@ test('the page keeps its own filters: the Schedule\'s View options is a popover,
   assert.deepEqual(errors, []);
 });
 
-test('Recent activity opens from inside Little Assistant, with the member\'s duty changes, requests and What\'s new', async t => {
-  const { page, errors } = await signedIn(t, 'S. Leah');
-  await tab(page, 'my');
-  await page.evaluate(() => {
-    localStorage.setItem('wds-alerts-S. Leah', JSON.stringify([{ t: Date.now(), change: 'added', txt: 'New duty: Test duty · Sat, Jul 11' }]));
-  });
-  await openAssistant(page);
-  const assistant = page.getByRole('dialog', { name: 'Little Assistant' });
-  const entry = assistant.getByRole('button', { name: 'Recent activity' });
-  await entry.waitFor();
-  assert.equal(await entry.evaluate(el => el.classList.contains('has-dot')), true, 'a dot while something is unseen');
-  assert.equal(await entry.locator('.assistant-activity-dot').count(), 1);
-  await entry.click();
-  const sheet = page.getByRole('dialog', { name: 'Recent activity' });
-  await sheet.waitFor();
-  assert.match(await sheet.innerText(), /New duty: Test duty/);
-  assert.ok(await sheet.locator('.ux-whats-new').count() > 0, 'What\'s new is part of it');
-  await page.keyboard.press('Escape');
-  await sheet.waitFor({ state: 'hidden' });
-  assert.equal(await assistant.isVisible(), true, 'Little Assistant stays open behind it');
-  assert.equal(await entry.evaluate(el => el === document.activeElement), true, 'focus comes back to the entry');
-  // "Show me" goes to My Duties and closes both.
-  await entry.click();
-  await sheet.getByRole('button', { name: 'Show me' }).click();
-  await page.locator('#view .schedule-calendar.is-mine').waitFor();
-  await page.locator('#schedule-assistant-dialog').waitFor({ state: 'hidden' });
-  assert.equal(await page.locator('dialog[open]').count(), 0);
-  assert.deepEqual(errors, []);
-});
-
 test('a phone header compacts on scroll and section labels scroll away with the page', async t => {
   const { page, errors } = await signedIn(t, 'B. Adam', { scheduleView: 'month' });
   const html = page.locator('html');
@@ -152,7 +122,7 @@ test('a phone header compacts on scroll and section labels scroll away with the 
   assert.deepEqual(errors, []);
 });
 
-test('a 375px phone fits the menu button, View options, search and Settings in the header', async t => {
+test('a 375px phone fits the menu button, View options, Tasks and Settings in the header', async t => {
   const { page } = await signedIn(t, 'B. Adam', { viewport: { width: 375, height: 812 } });
   // Four tabs; the sliding pill sits on the open one.
   assert.deepEqual(await page.locator('nav.tabs .tab:not([hidden])').evaluateAll(tabs => tabs.map(tab => tab.dataset.tab)), ['my', 'schedule', 'songs', 'manage']);
@@ -182,9 +152,12 @@ test('a 375px phone fits the menu button, View options, search and Settings in t
   }
 });
 
-test('on a desktop the header holds the Search everything pill and the gear', async t => {
+test('on a desktop the header holds Tasks and the gear; the Search everything pill is on the Tasks page', async t => {
   const { page, errors } = await signedIn(t, 'B. Adam', { viewport: { width: 1280, height: 900 } });
-  assert.deepEqual(await shownTools(page), ['View options', 'search-open', 'Settings'], 'View options on the Schedule');
+  assert.deepEqual(await shownTools(page), ['View options', 'Tasks', 'Settings'], 'View options on the Schedule');
+  await page.locator('.header-tools [data-slot="header-tasks"]').click();
+  await page.locator('#search-open:not([hidden])').waitFor();
+  assert.deepEqual(await shownTools(page), ['search-open', 'Settings'], 'search takes the Tasks spot on the Tasks page');
   const pill = page.locator('#search-open');
   assert.ok((await pill.boundingBox()).width > 200, 'the search pill');
   assert.match(await pill.locator('.search-open-text').innerText(), /Search everything/);

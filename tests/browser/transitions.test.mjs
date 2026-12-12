@@ -139,12 +139,24 @@ test('a swipe right from the left third opens the side menu; nothing else does',
   await context.close();
 });
 
+test('on a service\'s page a swipe right goes back instead of opening the menu', async () => {
+  const { context, page, errors, cdp } = await phone('S. Grace');
+  await page.locator('#view .sch-card').first().locator('.sch-card-head').click();
+  await page.locator('#view .sch-detail').waitFor();
+  await drag(cdp, { x: 60, y: 420 }, { x: 240, y: 428 });
+  await page.locator('#view .sch-detail').waitFor({ state: 'detached' });
+  assert.equal(await page.locator('[data-slot="menu"]').isHidden(), true, 'no menu');
+  assert.equal(await page.evaluate(() => document.documentElement.dataset.screen), 'schedule');
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
 test('a swipe across the page does not change tabs or months', async () => {
   const { context, page, errors, cdp } = await phone('S. Grace', { scheduleView: 'month' });
   const label = () => page.locator('#view .sch-period .mc-label').innerText();
   const month = await label();
   // Right to left anywhere, and left to right from the right two thirds.
-  for (const [from, to] of [[{ x: 330, y: 420 }, { x: 60, y: 425 }], [{ x: 160, y: 420 }, { x: 330, y: 425 }]]) {
+  for (const [from, to] of [[{ x: 330, y: 420 }, { x: 60, y: 425 }], [{ x: 170, y: 420 }, { x: 300, y: 425 }]]) {
     await drag(cdp, from, to, 6);
     await page.waitForTimeout(400);
     assert.equal(await page.evaluate(() => document.documentElement.dataset.screen), 'schedule', 'no tab swipe');

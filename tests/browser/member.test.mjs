@@ -271,7 +271,7 @@ test('My Duty opens straight on the duty cards, keeps every action inside them, 
   const view = page.locator('#view .schedule-calendar.is-mine');
   // The month, then straight to the list; the extras after it.
   const order = await view.evaluate(root => [...root.children].map(el => el.className.split(' ').filter(name => name !== 'card').join('.')));
-  assert.deepEqual(order.slice(0, 2), ['sch-period', 'duty-lists']);
+  assert.deepEqual(order.slice(0, 3), ['screen-title.tab-title', 'sch-period', 'duty-lists']);
   assert.equal(order[order.length - 1], 'duty-availability', 'notifications live in Settings, not here');
   // No next-duty hero, Today card, Little hint or Upcoming / Past switch above the cards.
   assert.equal(await view.locator('.duty-next, [data-today-card], .little-hints, [data-act="duty-list"]').count(), 0);

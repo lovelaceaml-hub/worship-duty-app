@@ -1,8 +1,8 @@
 /* Pastel accents, here and there (lib/pastel.js, ui/pastel.js). Anything
-   with data-pastel="<color>" gets --pc (a soft fill), --pc-ink (text on
+   with data-pastel="<color>" (and what is inside it) gets --pc (a soft fill), --pc-ink (text on
    that fill) and --pc-dot (a stronger dot). Members each have a color, and
-   so does each service time; the bottom bar's pill is a soft lavender.
-   Grey stays the base everywhere else. Also: My Duty's timeline. */
+   so does each service time (your own duty on a service is highlighted in
+   it). Grey stays the base everywhere else, the bottom bar included. Also: My Duty's timeline. */
 
 html[data-appearance="prism"] {
   --pastel-peach: #fde6d6;   --pastel-peach-dot: #f2a47a;   --pastel-peach-ink: #8a4a24;
@@ -35,10 +35,11 @@ html[data-appearance="prism"] [data-pastel="rose"] { --pc: var(--pastel-rose); -
 html[data-appearance="prism"] [data-pastel="sage"] { --pc: var(--pastel-sage); --pc-dot: var(--pastel-sage-dot); --pc-ink: var(--pastel-sage-ink); }
 html[data-appearance="prism"] [data-pastel="lilac"] { --pc: var(--pastel-lilac); --pc-dot: var(--pastel-lilac-dot); --pc-ink: var(--pastel-lilac-ink); }
 
-/* A member's name: a small dot of their color before it. */
-html[data-appearance="prism"] :is(.person, .sch-person)[data-pastel]:not([data-pastel=""])::before {
-  content: ""; display: inline-block; width: 7px; height: 7px; margin: 0 6px 1px 0; border-radius: 50%; background: var(--pc-dot); vertical-align: middle;
+/* The member's own duty on a service: the soft color of that service. */
+html[data-appearance="prism"] [data-pastel] :is(.sch-rows > .is-mine, .sch-group-rows > .is-mine, .duty-row.is-mine) {
+  background: var(--pc); box-shadow: inset 3px 0 0 var(--pc-dot);
 }
+html[data-appearance="prism"] [data-pastel] :is(.sch-rows > .is-mine, .sch-group-rows > .is-mine) :is(dt, dd, b, .sch-group-duty, .sch-person) { color: var(--pc-ink); }
 /* Their initials: a soft disc of their color. */
 html[data-appearance="prism"] :is(.account-initials, .profile-initials, .serving-initials)[data-pastel]:not([data-pastel=""]) {
   border-color: transparent; background: var(--pc); color: var(--pc-ink);
@@ -54,27 +55,68 @@ html[data-appearance="prism"] #view .pastel-swatch[aria-checked="true"] { box-sh
 /* A service time's dot, before "Morning · 9:00 AM". */
 html[data-appearance="prism"] .svc-dot { display: inline-block; width: 7px; height: 7px; margin: 0 6px 1px 0; border-radius: 50%; background: var(--pc-dot); vertical-align: middle; }
 
-/* The bottom bar's pill. */
-@media (max-width: 640px) {
-  html[data-appearance="prism"] .tab-pill { background: var(--pastel-lavender); }
-  html[data-appearance="prism"] .tab.is-active { color: var(--pastel-lavender-ink); }
-}
 
-/* ---- My Duty's timeline, as in Manage ---- */
+/* ---- My Duty's timeline, as in Manage ----
+   Each day: its date box on the left, on the rail joining the days. A line
+   runs from the box to each of that day's cards (Anthony's sketch,
+   2026-12-12): a short tick into the first, then down a 16px gutter with a
+   tick into each one after. Each card is one line: the duty, then its time
+   after a dot in the service's color. */
 html[data-appearance="prism"] .duty-timeline { display: flex; flex-direction: column; }
-html[data-appearance="prism"] .duty-tl-day { display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 10px; }
-html[data-appearance="prism"] .duty-tl-date { display: flex; flex-direction: column; align-items: center; padding-top: 12px; }
+html[data-appearance="prism"] .duty-tl-day { --mid: 26px; display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 0; }
+html[data-appearance="prism"] .duty-tl-date { display: flex; flex-direction: column; align-items: center; padding-top: calc(var(--mid) - 19px); }
 html[data-appearance="prism"] .duty-tl-box {
-  display: flex; flex-direction: column; align-items: center; box-sizing: border-box; width: 38px; padding: 4px 0; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); line-height: 1.1;
+  display: flex; flex-direction: column; justify-content: center; align-items: center; box-sizing: border-box; width: 38px; height: 38px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); line-height: 1.05;
 }
 html[data-appearance="prism"] .duty-tl-box b { color: var(--ink); font-size: 0.9375rem; font-weight: 650; }
-html[data-appearance="prism"] .duty-tl-box span { color: var(--faint); font-size: 0.5938rem; font-weight: 600; text-transform: uppercase; }
+html[data-appearance="prism"] .duty-tl-box span { color: var(--faint); font-size: 0.5625rem; font-weight: 600; text-transform: uppercase; }
 /* This week: the box filled with the day's service color. */
 html[data-appearance="prism"] .duty-tl-day.is-soon .duty-tl-box { border-color: transparent; background: var(--pc); }
 html[data-appearance="prism"] .duty-tl-day.is-soon .duty-tl-box :is(b, span) { color: var(--pc-ink); }
 html[data-appearance="prism"] .duty-tl-rail { flex: 1; width: 1px; min-height: 10px; margin: 4px 0 0; background: var(--line); }
 html[data-appearance="prism"] .duty-group:last-of-type .duty-tl-day:last-child .duty-tl-rail { background: linear-gradient(var(--line), transparent); }
-html[data-appearance="prism"] .duty-tl-cards { min-width: 0; }
-/* The card no longer carries its own date tile. */
-html[data-appearance="prism"] #view .duty-timeline .duty-item-head { grid-template-columns: minmax(0, 1fr) auto 16px; min-height: 64px; }
+html[data-appearance="prism"] .duty-tl-cards { min-width: 0; padding-left: 16px; }
+html[data-appearance="prism"] .duty-tl-row { position: relative; }
+html[data-appearance="prism"] .duty-tl-row::before { content: ""; position: absolute; top: var(--mid); left: -8px; width: 8px; height: 1px; background: var(--line); }
+html[data-appearance="prism"] .duty-tl-row:first-child::before { left: -17px; width: 17px; }
+/* Down the gutter to the next card's tick (8px apart). */
+html[data-appearance="prism"] .duty-tl-row:not(:last-child)::after { content: ""; position: absolute; top: var(--mid); bottom: calc(-8px - var(--mid)); left: -8px; width: 1px; background: var(--line); }
+html[data-appearance="prism"] #view .duty-timeline .duty-item { margin: 0 0 8px; }
+html[data-appearance="prism"] #view .duty-timeline .duty-item-head { grid-template-columns: minmax(0, 1fr) auto 16px; gap: 10px; min-height: 52px; padding: 8px 14px; }
+/* The duty and time keep their room; a long chip shortens with "…". */
+html[data-appearance="prism"] #view .duty-timeline .duty-item-head { grid-template-columns: auto minmax(0, 1fr) 16px; }
+html[data-appearance="prism"] #view .duty-timeline .duty-item-head > :is(.duty-chip, .service-now) { justify-self: end; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html[data-appearance="prism"] .duty-item-text.is-line { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+html[data-appearance="prism"] .duty-item-text.is-line .duty-title { flex: 0 1 auto; min-width: 0; }
+html[data-appearance="prism"] #view .duty-item-text.is-line .duty-time { flex: none; }
+html[data-appearance="prism"] .duty-timeline .svc-dot { background: var(--pc-dot); }
 html[data-appearance="prism"] #view .duty-timeline .duty-item-body { padding-left: 14px; }
+html[data-appearance="prism"] #view .duty-timeline .duty-item-head > .duty-chip { display: block; line-height: 18px; }
+html[data-appearance="prism"] #view .duty-timeline .duty-item-head > .duty-chevron { grid-column: 3; }
+
+/* The page's own title at the top of My Duty and the Schedule (Anthony,
+   2026-12-12: "Keep page title at top"); the month changer sits under it,
+   a step smaller. Scrolled, the title moves into the header bar. */
+html[data-appearance="prism"] #view .tab-title { margin: 4px 0 8px; }
+html[data-appearance="prism"] #view .schedule-calendar > .sch-period .mc-label { font-size: 1.0625rem; }
+
+/* ---- Tasks (screens/tasks.js) ---- */
+html[data-appearance="prism"] .header-tasks { position: relative; }
+html[data-appearance="prism"] .header-tasks .tasks-dot { position: absolute; top: 9px; right: 9px; width: 8px; height: 8px; border-radius: 50%; background: #3b82f6; box-shadow: 0 0 0 2px var(--surface); }
+html[data-appearance="prism"] .header-tasks .tasks-dot[hidden] { display: none; }
+.tasks-page { display: flex; flex-direction: column; gap: 6px; padding-bottom: 24px; }
+html[data-appearance="prism"] #view .tk-head {
+  display: inline-flex; align-items: center; gap: 4px; min-height: 40px; padding: 0 2px; border: 0; background: none; color: var(--muted); font: inherit; font-size: 0.9375rem; font-weight: 500;
+}
+html[data-appearance="prism"] .tk-chevron { width: 16px; height: 16px; transition: transform var(--dur-quick, .15s) var(--ease-standard, ease); }
+html[data-appearance="prism"] .tk-head[aria-expanded="false"] .tk-chevron { transform: rotate(-90deg); }
+.tk-body { display: flex; flex-direction: column; gap: 10px; padding: 2px 0 12px; }
+.tk-list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.tk-row { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 2px; }
+.tk-copy { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; }
+.tk-copy strong { overflow: hidden; color: var(--ink); font-size: 1rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.tk-copy small { overflow: hidden; color: var(--muted); font-size: 0.875rem; text-overflow: ellipsis; white-space: nowrap; }
+html[data-appearance="prism"] .tk-row .try-pill { flex: none; margin: 0; }
+.tk-label { margin: 4px 2px 0; color: var(--muted); font-size: 0.8125rem; }
+.tk-empty { margin: 0; padding: 14px 16px; border-radius: 16px; background: var(--pill); color: var(--muted); font-size: 0.9062rem; }
+html[data-appearance="prism"] .tk-body > .try-pill { align-self: flex-start; margin: 0; }

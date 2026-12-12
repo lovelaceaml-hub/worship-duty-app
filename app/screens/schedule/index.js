@@ -8,7 +8,7 @@
    Week or Month is paged by the month changer (ui/month-changer.js). Until
    the member pages, both follow the next service: the one under way (for
    20 minutes after it starts, shown as "Now"), else the next to start. */
-import { html, plural } from '../../html.js';
+import { html } from '../../html.js';
 import { defineActions } from '../../actions.js';
 import { data, ui, feature, readText, writeText } from '../../store.js';
 import { render as redraw, goTo } from '../../render.js';
@@ -153,16 +153,6 @@ export function selection() {
   const onDay = items.filter(service => service.date === date);
   const service = onDay.find(item => serviceId(item) === ui.schedule.time) || onDay.find(isCurrent) || onDay[0] || null;
   return { mode: view, from, to, offset, items, upcoming, held, next: first || null, date, days, onDay, service };
-}
-
-/* "2 served · 6 to go", from the member's own duties in the services
-   held and to come in the view; without any, how many services. */
-export function tally(sel) {
-  const where = data.services.filter(service => service.date >= sel.from && service.date <= sel.to && Number.isFinite(startsAt(service)));
-  const mine = dutiesOf(ui.me, where);
-  if (!mine.length) return sel.items.length ? plural(sel.items.length, 'service') : '';
-  const served = mine.filter(item => !isCurrent(item.service)).length;
-  return served + ' served · ' + (mine.length - served) + ' to go';
 }
 
 /* The service whose page is open. */

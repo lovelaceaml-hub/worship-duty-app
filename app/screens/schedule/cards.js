@@ -7,7 +7,7 @@
    known. */
 import { html, raw } from '../../html.js';
 import { ui, nameOf, feature } from '../../store.js';
-import { memberPastel } from '../../ui/pastel.js';
+import { servicePastel } from '../../lib/pastel.js';
 import { renderSoon } from '../../render.js';
 import { serviceId, serviceClock, startTime } from '../../lib/services.js';
 import { longDate } from '../../lib/dates.js';
@@ -90,7 +90,7 @@ function departmentRows(service) {
     <h4 class="sch-dept-name">${department.name}</h4>
     <dl class="sch-rows">${duties.map(duty => {
       const mine = service.assignments[duty] === ui.me;
-      return html`<div${mine ? raw(' class="is-mine"') : ''}><dt>${dutyName(duty)}</dt><dd><span class="person" data-pastel="${memberPastel(service.assignments[duty])}">${mine ? html`<b>You</b>` : nameOf(service.assignments[duty])}</span></dd></div>`;
+      return html`<div${mine ? raw(' class="is-mine"') : ''}><dt>${dutyName(duty)}</dt><dd>${mine ? html`<b>You</b>` : nameOf(service.assignments[duty])}</dd></div>`;
     })}</dl>
   </section>`);
 }
@@ -101,7 +101,7 @@ function serviceBlock(service, next) {
   const id = serviceId(service);
   const title = service.worship && service.worship !== service.service ? service.worship : service.service;
   const kind = title === service.service ? '' : service.service;
-  return html`<article class="sch-card${isCurrent(service) ? '' : ' is-held'}" data-service="${id}" data-date="${service.date}" data-vt="service-${id}"${next ? raw(' data-next') : ''}>
+  return html`<article class="sch-card${isCurrent(service) ? '' : ' is-held'}" data-pastel="${servicePastel(service, startTime(service))}" data-service="${id}" data-date="${service.date}" data-vt="service-${id}"${next ? raw(' data-next') : ''}>
     <button type="button" class="sch-card-head" data-act="schedule-service" data-service="${id}">
       <h4 class="sch-card-title"><b>${title}</b>${kind ? html`<span class="sch-card-kind"> · ${kind}</span>` : ''}${nowTag(service)}</h4>
       <span class="sch-card-time">${serviceClock(service)}</span>${OPEN}

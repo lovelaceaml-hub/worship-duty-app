@@ -3,7 +3,9 @@
      and travels at least 70px, mostly sideways, opens the side menu (the
      header's menu button), on every screen (Anthony, 2026-12-12). It is the
      only page swipe: no swipe changes tabs or months. A strip that scrolls
-     sideways and is not at its start keeps the swipe for itself.
+     sideways and is not at its start keeps the swipe for itself. On a page
+     with a back button marked data-swipe-back (a service's page), the same
+     swipe goes back instead.
    - Swipe actions: a row marked data-swipe-actions="act:Label;act:Label"
      slides left to show a 72px button per action. Each button runs that
      data-act with the row's other data-* values (My Duties: "Can't make it"
@@ -33,6 +35,12 @@ const SKIP = 'input, select, textarea, [contenteditable], dialog, [data-slot="me
 // A control marked data-no-swipe still lets a pull down through, but not
 // the edge swipe or a row's actions.
 const OWN_SWIPE = '[data-no-swipe]';
+
+/* The page's back button, where a swipe right goes back. */
+function backButton() {
+  const button = document.querySelector('#view [data-swipe-back]');
+  return button && !button.disabled && button.offsetParent !== null ? button : null;
+}
 
 /* The header's menu button, when the side menu can open (signed in). */
 function menuButton() {
@@ -128,13 +136,14 @@ function edgeMark() {
   edge = document.createElement('div');
   edge.className = 'edge-back';
   edge.setAttribute('aria-hidden', 'true');
-  edge.innerHTML = String(icon('menu'));
   document.body.append(edge);
   return edge;
 }
 
 function showEdge(dx) {
   const mark = edgeMark();
+  const shape = backButton() ? 'chevron-left' : 'menu';
+  if (mark.dataset.icon !== shape) { mark.innerHTML = String(icon(shape)); mark.dataset.icon = shape; }
   const x = Math.min(dx, MENU_AT + 24);
   mark.style.setProperty('--edge-x', x + 'px');
   mark.dataset.state = dx >= MENU_AT ? 'ready' : 'pull';
@@ -215,7 +224,7 @@ function start(event) {
   const row = inView && !own ? target.closest('[data-swipe-actions]') : null;
   gesture = {
     id: event.pointerId, x0: event.clientX, y0: event.clientY, lock: '', kind: '',
-    edge: inMenuZone(event.clientX) && !own && !(row && row === openRow) && !scrolledStrip(target) && !!menuButton(),
+    edge: inMenuZone(event.clientX) && !own && !(row && row === openRow) && !scrolledStrip(target) && !!(backButton() || menuButton()),
     row: row && actionsOf(row).length ? row : null,
     pull: inView && !refreshing && window.scrollY <= 0,
     base: row && row === openRow ? -rowWidth(row) : 0,
@@ -256,9 +265,9 @@ function end(event, cancelled) {
   quietUntil = Date.now() + 400;
   if (g.kind === 'edge') {
     hideEdge();
-    const menu = menuButton();
+    const target = backButton() || menuButton();
     // Long and mostly sideways; the click is untrusted, so not swallowed.
-    if (!cancelled && g.dx >= MENU_AT && Math.abs(g.dy) < g.dx / 2 && menu) menu.click();
+    if (!cancelled && g.dx >= MENU_AT && Math.abs(g.dy) < g.dx / 2 && target) target.click();
   } else if (g.kind === 'row') {
     const width = rowWidth(g.row);
     const x = g.base + g.dx;

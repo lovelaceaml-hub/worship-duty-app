@@ -1,11 +1,11 @@
 /* One service on its own page: its date and time, the songs when a song
    list exists, the member's own duty with "Can't make it" (the change
    request on My Duties), then each department's duties. */
-import { memberPastel } from '../../ui/pastel.js';
+import { servicePastel } from '../../lib/pastel.js';
 import { html, plural } from '../../html.js';
 import { data, ui, session, feature, canonical, nameOf } from '../../store.js';
 import { DEPARTMENTS, dutyName } from '../../config/duties.js';
-import { dutiesOf, serviceId, serviceClock, isUpcoming } from '../../lib/services.js';
+import { dutiesOf, serviceId, serviceClock, isUpcoming, startTime } from '../../lib/services.js';
 import { shortDate } from '../../lib/dates.js';
 import { hasDuty } from '../../lib/worship.js';
 import { doubleDuties, isMarkedOk } from '../../lib/conflicts.js';
@@ -108,7 +108,7 @@ function groupCards(service, list) {
       const name = assignments[duty];
       const mine = !!name && name === ui.me;
       return html`<li class="${mine ? 'is-mine' : ''}"><span class="sch-group-duty">${dutyName(duty)}</span>
-        <span class="sch-person${name ? '' : ' is-empty'}" data-pastel="${name ? memberPastel(name) : ''}">${mine ? html`<b>You</b>` : name ? nameOf(name) : 'Not filled'}${name ? flagFor(service, conflicts, name) : ''}</span></li>`;
+        <span class="sch-person${name ? '' : ' is-empty'}">${mine ? html`<b>You</b>` : name ? nameOf(name) : 'Not filled'}${name ? flagFor(service, conflicts, name) : ''}</span></li>`;
     })}</ul>
   </section>`);
 }
@@ -120,9 +120,9 @@ export function detailView(service) {
   const count = list.reduce((sum, group) => sum + group.duties.length, 0);
   const calendar = mine.length && session.status === 'verified';
   const choir = feature('choirSong') && service.choirSong && pageDepartments().includes('Worship');
-  return html`<article class="sch-detail" data-service="${id}" aria-labelledby="schedule-detail-title">
+  return html`<article class="sch-detail" data-pastel="${servicePastel(service, startTime(service))}" data-service="${id}" aria-labelledby="schedule-detail-title">
     <div class="sch-detail-bar">
-      <button type="button" class="sch-circle" data-act="schedule-back" data-service="${id}" aria-label="Back to the schedule">${BACK}</button>
+      <button type="button" class="sch-circle" data-act="schedule-back" data-swipe-back data-service="${id}" aria-label="Back to the schedule">${BACK}</button>
       <span class="sch-detail-kind">Service</span>
       ${calendar ? html`<button type="button" class="sch-circle" data-act="calendar-subscribe" aria-label="Add my duties to my calendar">${CALENDAR}</button>` : html`<span class="sch-circle-space"></span>`}
     </div>

@@ -24,6 +24,7 @@ import * as viewAs from './view-as.js';
 import * as help from './help.js';
 import * as serving from './serving.js';
 import * as whatsNew from './whats-new-page.js';
+import * as tasks from './tasks.js';
 import { viewingAs, canViewAs } from '../services/view-as.js';
 import { planAssistantAvailable } from './manage/plan-assistant.js';
 import { pinForm } from './lock.js';
@@ -302,7 +303,7 @@ function colorGroup() {
     <div class="pastel-swatches" role="radiogroup" aria-label="Your color">
       ${PASTELS.map(color => html`<button type="button" class="pastel-swatch" data-pastel="${color}" data-act="pastel-pick" data-color="${color}" role="radio" aria-checked="${color === current}" aria-label="${color[0].toUpperCase() + color.slice(1)}"></button>`)}
     </div>
-    <p class="settings-note">It marks your name in the schedule and your initials in the menu.${chosenPastel(ui.me) ? ' Others see the color picked from your name.' : ''}</p>
+    <p class="settings-note">It colors your initials in the menu and here.${chosenPastel(ui.me) ? ' Others see the color picked from your name.' : ''}</p>
   </div>`);
 }
 
@@ -335,7 +336,7 @@ export function render() {
   const view = accountView();
   const title = TITLES[view] || ACCOUNT_VIEWS[view] || 'Settings';
   const body = view === 'availability' ? availability() : view === 'view-as' && canViewAs() ? viewAs.render()
-    : view === 'help' ? help.render() : view === 'serving' ? serving.render() : view === 'whats-new' ? whatsNew.render() : settings();
+    : view === 'help' ? help.render() : view === 'serving' ? serving.render() : view === 'whats-new' ? whatsNew.render() : view === 'tasks' ? tasks.render() : settings();
   return html`<div class="account-view is-${view === 'view-as' && !canViewAs() ? 'settings' : view || 'settings'}">
     <div class="account-head"><h2 class="screen-title" tabindex="-1">${title}</h2></div>
     ${body}
@@ -345,6 +346,7 @@ export function render() {
 export function mounted() {
   if (accountView() === 'help') help.fit();
   if (accountView() === 'serving') serving.mounted();
+  if (accountView() === 'tasks') tasks.mounted();
 }
 
 function change(update) {

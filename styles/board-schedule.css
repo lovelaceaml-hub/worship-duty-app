@@ -78,16 +78,16 @@ html[data-appearance="prism"] .sch-pop-item small { color: var(--muted); font-si
 html[data-appearance="prism"] .sch-period { padding: 2px 2px 0; }
 
 /* ---- S2: the calendar ----
-   Compact: Sun to Sat in small letters, then a 32px cell per day with
+   Compact: Sun to Sat in small letters, then a 28px cell per day with
    hairline borders. Grey outside the month, ink when chosen, today
    ringed, a short ink bar under the number on a day the member serves and
-   a tiny dot per service (ink when theirs). */
+   a tiny dot per service to its right (ink when theirs). */
 html[data-appearance="prism"] .sch-month { overflow: hidden; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
 html[data-appearance="prism"] .sch-weekdays, html[data-appearance="prism"] .sch-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
 html[data-appearance="prism"] .sch-weekdays { border-bottom: 1px solid var(--hairline); }
 html[data-appearance="prism"] .sch-weekdays span { padding: 4px 0 3px; color: var(--muted); font-size: 0.6875rem; font-weight: 600; letter-spacing: .02em; text-align: center; }
 html[data-appearance="prism"] .sch-cell {
-  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 2px; min-width: 0; height: 32px; min-height: 0; padding: 2px 0 0;
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 2px; min-width: 0; height: 28px; min-height: 0; padding: 2px 0 0;
   border: 0; border-right: 1px solid var(--hairline); border-bottom: 1px solid var(--hairline); border-radius: 0; background: transparent; color: var(--ink); font-variant-numeric: tabular-nums;
 }
 html[data-appearance="prism"] .sch-grid { position: relative; }
@@ -102,7 +102,7 @@ html[data-appearance="prism"] .sch-cell.is-today:not(.is-selected) b { box-shado
 html[data-appearance="prism"] .sch-cell:focus-visible { outline-offset: -3px; }
 html[data-appearance="prism"] .sch-you { position: absolute; top: 23px; left: 50%; width: 12px; height: 2px; margin-left: -6px; border-radius: 1px; background: var(--ink); }
 html[data-appearance="prism"] .sch-cell.is-held:not(.is-selected) .sch-you { background: var(--muted); }
-html[data-appearance="prism"] .sch-dots { position: absolute; top: 26px; left: 0; right: 0; display: flex; justify-content: center; gap: 2px; }
+html[data-appearance="prism"] .sch-dots { position: absolute; top: 4px; left: calc(50% + 15px); display: flex; flex-direction: column; gap: 2px; }
 html[data-appearance="prism"] .sch-dots i { width: 4px; height: 4px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 28%, transparent); }
 html[data-appearance="prism"] .sch-dots i.is-mine { background: var(--ink); }
 /* The chosen day: one ink circle (.cal-sel) behind the numbers slides to
@@ -112,7 +112,7 @@ html[data-appearance="prism"] .cal-sel {
   position: absolute; z-index: 0; top: 0; left: 0; width: calc(100% / 7); height: calc(100% / var(--rows, 6)); pointer-events: none;
   transform: translate(calc(var(--x, 0) * 100%), calc(var(--y, 0) * 100%)); transition: transform .32s var(--ease-fluid);
 }
-html[data-appearance="prism"] .cal-sel::before { content: ""; position: absolute; top: 2px; left: 50%; width: 28px; height: 28px; margin-left: -14px; border-radius: 50%; background: var(--ink); }
+html[data-appearance="prism"] .cal-sel::before { content: ""; position: absolute; top: 1px; left: 50%; width: 26px; height: 26px; margin-left: -13px; border-radius: 50%; background: var(--ink); }
 html[data-appearance="prism"] .sch-cell.is-selected { color: var(--canvas); }
 html[data-appearance="prism"] .sch-cell.is-selected b { color: var(--canvas); transition-delay: .12s; }
 html[data-appearance="prism"] .sch-cell.is-selected .sch-you { background: var(--canvas); }
@@ -256,7 +256,7 @@ html[data-appearance="prism"] .sch-detail .edit-link { align-self: flex-start; m
 /* ---- wider screens ---- */
 @media (min-width: 900px) {
   html[data-appearance="prism"] .schedule-calendar.is-department { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(320px, 1fr); align-items: start; column-gap: 18px; }
-  html[data-appearance="prism"] .schedule-calendar.is-department > :is(.sch-period, .sch-empty) { grid-column: 1 / -1; }
+  html[data-appearance="prism"] .schedule-calendar.is-department > :is(.sch-period, .sch-empty, .tab-title) { grid-column: 1 / -1; }
   html[data-appearance="prism"] .sch-cell { height: 52px; }
 }
 

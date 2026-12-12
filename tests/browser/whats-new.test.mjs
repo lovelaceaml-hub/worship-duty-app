@@ -2,13 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer, launch, openPage, unlock, signIn, openAssistant } from './harness.mjs';
 
-const activityEntry = page => page.locator('#schedule-assistant-dialog [data-act="assistant-activity"]');
-const sheet = page => page.locator('dialog.ux-sheet[open]');
+const tasksButton = page => page.locator('.header [data-slot="header-tasks"]');
 
-/* What's new lives in Recent activity, opened from inside Little
-   Assistant. Its entry carries a dot until the sheet has been opened once
-   for the current list, and the dot stays gone after a reload. */
-test('What\'s new sits in Recent activity, and its unread dot clears once seen', async t => {
+/* Tasks (the header's checklist button) is the hub for requests, updates,
+   notices and history. Its dot shows while something there is new, such as
+   What's new not yet seen, and stays gone after a reload once the page has
+   been opened. On the Tasks page, search stands in the button's place.
+   Little's Recent activity opens the same page. */
+test('the Tasks button opens Tasks, its dot clears once seen, and search shows there', async t => {
   const server = await startServer('.');
   t.after(server.stop);
   const browser = await launch();
@@ -16,40 +17,38 @@ test('What\'s new sits in Recent activity, and its unread dot clears once seen',
   const { page, errors } = await openPage(browser, server.url);
   await unlock(page);
   await signIn(page, 'S. Leah');
-  assert.equal(await page.locator('.header [aria-label^="Recent activity"]').count(), 0, 'not in the header');
-
-  await openAssistant(page);
-  const button = activityEntry(page);
-  await button.waitFor();
-  assert.equal(await button.evaluate(el => el.classList.contains('has-dot')), true, 'unread dot before it is seen');
-  assert.equal(await button.getAttribute('aria-description'), 'New');
-  assert.equal(await button.locator('.assistant-activity-dot').evaluate(el => getComputedStyle(el).width), '7px', 'a small dot');
+  const button = tasksButton(page);
+  assert.equal(await button.isVisible(), true);
+  assert.equal(await page.locator('#search-open').isVisible(), false, 'search sits inside Tasks');
+  assert.equal(await button.locator('.tasks-dot').isVisible(), true, 'a dot while What\'s new is unseen');
+  assert.equal(await button.getAttribute('aria-label'), 'Tasks, something new');
 
   await button.click();
-  const open = sheet(page);
-  await open.waitFor();
-  assert.equal(await open.locator('#ux-sheet-title').innerText(), 'Recent activity');
-  const news = open.locator('.ux-whats-new');
-  assert.deepEqual(await news.locator('.whats-new-copy strong').allInnerTexts(),
-    ['Ask Little Assistant anything', 'Request a change in one tap', 'Dark mode follows your phone']);
-  assert.deepEqual((await news.locator('.try-pill').allInnerTexts()).map(text => text.trim()), ['Try it →', 'Show me →', 'Got it →']);
+  await page.locator('#view .tasks-page').waitFor();
+  assert.equal(await page.locator('#view .screen-title').innerText(), 'Tasks');
+  assert.deepEqual((await page.locator('#view .tk-head').allInnerTexts()).map(text => text.replace(/ · \d+$/, '').trim()),
+    ['Needs you', 'Waiting on your leader', 'Updates', 'Notices', 'History']);
+  assert.equal(await page.locator('#search-open').isVisible(), true, 'search, top right, on Tasks');
+  assert.equal(await button.isVisible(), false);
   assert.equal(await page.evaluate(() => localStorage.getItem('wds-whats-new-seen')), '2026-12');
-
-  // "Show me" goes to the Schedule's My Duty view and closes the sheet and the assistant.
-  await news.getByRole('button', { name: 'Show me' }).click();
-  await page.locator('#view .schedule-calendar.is-mine').waitFor();
-  await page.locator('dialog.ux-sheet[open]').waitFor({ state: 'detached' }).catch(() => {});
-  assert.equal(await page.locator('dialog.ux-sheet[open]').count(), 0);
+  // A section folds and opens again.
+  const updates = page.locator('#view .tk-head[data-key="updates"]');
+  await updates.click();
+  assert.equal(await page.locator('#view .tk-head[data-key="updates"]').getAttribute('aria-expanded'), 'false');
+  await page.locator('#view .tk-head[data-key="updates"]').click();
+  assert.equal(await page.locator('#view .tk-head[data-key="updates"]').getAttribute('aria-expanded'), 'true');
+  // Notices leads to the What's new page.
+  await page.locator('#view .tk-row [data-view="whats-new"]').click();
+  await page.locator('#view .wn-page').waitFor();
 
   await page.reload();
   await page.locator('nav.tabs:not([hidden])').waitFor();
-  await openAssistant(page);
-  await activityEntry(page).waitFor();
-  assert.equal(await activityEntry(page).evaluate(el => el.classList.contains('has-dot')), false, 'still read after a reload');
+  await page.waitForTimeout(300);
+  assert.equal(await page.evaluate(() => localStorage.getItem('wds-whats-new-seen')), '2026-12', 'still seen after a reload');
   assert.deepEqual(errors, []);
 });
 
-test('"Try it" in What\'s new goes back to the assistant', async t => {
+test('Little\'s Recent activity opens the Tasks page, with the member\'s duty changes', async t => {
   const server = await startServer('.');
   t.after(server.stop);
   const browser = await launch();
@@ -57,12 +56,17 @@ test('"Try it" in What\'s new goes back to the assistant', async t => {
   const { page, errors } = await openPage(browser, server.url);
   await unlock(page);
   await signIn(page, 'S. Leah');
+  await page.evaluate(() => {
+    localStorage.setItem('wds-alerts-S. Leah', JSON.stringify([{ t: Date.now(), change: 'added', txt: 'New duty: Test duty · Sat, Jul 11' }]));
+  });
   await openAssistant(page);
-  await activityEntry(page).click();
-  await sheet(page).locator('.ux-whats-new').getByRole('button', { name: 'Try it' }).click();
-  await page.locator('dialog.ux-sheet[open]').waitFor({ state: 'detached' }).catch(() => {});
-  assert.equal(await page.locator('dialog.ux-sheet[open]').count(), 0);
-  await page.locator('#schedule-assistant-dialog[open]').waitFor();
+  const entry = page.locator('#schedule-assistant-dialog [data-act="assistant-activity"]');
+  await entry.waitFor();
+  assert.equal(await entry.evaluate(el => el.classList.contains('has-dot')), true, 'a dot while something is unseen');
+  await entry.click();
+  await page.locator('#view .tasks-page').waitFor();
+  await page.locator('#schedule-assistant-dialog').waitFor({ state: 'hidden' });
+  assert.match(await page.locator('#view .tk-group[data-key="updates"]').innerText(), /New duty: Test duty/);
   assert.deepEqual(errors, []);
 });
 

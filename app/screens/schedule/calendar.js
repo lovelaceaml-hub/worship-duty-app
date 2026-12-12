@@ -19,7 +19,7 @@ import { monthChanger } from '../../ui/month-changer.js';
 import { icon } from '../../ui/icons.js';
 import { dutyView } from '../my-duties.js';
 import {
-  selection, mode, scope, departments, myDepartments, tally, weekRange, noServices, detailService, weekOf
+  selection, mode, scope, departments, myDepartments, weekRange, noServices, detailService, weekOf
 } from './index.js';
 import { dayCard } from './cards.js';
 import { detailView } from './detail.js';
@@ -74,14 +74,14 @@ function period(sel) {
   if (sel.mode === 'week') {
     const names = { 0: 'This week', 1: 'Next week', '-1': 'Last week' };
     const named = names[sel.offset];
-    const sub = [named ? weekRange(sel.from) : '', tally(sel)].filter(Boolean).join(' · ');
+    const sub = named ? weekRange(sel.from) : '';
     return html`<section class="sch-period" aria-label="Week">
       ${monthChanger({ act: STEP, unit: 'week', id: 'schedule-title', label: named || weekRange(sel.from), sub, offset: sel.offset })}
     </section>`;
   }
   const month = sel.from.slice(0, 7);
   return html`<section class="sch-period" aria-label="${monthName(month)}">
-    ${monthChanger({ act: STEP, id: 'schedule-title', label: monthName(month), sub: tally(sel), offset: sel.offset })}
+    ${monthChanger({ act: STEP, id: 'schedule-title', label: monthName(month), offset: sel.offset })}
   </section>`;
 }
 
@@ -146,6 +146,7 @@ export function render({ entering = false } = {}) {
   const mine = ui.me && scope() === 'mine';
   return html`<div class="schedule-calendar is-${sel.mode} is-${mine ? 'mine' : 'department'}">
     ${viewOptions()}
+    <h2 class="screen-title tab-title">${mine ? 'My Duty' : 'Schedule'}</h2>
     ${period(sel)}
     ${mine ? myDutyView(sel, entering) : departmentView(sel)}
   </div>`;

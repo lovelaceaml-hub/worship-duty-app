@@ -7,7 +7,10 @@ import { startServer, launch, openPage, unlock, signIn } from './harness.mjs';
 
 const SATURDAY = '2026-07-11'; // the harness's today is Tuesday 2026-07-07
 
+/* Search sits on the Tasks page (the header's checklist button). */
 async function open(page) {
+  const tasks = page.locator('.header [data-slot="header-tasks"]');
+  if (await tasks.isVisible()) { await tasks.click(); await page.locator('#view .tasks-page').waitFor(); }
   await page.getByRole('button', { name: 'Search everything', exact: true }).click();
   const field = page.locator('#search-field');
   await field.waitFor({ state: 'visible' });

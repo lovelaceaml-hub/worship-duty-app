@@ -110,7 +110,7 @@ test('the month arrows change the month on My Duty and on the Schedule', async t
     await page.locator('#view .sch-period .mc-step[data-step="-1"]').click();
     await page.locator('#view .sch-period .mc-step[data-step="-1"]').click();
     assert.equal(await label.innerText(), 'June 2026', name + ' back');
-    if (name === 'my') assert.match(await page.locator('#view .sch-period .mc-sub').innerText(), /^(\d+ served · \d+ to go|\d+ services?)$/);
+    if (name === 'my') assert.equal(await page.locator('#view .sch-period .mc-sub').count(), 0, 'no count under the month');
     else assert.equal(await page.locator('#view .sch-cell[data-date="2026-06-01"]').count(), 1, 'June\'s days');
   }
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 375, 'no sideways scroll');
@@ -132,7 +132,10 @@ test('My Duty shows the member\'s duty cards, the same as My Duties', async t =>
   assert.ok(await day.locator('.duty-tl-box').getAttribute('data-pastel'), 'in its service\'s color');
   assert.equal(await first.locator('.duty-day').count(), 0, 'no date tile in the card');
   assert.ok((await first.locator('.duty-title').innerText()).length > 0, 'the duty, in bold');
-  assert.match(await first.locator('.duty-time').innerText(), /^\w[\w ]* · \d{1,2}:\d{2} [AP]M$/);
+  // One line: the duty, then its time after a dot in the service's color.
+  assert.match(await first.locator('.duty-time').innerText(), /^\d{1,2}:\d{2} [AP]M/);
+  const head = await first.locator('.duty-item-head').boundingBox();
+  assert.ok(head.height <= 56, 'one line, ' + head.height + 'px');
   const later = page.locator('#view .duty-group', { has: page.locator('.duty-group-head', { hasText: /^Later in July$/ }) }).locator('.duty-item').first();
   assert.equal(await later.evaluate(card => card.closest('.duty-tl-day').classList.contains('is-soon')), false, 'plain box later');
   // Only this month's duties, and every one is his.
@@ -170,11 +173,11 @@ test('the Schedule shows the month calendar and the chosen day\'s card', async t
   assert.equal(await page.locator('#view .sch-cell.is-outside').first().innerText(), '28', 'June\'s last days, grey');
   assert.equal(await page.locator('#view .sch-cell[aria-pressed="true"]').getAttribute('data-date'), TODAY, 'the next service\'s day');
   const saturday = page.locator('#view .sch-cell[data-date="2026-07-11"]');
-  // Compact: a short ink bar instead of a "You" badge, cells about 32px tall and at least 40px wide, no sideways scroll.
+  // Compact: a short ink bar instead of a "You" badge, cells about 28px tall, dots to the right of the number and at least 40px wide, no sideways scroll.
   assert.equal(await saturday.locator('.sch-you').innerText(), '');
   await page.setViewportSize({ width: 375, height: 812 });
   const box = await saturday.boundingBox();
-  assert.ok(box.height >= 30 && box.height <= 34, 'cell height ' + box.height);
+  assert.ok(box.height >= 26 && box.height <= 30, 'cell height ' + box.height);
   assert.ok(box.width >= 40, 'cell width ' + box.width);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, 'no sideways scroll');
   assert.equal(await saturday.locator('.sch-dots i').count(), 3, 'a dot per service');
@@ -218,7 +221,7 @@ test('View options switches Week and Month, and holds the departments checklist'
   const box = await button.boundingBox();
   assert.ok(Math.round(box.width) === 44 && Math.round(box.height) === 44, 'a 44px round glass button: ' + JSON.stringify(box));
   const order = await page.locator('.header-tools > :not([hidden])').evaluateAll(items => items.map(item => item.dataset.act));
-  assert.deepEqual(order, ['schedule-filters', 'search-open', 'account'], 'before search and Settings');
+  assert.deepEqual(order, ['schedule-filters', 'account', 'account'], 'before Tasks and Settings');
   await viewOptions(page);
   assert.equal(await button.getAttribute('aria-expanded'), 'true');
   const pop = page.locator('#schedule-view-options');

@@ -6,6 +6,8 @@ The deployed Hosting commit is available in the [live release record](https://lv
 
 On the branch's Hosting preview only. Includes the tab-flash fix, the five motion pieces, and Anthony's first round of phone feedback (2026-12-12): no section label, day card date or section bar follows under the header; My Duty is a timeline like Manage's; one What's new card with a Learn more page (`app/ui/welcome.js`, `app/screens/whats-new-page.js`) replaces the three-card welcome; a swipe right from the left third of any screen opens the menu (`app/ui/gestures.js`); the month calendar is about a third shorter; pastel accents (`app/lib/pastel.js`, `styles/ux-pastel.css`): a color per service time and per member, with the member's own pick in Settings kept on their device only.
 
+Second round (2026-12-12): My Duty cards are one line, joined to their date by a branch line; calendar dots sit to the right of the day number and the service count under the month is gone; a swipe right on a service page goes back; a Tasks button (`app/screens/tasks.js`: Needs you, Waiting on your leader, Updates, Notices, History) replaces search in the header, and search shows on the Tasks page; Recent activity moved out of Little Assistant into Tasks; the page title shows at the top of each tab; the bottom bar is plain; no color dots by names; only the member's own duty row is tinted, in its service's color.
+
 ## Released 2026-11-18: Create a member from department search
 
 - [Live Worship Duty](https://lv-zion-duties.web.app) serves release

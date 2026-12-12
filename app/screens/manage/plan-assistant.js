@@ -25,7 +25,7 @@ import { sendRequest } from '../../services/requests.js';
 import { sendFeedback } from '../../services/feedback.js';
 import { openRequestFor } from '../../lib/requests.js';
 import { SHEEP as SHEEPS, allAlerts, followAlert } from '../../services/alerts.js';
-import { openRecentActivity, activityUnseen } from '../../ui/header-tools.js';
+import { activityUnseen } from '../../ui/header-tools.js';
 import { icon } from '../../ui/icons.js';
 import { shownDepartment } from '../schedule/index.js';
 import { sheepArt } from '../../ui/sheep-art.js';
@@ -292,7 +292,7 @@ onCountdown('little-items', set => {
    shows while something there is unseen. */
 function activityEntry() {
   const fresh = activityUnseen();
-  return html`<button type="button" class="assistant-activity${fresh ? ' has-dot' : ''}" data-act="assistant-activity" aria-haspopup="dialog"${fresh ? html` aria-description="New"` : ''}>
+  return html`<button type="button" class="assistant-activity${fresh ? ' has-dot' : ''}" data-act="assistant-activity" ${fresh ? html` aria-description="New"` : ''}>
         ${icon('history')}<span>Recent activity</span>${fresh ? html`<span class="assistant-activity-dot" aria-hidden="true"></span>` : ''}${chevron}</button>`;
 }
 
@@ -869,14 +869,9 @@ defineActions({
   } },
   'assistant-close': () => close(),
   'assistant-activity': { allowed: () => active(state), run: el => {
-    openRecentActivity({ leave: () => close(false) });
-    // The dot clears once What's new has been seen; the button stays, so
-    // focus comes back to it when the sheet closes.
-    if (!activityUnseen()) {
-      el.classList.remove('has-dot');
-      el.removeAttribute('aria-description');
-      el.querySelector('.assistant-activity-dot')?.remove();
-    }
+    // Recent activity lives on the Tasks page now (screens/tasks.js).
+    close(false);
+    goTo('my', { account: 'tasks' });
   } },
   'assistant-topics': { allowed: () => active(state), run: () => setTopics(!state.topics, true) },
   'assistant-jump': { allowed: () => active(state), run: el => {

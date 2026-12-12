@@ -368,7 +368,7 @@ function dutyRow(item, past, index) {
     ? html`<span class="duty-past-date">${shortDate(item.service.date)}</span>
       <span class="duty-item-text"><span class="duty-title">${dutyName(item.duty)}</span><span class="sr-only">, ${whenLine(item.service)}, served</span></span>
       ${raw(PAST_CHEVRON)}`
-    : html`<span class="duty-item-text"><span class="duty-title">${dutyName(item.duty)}</span><span class="duty-time"><span class="svc-dot" data-pastel="${tint(item.service)}" aria-hidden="true"></span>${whenLine(item.service)}</span><span class="sr-only">, ${longDate(item.service.date)}</span></span>
+    : html`<span class="duty-item-text is-line"><span class="duty-title">${dutyName(item.duty)}</span><span class="duty-time"><span class="svc-dot" aria-hidden="true"></span>${serviceClock(item.service)}<span class="sr-only">, ${item.service.service}</span></span><span class="sr-only">, ${longDate(item.service.date)}</span></span>
       ${rowChip(item)}
       ${raw(CHEVRON)}`;
   // A card just opened or closed is drawn as it was and turns after the
@@ -376,7 +376,7 @@ function dutyRow(item, past, index) {
   // Under Reduce Motion a closed card just closes, an opened one fades in.
   const turning = turned === key && (open || !reducedMotion());
   const shownOpen = turning ? !open : open;
-  return html`<article class="${past ? 'duty-item is-past' : 'card duty-item'}${shownOpen ? ' is-open' : ''}${soon ? ' is-soon' : ''}"${turning ? raw(' data-turn') : ''} style="--i: ${Math.min(index, 10)}"${swipe}>
+  return html`<article class="${past ? 'duty-item is-past' : 'card duty-item'}${shownOpen ? ' is-open' : ''}${soon ? ' is-soon' : ''}" data-pastel="${tint(item.service)}"${turning ? raw(' data-turn') : ''} style="--i: ${Math.min(index, 10)}"${swipe}>
     <button type="button" class="duty-item-head" data-act="duty-row" data-key="${key}" aria-expanded="${open}" aria-controls="${id}">${head}</button>
     ${open || turning ? html`<div class="expand"><div class="expand-inner"><div class="duty-item-body" id="${id}">
       ${past ? html`<p class="duty-time">${whenLine(item.service)}</p>` : ''}
@@ -417,7 +417,7 @@ function upcomingList(duties) {
     <h3 class="duty-group-head">${group.name}</h3>
     <div class="duty-timeline">${group.days.map(day => html`<div class="duty-tl-day${group.name === 'This week' ? ' is-soon' : ''}">
       <div class="duty-tl-date" aria-hidden="true"><span class="duty-tl-box" data-pastel="${tint(day.items[0].service)}"><b>${dayOfMonth(day.date)}</b><span>${weekdayShort(day.date)}</span></span><span class="duty-tl-rail"></span></div>
-      <div class="duty-tl-cards">${day.items.map(item => dutyRow(item, false, index++))}</div>
+      <div class="duty-tl-cards">${day.items.map(item => html`<div class="duty-tl-row">${dutyRow(item, false, index++)}</div>`)}</div>
     </div>`)}</div>
   </section>`);
 }
