@@ -121,7 +121,7 @@ test('Recent activity opens from inside Little Assistant, with the member\'s dut
   assert.deepEqual(errors, []);
 });
 
-test('a phone header compacts on scroll and section labels stay pinned under it', async t => {
+test('a phone header compacts on scroll and section labels scroll away with the page', async t => {
   const { page, errors } = await signedIn(t, 'B. Adam', { scheduleView: 'month' });
   const html = page.locator('html');
   for (const [name, label] of [['schedule', ''], ['manage', '#view .manage-grid-title'], ['my', '#view .duty-group-head']]) {
@@ -138,15 +138,12 @@ test('a phone header compacts on scroll and section labels stay pinned under it'
     assert.equal(await html.getAttribute('data-header-compact'), '', name + ': compact after scrolling');
     const header = await page.locator('.app > .header').boundingBox();
     assert.equal(Math.round(header.y), 0, name + ': header stays at the top');
-    // The label in view at the top: the last one scrolled past (the
-    // Schedule has none: its calendar scrolls away).
+    // No label follows under the header (Anthony, 2026-12-12): the first
+    // one has gone up with the page.
     if (label) {
-    const pinned = await page.locator(label).evaluateAll(els => {
-      const placed = els.map(el => ({ top: el.getBoundingClientRect().top, position: getComputedStyle(el).position }));
-      return placed.filter(item => item.top <= 80).pop() || placed[0];
-    });
-    assert.equal(pinned.position, 'sticky');
-    assert.ok(Math.abs(pinned.top - 66) <= 1, name + ': label pinned under the header, at ' + pinned.top);
+    const first = await page.locator(label).first().evaluate(el => ({ top: el.getBoundingClientRect().top, position: getComputedStyle(el).position }));
+    assert.notEqual(first.position, 'sticky', name);
+    if (name === 'my') assert.ok(first.top < 0, name + ': label scrolled away, at ' + first.top);
     }
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.waitForTimeout(250);

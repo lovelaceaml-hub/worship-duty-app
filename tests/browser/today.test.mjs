@@ -1,7 +1,6 @@
-/* The first-run welcome, on the fake data. The fixture's Tuesday (TODAY,
-   2026-07-07) has a Third Day evening service at 8:00 PM, the member's
-   next duty, so the clock is set before it. (The service-day Today card
-   left My Duty in December 2026.)
+/* The What's new card shown once after sign-in, and its page, on the fake
+   data. (The three-card welcome it replaces, and the service-day Today
+   card, left in December 2026.)
    Run: node --test tests/browser/today.test.mjs
    SHOTS=<folder> also saves phone screenshots there. */
 import test, { before, after } from 'node:test';
@@ -40,38 +39,21 @@ async function at(now, options = {}) {
   return Object.assign(opened, { day });
 }
 
-test('the welcome shows once per member on a device, and again from Settings', async () => {
+test('What\'s new shows once per member on a device, as one card that leads to its page', async () => {
   const { context, page, errors, day } = await at(TODAY + 'T10:00:00-07:00', { welcome: true });
   const dialog = page.locator('dialog.welcome');
   await dialog.waitFor();
   assert.equal(await dialog.evaluate(el => el.open), true);
-  assert.equal((await dialog.locator('#welcome-title-0').textContent()).trim(), "Here's your next duty");
-  // Their real next duty: tonight's.
-  const duty = await dialog.locator('[data-welcome-duty]').textContent();
-  assert.match(duty, /Tuesday, July 7/);
-  assert.match(duty, /8:00 PM/);
-  assert.equal(await dialog.locator('.welcome-dot.is-on').count(), 1);
-  await shot(page, 'welcome-1');
+  assert.equal((await dialog.locator('#wn-title').textContent()).trim(), "What's new");
+  // One card: a short summary, no slides.
+  assert.equal(await dialog.locator('.wn-card').count(), 1);
+  assert.ok(await dialog.locator('.wn-list li').count() >= 3);
+  assert.equal(await dialog.locator('.welcome-dot, .welcome-next').count(), 0);
+  await shot(page, 'whats-new-card');
 
-  await dialog.locator('.welcome-next').click();
-  assert.equal(await dialog.getAttribute('data-step'), '1');
-  await page.waitForTimeout(500);
-  await shot(page, 'welcome-2');
-  // A swipe to the left moves on one card.
-  const box = await dialog.locator('.welcome-viewport').boundingBox();
-  await page.mouse.move(box.x + box.width * .8, box.y + box.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(box.x + box.width * .2, box.y + box.height / 2, { steps: 4 });
-  await page.mouse.up();
-  assert.equal(await dialog.getAttribute('data-step'), '2');
-  assert.equal((await dialog.locator('.welcome-next').textContent()).trim(), 'Done');
-  assert.equal(await dialog.locator('[data-act="welcome-availability"]').isVisible(), true);
-  await page.waitForTimeout(500);
-  await shot(page, 'welcome-3');
-  await dialog.locator('.welcome-next').click();
+  // Got it ends it, for good on this device.
+  await dialog.locator('[data-act="welcome-done"]').click();
   assert.equal(await page.locator('dialog.welcome').count(), 0);
-
-  // Not again after a reload or signing in again.
   await page.reload();
   await page.locator('nav.tabs:not([hidden])').waitFor();
   await page.waitForTimeout(500);
@@ -83,35 +65,27 @@ test('the welcome shows once per member on a device, and again from Settings', a
   await page.waitForTimeout(300);
   assert.equal(await page.locator('dialog.welcome').count(), 0);
 
-  // Settings shows it again; Skip ends it.
+  // Settings has a row to the What's new page.
   await page.locator('.header [data-act="open-side-menu"]').click();
   await page.locator('[data-slot="menu"] [data-view="settings"]').click();
-  await page.locator('#view [data-act="welcome-again"]').click();
-  await dialog.waitFor();
-  await dialog.locator('[data-act="welcome-skip"]').click();
-  assert.equal(await page.locator('dialog.welcome').count(), 0);
-
-  // The Availability button on the last card goes to Availability.
-  await page.locator('#view [data-act="welcome-again"]').click();
-  await dialog.locator('.welcome-next').click();
-  await dialog.locator('.welcome-next').click();
-  await dialog.locator('[data-act="welcome-availability"]').click();
-  await page.waitForTimeout(300);
-  assert.equal(await page.locator('dialog.welcome').count(), 0);
-  assert.equal(await page.evaluate(() => document.documentElement.dataset.screen), 'availability');
+  await page.locator('#view [data-act="account"][data-view="whats-new"]').click();
+  await page.locator('#view .wn-page').waitFor();
+  assert.equal(await page.evaluate(() => document.documentElement.dataset.screen), 'whats-new');
+  assert.ok(await page.locator('#view .wn-section').count() >= 5);
   assert.deepEqual(errors, []);
   await context.close();
 });
 
-test('the welcome says "No duties yet" to a member with none', async () => {
+test('Learn more on the What\'s new card opens the What\'s new page', async () => {
   const opened = await openPage(browser, server.url, { welcome: true });
   await unlock(opened.page);
   await signIn(opened.page, 'S. Joanna');
   const dialog = opened.page.locator('dialog.welcome');
   await dialog.waitFor();
-  assert.match(await dialog.locator('[data-welcome-duty]').textContent(), /No duties yet/);
-  await dialog.locator('[data-act="welcome-skip"]').click();
+  await dialog.locator('[data-act="welcome-more"]').click();
   assert.equal(await opened.page.locator('dialog.welcome').count(), 0);
+  await opened.page.locator('#view .wn-page').waitFor();
+  assert.equal(await opened.page.locator('#view .screen-title').innerText(), "What's new");
   assert.deepEqual(opened.errors, []);
   await opened.context.close();
 });

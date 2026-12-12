@@ -1,7 +1,9 @@
 /* Phone gestures, for touch and pen only (a mouse keeps plain clicks):
-   - Edge swipe: a long swipe right that starts in the left 24px and travels
-     at least 90px, mostly sideways, opens the side menu (the header's menu
-     button). It is the only page swipe: no swipe changes tabs or months.
+   - Menu swipe: a swipe right that starts in the left third of the screen
+     and travels at least 70px, mostly sideways, opens the side menu (the
+     header's menu button), on every screen (Anthony, 2026-12-12). It is the
+     only page swipe: no swipe changes tabs or months. A strip that scrolls
+     sideways and is not at its start keeps the swipe for itself.
    - Swipe actions: a row marked data-swipe-actions="act:Label;act:Label"
      slides left to show a 72px button per action. Each button runs that
      data-act with the row's other data-* values (My Duties: "Can't make it"
@@ -21,13 +23,13 @@ import { checkReminders } from '../services/notifications.js';
 import { SHEEP } from '../services/alerts.js';
 import { icon } from './icons.js';
 
-const EDGE = 24;          // px from the left edge where the menu swipe starts
+const EDGE = 1 / 3;       // share of the width, from the left, where the menu swipe starts
 const LOCK = 8;           // px before a gesture picks its direction
 const ACTION = 72;        // px per swipe action button
-const MENU_AT = 90;       // px to swipe before the side menu opens
+const MENU_AT = 70;       // px to swipe before the side menu opens
 const PULL_AT = 50;       // px of pull (after resistance) that fills the ring: about 180px of finger
 const PULL_MAX = 70;      // where the resistance tops out
-const SKIP = 'input, select, textarea, [contenteditable], dialog, [data-slot="menu"], .assistant-body, #song-root';
+const SKIP = 'input, select, textarea, [contenteditable], dialog, [data-slot="menu"], .assistant-body';
 // A control marked data-no-swipe still lets a pull down through, but not
 // the edge swipe or a row's actions.
 const OWN_SWIPE = '[data-no-swipe]';
@@ -37,6 +39,19 @@ function menuButton() {
   const button = document.querySelector('.header [data-act="open-side-menu"]');
   return button && !button.hidden && button.getAttribute('aria-expanded') !== 'true' ? button : null;
 }
+
+/* A sideways strip under the finger that is scrolled away from its start:
+   a swipe right there scrolls it back rather than opening the menu. */
+function scrolledStrip(target) {
+  for (let el = target; el && el !== document.body; el = el.parentElement) {
+    if (el.scrollWidth > el.clientWidth + 1 && el.scrollLeft > 0 && /auto|scroll/.test(getComputedStyle(el).overflowX)) return true;
+  }
+  return false;
+}
+
+/* Whether a swipe right from x may open the menu (presider/index.js asks
+   too, so its own section swipe gives way). */
+export const inMenuZone = x => phone() && x <= window.innerWidth * EDGE;
 
 const phone = () => !!window.matchMedia?.('(max-width: 640px)').matches;
 const touchy = event => event.pointerType === 'touch' || event.pointerType === 'pen';
@@ -200,7 +215,7 @@ function start(event) {
   const row = inView && !own ? target.closest('[data-swipe-actions]') : null;
   gesture = {
     id: event.pointerId, x0: event.clientX, y0: event.clientY, lock: '', kind: '',
-    edge: event.clientX <= EDGE && !own && !!menuButton(),
+    edge: inMenuZone(event.clientX) && !own && !(row && row === openRow) && !scrolledStrip(target) && !!menuButton(),
     row: row && actionsOf(row).length ? row : null,
     pull: inView && !refreshing && window.scrollY <= 0,
     base: row && row === openRow ? -rowWidth(row) : 0,

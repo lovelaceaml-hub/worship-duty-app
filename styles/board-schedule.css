@@ -78,31 +78,31 @@ html[data-appearance="prism"] .sch-pop-item small { color: var(--muted); font-si
 html[data-appearance="prism"] .sch-period { padding: 2px 2px 0; }
 
 /* ---- S2: the calendar ----
-   Compact: Sun to Sat in small letters, then a 42px cell per day with
+   Compact: Sun to Sat in small letters, then a 32px cell per day with
    hairline borders. Grey outside the month, ink when chosen, today
    ringed, a short ink bar under the number on a day the member serves and
    a tiny dot per service (ink when theirs). */
 html[data-appearance="prism"] .sch-month { overflow: hidden; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
 html[data-appearance="prism"] .sch-weekdays, html[data-appearance="prism"] .sch-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
 html[data-appearance="prism"] .sch-weekdays { border-bottom: 1px solid var(--hairline); }
-html[data-appearance="prism"] .sch-weekdays span { padding: 5px 0 4px; color: var(--muted); font-size: 0.6875rem; font-weight: 600; letter-spacing: .02em; text-align: center; }
+html[data-appearance="prism"] .sch-weekdays span { padding: 4px 0 3px; color: var(--muted); font-size: 0.6875rem; font-weight: 600; letter-spacing: .02em; text-align: center; }
 html[data-appearance="prism"] .sch-cell {
-  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 2px; min-width: 0; height: 42px; min-height: 0; padding: 3px 0 0;
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 2px; min-width: 0; height: 32px; min-height: 0; padding: 2px 0 0;
   border: 0; border-right: 1px solid var(--hairline); border-bottom: 1px solid var(--hairline); border-radius: 0; background: transparent; color: var(--ink); font-variant-numeric: tabular-nums;
 }
 html[data-appearance="prism"] .sch-grid { position: relative; }
 html[data-appearance="prism"] .sch-grid > :nth-child(7n of .sch-cell) { border-right: 0; }
 html[data-appearance="prism"] .sch-grid > :nth-last-child(-n+7 of .sch-cell) { border-bottom: 0; }
-html[data-appearance="prism"] .sch-cell b { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; font-size: 0.9375rem; font-weight: 650; line-height: 1; transition: color .15s; }
+html[data-appearance="prism"] .sch-cell b { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; font-size: 0.8438rem; font-weight: 650; line-height: 1; transition: color .15s; }
 html[data-appearance="prism"] .sch-cell.is-outside { background: color-mix(in srgb, var(--pill) 60%, var(--surface)); color: var(--faint); }
 html[data-appearance="prism"] .sch-cell.is-outside b { font-weight: 500; }
 html[data-appearance="prism"] button.sch-cell:hover:not(.is-selected) { background: var(--pill); }
 html[data-appearance="prism"] .sch-cell.is-held:not(.is-selected) b { color: var(--muted); }
 html[data-appearance="prism"] .sch-cell.is-today:not(.is-selected) b { box-shadow: inset 0 0 0 1.5px var(--ink); }
 html[data-appearance="prism"] .sch-cell:focus-visible { outline-offset: -3px; }
-html[data-appearance="prism"] .sch-you { position: absolute; top: 28px; left: 50%; width: 12px; height: 2px; margin-left: -6px; border-radius: 1px; background: var(--ink); }
+html[data-appearance="prism"] .sch-you { position: absolute; top: 23px; left: 50%; width: 12px; height: 2px; margin-left: -6px; border-radius: 1px; background: var(--ink); }
 html[data-appearance="prism"] .sch-cell.is-held:not(.is-selected) .sch-you { background: var(--muted); }
-html[data-appearance="prism"] .sch-dots { position: absolute; top: 33px; left: 0; right: 0; display: flex; justify-content: center; gap: 2px; }
+html[data-appearance="prism"] .sch-dots { position: absolute; top: 26px; left: 0; right: 0; display: flex; justify-content: center; gap: 2px; }
 html[data-appearance="prism"] .sch-dots i { width: 4px; height: 4px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 28%, transparent); }
 html[data-appearance="prism"] .sch-dots i.is-mine { background: var(--ink); }
 /* The chosen day: one ink circle (.cal-sel) behind the numbers slides to
@@ -112,7 +112,7 @@ html[data-appearance="prism"] .cal-sel {
   position: absolute; z-index: 0; top: 0; left: 0; width: calc(100% / 7); height: calc(100% / var(--rows, 6)); pointer-events: none;
   transform: translate(calc(var(--x, 0) * 100%), calc(var(--y, 0) * 100%)); transition: transform .32s var(--ease-fluid);
 }
-html[data-appearance="prism"] .cal-sel::before { content: ""; position: absolute; top: 3px; left: 50%; width: 36px; height: 36px; margin-left: -18px; border-radius: 50%; background: var(--ink); }
+html[data-appearance="prism"] .cal-sel::before { content: ""; position: absolute; top: 2px; left: 50%; width: 28px; height: 28px; margin-left: -14px; border-radius: 50%; background: var(--ink); }
 html[data-appearance="prism"] .sch-cell.is-selected { color: var(--canvas); }
 html[data-appearance="prism"] .sch-cell.is-selected b { color: var(--canvas); transition-delay: .12s; }
 html[data-appearance="prism"] .sch-cell.is-selected .sch-you { background: var(--canvas); }
@@ -142,24 +142,6 @@ html[data-appearance="prism"] .schedule-calendar.is-paging :is(.duty-lists, .sch
 html[data-appearance="prism"] .sch-daycard { overflow: hidden; overflow: clip; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); scroll-margin-top: calc(var(--label-top) + 50px); }
 html[data-appearance="prism"] .sch-daycard-title { margin: 0; padding: 16px 18px 14px; background: var(--panel-top); color: var(--ink); font-size: 1.25rem; font-weight: 700; letter-spacing: -.02em; }
 html[data-appearance="prism"] .sch-daycard-title:focus { outline: none; }
-/* The date stays pinned under the app header while the day's duty rows
-   scroll past, until the card's end pushes it up (the card clips, not
-   hides, so sticky still works). While pinned (data-stuck, set by
-   ui/motion.js watchPinned) it gains a soft hairline under it and a light
-   blur; its height never changes. Reduce Motion: the hairline only, on a
-   solid fill, with no fade. */
-html[data-appearance="prism"] .sch-daycard-title { position: sticky; top: var(--label-top, 0px); z-index: 2; }
-html[data-appearance="prism"] .sch-daycard-title[data-stuck] {
-  background: color-mix(in srgb, color-mix(in srgb, var(--ink) 4%, var(--surface)) 84%, transparent);
-  box-shadow: 0 1px 0 var(--line);
-  -webkit-backdrop-filter: blur(10px) saturate(1.3); backdrop-filter: blur(10px) saturate(1.3);
-}
-@media (prefers-reduced-motion: no-preference) {
-  html[data-appearance="prism"] .sch-daycard-title { transition: box-shadow var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out); }
-}
-@media (prefers-reduced-motion: reduce) {
-  html[data-appearance="prism"] .sch-daycard-title[data-stuck] { background: color-mix(in srgb, var(--ink) 4%, var(--surface)); -webkit-backdrop-filter: none; backdrop-filter: none; }
-}
 html[data-appearance="prism"] .sch-daycard-body { display: flex; flex-direction: column; gap: 14px; padding: 14px 16px 16px; }
 html[data-appearance="prism"] .sch-times { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 8px; }
 html[data-appearance="prism"] .sch-time {

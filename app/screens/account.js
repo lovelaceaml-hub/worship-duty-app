@@ -23,6 +23,7 @@ import { accountView, ACCOUNT_VIEWS, memberLine } from '../ui/header.js';
 import * as viewAs from './view-as.js';
 import * as help from './help.js';
 import * as serving from './serving.js';
+import * as whatsNew from './whats-new-page.js';
 import { viewingAs, canViewAs } from '../services/view-as.js';
 import { planAssistantAvailable } from './manage/plan-assistant.js';
 import { pinForm } from './lock.js';
@@ -34,6 +35,8 @@ import { normalizeAvailability, timeKey, timeLabel } from '../lib/availability.j
 import { longDate, todayISO, addMonths, addDays, monthName, monthsBetween } from '../lib/dates.js';
 import { monthChanger } from '../ui/month-changer.js';
 import { icon } from '../ui/icons.js';
+import { memberPastel, chosenPastel, choosePastel } from '../ui/pastel.js';
+import { PASTELS } from '../lib/pastel.js';
 
 /* The regular services behind each weekly row (functions/service-year.js
    adds them for the year). The other times are held on feast days and
@@ -249,7 +252,7 @@ function group(title, body, extra = '') {
 function profileCard() {
   const name = nameOf(ui.me);
   return html`<div class="settings-profile">
-    <span class="profile-initials" aria-hidden="true">${initials(name)}</span>
+    <span class="profile-initials" data-pastel="${memberPastel(ui.me)}" aria-hidden="true">${initials(name)}</span>
     <span class="row-text"><strong class="row-name">${name}</strong><span class="row-detail">${memberLine()}</span></span>
   </div>`;
 }
@@ -291,6 +294,18 @@ function calendarGroup() {
   return group('Calendar and help', html`<div class="settings-card">${rows}</div>`);
 }
 
+/* Your color: the soft pastel next to your name. The one from your name is
+   first picked; any other is kept on this device. */
+function colorGroup() {
+  const current = memberPastel(ui.me);
+  return group('Your color', html`<div class="settings-card">
+    <div class="pastel-swatches" role="radiogroup" aria-label="Your color">
+      ${PASTELS.map(color => html`<button type="button" class="pastel-swatch" data-pastel="${color}" data-act="pastel-pick" data-color="${color}" role="radio" aria-checked="${color === current}" aria-label="${color[0].toUpperCase() + color.slice(1)}"></button>`)}
+    </div>
+    <p class="settings-note">It marks your name in the schedule and your initials in the menu.${chosenPastel(ui.me) ? ' Others see the color picked from your name.' : ''}</p>
+  </div>`);
+}
+
 function pinGroup() {
   const open = !!ui.expanded['change-pin'];
   return group('Security', html`<div class="settings-card account-pin">
@@ -305,6 +320,7 @@ function pinGroup() {
 function settings() {
   return html`<div class="settings">
     ${profileCard()}
+    ${colorGroup()}
     ${notificationGroup()}
     ${calendarGroup()}
     ${pinGroup()}
@@ -319,7 +335,7 @@ export function render() {
   const view = accountView();
   const title = TITLES[view] || ACCOUNT_VIEWS[view] || 'Settings';
   const body = view === 'availability' ? availability() : view === 'view-as' && canViewAs() ? viewAs.render()
-    : view === 'help' ? help.render() : view === 'serving' ? serving.render() : settings();
+    : view === 'help' ? help.render() : view === 'serving' ? serving.render() : view === 'whats-new' ? whatsNew.render() : settings();
   return html`<div class="account-view is-${view === 'view-as' && !canViewAs() ? 'settings' : view || 'settings'}">
     <div class="account-head"><h2 class="screen-title" tabindex="-1">${title}</h2></div>
     ${body}
@@ -354,6 +370,7 @@ window.addEventListener('beforeunload', event => {
 });
 
 defineActions({
+  'pastel-pick': el => { choosePastel(ui.me, el.dataset.color); redraw(); },
   'availability-week': el => change(current => { current.recurring[el.dataset.key] = el.checked ? 'available' : 'unavailable'; }),
   'availability-day': el => {
     const date = el.dataset.date;

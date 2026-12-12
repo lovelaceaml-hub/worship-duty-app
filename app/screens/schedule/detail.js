@@ -1,6 +1,7 @@
 /* One service on its own page: its date and time, the songs when a song
    list exists, the member's own duty with "Can't make it" (the change
    request on My Duties), then each department's duties. */
+import { memberPastel } from '../../ui/pastel.js';
 import { html, plural } from '../../html.js';
 import { data, ui, session, feature, canonical, nameOf } from '../../store.js';
 import { DEPARTMENTS, dutyName } from '../../config/duties.js';
@@ -107,7 +108,7 @@ function groupCards(service, list) {
       const name = assignments[duty];
       const mine = !!name && name === ui.me;
       return html`<li class="${mine ? 'is-mine' : ''}"><span class="sch-group-duty">${dutyName(duty)}</span>
-        <span class="sch-person${name ? '' : ' is-empty'}">${mine ? html`<b>You</b>` : name ? nameOf(name) : 'Not filled'}${name ? flagFor(service, conflicts, name) : ''}</span></li>`;
+        <span class="sch-person${name ? '' : ' is-empty'}" data-pastel="${name ? memberPastel(name) : ''}">${mine ? html`<b>You</b>` : name ? nameOf(name) : 'Not filled'}${name ? flagFor(service, conflicts, name) : ''}</span></li>`;
     })}</ul>
   </section>`);
 }

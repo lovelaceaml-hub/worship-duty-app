@@ -120,7 +120,9 @@ html[data-appearance="prism"] .help-section-title { margin: 32px 0 0; color: var
 .otp-end { display: block; height: 1px; }
 /* 60px: the compact header's bottom edge, which is all there is once the
    bar shows. */
-html[data-appearance="prism"] .otp { position: sticky; top: 60px; z-index: 30; height: 0; }
+/* On a phone the bar does not follow the page (Anthony, 2026-12-12); the
+   rail shows only beside the page on a wider screen. */
+html[data-appearance="prism"] .otp { display: none; }
 /* On a phone: a slim bar under the header naming the section being read.
    It fades and rises 6px in once the first section's heading has gone under
    the header, and out again at the top. */
@@ -165,7 +167,7 @@ html[data-appearance="prism"] .otp-top .ic { width: 14px; height: 14px; }
 /* A page wide enough keeps the rail on the right. */
 @container (min-width: 880px) {
   .otp-grid { display: grid; grid-template-columns: minmax(0, 1fr) 220px; gap: 40px; align-items: start; }
-  html[data-appearance="prism"] .otp { order: 2; top: 96px; height: auto; }
+  html[data-appearance="prism"] .otp { display: block; position: sticky; z-index: 30; order: 2; top: 96px; height: auto; }
   html[data-appearance="prism"] .otp-pill { display: none; }
   html[data-appearance="prism"] .otp-panel { position: relative; inset: auto; display: block; width: auto; max-height: none; overflow: visible; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; animation: none; }
   html[data-appearance="prism"] .otp-pill + .otp-panel .otp-title { display: block; }

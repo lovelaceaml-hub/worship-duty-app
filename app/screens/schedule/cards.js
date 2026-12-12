@@ -7,6 +7,7 @@
    known. */
 import { html, raw } from '../../html.js';
 import { ui, nameOf, feature } from '../../store.js';
+import { memberPastel } from '../../ui/pastel.js';
 import { renderSoon } from '../../render.js';
 import { serviceId, serviceClock, startTime } from '../../lib/services.js';
 import { longDate } from '../../lib/dates.js';
@@ -89,7 +90,7 @@ function departmentRows(service) {
     <h4 class="sch-dept-name">${department.name}</h4>
     <dl class="sch-rows">${duties.map(duty => {
       const mine = service.assignments[duty] === ui.me;
-      return html`<div${mine ? raw(' class="is-mine"') : ''}><dt>${dutyName(duty)}</dt><dd>${mine ? html`<b>You</b>` : nameOf(service.assignments[duty])}</dd></div>`;
+      return html`<div${mine ? raw(' class="is-mine"') : ''}><dt>${dutyName(duty)}</dt><dd><span class="person" data-pastel="${memberPastel(service.assignments[duty])}">${mine ? html`<b>You</b>` : nameOf(service.assignments[duty])}</span></dd></div>`;
     })}</dl>
   </section>`);
 }

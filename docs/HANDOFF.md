@@ -2,6 +2,10 @@
 
 The deployed Hosting commit is available in the [live release record](https://lv-zion-duties.web.app/release.json). For backend versions, use the [Functions drift reports](https://github.com/lovelaceaml-hub/worship-duty-app/actions/workflows/functions-drift.yml). The dated notes below describe earlier releases.
 
+## In progress 2026-12-12: December redesign pass (branch `claude/redesign-pass3`, not released)
+
+On the branch's Hosting preview only. Includes the tab-flash fix, the five motion pieces, and Anthony's first round of phone feedback (2026-12-12): no section label, day card date or section bar follows under the header; My Duty is a timeline like Manage's; one What's new card with a Learn more page (`app/ui/welcome.js`, `app/screens/whats-new-page.js`) replaces the three-card welcome; a swipe right from the left third of any screen opens the menu (`app/ui/gestures.js`); the month calendar is about a third shorter; pastel accents (`app/lib/pastel.js`, `styles/ux-pastel.css`): a color per service time and per member, with the member's own pick in Settings kept on their device only.
+
 ## Released 2026-11-18: Create a member from department search
 
 - [Live Worship Duty](https://lv-zion-duties.web.app) serves release

@@ -6,6 +6,7 @@
 import { defineActions } from '../actions.js';
 import { data, ui, writeText } from '../store.js';
 import { notice } from '../ui/banners.js';
+import { inMenuZone } from '../ui/gestures.js';
 import { replaceMarkup } from '../ui/replace.js';
 import { planner, view, SECTIONS } from './state.js';
 import { canEdit, canManageSongs } from './access.js';
@@ -77,10 +78,12 @@ function wireSwipe(element) {
   }, { passive: true });
   element.addEventListener('touchend', event => {
     if (!start) return;
-    const dx = event.changedTouches[0].clientX - start.x, dy = event.changedTouches[0].clientY - start.y;
+    const dx = event.changedTouches[0].clientX - start.x, dy = event.changedTouches[0].clientY - start.y, x0 = start.x;
     const quick = Date.now() - start.at < 600;
     start = null;
     if (!quick || Math.abs(dx) < 60 || Math.abs(dx) <= Math.abs(dy) * 1.5) return;
+    // A swipe right from the left third opens the menu instead (ui/gestures.js).
+    if (dx > 0 && inMenuZone(x0)) return;
     if (view.runsheet) { view.runsheet = null; draw(); return; }
     const next = SECTIONS[SECTIONS.indexOf(view.section) + (dx < 0 ? 1 : -1)];
     if (next) { view.section = next; view.slot = null; draw(); }

@@ -116,22 +116,22 @@ test('under Reduce Motion the screen swaps at once', async () => {
   await context.close();
 });
 
-test('a long swipe from the left edge opens the side menu; nothing else does', async () => {
+test('a swipe right from the left third opens the side menu; nothing else does', async () => {
   const { context, page, errors, cdp } = await phone('S. Grace');
   const menu = page.locator('[data-slot="menu"]');
   const closed = async () => assert.equal(await menu.isHidden(), true);
-  // Short of the mark, from too far in, or mostly downward: no menu.
-  await drag(cdp, { x: 6, y: 420 }, { x: 70, y: 422 });
+  // Short of the mark, from the right two thirds, or mostly downward: no menu.
+  await drag(cdp, { x: 20, y: 420 }, { x: 70, y: 422 });
   await page.waitForTimeout(300);
   await closed();
-  await drag(cdp, { x: 60, y: 420 }, { x: 300, y: 425 });
+  await drag(cdp, { x: 180, y: 420 }, { x: 330, y: 425 });
   await page.waitForTimeout(300);
   await closed();
-  await drag(cdp, { x: 6, y: 300 }, { x: 110, y: 520 });
+  await drag(cdp, { x: 20, y: 300 }, { x: 110, y: 520 });
   await page.waitForTimeout(300);
   await closed();
-  // Long and sideways from the edge: the menu opens.
-  await drag(cdp, { x: 6, y: 420 }, { x: 150, y: 430 });
+  // Sideways from well inside the left third, not only the edge: the menu opens.
+  await drag(cdp, { x: 100, y: 420 }, { x: 260, y: 430 });
   await menu.waitFor({ state: 'visible' });
   assert.equal(await page.locator('.header [data-act="open-side-menu"]').getAttribute('aria-expanded'), 'true');
   assert.equal(await page.evaluate(() => document.documentElement.dataset.screen), 'schedule', 'still on the Schedule');
@@ -143,13 +143,14 @@ test('a swipe across the page does not change tabs or months', async () => {
   const { context, page, errors, cdp } = await phone('S. Grace', { scheduleView: 'month' });
   const label = () => page.locator('#view .sch-period .mc-label').innerText();
   const month = await label();
-  for (const [from, to] of [[{ x: 330, y: 420 }, { x: 60, y: 425 }], [{ x: 60, y: 420 }, { x: 330, y: 425 }]]) {
+  // Right to left anywhere, and left to right from the right two thirds.
+  for (const [from, to] of [[{ x: 330, y: 420 }, { x: 60, y: 425 }], [{ x: 160, y: 420 }, { x: 330, y: 425 }]]) {
     await drag(cdp, from, to, 6);
     await page.waitForTimeout(400);
     assert.equal(await page.evaluate(() => document.documentElement.dataset.screen), 'schedule', 'no tab swipe');
   }
   const changer = await page.locator('#view .sch-period .mc').boundingBox();
-  await drag(cdp, { x: changer.x + 40, y: changer.y + 12 }, { x: changer.x + 200, y: changer.y + 14 }, 6);
+  await drag(cdp, { x: changer.x + 150, y: changer.y + 12 }, { x: changer.x + 300, y: changer.y + 14 }, 6);
   await page.waitForTimeout(300);
   assert.equal(await label(), month, 'no month swipe');
   assert.equal(await page.locator('[data-slot="menu"]').isHidden(), true);

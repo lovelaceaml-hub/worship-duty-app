@@ -162,14 +162,8 @@ html[data-appearance="prism"] { --label-top: 0px; --frost: color-mix(in srgb, va
 @media (min-width: 641px) and (min-height: 600px) { html[data-appearance="prism"] { --label-top: var(--sticky-top, 0px); } }
 html[data-appearance="prism"]:has(#view [data-subpage]) { --label-top: 0px; }
 
-/* On the page: a frosted band the width of the window. */
-html[data-appearance="prism"] #view :is(.duty-group-head, .department-list-head, .section-heading:not(.department-list-head *), .manage-tools-title, [data-sticky-label]) {
-  position: sticky; top: var(--label-top); z-index: 6;
-  border-image: linear-gradient(var(--frost), var(--frost)) fill 0 / / 0 100vmax;
-  -webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4);
-}
-/* Inside a card: the card's own white. */
-html[data-appearance="prism"] #view .duty-item .duty-group-name { position: sticky; top: var(--label-top); z-index: 2; background: var(--surface); }
+/* Section labels scroll with the page; none follows under the header
+   (Anthony, 2026-12-12: "I don't like the header row following"). */
 
 /* Icons from the one set (ui/icons.js) that keep their old, smaller size. */
 html[data-appearance] :is(.ic.row-chevron, .ic.plan-chevron) { width: 14px; height: 14px; }

@@ -13,6 +13,7 @@ import { statsStrip, shimmerCard, railLayout } from '../ui/pieces.js';
 import { sheepArt } from '../ui/sheep-art.js';
 import { moment } from '../ui/moments.js';
 import { memberLine } from '../ui/header.js';
+import { memberPastel } from '../ui/pastel.js';
 
 const PITCH = 12;
 
@@ -24,7 +25,7 @@ function stats() {
 function head() {
   const name = nameOf(ui.me);
   return html`<div class="serving-who">
-    <span class="serving-initials" aria-hidden="true">${initials(name)}</span>
+    <span class="serving-initials" data-pastel="${memberPastel(ui.me)}" aria-hidden="true">${initials(name)}</span>
     <p class="serving-name">${name}</p>
     <p class="serving-line">${memberLine()}</p>
   </div>`;

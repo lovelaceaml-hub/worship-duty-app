@@ -19,7 +19,7 @@ import { render as redraw, renderSoon, goTo } from '../render.js';
 import { banner } from '../ui/banners.js';
 import { syncSheet } from '../ui/sheet.js';
 import { dutyGroups, statusChip, empty, isCurrent, nowTag } from '../ui/components.js';
-import { dutiesOf, serviceId, serviceClock, isUpcoming, isNow } from '../lib/services.js';
+import { dutiesOf, serviceId, serviceClock, isUpcoming, isNow, startTime } from '../lib/services.js';
 import { longDate, dayOfMonth, weekdayShort, shortDate, monthName, addDays, todayISO } from '../lib/dates.js';
 import { openRequestFor, shownStatus } from '../lib/requests.js';
 import { sendRequest, withdrawRequest } from '../services/requests.js';
@@ -34,6 +34,7 @@ import { coverCards } from '../ui/cover-card.js';
 import { icon } from '../ui/icons.js';
 import { reducedMotion } from '../ui/transitions.js';
 import { scheduleAt } from './schedule/index.js';
+import { servicePastel } from '../lib/pastel.js';
 
 const phone = matchMedia('(max-width: 640px)');
 phone.addEventListener('change', renderSoon);
@@ -367,8 +368,7 @@ function dutyRow(item, past, index) {
     ? html`<span class="duty-past-date">${shortDate(item.service.date)}</span>
       <span class="duty-item-text"><span class="duty-title">${dutyName(item.duty)}</span><span class="sr-only">, ${whenLine(item.service)}, served</span></span>
       ${raw(PAST_CHEVRON)}`
-    : html`<span class="duty-day" aria-hidden="true"><small>${weekdayShort(item.service.date)}</small><b>${dayOfMonth(item.service.date)}</b></span>
-      <span class="duty-item-text"><span class="duty-title">${dutyName(item.duty)}</span><span class="duty-time">${whenLine(item.service)}</span><span class="sr-only">, ${longDate(item.service.date)}</span></span>
+    : html`<span class="duty-item-text"><span class="duty-title">${dutyName(item.duty)}</span><span class="duty-time"><span class="svc-dot" data-pastel="${tint(item.service)}" aria-hidden="true"></span>${whenLine(item.service)}</span><span class="sr-only">, ${longDate(item.service.date)}</span></span>
       ${rowChip(item)}
       ${raw(CHEVRON)}`;
   // A card just opened or closed is drawn as it was and turns after the
@@ -397,17 +397,28 @@ function loadingDuties() {
   return html`${empty('Loading the schedule…')}<div class="duty-skeletons" aria-hidden="true">${card}${card}${card}</div>`;
 }
 
+const tint = service => servicePastel(service, startTime(service));
+
+/* The duties to come as a timeline, as in Manage: each day's date box on
+   the left, joined by a thin line, and that day's duty cards beside it. The
+   box takes the soft color of the day's first service; this week's boxes
+   are filled. */
 function upcomingList(duties) {
   const groups = [];
   duties.forEach(item => {
     const name = groupName(item.service.date);
-    if (!groups.length || groups[groups.length - 1].name !== name) groups.push({ name, items: [] });
-    groups[groups.length - 1].items.push(item);
+    if (!groups.length || groups[groups.length - 1].name !== name) groups.push({ name, days: [] });
+    const days = groups[groups.length - 1].days;
+    if (!days.length || days[days.length - 1].date !== item.service.date) days.push({ date: item.service.date, items: [] });
+    days[days.length - 1].items.push(item);
   });
   let index = 0;
   return groups.map(group => html`<section class="duty-group" aria-label="${group.name}">
     <h3 class="duty-group-head">${group.name}</h3>
-    ${group.items.map(item => dutyRow(item, false, index++))}
+    <div class="duty-timeline">${group.days.map(day => html`<div class="duty-tl-day${group.name === 'This week' ? ' is-soon' : ''}">
+      <div class="duty-tl-date" aria-hidden="true"><span class="duty-tl-box" data-pastel="${tint(day.items[0].service)}"><b>${dayOfMonth(day.date)}</b><span>${weekdayShort(day.date)}</span></span><span class="duty-tl-rail"></span></div>
+      <div class="duty-tl-cards">${day.items.map(item => dutyRow(item, false, index++))}</div>
+    </div>`)}</div>
   </section>`);
 }
 

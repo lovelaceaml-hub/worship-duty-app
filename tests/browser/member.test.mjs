@@ -280,7 +280,7 @@ test('My Duty opens straight on the duty cards, keeps every action inside them, 
   assert.equal(await view.locator('.sch-period .mc-label').innerText(), 'July 2026');
   const heads = await view.locator('.duty-lists > .duty-group:not(.duty-earlier) > .duty-group-head').allInnerTexts();
   assert.deepEqual(heads.slice(0, 2), ['This week', 'Later in July']);
-  assert.equal(await view.locator('.duty-item .duty-day').first().innerText(), 'Sat\n11');
+  assert.equal(await view.locator('.duty-tl-box').first().innerText(), '11\nSAT');
   const presider = view.locator('.duty-item', { has: page.locator('[data-act="duty-row"][data-key="2026-07-11_morning:Presider"]') });
   assert.equal(await presider.locator('.duty-item-head .duty-chip').innerText(), '2 songs, not confirmed');
 

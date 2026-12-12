@@ -1,46 +1,42 @@
-/* The first-run welcome (app/ui/welcome.js). Outlined, quiet, phone
-   first. Motion uses transform and opacity only. (The service-day Today
-   card that shared this file left My Duty in December 2026.) */
+/* What's new (app/ui/welcome.js): one card over a soft dim, then the What's
+   new page (app/screens/whats-new-page.js). */
 
-/* ---- First-run welcome ---- */
-.welcome { position: fixed; inset: 0; width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: 0; border: 0; background: var(--canvas, #f7f7f8); color: var(--ink); display: flex; flex-direction: column; z-index: 200; overscroll-behavior: contain; }
-.welcome:not([open]) { display: none; }
-html[data-appearance] dialog.welcome { inset: 0; width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; border: 0; border-radius: 0; box-shadow: none; outline: none; background: var(--canvas, #f7f7f8); }
-.welcome::backdrop { background: var(--canvas, #f7f7f8); }
-.welcome[open] { animation: rise .4s var(--ease-rise) both; }
-.welcome-top { display: flex; justify-content: flex-end; padding: max(14px, env(safe-area-inset-top)) 18px 0; }
-.welcome-skip { min-height: 40px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--pill, #efeff1); color: var(--ink); font: inherit; font-size: 0.875rem; font-weight: 600; }
-.welcome-viewport { flex: 1; overflow: hidden; touch-action: pan-y; }
-.welcome-track { display: flex; height: 100%; transform: translateX(calc(var(--at, 0) * -100%)); transition: transform .45s cubic-bezier(.16,1,.3,1); }
-.welcome-card { flex: 0 0 100%; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px 28px; text-align: center; opacity: .3; transition: opacity .45s cubic-bezier(.16,1,.3,1); }
-.welcome-card.is-current { opacity: 1; }
-.welcome-sheep { width: 112px; height: 112px; object-fit: contain; filter: drop-shadow(0 10px 22px rgba(0, 0, 0, .10)); }
-.welcome-title { max-width: 320px; margin: 8px 0 0; color: var(--ink); font-size: 1.625rem; line-height: 1.15; font-weight: 700; letter-spacing: -.025em; }
-.welcome-copy { max-width: 320px; margin: 0; color: var(--muted); font-size: 0.9375rem; line-height: 1.5; }
-.welcome-duty { width: 100%; max-width: 320px; box-sizing: border-box; margin-top: 6px; padding: 16px 18px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); }
-.welcome-duty p { margin: 0; }
-.welcome-duty-name, .welcome-duty-empty { color: var(--ink); font-size: 1.125rem; font-weight: 650; }
-.welcome-duty-when { margin-top: 4px !important; color: var(--ink); font-size: 0.9375rem; }
-.welcome-duty-note { margin-top: 2px !important; color: var(--muted); font-size: 0.875rem; }
-.welcome-little { position: relative; display: grid; place-items: center; width: 136px; height: 136px; }
-.welcome-little::before { content: ""; position: absolute; inset: 6px; border: 3px solid #f0862a; border-radius: 50%; background: var(--surface); }
-.welcome-little .welcome-sheep { position: relative; width: 96px; height: 96px; }
-.welcome-ring { position: absolute; inset: 6px; border: 3px solid #f0862a; border-radius: 50%; animation: ping 1.8s cubic-bezier(0,0,.2,1) infinite; }
-.welcome-availability { min-height: 44px; margin-top: 6px; padding: 0 20px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); font: inherit; font-weight: 600; }
-.welcome-foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 22px max(22px, env(safe-area-inset-bottom)); }
-.welcome-dots { display: flex; gap: 8px; }
-.welcome-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--line); transition: transform .3s cubic-bezier(.16,1,.3,1), opacity .3s; }
-.welcome-dot.is-on { background: var(--ink); transform: scale(1.25); }
-.welcome-next { min-width: 120px; min-height: 48px; border-radius: 999px; font-weight: 600; }
+/* ---- the card ---- */
+html[data-appearance] dialog.wn {
+  position: fixed; inset: 0; display: grid; place-items: center; width: 100%; max-width: none; height: 100%; max-height: none;
+  margin: 0; padding: 20px; border: 0; border-radius: 0; background: transparent; box-shadow: none;
+}
+.wn:not([open]) { display: none !important; }
+.wn::backdrop { background: rgba(0, 0, 0, .28); }
+.wn-card {
+  box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; max-width: 360px;
+  padding: 24px 22px 18px; border-radius: 28px; background: var(--surface); color: var(--ink); box-shadow: 0 24px 60px rgba(0, 0, 0, .18); text-align: center;
+}
+.wn[open] .wn-card { animation: rise .4s var(--ease-rise) both; }
+.wn-sheep { width: 72px; height: 72px; object-fit: contain; filter: drop-shadow(0 8px 18px rgba(0, 0, 0, .10)); }
+.wn-title { margin: 0; font-size: 1.375rem; font-weight: 700; letter-spacing: -.02em; }
+.wn-list { display: flex; flex-direction: column; gap: 10px; width: 100%; margin: 6px 0 4px; padding: 0; list-style: none; text-align: left; }
+.wn-list li { display: flex; align-items: flex-start; gap: 10px; color: var(--ink); font-size: 0.9375rem; line-height: 1.4; }
+.wn-dot { flex: none; width: 22px; height: 22px; border-radius: 8px; background: var(--pc); box-shadow: inset 0 0 0 5px var(--pc), inset 0 0 0 11px var(--pc-dot); }
+.wn-actions { display: flex; gap: 10px; width: 100%; margin-top: 8px; }
+html[data-appearance] .wn-actions button { flex: 1; min-height: 48px; border-radius: 999px; font-weight: 600; }
+html[data-appearance] .wn-more { display: inline-flex; align-items: center; justify-content: center; gap: 4px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+.wn-more .ic { width: 16px; height: 16px; }
 
+/* ---- the page ---- */
+.wn-page { display: flex; flex-direction: column; gap: 12px; padding-bottom: 24px; }
+.wn-lede { margin: 0 0 4px; color: var(--muted); font-size: 0.9375rem; }
+.wn-section { display: grid; grid-template-columns: 6px minmax(0, 1fr); gap: 14px; padding: 16px 16px 16px 14px; border-radius: 20px; background: var(--surface); border: 1px solid var(--line); }
+.wn-mark { border-radius: 3px; background: var(--pc-dot); }
+.wn-body > * { margin: 0; }
+.wn-heading { font-size: 1.0625rem; font-weight: 650; color: var(--ink); }
+.wn-body p { margin-top: 4px; color: var(--muted); font-size: 0.9062rem; line-height: 1.5; }
+.wn-body .try-pill { margin-top: 10px; }
 
 @media (prefers-color-scheme: dark) {
-  .welcome-sheep { filter: drop-shadow(0 10px 22px rgba(0, 0, 0, .4)); }
+  .wn-sheep { filter: drop-shadow(0 8px 18px rgba(0, 0, 0, .4)); }
+  .wn::backdrop { background: rgba(0, 0, 0, .5); }
 }
-
 @media (prefers-reduced-motion: reduce) {
-  .welcome[open] { animation: fade-in .2s ease both !important; }
-  .welcome-track { transition: none; }
-  .welcome-ring { animation: none; opacity: .35; transform: scale(1.1); }
+  .wn[open] .wn-card { animation: fade-in .2s ease both !important; }
 }
-

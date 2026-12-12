@@ -86,18 +86,10 @@ test('Help has numbered how-tos with callouts and a working "On this page"', asy
   const rail = view.locator('[data-otp]');
   assert.deepEqual(await rail.locator('.otp-link').allInnerTexts(), ['Four things to know', 'How to', 'Ask off a duty', 'Choose songs as presider', 'Questions']);
   assert.equal(await rail.locator('.otp-bend').count(), 2, 'a curved line into and out of the nested how-tos');
-  // On a phone the row slides in once the first section is passed.
-  assert.equal(await rail.locator('.otp-pill').isVisible(), false);
+  // On a phone no section bar follows the page (Anthony, 2026-12-12).
   await page.evaluate(() => window.scrollTo(0, 900));
-  await page.waitForFunction(() => document.querySelector('[data-otp]').hasAttribute('data-past'));
-  await rail.locator('.otp-pill').click();
-  assert.equal(await rail.locator('.otp-pill').getAttribute('aria-expanded'), 'true');
-  await rail.locator('.otp-link', { hasText: 'Questions' }).click();
-  // Scrolled to it (as far as the page goes), and focus moved there.
-  await page.waitForFunction(() => { const top = document.getElementById('help-questions').getBoundingClientRect().top; return top >= 40 && top < innerHeight - 150 && document.activeElement?.id === 'help-questions'; });
-  await page.waitForFunction(() => document.querySelector('.otp-link[aria-current="true"]')?.textContent === 'Questions');
-  assert.equal(await rail.locator('.otp-current').innerText(), 'Questions');
-  assert.equal(await rail.getAttribute('data-open'), null, 'the dropdown closes');
+  await page.waitForTimeout(300);
+  assert.equal(await rail.isVisible(), false);
   assert.deepEqual(errors, []);
   await context.close();
 });

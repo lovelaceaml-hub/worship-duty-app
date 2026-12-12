@@ -6,6 +6,7 @@ import { ui, feature, nameOf } from '../store.js';
 import { doubleDuties, isMarkedOk } from '../lib/conflicts.js';
 import { isUpcoming, isNow } from '../lib/services.js';
 import { hasDuty } from '../lib/worship.js';
+import { memberPastel } from './pastel.js';
 
 /* Whether a service is still to come or just started: the Schedule and My
    Duties keep a service for 20 minutes after it starts (isNow), and call it
@@ -20,7 +21,7 @@ export function nowTag(service) {
 
 function person(name) {
   const mine = !!ui.me && name === ui.me;
-  return html`<span class="person${mine ? ' is-me' : ''}">${mine ? 'You' : nameOf(name)}</span>`;
+  return html`<span class="person${mine ? ' is-me' : ''}" data-pastel="${memberPastel(name)}">${mine ? 'You' : nameOf(name)}</span>`;
 }
 
 /* A small mark after a name that holds two duties in one service: "!" while

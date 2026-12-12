@@ -22,9 +22,10 @@ import { openPlanAssistant, planAssistantAvailable } from '../screens/manage/pla
 import { setManagedDepartment } from '../screens/manage/scope.js';
 import { goTo, mayLeave } from '../render.js';
 import { paintHeaderTools } from './header-tools.js';
+import { memberPastel } from './pastel.js';
 
 export const SCREEN_NAMES = { schedule: 'Schedule', my: 'My Duty', songs: 'Presider', manage: 'Manage' };
-export const ACCOUNT_VIEWS = { availability: 'Availability', settings: 'Settings', 'view-as': 'View as', help: 'Help', serving: 'Your serving' };
+export const ACCOUNT_VIEWS = { availability: 'Availability', settings: 'Settings', 'view-as': 'View as', help: 'Help', serving: 'Your serving', 'whats-new': "What's new" };
 
 /* "Usher Sisters · Leader": the member's departments and role, for the
    side menu and the Settings profile card. */
@@ -77,7 +78,7 @@ export function paintHeader(inApp, link) {
   all('[data-slot="search"]').forEach(button => { button.hidden = !person; }); // ui/search.js
   // Before sign-in (passcode, sign-in) the menu has nothing to offer.
   all('.header [data-act="open-side-menu"]').forEach(button => { button.hidden = !person; });
-  all('[data-slot="initials"]').forEach(el => setText(el, initials(person)));
+  all('[data-slot="initials"]').forEach(el => { setText(el, initials(person)); el.dataset.pastel = inApp ? memberPastel(ui.me) : ''; });
   all('[data-slot="person"]').forEach(el => setText(el, person));
   all('[data-slot="member-line"]').forEach(el => setText(el, person ? memberLine() : ''));
   if (!person) setMenu(false);
@@ -134,7 +135,7 @@ function paintManageRows() {
 
 function menuOpen() { return Array.from(all('[data-slot="menu"]')).some(menu => !menu.hidden); }
 
-function setMenu(open, focus) {
+export function setMenu(open, focus) {
   if (open) paintManageRows();
   all('[data-slot="menu"]').forEach(menu => { menu.hidden = !open; });
   all('[data-slot="scrim"]').forEach(scrim => { scrim.hidden = !open; });
