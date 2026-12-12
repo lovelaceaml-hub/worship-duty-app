@@ -373,3 +373,38 @@ if (typeof document !== 'undefined' && typeof MutationObserver === 'function') {
   document.addEventListener('visibilitychange', sync);
   sync();
 }
+
+/* ---- pinned headers ---- */
+
+/* Marks each header in `els` with data-stuck while it sits pinned under the
+   app header (position: sticky; top: var(--label-top)), so CSS can give it
+   a hairline and a light blur only then. One observer watches the headers
+   themselves against a viewport that starts 1px below the pin line: a header
+   resting at the pin line is cut by that 1px, a header in its own place is
+   whole. Nothing runs on scroll, and taps are never held up. */
+let pinWatch = null;
+let pinTop = NaN;
+let pinned = [];
+function pinObserver(top) {
+  if (pinWatch && top === pinTop) return pinWatch;
+  if (pinWatch) pinWatch.disconnect();
+  pinTop = top;
+  pinWatch = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      const stuck = entry.intersectionRatio < 1 && entry.boundingClientRect.top <= pinTop + 1;
+      entry.target.toggleAttribute('data-stuck', stuck);
+    }
+  }, { rootMargin: `-${top + 1}px 0px 0px 0px`, threshold: [0, 1] });
+  return pinWatch;
+}
+export function watchPinned(els) {
+  if (pinWatch) pinWatch.disconnect();
+  pinned = [...els].filter(el => el && el.isConnected);
+  if (!pinned.length || typeof IntersectionObserver !== 'function') return;
+  const top = Math.max(0, parseFloat(getComputedStyle(pinned[0]).top) || 0);
+  const watch = pinObserver(top);
+  pinned.forEach(el => watch.observe(el));
+}
+if (typeof window !== 'undefined') {
+  window.addEventListener('resize', () => { if (pinned.length) watchPinned(pinned); }, { passive: true });
+}

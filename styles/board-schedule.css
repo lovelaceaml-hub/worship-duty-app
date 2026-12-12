@@ -139,9 +139,27 @@ html[data-appearance="prism"] .schedule-calendar.is-paging :is(.duty-lists, .sch
 /* ---- the day card ----
    The day's date in a grey head, a tab per service time, then the chosen
    service and each department's duties. */
-html[data-appearance="prism"] .sch-daycard { overflow: hidden; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); scroll-margin-top: calc(var(--label-top) + 50px); }
+html[data-appearance="prism"] .sch-daycard { overflow: hidden; overflow: clip; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); scroll-margin-top: calc(var(--label-top) + 50px); }
 html[data-appearance="prism"] .sch-daycard-title { margin: 0; padding: 16px 18px 14px; background: var(--panel-top); color: var(--ink); font-size: 1.25rem; font-weight: 700; letter-spacing: -.02em; }
 html[data-appearance="prism"] .sch-daycard-title:focus { outline: none; }
+/* The date stays pinned under the app header while the day's duty rows
+   scroll past, until the card's end pushes it up (the card clips, not
+   hides, so sticky still works). While pinned (data-stuck, set by
+   ui/motion.js watchPinned) it gains a soft hairline under it and a light
+   blur; its height never changes. Reduce Motion: the hairline only, on a
+   solid fill, with no fade. */
+html[data-appearance="prism"] .sch-daycard-title { position: sticky; top: var(--label-top, 0px); z-index: 2; }
+html[data-appearance="prism"] .sch-daycard-title[data-stuck] {
+  background: color-mix(in srgb, color-mix(in srgb, var(--ink) 4%, var(--surface)) 84%, transparent);
+  box-shadow: 0 1px 0 var(--line);
+  -webkit-backdrop-filter: blur(10px) saturate(1.3); backdrop-filter: blur(10px) saturate(1.3);
+}
+@media (prefers-reduced-motion: no-preference) {
+  html[data-appearance="prism"] .sch-daycard-title { transition: box-shadow var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out); }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-appearance="prism"] .sch-daycard-title[data-stuck] { background: color-mix(in srgb, var(--ink) 4%, var(--surface)); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
 html[data-appearance="prism"] .sch-daycard-body { display: flex; flex-direction: column; gap: 14px; padding: 14px 16px 16px; }
 html[data-appearance="prism"] .sch-times { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 8px; }
 html[data-appearance="prism"] .sch-time {
