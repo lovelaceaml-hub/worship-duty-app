@@ -22,7 +22,7 @@ import { canEditDuty } from '../../services/access.js';
 import { roster, rosterLoaded, refreshRosters, departments as departmentState } from '../../services/rosters.js';
 import { proposalCount } from '../../services/planner.js';
 import { departmentsShown, planMonth, serviceById } from './scope.js';
-import { cell, atService, needsLook, notFilled, showsPrayers, prayers, dutyState } from './plan-cell.js';
+import { cell, atService, needsLook, notFilled, showsPrayers, prayers, dutyState, changeDuty } from './plan-cell.js';
 import { openPlanAssistant, planAssistantAvailable } from './plan-assistant.js';
 import { answerForm } from './requests.js';
 import { details } from './service-details.js';
@@ -147,16 +147,28 @@ function more(service, state, context, span) {
   else if (state.shown) {
     const count = context.counts[state.shown] || 0;
     note = nameOf(state.shown) + (count > 1 ? ' serves ' + count + ' times this month.' : ' serves once this month.');
-  } else if (state.people && state.upcoming) {
-    const free = candidates(service, state.duty, state.people, state.assignments).slice(0, 3).map(profile => nameOf(profile.memberName));
-    note = free.length ? 'No one yet. Free then: ' + free.join(', ') + '.' : 'No one on the ' + state.department + ' list is free then.';
-  } else note = state.shown ? '' : 'No one yet.';
+  }
   const actions = [];
   // Empty: Assign (the duty's own list) or Ask Little. Filled: Swap (the
   // same list) or Remove. A change request has Approve and Decline instead.
   const picking = !request && state.editable && state.upcoming && !state.saving;
+  // An empty duty lists the department's people free then, one tap each
+  // (Anthony, 2026-12-13).
+  const free = !request && !state.shown && state.people && state.upcoming ? candidates(service, state.duty, state.people, state.assignments) : null;
+  let quick = '';
+  if (free) {
+    if (!free.length) note = note || 'No one on the ' + state.department + ' list is free then.';
+    else if (picking && !ui.plan.busy) {
+      note = note || 'No one yet. Tap a name to give it to them:';
+      quick = html`<div class="plan-quick" role="group" aria-label="${state.department} people free then">${free.map(profile => {
+        const count = context.counts[profile.memberName] || 0;
+        return html`<button type="button" class="plan-quick-name" data-act="plan-quick" data-service="${state.id}" data-duty="${state.duty}" data-uid="${profile.memberUid}" aria-label="Give ${dutyName(state.duty)} to ${nameOf(profile.memberName)}${count ? ', ' + plural(count, 'duty', 'duties') + ' this month' : ''}">${nameOf(profile.memberName)}${count ? html`<small aria-hidden="true">${count}</small>` : ''}</button>`;
+      })}</div>`;
+    } else note = note || 'No one yet. Free then: ' + free.slice(0, 3).map(profile => nameOf(profile.memberName)).join(', ') + '.';
+  } else if (!note && !state.shown) note = 'No one yet.';
   if (picking && !state.shown) {
-    actions.push(html`<button type="button" class="primary small" data-act="plan-pick" data-key="${state.key}">Assign</button>`);
+    // The names above are the same list Assign opens, so it shows only without them.
+    if (!quick) actions.push(html`<button type="button" class="primary small" data-act="plan-pick" data-key="${state.key}">Assign</button>`);
     if (planAssistantAvailable() && !proposalCount() && !ui.plan.filling) actions.push(html`<button type="button" class="ghost small" data-act="plan-ask" data-service="${state.id}" data-duty="${state.duty}">Ask Little</button>`);
   }
   if (picking && state.shown && !state.proposal) {
@@ -165,6 +177,7 @@ function more(service, state, context, span) {
   }
   return html`<tr class="plan-more"><td colspan="${span}"><div class="plan-more-body">
     ${note ? html`<p class="plan-more-note">${note}</p>` : ''}
+    ${quick}
     ${request ? answerForm(request, null, { compact: true }) : ''}
     ${actions.length ? html`<div class="button-row">${actions}</div>` : ''}
   </div></td></tr>`;
@@ -388,5 +401,10 @@ defineActions({
     if (week) week.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
   },
   'plan-top': () => window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }),
-  'plan-clear': { allowed: el => canEditDuty(el.dataset.duty), run: clearDuty }
+  'plan-clear': { allowed: el => canEditDuty(el.dataset.duty), run: clearDuty },
+  // A name tapped under an empty duty: the same save as picking it in the list.
+  'plan-quick': {
+    allowed: el => canEditDuty(el.dataset.duty),
+    run: el => changeDuty({ dataset: { service: el.dataset.service, duty: el.dataset.duty }, value: el.dataset.uid })
+  }
 });
