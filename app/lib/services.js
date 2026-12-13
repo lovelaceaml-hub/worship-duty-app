@@ -13,6 +13,8 @@ const NOW_MS = 20 * 60 * 1000;
 /* My Duty's highlighted card moves on 15 minutes after its service starts
    (Anthony, 2026-12-13). */
 const SPOTLIGHT_MS = 15 * 60 * 1000;
+// The next duty is highlighted only from a day before it starts (Anthony, 2026-12-13).
+const SPOTLIGHT_AHEAD_MS = 24 * 60 * 60 * 1000;
 
 /* "2026-07-01_morning". Also the setlist id (song-lib.js serviceIdFor). */
 export function serviceId(service) {
@@ -81,10 +83,11 @@ export function isNow(service, now = new Date()) {
   return start <= wall && wall < start + NOW_MS;
 }
 
-/* Whether a service can still be My Duty's highlighted card: until 15
-   minutes after it starts. */
+/* Whether a service can be My Duty's highlighted card: from 24 hours
+   before it starts until 15 minutes after. */
 export function isSpotlit(service, now = new Date()) {
-  return startsAt(service) + SPOTLIGHT_MS > wallAt(now);
+  const start = startsAt(service), wall = wallAt(now);
+  return start - SPOTLIGHT_AHEAD_MS <= wall && start + SPOTLIGHT_MS > wall;
 }
 
 export function upcoming(services, now = new Date()) {
@@ -117,7 +120,8 @@ export function nextChange(services, now = new Date()) {
   let next = wallTime(addDays(today, 1), '00:00');
   services.forEach(service => {
     const start = startsAt(service);
-    if (start > wall) next = Math.min(next, start);
+    if (start - SPOTLIGHT_AHEAD_MS > wall) next = Math.min(next, start - SPOTLIGHT_AHEAD_MS);
+    else if (start > wall) next = Math.min(next, start);
     else if (start + SPOTLIGHT_MS > wall) next = Math.min(next, start + SPOTLIGHT_MS);
     else if (start + NOW_MS > wall) next = Math.min(next, start + NOW_MS);
     else if (start + IN_PROGRESS_MS > wall) next = Math.min(next, start + IN_PROGRESS_MS);
