@@ -415,11 +415,11 @@ test('the song planner shows how often songs were sung, adds a song and confirms
   await guide.locator('[data-act="song-slot"][data-slot="glory"]').click();
   await guide.locator('[data-act="song-slot"][data-slot="glory"]', { hasText: 'Choosing' }).waitFor();
   await guide.locator('[data-act="song-add"][data-id="003"]').click();
-  await guide.locator('.guide-slot', { hasText: 'Glory song' }).locator('.guide-song', { hasText: '003' }).waitFor();
+  await guide.locator('.guide-slot', { hasText: 'Glory song' }).locator('.guide-slot-songs .num', { hasText: '003' }).waitFor();
   await guide.locator('.guide-prep-total', { hasText: '3 songs' }).waitFor();
   await guide.locator('[data-act="song-slot"][data-slot="choir"]').click();
   await guide.locator('[data-act="song-add"][data-id="004"]').click();
-  await guide.locator('.guide-slot', { hasText: 'Choir song' }).locator('.guide-song', { hasText: '004' }).waitFor();
+  await guide.locator('.guide-slot', { hasText: 'Choir song' }).locator('.guide-slot-songs .num', { hasText: '004' }).waitFor();
 
   // The Thanks song is not chosen, so Confirm may ask first.
   page.once('dialog', dialog => dialog.accept());
@@ -460,8 +460,8 @@ test('Presider Home guides Pick, Confirm and Share for the next service, then co
   await guide.waitFor();
   const id = await planner.locator('.guide-runsheet').getAttribute('data-id');
   assert.match(await planner.locator('.planner-title').innerText(), /^Sat morning$/);
-  assert.equal(await guide.locator('.guide-steps [aria-current="step"] .num-title').innerText(), 'Pick');
-  assert.equal(await guide.locator('.guide-steps .num-step.is-done').count(), 0);
+  assert.equal(await guide.getAttribute('data-step'), 'pick');
+  assert.equal(await guide.locator('.guide-steps').count(), 0, 'no Pick, Confirm and Share boxes');
   // Its own services are listed below, the one being planned marked.
   await planner.locator('.guide-row.is-current[data-id="' + id + '"]').waitFor();
   assert.equal(await planner.locator('.svc-card').count(), 0, 'Home lists no other services');
@@ -472,7 +472,7 @@ test('Presider Home guides Pick, Confirm and Share for the next service, then co
   await guide.locator('[data-act="song-slot"][data-slot="glory"]', { hasText: 'Choosing' }).waitFor();
   await guide.locator('.guide-search').fill('003');
   await guide.locator('.guide-result[data-id="003"]').click();
-  await guide.locator('.guide-slot', { hasText: 'Glory song' }).locator('.guide-song', { hasText: '003' }).waitFor();
+  await guide.locator('.guide-slot', { hasText: 'Glory song' }).locator('.guide-slot-songs .num', { hasText: '003' }).waitFor();
   await guide.locator('[data-act="song-slot"][data-slot="thanks"]').click();
   await guide.locator('.guide-search').fill('holy and hon');
   await guide.locator('.guide-hit.is-picked', { has: page.locator('.guide-result[data-id="001"]') }).waitFor();
@@ -488,8 +488,7 @@ test('Presider Home guides Pick, Confirm and Share for the next service, then co
 
   // Confirm: the review, then Confirm songs.
   await guide.locator('[data-act="song-step"][data-step="confirm"]', { hasText: 'Review songs' }).click();
-  assert.equal(await guide.locator('.guide-steps [aria-current="step"] .num-title').innerText(), 'Confirm');
-  assert.equal(await guide.locator('.guide-steps .num-step.is-done').count(), 1);
+  assert.equal(await guide.getAttribute('data-step'), 'confirm');
   await guide.locator('.guide-review .order-head', { hasText: 'Thanks Song' }).waitFor();
   await guide.locator('[data-act="song-step"][data-step="pick"]', { hasText: 'Back' }).click();
   await guide.locator('.guide-search').waitFor();
@@ -498,8 +497,7 @@ test('Presider Home guides Pick, Confirm and Share for the next service, then co
 
   // Share: the message preview is the Signal text, and the button turns green.
   await guide.locator('.guide-confirmed', { hasText: 'Songs confirmed' }).waitFor();
-  assert.equal(await guide.locator('.guide-steps [aria-current="step"] .num-title').innerText(), 'Share');
-  assert.equal(await guide.locator('.guide-steps .num-step.is-done').count(), 2);
+  assert.equal(await guide.getAttribute('data-step'), 'share');
   const setlist = await fakeDoc(page, 'setlists/' + id);
   assert.deepEqual(setlist.songs, ['001', '015', '003', '004']);
   assert.equal(setlist.glorySong, '003');
