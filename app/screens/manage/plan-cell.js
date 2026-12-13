@@ -215,8 +215,10 @@ export function notFilled(service, duty, context) {
   return !state.none && !state.shown && state.usual;
 }
 
-/* A duty changed in the grid, the phone list or the details. */
-function changeDuty(el) {
+/* A duty changed in the grid, the phone list or the details, or a name
+   tapped under an open row (plan-grid.js): `el` carries the service and
+   duty in its dataset and the member's uid as its value. */
+export function changeDuty(el) {
   const service = serviceById(el.dataset.service);
   if (!service || el.value === KEEP) return;
   const duty = el.dataset.duty;
