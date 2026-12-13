@@ -58,6 +58,8 @@ function finish(commit) {
 
 function down(event, place) {
   const grip = event.target instanceof Element ? event.target.closest(GRIP) : null;
+  // A drag whose grip a redraw replaced is over.
+  if (drag && !drag.grip.isConnected) finish(false);
   if (!grip || drag || (event.pointerType === 'mouse' && event.button !== 0)) return;
   const row = grip.closest('li[data-index]');
   const list = row && row.parentElement;
@@ -77,6 +79,7 @@ function down(event, place) {
 function move(event) {
   const d = drag;
   if (!d || event.pointerId !== d.id) return;
+  if (!d.grip.isConnected) { finish(false); return; }
   d.dy = event.clientY - d.y0;
   if (!d.moved) {
     if (Math.abs(d.dy) < START) return;
@@ -112,12 +115,20 @@ function key(event, place) {
   });
 }
 
-/* Listens once, on the planner's root element. */
+let ending = false;
+
+/* Starts on the planner's root element. The move and the letting go are
+   heard on the document, so a drag ends even when the finger lifts outside
+   the planner or a live update redraws the list under it; a drop only
+   counts while the grip it started on is still on the page. */
 export function wireReorder(element, place) {
   element.addEventListener('pointerdown', event => down(event, place));
-  element.addEventListener('pointermove', move);
-  element.addEventListener('pointerup', event => { if (drag && event.pointerId === drag.id) finish(true); });
-  element.addEventListener('pointercancel', event => { if (drag && event.pointerId === drag.id) finish(false); });
-  element.addEventListener('lostpointercapture', event => { if (drag && event.pointerId === drag.id) finish(true); });
   element.addEventListener('keydown', event => key(event, place));
+  if (ending) return;
+  ending = true;
+  document.addEventListener('pointermove', move, true);
+  const end = commit => event => { if (drag && event.pointerId === drag.id) finish(commit && drag.grip.isConnected); };
+  document.addEventListener('pointerup', end(true), true);
+  document.addEventListener('pointercancel', end(false), true);
+  document.addEventListener('lostpointercapture', end(true), true);
 }
