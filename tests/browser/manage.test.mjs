@@ -923,7 +923,7 @@ test('on a phone the month plan is a dated step list; an asked-off duty opens to
   await context.close();
 });
 
-test('the month plan searches and filters its duties; a filled duty opens to Remove', async () => {
+test('the month plan searches and filters its duties; a filled duty opens to Remove, then a tap on a name fills it', async () => {
   const { context, page, errors } = await as('S. Grace', { viewport: DESKTOP });
   await monthPlan(page);
   await page.locator('#view .plan-stats .plan-stat', { hasText: 'Change requests' }).locator('strong', { hasText: '1 waiting' }).waitFor();
@@ -945,6 +945,12 @@ test('the month plan searches and filters its duties; a filled duty opens to Rem
     accept(page);
     await more.locator('[data-act="plan-clear"]').click();
     await page.waitForFunction(docPath => !window.__fake.get(docPath).assignments['Usher Door'], 'schedule/' + id);
+    // Now empty, it lists the people free then; one tap gives it back (Anthony, 2026-12-13).
+    const name = more.locator('.plan-quick-name').first();
+    await name.waitFor();
+    assert.equal(await more.locator('[data-act="plan-pick"]', { hasText: 'Assign' }).count(), 0, 'the names replace Assign');
+    await name.click();
+    await page.waitForFunction(docPath => !!window.__fake.get(docPath).assignments['Usher Door'], 'schedule/' + id);
   }
   assert.deepEqual(errors, []);
   await context.close();

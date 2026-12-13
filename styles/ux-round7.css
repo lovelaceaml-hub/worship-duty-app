@@ -275,3 +275,16 @@ html[data-appearance="prism"] #view .duty-timeline .duty-item.is-past.is-open { 
 html[data-appearance="prism"] .duty-tl-box.is-today { border: 1.5px solid var(--ink) !important; }
 html[data-appearance="prism"] .duty-tl-box.is-today span { font-size: 0.5rem; letter-spacing: -.01em; }
 html[data-appearance="prism"] .duty-tl-free-note { margin-left: 4px; }
+
+/* ---- Fill gaps: an empty duty lists its department's people free then,
+   one tap to give it to them (Anthony, 2026-12-13) ---- */
+html[data-appearance="prism"] .plan-quick { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
+html[data-appearance="prism"] .plan-quick-name {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 12px; border: 1px solid var(--line); border-radius: 17px;
+  background: var(--surface); color: var(--ink); font: inherit; font-size: 0.8125rem; font-weight: 600; cursor: pointer;
+  transition: background-color .15s, border-color .15s, transform .1s;
+}
+html[data-appearance="prism"] .plan-quick-name small { color: var(--muted); font-size: 0.6875rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+html[data-appearance="prism"] .plan-quick-name:active { transform: scale(.97); }
+@media (hover: hover) { html[data-appearance="prism"] .plan-quick-name:hover { border-color: var(--ink); } }
+html[data-appearance="prism"] .plan-quick-name:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
