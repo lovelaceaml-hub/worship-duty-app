@@ -430,7 +430,9 @@ function gapBefore(day, previous) {
 function timeline(upcomingDuties, pastDuties, within) {
   const days = new Map();
   const dayOf = date => days.get(date) || days.set(date, { date, items: [], services: [] }).get(date);
-  data.services.filter(within).forEach(service => dayOf(service.date).services.push(service));
+  // Past dates only while Manage keeps Past services on.
+  const showPast = feature('pastServices');
+  data.services.filter(service => within(service) && (showPast || isCurrent(service))).forEach(service => dayOf(service.date).services.push(service));
   pastDuties.concat(upcomingDuties).forEach(item => {
     const day = dayOf(item.service.date);
     day.items.push(item);
@@ -470,7 +472,7 @@ function timeline(upcomingDuties, pastDuties, within) {
 /* The month's timeline, past days included, or `none` when no duty is
    left to come. */
 function lists(upcomingDuties, pastDuties, none = '', within = () => true) {
-  const any = upcomingDuties.length || pastDuties.length || data.services.some(within);
+  const any = upcomingDuties.length || pastDuties.length;
   const rest = upcomingDuties.length ? ''
     : none ? html`<p class="duty-empty">${none}</p>`
       : loaded.schedule ? empty('You have no upcoming duties. They show up here as soon as one is assigned to you.')

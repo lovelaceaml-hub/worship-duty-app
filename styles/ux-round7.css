@@ -159,7 +159,8 @@ html[data-appearance="prism"] .duty-tl-day.is-past.gap-mid { --gap-h: 8px; paddi
 html[data-appearance="prism"] .duty-tl-day.is-past .duty-tl-free { font-size: 0.75rem; opacity: .85; }
 html[data-appearance="prism"] #view .duty-timeline .duty-item.is-past { border: 0; border-radius: 10px; background: none; box-shadow: none; opacity: .75; }
 html[data-appearance="prism"] #view .duty-timeline .duty-item.is-past .duty-item-head { grid-template-columns: minmax(0, 1fr) 14px; min-height: 28px; padding: 3px 6px; }
-html[data-appearance="prism"] #view .duty-timeline .duty-item.is-past .duty-past-date { display: none; }
+/* The date box says the date; the card keeps it for screen readers. */
+html[data-appearance="prism"] #view .duty-timeline .duty-item.is-past .duty-past-date { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
 html[data-appearance="prism"] #view .duty-timeline .duty-item.is-past .duty-title { font-size: 0.8125rem; }
 html[data-appearance="prism"] #view .duty-timeline .duty-item.is-past .duty-item-body { padding: 0 6px 10px; }
 html[data-appearance="prism"] #view .duty-timeline .duty-item.is-past.is-open { opacity: 1; }
