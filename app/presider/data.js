@@ -222,7 +222,8 @@ export function moveSong(id, from, to) {
   const songs = setlist ? (setlist.songs || []).slice() : [];
   if (!setlist || !canEdit(setlist) || !Number.isInteger(from) || !Number.isInteger(to) ||
     from < 0 || from >= songs.length || to < 0 || to >= songs.length || from === to) return;
-  [songs[from], songs[to]] = [songs[to], songs[from]];
+  // The song leaves its place and lands at `to`, so the others shift.
+  songs.splice(to, 0, songs.splice(from, 1)[0]);
   change(id, { songs });
 }
 

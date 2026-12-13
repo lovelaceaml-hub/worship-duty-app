@@ -360,17 +360,46 @@ test('the song planner shows how often songs were sung, adds a song and confirms
   await guide.locator('.guide-prep-total', { hasText: '2 songs' }).waitFor();
   const first = guide.locator('.guide-hit', { has: page.locator('[data-act="song-add"][data-id="001"]') });
   await first.locator('.age-dot', { hasText: '3' }).waitFor();
-  // A chosen song glows instead of carrying a tag, and every song shows its length.
-  assert.ok(await first.evaluate(row => row.classList.contains('is-picked')), 'a chosen song glows');
+  // A chosen song shows in bold gold, with no tag and no glow, and every song shows its length.
+  assert.ok(await first.evaluate(row => row.classList.contains('is-picked')), 'a chosen song is marked');
+  const picked = await first.locator('.guide-result').evaluate(button => {
+    const title = getComputedStyle(button.querySelector('.title'));
+    return { weight: Number(title.fontWeight), color: title.color, shadow: getComputedStyle(button).boxShadow, plain: getComputedStyle(button.closest('.guide-results').querySelector('.guide-hit:not(.is-picked) .title') || button).color };
+  });
+  assert.ok(picked.weight >= 700, 'a chosen song is bold');
+  assert.notEqual(picked.color, picked.plain, 'a chosen song is gold');
+  assert.equal(picked.shadow, 'none', 'a chosen song does not glow');
   assert.equal(await guide.locator('.guide-tag').count(), 0);
   assert.match(await first.locator('.time').innerText(), /^\d+:\d\d$/);
   assert.match(await guide.locator('.guide-prep-total').innerText(), /^2 songs · \d+:\d\d$/);
 
   await guide.locator('[data-act="song-add"][data-id="002"]').click();
   await guide.locator('.guide-prep-total', { hasText: '3 songs' }).waitFor();
-  // The preparation songs keep their order with up and down.
-  await guide.locator('.guide-prep [data-act="song-move"][aria-label$=" up"]').last().click();
-  await page.waitForFunction(() => { const list = window.__fake.paths('setlists/').map(docPath => window.__fake.get(docPath))[0]; return list.songs[1] === '002'; });
+  // The preparation songs are dragged by their grip to a new place; there are no arrows.
+  assert.equal(await guide.locator('.guide-prep [data-act="song-move"]').count(), 0);
+  const songAt = index => page.waitForFunction(at => { const list = window.__fake.paths('setlists/').map(docPath => window.__fake.get(docPath))[0]; return list.songs[at] === '002'; }, index);
+  const grips = guide.locator('.guide-prep .guide-grip');
+  const from = await grips.last().boundingBox(), to = await grips.nth(1).boundingBox();
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(from.x + from.width / 2, to.y + 4, { steps: 8 });
+  await page.mouse.up();
+  await songAt(1);
+  // Dragged down past the end, a song lands last.
+  const second = await grips.nth(1).boundingBox(), last = await grips.last().boundingBox();
+  await page.mouse.move(second.x + second.width / 2, second.y + second.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(second.x + second.width / 2, last.y + last.height + 40, { steps: 8 });
+  await page.mouse.up();
+  await songAt(2);
+  // The arrow keys on a grip move that song one place, and it keeps focus.
+  await grips.last().focus();
+  await page.keyboard.press('ArrowUp');
+  await songAt(1);
+  await page.keyboard.press('ArrowDown');
+  await songAt(2);
+  await page.keyboard.press('ArrowUp');
+  await songAt(1);
 
   // The filter before the search keeps to one category until Show all.
   await guide.locator('.guide-filter').click();
