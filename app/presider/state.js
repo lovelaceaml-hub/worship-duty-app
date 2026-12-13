@@ -36,6 +36,10 @@ const start = () => ({
   songsShown: {},         // service id -> songs shown or hidden on its card
   showPast: false,
   backfill: null,         // { songId, date } while adding a past date
+  historyMonth: null,     // History: the month picked on the chart, 'YYYY-MM'
+  historySort: { key: 'times', dir: 'asc' }, // History: how the song table is sorted
+  historyCategory: null,  // History: the category the song table is narrowed to
+  historyAll: false,      // History: every song in the table, not just the first 15
   justConfirmed: null     // id of the list confirmed a moment ago, for the drawn check
 });
 
