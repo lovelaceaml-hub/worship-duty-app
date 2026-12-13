@@ -18,7 +18,7 @@ import { render as redraw, renderSoon, goTo } from '../render.js';
 import { banner } from '../ui/banners.js';
 import { syncSheet } from '../ui/sheet.js';
 import { dutyGroups, statusChip, empty, isCurrent, nowTag } from '../ui/components.js';
-import { dutiesOf, serviceId, serviceClock, isUpcoming, isNow, startTime } from '../lib/services.js';
+import { dutiesOf, serviceId, serviceClock, isUpcoming, isNow, isSpotlit, startsAt, startTime } from '../lib/services.js';
 import { longDate, dayOfMonth, weekdayShort, shortDate, monthName, addDays, todayISO } from '../lib/dates.js';
 import { openRequestFor, shownStatus } from '../lib/requests.js';
 import { sendRequest, withdrawRequest } from '../services/requests.js';
@@ -420,55 +420,66 @@ function gapBefore(day, previous) {
   return weekday(previous.date) === 6 ? 'wide' : 'mid';
 }
 
-/* The duties to come as one timeline, as in Manage: every service date in
-   range, the member's duty cards beside theirs and the other dates light,
-   joined by one line. The day's box takes the soft color of its first
-   service (filled this week); a feast day is colored. The next duty opens
-   and shines. */
-function upcomingList(duties, within) {
+/* The month as one timeline, as in Manage: every service date in range,
+   the member's duty cards beside theirs and the other dates light, joined
+   by one line. The day's box takes the soft color of its first service
+   (filled this week); a feast day is colored. Days already past stay on
+   the line, smaller and quieter, with the member's served duties as grey
+   rows (Anthony, 2026-12-13). The next duty opens and shines, until 15
+   minutes after its service starts; then the one after takes over. */
+function timeline(upcomingDuties, pastDuties, within) {
   const days = new Map();
   const dayOf = date => days.get(date) || days.set(date, { date, items: [], services: [] }).get(date);
-  data.services.filter(service => isCurrent(service) && within(service)).forEach(service => dayOf(service.date).services.push(service));
-  duties.forEach(item => {
+  // Past dates only while Manage keeps Past services on.
+  const showPast = feature('pastServices');
+  data.services.filter(service => within(service) && (showPast || isCurrent(service))).forEach(service => dayOf(service.date).services.push(service));
+  pastDuties.concat(upcomingDuties).forEach(item => {
     const day = dayOf(item.service.date);
     day.items.push(item);
     if (!day.services.includes(item.service)) day.services.push(item.service);
   });
   const list = [...days.values()].sort((a, b) => a.date.localeCompare(b.date));
-  list.forEach(day => { day.kind = kindOf(day.services); });
-  nextKey = duties.length ? requestKey(duties[0]) : '';
+  list.forEach(day => {
+    day.kind = kindOf(day.services);
+    day.past = day.services.every(service => !isCurrent(service));
+    day.items.sort((a, b) => startsAt(a.service) - startsAt(b.service));
+  });
+  const spotlit = upcomingDuties.find(item => isSpotlit(item.service));
+  nextKey = spotlit ? requestKey(spotlit) : '';
   const weekEnd = addDays(todayISO(), 6 - weekday(todayISO()));
   let index = 0;
-  return html`<section class="duty-group" aria-label="Coming up">
+  return html`<section class="duty-group" aria-label="This month">
     <div class="duty-timeline${enteringNow ? ' is-entering' : ''}">${list.map((day, at) => {
       const first = day.items[0] ? day.items[0].service : day.services[0];
       const classes = ['duty-tl-day', 'gap-' + gapBefore(day, list[at - 1])];
-      if (day.date <= weekEnd) classes.push('is-soon');
+      if (day.past) classes.push('is-past');
+      else if (day.date <= weekEnd) classes.push('is-soon');
       if (day.kind) classes.push('is-' + day.kind);
       if (!day.items.length) classes.push('is-free');
       return html`<div class="${classes.join(' ')}" style="--d: ${at}">
         <div class="duty-tl-date" aria-hidden="true"><span class="duty-tl-box" data-pastel="${tint(first)}"><b>${dayOfMonth(day.date)}</b><span>${weekdayShort(day.date)}</span></span><span class="duty-tl-rail"></span></div>
         <div class="duty-tl-cards">${day.items.length
-          ? day.items.map(item => html`<div class="duty-tl-row">${dutyRow(item, false, index++)}</div>`)
-          : html`<p class="duty-tl-free"><span class="sr-only">${longDate(day.date)}: </span>${[...new Set(day.services.map(service => service.worship || 'Sabbath Day'))].join(' · ')}<span class="sr-only">, no duty for you</span></p>`}</div>
+          ? day.items.map(item => {
+            const past = !isCurrent(item.service);
+            return html`<div class="duty-tl-row">${dutyRow(item, past, index++)}</div>`;
+          })
+          : html`<p class="duty-tl-free"><span class="sr-only">${longDate(day.date)}: </span>${[...new Set(day.services.map(service => service.worship || 'Sabbath Day'))].join(' · ')}<span class="sr-only">${day.past ? ', already held' : ', no duty for you'}</span></p>`}</div>
       </div>`;
     })}</div>
   </section>`;
 }
 
-/* The duties to come, then the ones served under "Earlier". `none`
-   replaces the empty text for duties to come. */
+/* The month's timeline, past days included, or `none` when no duty is
+   left to come. */
 function lists(upcomingDuties, pastDuties, none = '', within = () => true) {
-  const upcoming = upcomingDuties.length ? upcomingList(upcomingDuties, within)
+  const any = upcomingDuties.length || pastDuties.length;
+  const rest = upcomingDuties.length ? ''
     : none ? html`<p class="duty-empty">${none}</p>`
       : loaded.schedule ? empty('You have no upcoming duties. They show up here as soon as one is assigned to you.')
         : loadingDuties();
   return html`<div class="duty-lists">
-    ${upcoming}
-    ${pastDuties.length ? html`<section class="duty-group duty-earlier" aria-label="Earlier">
-      <h3 class="duty-group-head">Earlier</h3>
-      ${pastDuties.map((item, index) => dutyRow(item, true, upcomingDuties.length + index))}
-    </section>` : ''}
+    ${any ? timeline(upcomingDuties, pastDuties, within) : ''}
+    ${rest}
   </div>`;
 }
 
