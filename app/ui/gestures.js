@@ -31,7 +31,8 @@ const ACTION = 72;        // px per swipe action button
 const MENU_AT = 70;       // px to swipe before the side menu opens
 const PULL_AT = 50;       // px of pull (after resistance) that fills the ring: about 180px of finger
 const PULL_MAX = 70;      // where the resistance tops out
-const SKIP = 'input, select, textarea, [contenteditable], dialog, [data-slot="menu"], .assistant-body';
+// A song's drag grip (presider/reorder.js) keeps every gesture for itself.
+const SKIP = 'input, select, textarea, [contenteditable], dialog, [data-slot="menu"], .assistant-body, .guide-grip';
 // A control marked data-no-swipe still lets a pull down through, but not
 // the edge swipe or a row's actions.
 const OWN_SWIPE = '[data-no-swipe]';
