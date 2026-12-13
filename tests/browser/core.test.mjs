@@ -582,11 +582,26 @@ test('a song editor with no Presider duty sees a clear empty Home, and history d
   await page.locator('#song-root .guide-browse .guide-result.is-static .time').first().waitFor();
   assert.equal(await page.locator('#song-root .guide-browse [data-act="song-add"]').count(), 0);
   await section(page, 'song-section', 'history');
-  const longest = page.locator('#song-root .card', { has: page.locator('.card-subtitle', { hasText: 'Not sung for the longest' }) });
-  await longest.locator('.hint', { hasText: 'never been sung' }).waitFor();
-  await longest.locator('.song-row').first().waitFor();
-  const rows = await longest.locator('.song-row .times').allInnerTexts();
-  assert.ok(rows.length && rows.every(times => times !== '0×'), 'only songs sung before: ' + rows.join(', '));
+  // History: the headline numbers, the month chart and a table that sorts.
+  await page.locator('#song-root .stats-strip .stat-label', { hasText: 'Never sung' }).waitFor();
+  const months = page.locator('#song-root .hist-month');
+  assert.equal(await months.count(), 12);
+  await months.first().click();
+  await page.locator('#song-root .hist-month.is-picked[aria-pressed="true"]').first().waitFor();
+  assert.equal(await page.locator('#song-root .hist-month.is-picked').count(), 1);
+  const table = page.locator('#song-root .hist-card', { has: page.locator('.card-subtitle', { hasText: 'Every song' }) });
+  await table.locator('.hint', { hasText: 'never been sung' }).waitFor();
+  await table.locator('[data-act="song-history-sort"][data-key="times"][data-dir="desc"]').click();
+  await table.locator('th[aria-sort="descending"]').waitFor();
+  const most = await table.locator('tbody td.times').allInnerTexts();
+  const counts = most.map(text => parseInt(text, 10));
+  assert.ok(counts.length && counts.every((count, index) => index === 0 || counts[index - 1] >= count), 'most sung first: ' + most.join(', '));
+  // A category bar narrows the table to its songs.
+  const category = page.locator('#song-root .hist-cat').first();
+  await category.click();
+  await table.locator('.guide-filter-on', { hasText: 'songs only' }).waitFor();
+  await table.locator('[data-act="song-history-category"]', { hasText: 'Show all' }).click();
+  await table.locator('.guide-filter-on').waitFor({ state: 'detached' });
   assert.deepEqual(errors, []);
   await context.close();
 });

@@ -24,7 +24,7 @@ import { todayISO } from '../lib/dates.js';
 import { draftOnly } from '../preview.js';
 import { celebrate } from '../ui/motion.js';
 import { onCountdown } from '../ui/countdown.js';
-import { slideTo } from './glide.js';
+import { slideTo, LIST } from './glide.js';
 import { wireReorder } from './reorder.js';
 
 let root = null, started = false;
@@ -43,9 +43,29 @@ export function showSong(number, id) {
   draw();
 }
 
+/* A redraw keeps the member where they were (Anthony, 2026-12-13: tapping
+   a song jumped the screen): the page stays at the same height, and Home's
+   song list keeps its scroll while it shows the same songs (the search and
+   the category are unchanged). A scroll the browser makes a moment later,
+   such as for a field taking focus back, is undone too; a move to the top
+   on purpose (song-step and the like) is left alone. */
+let listShows = '';
 export function draw() {
   if (!root || !root.isConnected) return;
+  const pageTop = window.scrollY;
+  const list = root.querySelector(LIST);
+  const listTop = list ? list.scrollTop : 0;
+  const shows = view.section + '|' + view.pick + '|' + view.category;
+  const sameList = shows === listShows;
+  listShows = shows;
   replaceMarkup(root, String(frame(BODIES[view.section]())));
+  const next = sameList && listTop ? root.querySelector(LIST) : null;
+  if (next) next.scrollTop = listTop;
+  if (Math.abs(window.scrollY - pageTop) > 1) window.scrollTo({ top: pageTop });
+  const settled = window.scrollY;
+  requestAnimationFrame(() => {
+    if (window.scrollY !== settled && window.scrollY !== 0 && Math.abs(window.scrollY - pageTop) > 1) window.scrollTo({ top: pageTop });
+  });
 }
 
 /* Home plans that list next, from its Pick step. */
@@ -298,6 +318,22 @@ defineActions({
       else if (result === 'exists') { view.backfill = null; notice('That song is already recorded for that date.', true); draw(); }
     }
   },
+  // History's chart and table (Anthony, 2026-12-13).
+  'song-history-month': el => { view.historyMonth = el.dataset.month; draw(); },
+  'song-history-category': el => {
+    const category = el.dataset.category || null;
+    view.historyCategory = view.historyCategory === category ? null : category;
+    view.historyAll = false;
+    draw();
+  },
+  'song-history-sort': el => {
+    const key = el.dataset.key;
+    const was = view.historySort;
+    const dir = el.dataset.dir || (was.key === key ? (was.dir === 'asc' ? 'desc' : 'asc') : key === 'times' ? 'desc' : 'asc');
+    view.historySort = { key, dir };
+    draw();
+  },
+  'song-history-all': () => { view.historyAll = !view.historyAll; draw(); },
   'song-history-remove': {
     allowed: () => !draftOnly && canManageSongs(),
     run: el => { if (confirm('Remove this date from the song’s history? Its count goes down by one.')) removePastEntry(el.dataset.id, el.dataset.service); }
