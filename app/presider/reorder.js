@@ -21,13 +21,16 @@ function rowsOf(list) {
   return Array.from(list.children).filter(item => item.matches('li[data-index]'));
 }
 
-/* Where the lifted row would land: the count of other rows whose middle is
-   above its middle. */
+/* Where the lifted row would land: the count of other rows it is below.
+   A row under it is passed once the lifted middle reaches that row's middle,
+   and a row above once the middle comes back up past it, so the top and the
+   bottom place are both reachable within the drag's limits. */
 function landing(d) {
   const middle = d.top + d.dy + d.height / 2;
   let at = 0;
   d.rects.forEach((rect, index) => {
-    if (index !== d.from && rect.top + rect.height / 2 < middle) at += 1;
+    const mid = rect.top + rect.height / 2;
+    if (index < d.from ? mid < middle : index > d.from && mid <= middle) at += 1;
   });
   return at;
 }

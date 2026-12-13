@@ -385,8 +385,17 @@ test('the song planner shows how often songs were sung, adds a song and confirms
   await page.mouse.move(from.x + from.width / 2, to.y + 4, { steps: 8 });
   await page.mouse.up();
   await songAt(1);
+  // Dragged down past the end, a song lands last.
+  const second = await grips.nth(1).boundingBox(), last = await grips.last().boundingBox();
+  await page.mouse.move(second.x + second.width / 2, second.y + second.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(second.x + second.width / 2, last.y + last.height + 40, { steps: 8 });
+  await page.mouse.up();
+  await songAt(2);
   // The arrow keys on a grip move that song one place, and it keeps focus.
-  await grips.nth(1).focus();
+  await grips.last().focus();
+  await page.keyboard.press('ArrowUp');
+  await songAt(1);
   await page.keyboard.press('ArrowDown');
   await songAt(2);
   await page.keyboard.press('ArrowUp');
