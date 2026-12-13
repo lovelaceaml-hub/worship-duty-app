@@ -946,6 +946,9 @@ test('the month plan searches and filters its duties; a filled duty opens to Rem
     await more.locator('[data-act="plan-clear"]').click();
     await page.waitForFunction(docPath => !window.__fake.get(docPath).assignments['Usher Door'], 'schedule/' + id);
     // Now empty, it lists the people free then; one tap gives it back (Anthony, 2026-12-13).
+    // Remove closes the row, so open it again.
+    await more.waitFor({ state: 'detached' });
+    await page.locator(`#view .plan-table tr.plan-row:has(select[data-service="${id}"][data-duty="Usher Door"]) .plan-dots`).click();
     const name = more.locator('.plan-quick-name').first();
     await name.waitFor();
     assert.equal(await more.locator('[data-act="plan-pick"]', { hasText: 'Assign' }).count(), 0, 'the names replace Assign');
