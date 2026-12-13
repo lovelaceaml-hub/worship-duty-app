@@ -131,17 +131,24 @@ test('My Duty shows the member\'s duty cards, the same as My Duties', async t =>
   assert.ok((await first.locator('.duty-title').innerText()).length > 0, 'the duty, in bold');
   // One line: the duty, then its time after a dot in the service's color.
   assert.match(await first.locator('.duty-time').innerText(), /^\d{1,2}:\d{2} [AP]M/);
+  // Each card says its own day above the duty: Saturday the 11th is four days on.
+  assert.equal(await first.locator('.duty-day-label').innerText(), 'Sat, Jul 11');
   const head = await first.locator('.duty-item-head').boundingBox();
-  assert.ok(head.height <= 56, 'one line, ' + head.height + 'px');
+  assert.ok(head.height <= 56, 'slim, ' + head.height + 'px');
   const later = page.locator('#view .duty-tl-day:not(.is-soon):not(.is-free):not(.is-past) .duty-item').first();
   assert.equal(await later.count(), 1, 'plain box later');
-  // The next duty starts open, with a glow.
-  assert.equal(await first.evaluate(card => card.classList.contains('is-next') && card.classList.contains('is-open')), true);
+  // The next duty is more than a day away, so it is closed and plain like the others.
+  assert.equal(await first.evaluate(card => card.classList.contains('is-next') || card.classList.contains('is-open')), false, 'not highlighted until a day before');
+  assert.equal(await page.locator('#view .duty-item.is-next').count(), 0, 'nothing highlighted');
+  // Today's box says Today.
+  assert.match(await page.locator('#view .duty-tl-box.is-today').innerText(), /^7\s*TODAY$/);
   // Only this month's duties, and every one is his.
   const keys = await cards.evaluateAll(items => items.map(item => item.querySelector('[data-act="duty-row"]').dataset.key));
   assert.ok(keys.every(key => key.startsWith('2026-07')), 'July only: ' + keys);
   // The arrow steps to every duty, then closes; once more opens his team,
   // his own row under his name.
+  await first.locator('.duty-item-head').click();
+  await first.locator('.duty-item-head[aria-expanded="true"]').waitFor();
   await first.locator('.duty-item-head').click();
   await page.locator('#view .duty-item.is-all').waitFor();
   await first.locator('.duty-item-head').click();
