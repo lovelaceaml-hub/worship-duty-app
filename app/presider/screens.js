@@ -436,9 +436,14 @@ function recentMonths(today = todayISO()) {
   });
 }
 
-/* Every time a song was sung: { song, date, service }. */
+/* Every time a song was sung: { song, date, service }. A past date added by
+   hand carries its own per-song key (song-lib.js backfillServiceId), not a
+   service, so those count as one service per date. */
 function singings() {
-  return planner.songs.flatMap(song => (statsFor(song.id).history || []).filter(entry => entry.date).map(entry => ({ song, date: entry.date, service: entry.service || entry.date })));
+  return planner.songs.flatMap(song => (statsFor(song.id).history || []).filter(entry => entry.date).map(entry => ({
+    song, date: entry.date,
+    service: entry.backfilled || /^backfill-/.test(entry.service || '') ? 'added:' + entry.date : entry.service || entry.date
+  })));
 }
 
 function monthChart(all) {
