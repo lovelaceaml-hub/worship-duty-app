@@ -146,6 +146,25 @@ html[data-appearance="prism"] #view .sch-daycard .sch-time[aria-pressed="true"] 
   :root[data-appearance="prism"] #song-root .guide-grip { width: 36px; min-width: 36px; height: 44px; min-height: 44px; }
 }
 
+/* ---- My Duty: the whole month on the timeline (Anthony, 2026-12-13). Days
+   already past stay on the line but small and quiet: a smaller date box,
+   faint text, and the member's served duties as slim grey rows ---- */
+html[data-appearance="prism"] .duty-tl-day.is-past { --mid: 14px; }
+html[data-appearance="prism"] .duty-tl-day.is-past .duty-tl-date { padding-top: calc(var(--mid) - 13px); }
+html[data-appearance="prism"] .duty-tl-day.is-past .duty-tl-box { width: 26px; height: 26px; border-color: color-mix(in srgb, var(--line) 60%, transparent); border-radius: 8px; background: none; opacity: .7; }
+html[data-appearance="prism"] .duty-tl-day.is-past .duty-tl-box b { color: var(--muted); font-size: 0.75rem; font-weight: 600; }
+html[data-appearance="prism"] .duty-tl-day.is-past .duty-tl-box span { font-size: 0.4688rem; }
+html[data-appearance="prism"] .duty-tl-day.is-past.gap-wide { --gap-h: 14px; padding-top: 14px; }
+html[data-appearance="prism"] .duty-tl-day.is-past.gap-mid { --gap-h: 8px; padding-top: 8px; }
+html[data-appearance="prism"] .duty-tl-day.is-past .duty-tl-free { font-size: 0.75rem; opacity: .85; }
+html[data-appearance="prism"] #view .duty-timeline .duty-item.is-past { border: 0; border-radius: 10px; background: none; box-shadow: none; opacity: .75; }
+html[data-appearance="prism"] #view .duty-timeline .duty-item.is-past .duty-item-head { grid-template-columns: minmax(0, 1fr) 14px; min-height: 28px; padding: 3px 6px; }
+/* The date box says the date; the card keeps it for screen readers. */
+html[data-appearance="prism"] #view .duty-timeline .duty-item.is-past .duty-past-date { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+html[data-appearance="prism"] #view .duty-timeline .duty-item.is-past .duty-title { font-size: 0.8125rem; }
+html[data-appearance="prism"] #view .duty-timeline .duty-item.is-past .duty-item-body { padding: 0 6px 10px; }
+html[data-appearance="prism"] #view .duty-timeline .duty-item.is-past.is-open { opacity: 1; }
+
 /* ---- Glory, Thanks and Choir in the same format as the preparation songs
    (Anthony, 2026-12-13): the label and Pick / Change on top, the song as a
    row of number, title, time and remove. A thin line is all that separates

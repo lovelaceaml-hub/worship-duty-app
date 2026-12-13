@@ -70,9 +70,9 @@ for (const [label, viewport] of [['phone', PHONE], ['desktop', DESKTOP]]) {
   await shoot(page, label + '-my-duties-sheet');
   await page.locator('dialog.sheet [data-act="request-cancel"]').click();
   await page.waitForTimeout(500);
-  if (await page.locator('#view .duty-earlier').count()) {
-    await page.locator('#view .duty-earlier .duty-item-head').first().click();
-    await page.locator('#view .duty-earlier').scrollIntoViewIfNeeded();
+  if (await page.locator('#view .duty-item.is-past').count()) {
+    await page.locator('#view .duty-item.is-past .duty-item-head').first().click();
+    await page.locator('#view .duty-item.is-past').first().scrollIntoViewIfNeeded();
     await page.waitForTimeout(300);
     await shoot(page, label + '-my-duties-past', { fullPage: false });
     await page.evaluate(() => window.scrollTo(0, 0));
