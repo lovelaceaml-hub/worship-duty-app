@@ -13,7 +13,7 @@ import { shortDate, longDate, todayISO, daysSince, relativeDay, weekdayShort } f
 import { SERVICE_LABELS, WORSHIP_TYPES } from '../config/duties.js';
 import { sheepLoading, sheepNotice } from '../ui/sheep-art.js';
 import { dotsPager } from '../ui/dots-pager.js';
-import { numberedSteps, callout, shimmerCard, statsStrip } from '../ui/pieces.js';
+import { callout, shimmerCard, statsStrip } from '../ui/pieces.js';
 import { icon } from '../ui/icons.js';
 
 /* ---- frame ---- */
@@ -119,9 +119,8 @@ function pastBlock(list) {
     ${view.showPast ? list.map(setlist => serviceCard(serviceFor(setlist), setlist)) : ''}`;
 }
 
-/* ---- Home: Pick, Confirm and Share for one Presider service ---- */
-
-const STEPS = [['pick', 'Pick'], ['confirm', 'Confirm'], ['share', 'Share']];
+/* ---- Home: Pick, Confirm and Share for one Presider service, one panel at
+   a time with no step boxes above it (Anthony, 2026-12-13) ---- */
 
 /* The step a list is on. Members move between steps themselves; until then
    a confirmed list opens on Share and any other on Pick. A list changed
@@ -133,23 +132,6 @@ function stepOf(setlist) {
   if (chosen === 'share' && !confirmed) return songs ? 'confirm' : 'pick';
   if (chosen === 'confirm' && !songs) return 'pick';
   return chosen || (confirmed ? 'share' : 'pick');
-}
-
-/* Pick, Confirm and Share as numbered boxes on a line (ui/pieces.js): the
-   step in progress holds its panel, a step done says what was done, and
-   a step to come says what it is for. */
-const AHEAD = { confirm: 'Check the order and the time, then confirm.', share: 'Copy the list for Signal in one tap.' };
-
-function steps(step, setlist, panel) {
-  const at = STEPS.findIndex(([name]) => name === step);
-  const done = name => name === 'pick'
-    ? html`<p class="guide-done">${plural((setlist.songs || []).length, 'song')} chosen</p>`
-    : html`<p class="guide-done">${isConfirmed(setlist) ? 'Confirmed' : 'Reviewed'}</p>`;
-  return numberedSteps(STEPS.map(([name, label], index) => ({
-    key: name,
-    title: label,
-    body: index === at ? html`<div class="guide-panel">${panel}</div>` : index < at ? done(name) : html`<p class="guide-ahead">${AHEAD[name]}</p>`
-  })), at, { label: 'Steps', className: 'guide-steps' });
 }
 
 /* The song a choir line names, such as "#311 I Repent of My Sin" or
@@ -397,7 +379,7 @@ export function home() {
   }
   const step = stepOf(setlist);
   return html`<div class="guide${view.stepEnter ? ' is-entering' : ''}" data-step="${step}">
-      ${steps(step, setlist, step === 'pick' ? pickStep(setlist, service) : step === 'confirm' ? confirmStep(setlist, service) : shareStep(setlist))}
+      <div class="guide-panel">${step === 'pick' ? pickStep(setlist, service) : step === 'confirm' ? confirmStep(setlist, service) : shareStep(setlist)}</div>
     </div>
     ${upcomingRows(id)}`;
 }

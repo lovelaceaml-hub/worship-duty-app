@@ -242,3 +242,11 @@ html[data-appearance="prism"] #view .sch-daycard .sch-time[aria-pressed="true"] 
 @keyframes hist-rise { from { transform: scaleY(0); } to { transform: scaleY(1); } }
 @keyframes hist-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @keyframes hist-fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+/* ---- The times-sung circle smaller again and flush right; a little more
+   room above the search and below the slider (Anthony, 2026-12-13) ---- */
+:root[data-appearance="prism"] #song-root .age-dot { width: 14px; height: 14px; min-width: 14px; min-height: 14px; font-size: 0.5rem; line-height: 1; }
+:root[data-appearance="prism"] #song-root .guide-hit { padding-right: 0; }
+:root[data-appearance="prism"] #song-root .guide-hit > .age-dot { justify-self: end; margin-right: 2px; }
+:root[data-appearance="prism"] #song-root .guide-search-row { margin-top: 18px; }
+:root[data-appearance="prism"] #song-root .guide-jump { margin-bottom: 18px; }
