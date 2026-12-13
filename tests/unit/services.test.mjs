@@ -115,13 +115,16 @@ test('the next moment the screens change: a start, the end of Now or of three ho
   assert.equal(nextChange(earlyAndEvening, pacific('2026-09-14', '05:00')), wall('2026-09-14', '05:15'), 'the early service stops being My Duty\'s highlighted card');
   assert.equal(nextChange(earlyAndEvening, pacific('2026-09-14', '05:15')), wall('2026-09-14', '05:20'), 'the early service stops being Now');
   assert.equal(nextChange(earlyAndEvening, pacific('2026-09-14', '05:20')), wall('2026-09-14', '08:00'), 'the early service stops being in progress');
-  assert.equal(nextChange(earlyAndEvening, pacific('2026-09-14', '08:00')), wall('2026-09-14', '19:30'));
+  assert.equal(nextChange(earlyAndEvening, pacific('2026-09-14', '08:00')), wall('2026-09-14', '09:00'), 'the next morning service is a day away and can be highlighted');
+  assert.equal(nextChange(earlyAndEvening, pacific('2026-09-14', '09:00')), wall('2026-09-14', '19:30'));
   assert.equal(nextChange(earlyAndEvening, pacific('2026-09-14', '22:30')), wall('2026-09-15', '00:00'), 'midnight');
   assert.equal(nextChange([], pacific('2026-09-14', '12:00')), wall('2026-09-15', '00:00'));
 });
 
-test('My Duty highlights a service until 15 minutes after it starts', () => {
+test('My Duty highlights a service from a day before until 15 minutes after it starts', () => {
   const evening = earlyAndEvening[1];
+  assert.equal(isSpotlit(evening, pacific('2026-09-13', '19:29')), false, 'more than a day ahead');
+  assert.equal(isSpotlit(evening, pacific('2026-09-13', '19:30')), true, 'a day ahead');
   assert.equal(isSpotlit(evening, pacific('2026-09-14', '19:00')), true);
   assert.equal(isSpotlit(evening, pacific('2026-09-14', '19:44')), true);
   assert.equal(isSpotlit(evening, pacific('2026-09-14', '19:45')), false);

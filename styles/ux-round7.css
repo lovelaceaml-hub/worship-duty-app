@@ -269,3 +269,13 @@ html[data-appearance="prism"] #view .duty-timeline .duty-item.is-past.is-open { 
 :root[data-appearance="prism"] #song-root .guide-hit > .age-dot { justify-self: end; margin-right: 2px; }
 :root[data-appearance="prism"] #song-root .guide-search-row { margin-top: 18px; }
 :root[data-appearance="prism"] #song-root .guide-jump { margin-bottom: 18px; }
+
+/* ---- My Duty: each card says its day, and today's box says Today, so a
+   card is never read as the date above it (Anthony, 2026-12-13) ---- */
+html[data-appearance="prism"] #view .duty-timeline .duty-item-text.is-line > .duty-item-what { display: flex; flex: 1 1 auto; flex-direction: column; justify-content: center; gap: 1px; min-width: 0; }
+html[data-appearance="prism"] #view .duty-timeline .duty-item-what > * { display: block; min-width: 0; }
+html[data-appearance="prism"] .duty-day-label { overflow: hidden; color: var(--muted); font-size: 0.6875rem; font-weight: 600; letter-spacing: .01em; line-height: 1.2; text-overflow: ellipsis; white-space: nowrap; }
+html[data-appearance="prism"] .duty-day-label.is-today { color: var(--ink); font-weight: 700; }
+html[data-appearance="prism"] .duty-tl-box.is-today { border: 1.5px solid var(--ink) !important; }
+html[data-appearance="prism"] .duty-tl-box.is-today span { font-size: 0.5rem; letter-spacing: -.01em; }
+html[data-appearance="prism"] .duty-tl-free-note { margin-left: 4px; }

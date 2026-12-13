@@ -359,7 +359,7 @@ function dutyRow(item, past, index) {
     ? html`<span class="duty-past-date">${shortDate(item.service.date)}</span>
       <span class="duty-item-text"><span class="duty-title">${dutyName(item.duty)}</span><span class="sr-only">, ${whenLine(item.service)}, served</span></span>
       ${raw(PAST_CHEVRON)}`
-    : html`<span class="duty-item-text is-line"><span class="duty-time">${serviceClock(item.service)}</span><span class="duty-title">${dutyName(item.duty)}</span><span class="sr-only">, ${item.service.service}, ${longDate(item.service.date)}</span></span>
+    : html`<span class="duty-item-text is-line"><span class="duty-time">${serviceClock(item.service)}</span><span class="duty-item-what"><span class="duty-day-label${item.service.date === todayISO() ? ' is-today' : ''}" aria-hidden="true">${dayLabel(item.service.date)}</span><span class="duty-title">${dutyName(item.duty)}</span></span><span class="sr-only">, ${item.service.service}, ${longDate(item.service.date)}</span></span>
       ${rowChip(item)}
       ${raw(CHEVRON)}`;
   const level = past ? (open ? 1 : 0) : openLevel(key);
@@ -394,8 +394,20 @@ function loadingDuties() {
 
 const tint = service => servicePastel(service, startTime(service));
 
+/* The day a duty card is for, on the card itself (Anthony, 2026-12-13), so
+   a card is never read as the date box above it: "Today · Sat, Dec 12",
+   "Tomorrow · Sun, Dec 13" or "Sat, Dec 19". */
+function dayLabel(date) {
+  const today = todayISO();
+  const when = shortDate(date);
+  if (date === today) return 'Today · ' + when;
+  if (date === addDays(today, 1)) return 'Tomorrow · ' + when;
+  return when;
+}
+
 /* The next duty to come opens by itself (Anthony, 2026-12-12) until the
-   member closes it; any other opens when tapped. */
+   member closes it, but only from 24 hours before its service (Anthony,
+   2026-12-13); any other opens when tapped. */
 let nextKey = '';
 // The days fade in only when My Duty is first drawn, not on every redraw
 // (a card opening or closing redraws the page).
@@ -425,8 +437,9 @@ function gapBefore(day, previous) {
    by one line. The day's box takes the soft color of its first service
    (filled this week); a feast day is colored. Days already past stay on
    the line, smaller and quieter, with the member's served duties as grey
-   rows (Anthony, 2026-12-13). The next duty opens and shines, until 15
-   minutes after its service starts; then the one after takes over. */
+   rows (Anthony, 2026-12-13). The next duty opens and shines from 24 hours
+   before its service until 15 minutes after it starts; then the one after
+   takes over once it too is a day away. Today's date box says Today. */
 function timeline(upcomingDuties, pastDuties, within) {
   const days = new Map();
   const dayOf = date => days.get(date) || days.set(date, { date, items: [], services: [] }).get(date);
@@ -457,13 +470,13 @@ function timeline(upcomingDuties, pastDuties, within) {
       if (day.kind) classes.push('is-' + day.kind);
       if (!day.items.length) classes.push('is-free');
       return html`<div class="${classes.join(' ')}" style="--d: ${at}">
-        <div class="duty-tl-date" aria-hidden="true"><span class="duty-tl-box" data-pastel="${tint(first)}"><b>${dayOfMonth(day.date)}</b><span>${weekdayShort(day.date)}</span></span><span class="duty-tl-rail"></span></div>
+        <div class="duty-tl-date" aria-hidden="true"><span class="duty-tl-box${day.date === todayISO() ? ' is-today' : ''}" data-pastel="${tint(first)}"><b>${dayOfMonth(day.date)}</b><span>${day.date === todayISO() ? 'Today' : weekdayShort(day.date)}</span></span><span class="duty-tl-rail"></span></div>
         <div class="duty-tl-cards">${day.items.length
           ? day.items.map(item => {
             const past = !isCurrent(item.service);
             return html`<div class="duty-tl-row">${dutyRow(item, past, index++)}</div>`;
           })
-          : html`<p class="duty-tl-free"><span class="sr-only">${longDate(day.date)}: </span>${[...new Set(day.services.map(service => service.worship || 'Sabbath Day'))].join(' · ')}<span class="sr-only">${day.past ? ', already held' : ', no duty for you'}</span></p>`}</div>
+          : html`<p class="duty-tl-free"><span class="sr-only">${longDate(day.date)}: </span>${[...new Set(day.services.map(service => service.worship || 'Sabbath Day'))].join(' · ')}${day.past ? html`<span class="sr-only">, already held</span>` : html`<span class="duty-tl-free-note">· No duty for you</span>`}</p>`}</div>
       </div>`;
     })}</div>
   </section>`;
