@@ -359,7 +359,7 @@ function dutyRow(item, past, index) {
     ? html`<span class="duty-past-date">${shortDate(item.service.date)}</span>
       <span class="duty-item-text"><span class="duty-title">${dutyName(item.duty)}</span><span class="sr-only">, ${whenLine(item.service)}, served</span></span>
       ${raw(PAST_CHEVRON)}`
-    : html`<span class="duty-item-text is-line"><span class="duty-time">${serviceClock(item.service)}</span><span class="duty-item-what"><span class="duty-day-label${item.service.date === todayISO() ? ' is-today' : ''}" aria-hidden="true">${dayLabel(item.service.date)}</span><span class="duty-title">${dutyName(item.duty)}</span></span><span class="sr-only">, ${item.service.service}, ${longDate(item.service.date)}</span></span>
+    : html`<span class="duty-item-text is-line"><span class="duty-time">${serviceClock(item.service)}</span><span class="duty-title">${dutyName(item.duty)}</span><span class="sr-only">, ${item.service.service}, ${longDate(item.service.date)}</span></span>
       ${rowChip(item)}
       ${raw(CHEVRON)}`;
   const level = past ? (open ? 1 : 0) : openLevel(key);
@@ -393,17 +393,6 @@ function loadingDuties() {
 }
 
 const tint = service => servicePastel(service, startTime(service));
-
-/* The day a duty card is for, on the card itself (Anthony, 2026-12-13), so
-   a card is never read as the date box above it: "Today · Sat, Dec 12",
-   "Tomorrow · Sun, Dec 13" or "Sat, Dec 19". */
-function dayLabel(date) {
-  const today = todayISO();
-  const when = shortDate(date);
-  if (date === today) return 'Today · ' + when;
-  if (date === addDays(today, 1)) return 'Tomorrow · ' + when;
-  return when;
-}
 
 /* The next duty to come opens by itself (Anthony, 2026-12-12) until the
    member closes it, but only from 24 hours before its service (Anthony,
