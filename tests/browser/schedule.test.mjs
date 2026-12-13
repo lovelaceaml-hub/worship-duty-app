@@ -131,10 +131,9 @@ test('My Duty shows the member\'s duty cards, the same as My Duties', async t =>
   assert.ok((await first.locator('.duty-title').innerText()).length > 0, 'the duty, in bold');
   // One line: the duty, then its time after a dot in the service's color.
   assert.match(await first.locator('.duty-time').innerText(), /^\d{1,2}:\d{2} [AP]M/);
-  // Each card says its own day above the duty: Saturday the 11th is four days on.
-  assert.equal(await first.locator('.duty-day-label').innerText(), 'Sat, Jul 11');
   const head = await first.locator('.duty-item-head').boundingBox();
-  assert.ok(head.height <= 56, 'slim, ' + head.height + 'px');
+  assert.ok(head.height <= 56, 'one line, ' + head.height + 'px');
+  assert.equal(await first.locator('.duty-day-label').count(), 0, 'no day label on the card');
   const later = page.locator('#view .duty-tl-day:not(.is-soon):not(.is-free):not(.is-past) .duty-item').first();
   assert.equal(await later.count(), 1, 'plain box later');
   // The next duty is more than a day away, so it is closed and plain like the others.
