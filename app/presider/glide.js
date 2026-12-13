@@ -13,7 +13,7 @@
    Nothing redraws; a redraw puts the list and the slider back at the top. */
 
 const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-const LIST = '#song-root .guide-results';
+export const LIST = '#song-root .guide-results';
 const GAP = 6;        // the row sits this far below the top of the box
 const EASE = 0.24;    // share of the way covered each 60th of a second
 const CATCH = 12;     // how far either side of a mark the thumb catches, in px

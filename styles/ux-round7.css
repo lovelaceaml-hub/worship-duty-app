@@ -145,3 +145,100 @@ html[data-appearance="prism"] #view .sch-daycard .sch-time[aria-pressed="true"] 
   :root[data-appearance="prism"] #song-root .guide-prep.can-reorder li { grid-template-columns: 36px 34px minmax(0, 1fr) auto auto; }
   :root[data-appearance="prism"] #song-root .guide-grip { width: 36px; min-width: 36px; height: 44px; min-height: 44px; }
 }
+
+/* ---- Glory, Thanks and Choir in the same format as the preparation songs
+   (Anthony, 2026-12-13): the label and Pick / Change on top, the song as a
+   row of number, title, time and remove. A thin line is all that separates
+   Preparation | Glory, Thanks | Choir ---- */
+:root[data-appearance="prism"] #song-root .card.guide-slots .guide-slot::before { content: none; display: none; }
+:root[data-appearance="prism"] #song-root .card.guide-slots .guide-slot:is(.is-glory, .is-choir) { margin-top: 6px; padding-top: 10px; border-top: 1px solid var(--line); }
+:root[data-appearance="prism"] #song-root .guide-slot-songs { display: grid; grid-column: 1 / -1; margin: 0; padding: 0; list-style: none; }
+:root[data-appearance="prism"] #song-root .guide-slot-songs li { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto auto; align-items: center; gap: 6px; min-height: 32px; padding: 0; }
+:root[data-appearance="prism"] #song-root .guide-slot-songs.is-aligned li { grid-template-columns: 28px 34px minmax(0, 1fr) auto auto; }
+:root[data-appearance="prism"] #song-root .guide-slot-songs .num { color: var(--muted); font-size: 0.8125rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+:root[data-appearance="prism"] #song-root .guide-slot-songs .time { color: var(--muted); font-size: 0.75rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+:root[data-appearance="prism"] #song-root .guide-slot-songs .guide-song { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:root[data-appearance="prism"] #song-root .guide-slot-songs li > span:last-child:empty { width: 32px; }
+@media (pointer: coarse) {
+  :root[data-appearance="prism"] #song-root .guide-slot-songs.is-aligned li { grid-template-columns: 36px 34px minmax(0, 1fr) auto auto; }
+  :root[data-appearance="prism"] #song-root .guide-slot-songs .guide-slot-clear { width: 40px; min-width: 40px; height: 40px; min-height: 40px; }
+  :root[data-appearance="prism"] #song-root .guide-slot-songs li > span:last-child:empty { width: 40px; }
+}
+
+/* ---- History, analytical and data driven (Anthony, 2026-12-13): numbers
+   count up, the month bars and category bars grow in once per visit, and
+   every bar and column answers a tap ---- */
+:root[data-appearance="prism"] #song-root .stats-strip { margin: 0 0 14px; }
+:root[data-appearance="prism"] #song-root .hist-card { overflow: hidden; }
+
+/* Songs sung each month: twelve bars, the picked one in ink with its value. */
+:root[data-appearance="prism"] #song-root .hist-months { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); align-items: end; gap: 4px; height: 148px; margin: 6px 0 10px; padding-top: 18px; }
+:root[data-appearance="prism"] #song-root .hist-month {
+  position: relative; display: grid; grid-template-rows: 16px minmax(0, 1fr) 16px; justify-items: center; align-items: end; height: 100%; min-width: 0; min-height: 0;
+  padding: 0; border: 0; border-radius: 8px; background: none; color: var(--muted); cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+:root[data-appearance="prism"] #song-root .hist-month-bar {
+  display: block; width: min(100%, 22px); height: max(3px, calc(var(--h) * 100%)); border-radius: 6px 6px 3px 3px;
+  background: color-mix(in srgb, var(--accent) 34%, var(--subtle, var(--hairline))); transform-origin: bottom; transition: background-color .2s, transform .2s;
+}
+:root[data-appearance="prism"] #song-root .hist-month-value { font-size: 0.6875rem; font-weight: 600; font-variant-numeric: tabular-nums; opacity: 0; transform: translateY(4px); transition: opacity .2s, transform .2s; }
+:root[data-appearance="prism"] #song-root .hist-month-name { font-size: 0.6875rem; }
+:root[data-appearance="prism"] #song-root .hist-month.is-picked .hist-month-bar { background: var(--accent); }
+:root[data-appearance="prism"] #song-root .hist-month.is-picked :is(.hist-month-value, .hist-month-name) { color: var(--ink); font-weight: 700; }
+:root[data-appearance="prism"] #song-root .hist-month:is(.is-picked, :hover, :focus-visible) .hist-month-value { opacity: 1; transform: none; }
+@media (hover: hover) { :root[data-appearance="prism"] #song-root .hist-month:hover:not(.is-picked) .hist-month-bar { background: color-mix(in srgb, var(--accent) 60%, var(--subtle, var(--hairline))); } }
+:root[data-appearance="prism"] #song-root .hist-readout { padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--subtle, var(--surface)); }
+:root[data-appearance="prism"] #song-root .hist-readout-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; margin: 0 0 6px; font-size: 0.875rem; }
+:root[data-appearance="prism"] #song-root .hist-readout-head span { color: var(--muted); font-variant-numeric: tabular-nums; }
+:root[data-appearance="prism"] #song-root .hist-readout .hint { margin: 0; }
+:root[data-appearance="prism"] #song-root .hist-top { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+:root[data-appearance="prism"] #song-root .hist-top li { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 8px; align-items: center; min-height: 26px; font-size: 0.8438rem; }
+:root[data-appearance="prism"] #song-root .hist-top .num, :root[data-appearance="prism"] #song-root .hist-top .times { color: var(--muted); font-variant-numeric: tabular-nums; }
+:root[data-appearance="prism"] #song-root .hist-top .title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* By category: each a bar to tap. */
+:root[data-appearance="prism"] #song-root .hist-cats { display: grid; gap: 2px; }
+:root[data-appearance="prism"] #song-root .hist-cat {
+  display: grid; grid-template-columns: minmax(84px, 36%) minmax(0, 1fr) auto; align-items: center; gap: 10px; width: 100%; min-height: 40px;
+  padding: 4px 8px; border: 0; border-radius: 10px; background: none; color: var(--ink); font-size: 0.8438rem; text-align: left; cursor: pointer; transition: background-color .2s;
+}
+:root[data-appearance="prism"] #song-root .hist-cat.is-picked { background: color-mix(in srgb, var(--c) 14%, transparent); }
+@media (hover: hover) { :root[data-appearance="prism"] #song-root .hist-cat:hover { background: color-mix(in srgb, var(--c) 9%, transparent); } }
+:root[data-appearance="prism"] #song-root .hist-cat-name { display: flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:root[data-appearance="prism"] #song-root .hist-cat .dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+:root[data-appearance="prism"] #song-root .hist-cat-track { height: 10px; overflow: hidden; border-radius: 5px; background: var(--hairline); }
+:root[data-appearance="prism"] #song-root .hist-cat-track span { display: block; width: calc(var(--w) * 100%); height: 100%; border-radius: 5px; background: var(--c); transform-origin: left; }
+:root[data-appearance="prism"] #song-root .hist-cat-figure { color: var(--muted); font-size: 0.75rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+:root[data-appearance="prism"] #song-root .hist-cat-figure strong { color: var(--ink); font-size: 0.8438rem; }
+
+/* Every song: a table that sorts by any column. */
+:root[data-appearance="prism"] #song-root .hist-presets { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
+:root[data-appearance="prism"] #song-root .hist-table { width: 100%; border-collapse: collapse; font-size: 0.8438rem; table-layout: fixed; }
+:root[data-appearance="prism"] #song-root .hist-table th { padding: 0 0 4px; color: var(--muted); font-size: 0.75rem; font-weight: 600; text-align: left; }
+:root[data-appearance="prism"] #song-root .hist-table .hist-num { width: 44px; }
+:root[data-appearance="prism"] #song-root .hist-table .hist-times { width: 74px; }
+:root[data-appearance="prism"] #song-root .hist-table .hist-last { width: 88px; }
+:root[data-appearance="prism"] #song-root .hist-sort { display: inline-flex; align-items: center; gap: 2px; min-height: 32px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+:root[data-appearance="prism"] #song-root .hist-sort.is-on { color: var(--ink); }
+:root[data-appearance="prism"] #song-root .hist-arrow { display: inline-block; min-width: 1ch; }
+:root[data-appearance="prism"] #song-root .hist-table td { padding: 6px 0; border-top: 1px solid var(--hairline); vertical-align: middle; }
+:root[data-appearance="prism"] #song-root .hist-table td.num { color: var(--muted); font-size: 0.75rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+:root[data-appearance="prism"] #song-root .hist-table td.title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:root[data-appearance="prism"] #song-root .hist-table td.title .dot { display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; vertical-align: middle; }
+:root[data-appearance="prism"] #song-root .hist-table td.times { position: relative; padding-left: 4px; font-variant-numeric: tabular-nums; }
+:root[data-appearance="prism"] #song-root .hist-spark { display: block; width: calc(var(--w) * 38px); max-width: 38px; height: 4px; margin-bottom: 3px; border-radius: 2px; background: var(--accent); opacity: .7; }
+:root[data-appearance="prism"] #song-root .hist-table td.time { color: var(--muted); font-size: 0.75rem; white-space: nowrap; }
+:root[data-appearance="prism"] #song-root .hist-table tbody tr { transition: background-color .15s; }
+@media (hover: hover) { :root[data-appearance="prism"] #song-root .hist-table tbody tr:hover { background: var(--subtle, var(--hairline)); } }
+:root[data-appearance="prism"] #song-root .hist-more { margin-top: 8px; }
+
+/* The entrances: once per visit (ui/pieces.js marks a repeat .is-settled). */
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-appearance="prism"] #song-root .hist-months:not(.is-settled) .hist-month-bar { animation: hist-rise .7s cubic-bezier(.2, .8, .2, 1) calc(var(--i, 0) * 30ms) both; }
+  :root[data-appearance="prism"] #song-root .hist-cats:not(.is-settled) .hist-cat-track span { animation: hist-grow .8s cubic-bezier(.2, .8, .2, 1) both; }
+  :root[data-appearance="prism"] #song-root .hist-table tbody tr { animation: hist-fade .35s ease-out both; }
+  :root[data-appearance="prism"] #song-root .hist-readout { animation: hist-fade .3s ease-out both; }
+}
+@keyframes hist-rise { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes hist-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes hist-fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }

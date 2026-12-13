@@ -13,7 +13,7 @@ import { shortDate, longDate, todayISO, daysSince, relativeDay, weekdayShort } f
 import { SERVICE_LABELS, WORSHIP_TYPES } from '../config/duties.js';
 import { sheepLoading, sheepNotice } from '../ui/sheep-art.js';
 import { dotsPager } from '../ui/dots-pager.js';
-import { numberedSteps, callout, shimmerCard } from '../ui/pieces.js';
+import { numberedSteps, callout, shimmerCard, statsStrip } from '../ui/pieces.js';
 import { icon } from '../ui/icons.js';
 
 /* ---- frame ---- */
@@ -152,18 +152,33 @@ function steps(step, setlist, panel) {
   })), at, { label: 'Steps', className: 'guide-steps' });
 }
 
-/* One Glory, Thanks or Choir row: its label, the song, and Pick / Change /
-   Choosing. A choir song is text on the service, such as "#311 I Repent of My Sin". */
-function slotLine(slot, setlist, service) {
+/* The song a choir line names, such as "#311 I Repent of My Sin" or
+   "286 When the ...": the number at its start, matched to the song list. */
+function choirSongOf(text) {
+  const match = /^#?\s*(\S+)\s/.exec(String(text || '').trim() + ' ');
+  if (!match) return null;
+  return planner.songs.find(song => songNumber(song) === match[1] || song.number === match[1]) || null;
+}
+
+/* One Glory, Thanks or Choir slot in the same format as the preparation
+   songs (Anthony, 2026-12-13): its label and Pick / Change / Choosing on
+   top, then the song as a row with its number, title, time and a remove
+   button. `aligned` leaves the grip column empty so the rows line up with
+   preparation songs that can be dragged. A choir song is text on the
+   service, such as "#311 I Repent of My Sin". */
+function slotLine(slot, setlist, service, aligned) {
   const text = slot === 'choir' ? (service && service.choirSong) || '' : songLine(setlist[slot + 'Song']);
+  const song = slot === 'choir' ? choirSongOf(text) : planner.songById[setlist[slot + 'Song']] || null;
   const active = view.slot === slot;
   const fixed = slot === 'choir' && (draftOnly || !service);
-  return html`<div class="guide-slot${active ? ' is-active' : ''}">
+  const name = song ? song.title : text;
+  return html`<div class="guide-slot is-${slot}${active ? ' is-active' : ''}">
     <span class="guide-slot-text"><span class="guide-label">${SLOT_NAMES[slot]} song</span>
-      <span class="guide-song${text ? '' : ' is-empty'}">${text || 'Not chosen'}</span></span>
+      ${text ? '' : html`<span class="guide-song is-empty">Not chosen</span>`}</span>
     ${fixed ? '' : html`<button type="button" class="guide-pick" data-act="song-slot" data-slot="${slot}" aria-pressed="${active}"
       aria-label="${(active ? 'Choosing the ' : text ? 'Change the ' : 'Pick the ') + SLOT_NAMES[slot] + ' song'}">${active ? 'Choosing' : text ? 'Change' : 'Pick'}</button>`}
-    ${fixed || !text ? '' : html`<button type="button" class="icon-button guide-slot-clear" data-act="song-slot-clear" data-slot="${slot}" data-list="${setlist.id}" aria-label="Remove the ${SLOT_NAMES[slot]} song">&times;</button>`}
+    ${text ? html`<ol class="guide-slot-songs${aligned ? ' is-aligned' : ''}"><li>${aligned ? html`<span class="guide-grip-space" aria-hidden="true"></span>` : ''}<span class="num">${song ? songNumber(song) : ''}</span><span class="guide-song">${name}</span><span class="time">${song ? minutes(song.durationSec) : ''}</span>
+      ${fixed ? html`<span></span>` : html`<button type="button" class="icon-button guide-slot-clear" data-act="song-slot-clear" data-slot="${slot}" data-list="${setlist.id}" aria-label="Remove the ${SLOT_NAMES[slot]} song">&times;</button>`}</li></ol>` : ''}
   </div>`;
 }
 
@@ -310,9 +325,9 @@ function pickStep(setlist, service) {
             <button type="button" class="icon-button" data-act="song-remove" data-index="${item.index}" data-list="${setlist.id}" aria-label="Remove ${name}">&times;</button></li>`;
         })}</ol>` : ''}
       </div>
-      ${slotLine('glory', setlist, service)}
-      ${kind.thanks || setlist.thanksSong ? slotLine('thanks', setlist, service) : ''}
-      ${kind.choir ? slotLine('choir', setlist, service) : ''}
+      ${slotLine('glory', setlist, service, prep.length > 1)}
+      ${kind.thanks || setlist.thanksSong ? slotLine('thanks', setlist, service, prep.length > 1) : ''}
+      ${kind.choir ? slotLine('choir', setlist, service, prep.length > 1) : ''}
     </section>
     ${songFinder(setlist)}
     <button type="button" class="primary guide-next" data-act="song-step" data-id="${setlist.id}" data-step="confirm"${(setlist.songs || []).length ? '' : ' disabled'}>Review songs</button>`;
@@ -416,31 +431,144 @@ export function services() {
 
 /* ---- History ---- */
 
-export function history() {
-  const byNumber = (a, b) => String(a.number).localeCompare(String(b.number), undefined, { numeric: true });
-  const least = planner.songs.slice().sort((a, b) => statsFor(a.id).timesSung - statsFor(b.id).timesSung || byNumber(a, b)).slice(0, 15);
-  // Songs never sung already lead "Sung least"; this list is of songs sung before.
-  const sungBefore = planner.songs.filter(song => statsFor(song.id).timesSung > 0);
-  const longest = sungBefore.slice().sort((a, b) => daysSince(statsFor(b.id).lastSung) - daysSince(statsFor(a.id).lastSung) || byNumber(a, b)).slice(0, 15);
-  const neverSung = planner.songs.length - sungBefore.length;
-  const row = song => html`<div class="song-row is-static"><span class="num">${songNumber(song)}</span>
-    <span class="dot" style="background: ${categoryColor(song.category)}"></span><span class="title">${song.title}</span>
-    <span class="times">${statsFor(song.id).timesSung}×</span><span class="time">${relativeDay(statsFor(song.id).lastSung)}</span></div>`;
-  const byCategory = categories().map(category => {
-    const inCategory = planner.songs.filter(song => song.category === category);
-    const sung = inCategory.filter(song => statsFor(song.id).timesSung > 0).length;
-    return { category, sung, total: inCategory.length };
+/* History, analytical and data driven (Anthony, 2026-12-13): the headline
+   numbers count up, a chart of songs sung each month (tap a month to read
+   it), categories as bars (tap one to narrow the table), and a table of
+   every song that sorts by any column. Bars grow in once per visit; under
+   Reduce Motion nothing moves. */
+const MONTHS = 12;
+const TABLE_ROWS = 15;
+const SORTS = { times: 'Times sung', last: 'Last sung', number: 'Number' };
+const PRESETS = [['times', 'asc', 'Sung least'], ['last', 'asc', 'Longest since'], ['times', 'desc', 'Most sung']];
+
+function monthKey(date) { return String(date || '').slice(0, 7); }
+function monthName(key, long = false) {
+  const [year, month] = key.split('-').map(Number);
+  return new Date(year, month - 1, 15).toLocaleDateString('en-US', long ? { month: 'long', year: 'numeric' } : { month: 'short' });
+}
+function recentMonths(today = todayISO()) {
+  const [year, month] = today.split('-').map(Number);
+  return Array.from({ length: MONTHS }, (_, index) => {
+    const at = new Date(year, month - 1 - (MONTHS - 1 - index), 15);
+    return at.getFullYear() + '-' + String(at.getMonth() + 1).padStart(2, '0');
   });
+}
+
+/* Every time a song was sung: { song, date, service }. */
+function singings() {
+  return planner.songs.flatMap(song => (statsFor(song.id).history || []).filter(entry => entry.date).map(entry => ({ song, date: entry.date, service: entry.service || entry.date })));
+}
+
+function monthChart(all) {
+  const months = recentMonths();
+  const byMonth = Object.fromEntries(months.map(key => [key, []]));
+  all.forEach(item => { const key = monthKey(item.date); if (byMonth[key]) byMonth[key].push(item); });
+  const most = Math.max(1, ...months.map(key => byMonth[key].length));
+  const withData = months.filter(key => byMonth[key].length);
+  const picked = months.includes(view.historyMonth) ? view.historyMonth : withData[withData.length - 1] || months[months.length - 1];
+  const items = byMonth[picked];
+  const services = new Set(items.map(item => item.service)).size;
+  const counts = {};
+  items.forEach(item => { counts[item.song.id] = (counts[item.song.id] || 0) + 1; });
+  const top = Object.entries(counts).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], undefined, { numeric: true })).slice(0, 3);
+  const total = all.length;
+  return html`<section class="card hist-card"><h3 class="card-subtitle">${tile('chart')}Songs sung each month</h3>
+    <div class="hist-months" data-sweep="months:${total}:${months[0]}" role="group" aria-label="Songs sung in the last ${MONTHS} months">${months.map((key, index) => {
+      const count = byMonth[key].length;
+      return html`<button type="button" class="hist-month${key === picked ? ' is-picked' : ''}" data-act="song-history-month" data-month="${key}" aria-pressed="${key === picked}"
+        aria-label="${monthName(key, true)}: ${plural(count, 'song')} sung" style="--h: ${(count / most).toFixed(3)}; --i: ${index}">
+        <span class="hist-month-value" aria-hidden="true">${count}</span><span class="hist-month-bar" aria-hidden="true"></span><span class="hist-month-name" aria-hidden="true">${monthName(key).charAt(0)}</span></button>`;
+    })}</div>
+    <div class="hist-readout" aria-live="polite">
+      <p class="hist-readout-head"><strong>${monthName(picked, true)}</strong><span>${plural(items.length, 'song')} sung · ${plural(services, 'service')}</span></p>
+      ${top.length ? html`<ol class="hist-top">${top.map(([id, count]) => {
+        const song = planner.songById[id];
+        return html`<li><span class="num">${song ? songNumber(song) : id}</span><span class="title">${song ? song.title : id}</span><span class="times">${count}×</span></li>`;
+      })}</ol>` : html`<p class="hint">No songs were counted this month.</p>`}
+    </div></section>`;
+}
+
+function categoryChart() {
+  const rows = categories().map(category => {
+    const songs = planner.songs.filter(song => song.category === category);
+    const sung = songs.filter(song => statsFor(song.id).timesSung > 0).length;
+    const times = songs.reduce((sum, song) => sum + statsFor(song.id).timesSung, 0);
+    return { category, sung, total: songs.length, times };
+  });
+  return html`<section class="card hist-card"><h3 class="card-subtitle">${tile('low')}Songs sung, by category</h3>
+    <p class="hint">How many songs in each category have been sung at least once. Tap one to see its songs below.</p>
+    <div class="hist-cats" data-sweep="cats:${rows.map(row => row.sung).join('.')}">${rows.map(row => {
+      const share = row.total ? row.sung / row.total : 0;
+      const on = view.historyCategory === row.category;
+      return html`<button type="button" class="hist-cat${on ? ' is-picked' : ''}" data-act="song-history-category" data-category="${row.category}" aria-pressed="${on}"
+        style="--w: ${share.toFixed(3)}; --c: ${categoryColor(row.category)}">
+        <span class="hist-cat-name"><span class="dot" aria-hidden="true"></span>${row.category}</span>
+        <span class="hist-cat-track" aria-hidden="true"><span></span></span>
+        <span class="hist-cat-figure"><strong>${Math.round(share * 100)}%</strong> ${row.sung} of ${row.total}</span></button>`;
+    })}</div></section>`;
+}
+
+function songTable() {
+  const { key, dir } = view.historySort;
+  const byNumber = (a, b) => String(a.number).localeCompare(String(b.number), undefined, { numeric: true });
+  const pool = planner.songs.filter(song => !view.historyCategory || song.category === view.historyCategory);
+  const sign = dir === 'desc' ? -1 : 1;
+  // Never sung has no date, so it goes last when sorting by the last time sung.
+  const lastOf = song => statsFor(song.id).lastSung || '';
+  const compare = {
+    times: (a, b) => sign * (statsFor(a.id).timesSung - statsFor(b.id).timesSung) || byNumber(a, b),
+    last: (a, b) => (!lastOf(a) - !lastOf(b)) || sign * lastOf(a).localeCompare(lastOf(b)) || byNumber(a, b),
+    number: (a, b) => sign * byNumber(a, b)
+  }[key];
+  const sorted = pool.slice().sort(compare);
+  const shown = view.historyAll ? sorted : sorted.slice(0, TABLE_ROWS);
+  const most = Math.max(1, ...pool.map(song => statsFor(song.id).timesSung));
+  const never = pool.filter(song => !statsFor(song.id).timesSung).length;
+  const header = (name, label, className = '') => {
+    const on = key === name;
+    const sort = on ? (dir === 'asc' ? 'ascending' : 'descending') : 'none';
+    return html`<th scope="col" class="${className}" aria-sort="${sort}"><button type="button" class="hist-sort${on ? ' is-on' : ''}" data-act="song-history-sort" data-key="${name}">${label}<span class="hist-arrow" aria-hidden="true">${on ? (dir === 'asc' ? '↑' : '↓') : ''}</span></button></th>`;
+  };
+  return html`<section class="card hist-card"><h3 class="card-subtitle">${tile('clock')}Every song</h3>
+    <div class="chips hist-presets" role="group" aria-label="Sort the songs">${PRESETS.map(([name, way, label]) => {
+      const on = key === name && dir === way;
+      return html`<button type="button" class="chip${on ? ' is-active' : ''}" data-act="song-history-sort" data-key="${name}" data-dir="${way}" aria-pressed="${on}">${label}</button>`;
+    })}</div>
+    ${view.historyCategory ? html`<p class="guide-filter-on">${view.historyCategory} songs only
+      <button type="button" class="link" data-act="song-history-category" data-category="">Show all</button></p>` : ''}
+    ${never ? html`<p class="hint">${plural(never, 'song has', 'songs have')} never been sung${key === 'last' ? ', so they come last' : ''}.</p>` : ''}
+    <table class="hist-table">
+      <thead><tr>${header('number', '#', 'hist-num')}<th scope="col">Song</th>${header('times', 'Sung', 'hist-times')}${header('last', 'Last', 'hist-last')}</tr></thead>
+      <tbody>${shown.map(song => {
+        const stats = statsFor(song.id);
+        return html`<tr class="song-row-data"><td class="num">${songNumber(song)}</td>
+          <td class="title"><span class="dot" style="background: ${categoryColor(song.category)}" aria-hidden="true"></span><span>${song.title}</span></td>
+          <td class="times"><span class="hist-spark" style="--w: ${(stats.timesSung / most).toFixed(3)}" aria-hidden="true"></span>${stats.timesSung}×</td>
+          <td class="time">${relativeDay(stats.lastSung)}</td></tr>`;
+      })}</tbody>
+    </table>
+    ${sorted.length > TABLE_ROWS ? html`<button type="button" class="link hist-more" data-act="song-history-all">${view.historyAll ? 'Show fewer' : 'Show all ' + sorted.length}</button>` : ''}
+  </section>`;
+}
+
+export function history() {
+  const all = singings();
+  const sungBefore = planner.songs.filter(song => statsFor(song.id).timesSung > 0).length;
+  const services = new Set(all.map(item => item.service)).size;
+  const total = planner.songs.reduce((sum, song) => sum + statsFor(song.id).timesSung, 0);
+  const share = planner.songs.length ? Math.round(sungBefore / planner.songs.length * 100) : 0;
   const backfill = view.backfill;
   return html`
-    <section class="card"><h3 class="card-subtitle">${tile('low')}Sung least</h3>${least.map(row)}</section>
-    <section class="card"><h3 class="card-subtitle">${tile('clock')}Not sung for the longest</h3>
-      ${neverSung ? html`<p class="hint">Of songs sung before. ${plural(neverSung, 'song has', 'songs have')} never been sung.</p>` : ''}
-      ${longest.length ? longest.map(row) : html`<p class="hint">No song has been sung yet.</p>`}</section>
-    <section class="card"><h3 class="card-subtitle">${tile('chart')}Songs sung, by category</h3>
-      ${byCategory.map(item => html`<div class="bar-row"><span>${item.category}</span>
-        <span class="bar"><span style="width: ${item.total ? Math.round(item.sung / item.total * 100) : 0}%"></span></span>
-        <span class="hint">${item.sung} of ${item.total}</span></div>`)}</section>
+    ${statsStrip([
+      { value: planner.songs.length, label: 'Songs' },
+      { value: share, unit: '%', label: 'Sung at least once' },
+      { value: planner.songs.length - sungBefore, label: 'Never sung' },
+      { value: total, label: 'Times sung' },
+      { value: services, label: 'Services' }
+    ], { label: 'Song numbers' })}
+    ${monthChart(all)}
+    ${categoryChart()}
+    ${songTable()}
     <section class="card"><h3 class="card-subtitle">${tile('download')}Download</h3>
       <p class="hint">Every date each song was sung, as a spreadsheet file.</p>
       <button type="button" class="ghost small" data-act="song-download">Download history (CSV)</button></section>
