@@ -118,12 +118,12 @@ test('My Duty shows the member\'s duty cards, the same as My Duties', async t =>
   const { page, errors } = await signedIn(t, 'B. Adam');
   await tab(page, 'my');
   assert.equal(await page.locator('nav.tabs [data-tab="my"]').getAttribute('aria-current'), 'page');
-  const cards = page.locator('#view .duty-item');
+  const cards = page.locator('#view .duty-item:not(.is-past)');
   assert.ok(await cards.count() > 1);
   assert.equal(await page.locator('#view .duty-group:not(.duty-earlier) .duty-group-head').count(), 0, 'one timeline, no week labels');
   const first = cards.first();
   // A timeline, as in Manage: each day's date box on the left, its cards beside it.
-  const day = page.locator('#view .duty-tl-day:not(.is-free)').first();
+  const day = page.locator('#view .duty-tl-day:not(.is-free):not(.is-past)').first();
   assert.match(await day.locator('.duty-tl-box').innerText(), /^\d+\s*[A-Z]{3}$/, 'a date box');
   assert.equal(await day.evaluate(el => el.classList.contains('is-soon')), true, 'this week\'s box filled');
   assert.ok(await day.locator('.duty-tl-box').getAttribute('data-pastel'), 'in its service\'s color');
@@ -133,7 +133,7 @@ test('My Duty shows the member\'s duty cards, the same as My Duties', async t =>
   assert.match(await first.locator('.duty-time').innerText(), /^\d{1,2}:\d{2} [AP]M/);
   const head = await first.locator('.duty-item-head').boundingBox();
   assert.ok(head.height <= 56, 'one line, ' + head.height + 'px');
-  const later = page.locator('#view .duty-tl-day:not(.is-soon):not(.is-free) .duty-item').first();
+  const later = page.locator('#view .duty-tl-day:not(.is-soon):not(.is-free):not(.is-past) .duty-item').first();
   assert.equal(await later.count(), 1, 'plain box later');
   // The next duty starts open, with a glow.
   assert.equal(await first.evaluate(card => card.classList.contains('is-next') && card.classList.contains('is-open')), true);
@@ -152,13 +152,16 @@ test('My Duty shows the member\'s duty cards, the same as My Duties', async t =>
   assert.equal(await open.locator('.duty-row.is-mine .person').first().innerText(), 'B. Adam');
   assert.equal(await open.locator('[data-act="duty-change-service"]').count(), 0, 'no + button');
   assert.equal(await page.locator('#view .duty-item-head[aria-expanded="true"]').evaluate(el => el === document.activeElement), true, 'focus stays on the card');
-  // Past duties sit at the bottom under Earlier, grey rows that open on tap.
+  // Past days stay on the timeline, small and quiet, above the days to come;
+  // the duties served there are grey rows that open on tap.
   assert.equal(await page.locator('#view [data-act="duty-list"]').count(), 0, 'no Upcoming / Past switch');
-  const earlier = page.locator('#view .duty-earlier');
-  assert.equal(await earlier.locator('.duty-group-head').innerText(), 'Earlier');
-  const past = earlier.locator('.duty-item.is-past').first();
-  assert.equal(await past.locator('.duty-day').count(), 0, 'no date tile, just the date');
-  assert.match(await past.locator('.duty-past-date').innerText(), /^[A-Z][a-z]{2}, [A-Z][a-z]{2} \d+$/);
+  assert.equal(await page.locator('#view .duty-earlier').count(), 0, 'no separate Earlier list');
+  const pastDay = page.locator('#view .duty-tl-day.is-past').first();
+  assert.ok(await pastDay.count(), 'past days on the timeline');
+  const box = await pastDay.locator('.duty-tl-box').boundingBox();
+  assert.ok(box.width < 38, 'a smaller date box, ' + box.width + 'px');
+  const past = page.locator('#view .duty-tl-day.is-past .duty-item.is-past').first();
+  assert.equal(await past.locator('.duty-day').count(), 0, 'no date tile');
   await past.locator('.duty-item-head').click();
   await past.locator('.duty-item-body').waitFor();
   // The month changer pages My Duty too.

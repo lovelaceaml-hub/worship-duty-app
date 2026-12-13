@@ -10,6 +10,9 @@ import { clockTime, pacificNow, wallTime, addDays } from './dates.js';
 
 const IN_PROGRESS_MS = 3 * 60 * 60 * 1000;
 const NOW_MS = 20 * 60 * 1000;
+/* My Duty's highlighted card moves on 15 minutes after its service starts
+   (Anthony, 2026-12-13). */
+const SPOTLIGHT_MS = 15 * 60 * 1000;
 
 /* "2026-07-01_morning". Also the setlist id (song-lib.js serviceIdFor). */
 export function serviceId(service) {
@@ -78,6 +81,12 @@ export function isNow(service, now = new Date()) {
   return start <= wall && wall < start + NOW_MS;
 }
 
+/* Whether a service can still be My Duty's highlighted card: until 15
+   minutes after it starts. */
+export function isSpotlit(service, now = new Date()) {
+  return startsAt(service) + SPOTLIGHT_MS > wallAt(now);
+}
+
 export function upcoming(services, now = new Date()) {
   const wall = wallAt(now);
   return services.filter(service => startsAt(service) > wall).sort(byStart);
@@ -98,7 +107,8 @@ export function nextService(services, now = new Date()) {
 }
 
 /* The next moment the screens change by themselves, as a Pacific wall time:
-   a service starting, its 20 minutes as "Now" ending, its three hours in
+   a service starting, its 15 minutes as My Duty's highlighted card and its
+   20 minutes as "Now" ending, its three hours in
    progress ending (the song planner), or midnight (Today and Tomorrow move
    on). */
 export function nextChange(services, now = new Date()) {
@@ -108,6 +118,7 @@ export function nextChange(services, now = new Date()) {
   services.forEach(service => {
     const start = startsAt(service);
     if (start > wall) next = Math.min(next, start);
+    else if (start + SPOTLIGHT_MS > wall) next = Math.min(next, start + SPOTLIGHT_MS);
     else if (start + NOW_MS > wall) next = Math.min(next, start + NOW_MS);
     else if (start + IN_PROGRESS_MS > wall) next = Math.min(next, start + IN_PROGRESS_MS);
   });
