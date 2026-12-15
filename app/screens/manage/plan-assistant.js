@@ -562,7 +562,7 @@ const slotMarkup = new WeakMap();
 function fillSlot(el, markup) {
   if (!el || (slotMarkup.get(el) === markup && (el.firstChild || !markup))) return;
   const active = el.contains(document.activeElement) ? document.activeElement : null;
-  const key = active && (active.id ? '#' + CSS.escape(active.id) : active.dataset.act ? '[data-act="' + CSS.escape(active.dataset.act) + '"]' : '');
+  const key = active && (active.id ? '#' + CSS.escape(active.id) : active.dataset.act ? '[data-act=' + CSS.escape(active.dataset.act) + ']' : '');
   const caret = active && typeof active.selectionStart === 'number' ? [active.selectionStart, active.selectionEnd] : null;
   el.innerHTML = markup;
   slotMarkup.set(el, markup);
