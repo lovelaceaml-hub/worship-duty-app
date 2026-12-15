@@ -1,5 +1,7 @@
-/* One search for everything: the magnifier in the header opens a
-   full-height sheet with a field. It looks, on this device, through what the
+/* One search for everything: the search button in the header (shown on the
+   Tasks page, where it takes the Tasks button's place), or Cmd+K or Ctrl+K
+   from any screen with no sheet open, opens a full-height sheet with a
+   field. It looks, on this device, through what the
    app has already loaded: people, services (by day or name: "sat",
    "dec 12", "tuesday evening"), duties ("usher"), songs by number or title
    (presiders and song editors), and the app's pages. Results come in small

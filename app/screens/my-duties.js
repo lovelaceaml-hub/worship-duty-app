@@ -1,12 +1,15 @@
 /* My Duties, shown as the My Duty tab (dutyView below, drawn by
-   schedule/calendar.js): the signed-in member's duties. It opens straight
-   on the duty cards, "This week" then later in the month, each one opening
-   in place to show the team, Add to calendar, Can't make it, Swap and (for
-   a Presider) the song plan. Cover asks, swap offers and requests still
-   waiting sit above them as compact rows, only while something waits. The
-   duties already served (where the app shows past services) follow under
-   "Earlier" as grey rows. A duty stays upcoming until 20 minutes after its
-   service starts, shown as "Now" meanwhile.
+   schedule/calendar.js): the signed-in member's duties, as one timeline of
+   every service date in the month. Each duty is a card (its time, the duty
+   and a chevron) that opens in place to show its song row (for a Presider),
+   the team and any note, then Can't make it and Swap (Swap only when Swaps
+   is on). A request already sent shows Request sent and Withdraw instead.
+   On a computer the card has Can't make it; on a phone a swipe left offers
+   it. A duty shows "Now" for its first 20 minutes. The next duty opens and
+   shines from 24 hours before its service until 15 minutes after it starts.
+   Duties already served (where the app shows past services) sit on the same
+   timeline as slim grey rows. Cover asks, swap offers and requests still
+   waiting sit above the timeline as compact rows, only while something waits.
    "Can't make it" opens a bottom sheet (ui/sheet.js) that sends a change
    request; the member stays on the duty until a leader answers and can
    withdraw the request while it waits. Past requests, the changes since the

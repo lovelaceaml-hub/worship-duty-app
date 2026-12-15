@@ -7,9 +7,8 @@
    to. Nothing is stored until Save: a bar says so meanwhile, and leaving the
    view asks first. Duties the member can no longer make are flagged for
    their leader to fill.
-   Settings: notifications, the calendar link, help, and the PIN. The What's
-   new bell sits beside the Settings title; the header's right slot keeps the
-   account chip. */
+   Settings: notifications, the calendar link, help, and the PIN. A What's
+   new row opens the What's new page (screens/whats-new-page.js). */
 import { html, raw } from '../html.js';
 import { defineActions } from '../actions.js';
 import { data, ui, feature, nameOf } from '../store.js';
