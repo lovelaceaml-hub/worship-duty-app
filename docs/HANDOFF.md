@@ -20,6 +20,10 @@ from GitHub (backend run 49648580066), rules unchanged.
   light and dark, compared before and after).
 - Tests: 8 stale browser tests updated. Full suites passed locally (unit 172,
   Functions 254, rules 122, browser 258) and on GitHub.
+- Main after this: 7f9fcd4 and the docs-only follow-ups; nothing of the
+  app or Functions is waiting to be released.
+- Still open on GitHub, from before this review and left alone: PRs #45,
+  #60, #66, #67, #68, #71, and about 50 old branches.
 - Left as is: the spreadsheet import pre-check allows 240 rows while the
   server caps 120 assignments (the server's message is the one shown).
 
