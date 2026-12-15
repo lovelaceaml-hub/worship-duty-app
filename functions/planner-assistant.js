@@ -5,7 +5,7 @@ const { parseCSV } = require('./sheet-lib');
 const entry = require('./entry-grid');
 const { canonicalName, cleanName } = require('./names');
 const { answerPersonalSchedule } = require('./personal-schedule');
-const { hasStarted, pacificDate, startClock } = require('./time');
+const { addDays, hasStarted, pacificDate, startClock } = require('./time');
 const { loadSettings, loadNameMap, runtimePermissionConfig } = require('./app-docs');
 const { refusal } = require('./refusals');
 const { APP_GUIDE, createSongKnowledge, songIntent } = require('./assistant-knowledge');
@@ -478,12 +478,6 @@ async function reserveAiRequest(db, uid, timestamp) {
   });
 }
 
-function addDays(iso, days) {
-  const date = new Date(iso + 'T12:00:00Z');
-  date.setUTCDate(date.getUTCDate() + days);
-  return date.toISOString().slice(0, 10);
-}
-
 /* The duties this member can see in the app: everything, except that a
    member whose only department is a separate one sees only its duties
    (app/services/access.js onlyDepartment). A leader asking about their own
@@ -749,4 +743,4 @@ function createPlannerAssistant({ db, createSheets, ai, fetchSheet = globalThis.
   };
 }
 
-module.exports = { createPlannerAssistant, delimitedRows, parseDelimitedDocument, imagePart, matchRows, publicSheetRows, publicSheetDocument };
+module.exports = { createPlannerAssistant, delimitedRows, parseDelimitedDocument, imagePart, matchRows, publicSheetRows };

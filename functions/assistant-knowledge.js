@@ -1,5 +1,7 @@
 'use strict';
 
+const { parseCSV } = require('./sheet-lib');
+
 /* What Little Assistant knows beyond the schedule: how the app works, and the
    New Song list with how often and how recently each song was sung. The app
    guide is plain text the model reads; keep it in step with the screens. */
@@ -28,21 +30,6 @@ const MIN_SONGS = 400;
 const TITLE_FIXES = { '284': 'Holy Is Your Sacrifice' };
 const CATALOG_TTL = 6 * 60 * 60 * 1000;
 const STATS_TTL = 10 * 60 * 1000;
-
-function parseCSV(text) {
-  const rows = []; let row = []; let field = ''; let quoted = false;
-  for (let i = 0; i < text.length; i++) {
-    const c = text[i];
-    if (quoted) {
-      if (c === '"') { if (text[i + 1] === '"') { field += '"'; i++; } else quoted = false; } else field += c;
-    } else if (c === '"') quoted = true;
-    else if (c === ',') { row.push(field); field = ''; }
-    else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(field); field = ''; rows.push(row); row = []; }
-    else field += c;
-  }
-  if (field !== '' || row.length) { row.push(field); rows.push(row); }
-  return rows;
-}
 
 /* The same reading of the published New Song list as app/presider/catalog.js,
    with appendix songs numbered the way members say them (A32). */

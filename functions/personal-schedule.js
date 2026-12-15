@@ -1,15 +1,11 @@
 'use strict';
 
+const { addDays } = require('./time');
+
 const clean = value => typeof value === 'string' ? value.trim() : '';
 
 function isoDate(value) {
   return /^20\d\d-\d\d-\d\d$/.test(clean(value)) ? value : '';
-}
-
-function addDays(iso, days) {
-  const date = new Date(iso + 'T12:00:00Z');
-  date.setUTCDate(date.getUTCDate() + days);
-  return date.toISOString().slice(0, 10);
 }
 
 function dateLabel(iso, long = false) {
