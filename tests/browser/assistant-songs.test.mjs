@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { startServer, launch, openPage, unlock, signIn, openAssistant } from './harness.mjs';
+import { startServer, launch, openPage, unlock, signIn, openAssistant, littleTopic } from './harness.mjs';
 
 const SHOTS = process.env.ASSISTANT_SHOTS || '';
 
@@ -96,8 +96,10 @@ test('a member who leads nothing can ask in their own view, without imports or p
   const dialog = page.getByRole('dialog', { name: 'Little Assistant' });
   await dialog.locator('.assistant-header').getByText('Your schedule').waitFor();
   assert.equal(await dialog.getByRole('button', { name: 'Add attachment' }).isVisible(), false);
+  await dialog.getByRole('button', { name: 'Topics and earlier chats' }).click();
+  await dialog.locator('#assistant-topics').getByRole('button', { name: /Request a change/ }).waitFor();
   assert.equal(await dialog.getByRole('button', { name: /Show gaps|Draft empty duties/ }).count(), 0);
-  await dialog.getByRole('button', { name: /Request a change/ }).click();
+  await littleTopic(page, /Request a change/);
   await dialog.getByText('Tap the swap button on the duty.').waitFor();
   const sent = await page.evaluate(() => window.__payloads.filter(payload => payload.kind === 'question').at(-1));
   assert.equal(sent.department, 'Mine');

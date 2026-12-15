@@ -5,7 +5,7 @@
    alone, so live redraws of My Duties leave it as it is. */
 import { html } from '../html.js';
 import { defineActions } from '../actions.js';
-import { data, ui, feature, nameOf } from '../store.js';
+import { data, ui, feature, nameOf, onMemberChange } from '../store.js';
 import { problem } from '../firebase.js';
 import { findPartners, sendSwap, sentSwapFor } from '../services/swaps.js';
 import { openRequestFor } from '../lib/requests.js';
@@ -119,6 +119,10 @@ function open(service, duty, from) {
   if (!sheet.open) sheet.showModal();
   load();
 }
+
+/* A member change (signing out, a session the server ended, View as) closes
+   the picker: the last member's teammates and note go with it. */
+onMemberChange(() => { if (sheet && sheet.open) sheet.close(); });
 
 defineActions({
   'swap-open': {

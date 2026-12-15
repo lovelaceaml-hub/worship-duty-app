@@ -554,6 +554,24 @@ function setTopics(open, refocus = false) {
   else if (refocus) sheet.querySelector('.assistant-menu')?.focus({ preventScroll: true });
 }
 
+/* Put markup into one part of the chat, only when it changed, so a paint
+   that changes nothing there keeps the control in use. A control that had
+   focus (the question box, a header button) gets it back, caret included.
+   Closing the chat empties the parts, so an empty part is always filled. */
+const slotMarkup = new WeakMap();
+function fillSlot(el, markup) {
+  if (!el || (slotMarkup.get(el) === markup && (el.firstChild || !markup))) return;
+  const active = el.contains(document.activeElement) ? document.activeElement : null;
+  const key = active && (active.id ? '#' + CSS.escape(active.id) : active.dataset.act ? '[data-act=' + CSS.escape(active.dataset.act) + ']' : '');
+  const caret = active && typeof active.selectionStart === 'number' ? [active.selectionStart, active.selectionEnd] : null;
+  el.innerHTML = markup;
+  slotMarkup.set(el, markup);
+  const twin = key && el.querySelector(key);
+  if (!twin || twin.disabled) return;
+  twin.focus({ preventScroll: true });
+  if (caret) twin.setSelectionRange(...caret);
+}
+
 function paint() {
   const sheet = dialog();
   if (!sheet || !state) return;
@@ -564,7 +582,7 @@ function paint() {
     if (liveStatus.textContent !== announcement) liveStatus.textContent = announcement;
     if (!state.busy) state.announcement = '';
   }
-  sheet.querySelector('.assistant-header').innerHTML = String(html`
+  fillSlot(sheet.querySelector('.assistant-header'), String(html`
       <button class="assistant-round assistant-menu" type="button" data-act="assistant-topics" aria-label="Topics and earlier chats" aria-controls="assistant-topics" aria-expanded="${!!state.topics}">${menuIcon}</button>
       <div class="assistant-identity">
         <span class="assistant-sheep little-live" data-act="assistant-topics"><img class="little-sheep-img" src="${SHEEP}" alt="" width="58" height="58"></span>
@@ -573,17 +591,17 @@ function paint() {
           <p class="assistant-status" aria-hidden="true">${state.busy ? 'Little is on it!' : ''}</p></div>
         <p class="assistant-scope">${monthName(scope.month)} <span aria-hidden="true">·</span> ${scopeLabel(scope.department)}</p></div>
       <button class="assistant-round assistant-dismiss" aria-label="Close assistant" type="button" data-act="assistant-close">${closeIcon}</button>
-    `);
-  topicsSlot(sheet).innerHTML = String(topicsPanel());
+    `));
+  fillSlot(topicsSlot(sheet), String(topicsPanel()));
   sheet.querySelector('.assistant-header').toggleAttribute('data-busy', !!state.busy);
   // Little thinks while an answer is on its way (ui/little.js).
   setLittle(state.busy ? 'thinking' : document.activeElement?.closest?.('.assistant-composer-slot') ? 'listening' : 'idle');
   updateConversation(sheet.querySelector('.assistant-thread'));
-  sheet.querySelector('.assistant-import-tools').innerHTML = String(xlsxPicker(state.xlsxChoice));
-  sheet.querySelector('.assistant-feedback').innerHTML = String(state.busy ? html`<p class="assistant-progress assistant-typing"><img src="${SHEEP}" alt="" width="22" height="22"><i></i><i></i><i></i><span class="sr-only">${state.busy}</span></p>` :
+  fillSlot(sheet.querySelector('.assistant-import-tools'), String(xlsxPicker(state.xlsxChoice)));
+  fillSlot(sheet.querySelector('.assistant-feedback'), String(state.busy ? html`<p class="assistant-progress assistant-typing"><img src="${SHEEP}" alt="" width="22" height="22"><i></i><i></i><i></i><span class="sr-only">${state.busy}</span></p>` :
         state.error ? html`<p class="assistant-error" tabindex="-1">${state.error}
-        ${state.error === draftWarning && proposalCount() ? html`<button class="assistant-primary" data-act="assistant-existing">Open current draft ${arrow}</button>` : ''}</p>` : '');
-  sheet.querySelector('.assistant-composer-slot').innerHTML = String(askPanel());
+        ${state.error === draftWarning && proposalCount() ? html`<button class="assistant-primary" data-act="assistant-existing">Open current draft ${arrow}</button>` : ''}</p>` : ''));
+  fillSlot(sheet.querySelector('.assistant-composer-slot'), String(askPanel()));
   if (state.error) sheet.querySelector('.assistant-error')?.focus({ preventScroll: true });
   const chat = sheet.querySelector('.assistant-chat');
   if (chat) {
@@ -672,6 +690,8 @@ async function perform(result) {
 
 async function request(kind, payload, pending, source = '') {
   const snapshot = state;
+  // A topic picked from the menu closes it, so the answer is in view.
+  setTopics(false);
   snapshot.error = '';
   snapshot.pending = source || snapshot.question;
   snapshot.busy = pending;

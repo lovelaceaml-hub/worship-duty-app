@@ -1,12 +1,15 @@
 /* My Duties, shown as the My Duty tab (dutyView below, drawn by
-   schedule/calendar.js): the signed-in member's duties. It opens straight
-   on the duty cards, "This week" then later in the month, each one opening
-   in place to show the team, Add to calendar, Can't make it, Swap and (for
-   a Presider) the song plan. Cover asks, swap offers and requests still
-   waiting sit above them as compact rows, only while something waits. The
-   duties already served (where the app shows past services) follow under
-   "Earlier" as grey rows. A duty stays upcoming until 20 minutes after its
-   service starts, shown as "Now" meanwhile.
+   schedule/calendar.js): the signed-in member's duties, as one timeline of
+   every service date in the month. Each duty is a card (its time, the duty
+   and a chevron) that opens in place to show its song row (for a Presider),
+   the team and any note, then Can't make it and Swap (Swap only when Swaps
+   is on). A request already sent shows Request sent and Withdraw instead.
+   On a computer the card has Can't make it; on a phone a swipe left offers
+   it. A duty shows "Now" for its first 20 minutes. The next duty opens and
+   shines from 24 hours before its service until 15 minutes after it starts.
+   Duties already served (where the app shows past services) sit on the same
+   timeline as slim grey rows. Cover asks, swap offers and requests still
+   waiting sit above the timeline as compact rows, only while something waits.
    "Can't make it" opens a bottom sheet (ui/sheet.js) that sends a change
    request; the member stays on the duty until a leader answers and can
    withdraw the request while it waits. Past requests, the changes since the
@@ -19,14 +22,14 @@ import { banner } from '../ui/banners.js';
 import { syncSheet } from '../ui/sheet.js';
 import { dutyGroups, statusChip, empty, isCurrent, nowTag } from '../ui/components.js';
 import { dutiesOf, serviceId, serviceClock, isUpcoming, isNow, isSpotlit, startsAt, startTime } from '../lib/services.js';
-import { longDate, dayOfMonth, weekdayShort, shortDate, monthName, addDays, todayISO } from '../lib/dates.js';
+import { longDate, dayOfMonth, weekdayShort, shortDate, monthName, addDays, todayISO, dayOfWeek } from '../lib/dates.js';
 import { openRequestFor, shownStatus } from '../lib/requests.js';
 import { sendRequest, withdrawRequest } from '../services/requests.js';
 import { recentUpdates, clearRecentUpdates, lastDutyVisit, recordDutyVisit, turnOn, turnOff } from '../services/notifications.js';
 import { canEditSongsFor, onlyDepartment } from '../services/access.js';
 import { dutyName } from '../config/duties.js';
 import { viewingAs } from '../services/view-as.js';
-import { getSetlist, isDraftSetlist } from '../presider/data.js';
+import { getSetlist, isDraftSetlist, isConfirmed, changedSinceConfirmed } from '../presider/data.js';
 import { songLine } from '../presider/catalog.js';
 import { swapInbox, swapButton } from '../ui/swap-inbox.js';
 import { coverCards } from '../ui/cover-card.js';
@@ -66,8 +69,7 @@ function songState(id) {
   const setlist = getSetlist(id);
   if (!setlist) return null;
   const count = (setlist.songs || []).length;
-  const confirmedAt = setlist.confirmedAt || 0, updatedAt = setlist.updatedAt || 0;
-  return { count, confirmed: !!(count && confirmedAt && confirmedAt >= updatedAt), changed: !!(count && confirmedAt && confirmedAt < updatedAt) };
+  return { count, confirmed: !!count && isConfirmed(setlist), changed: !!count && changedSinceConfirmed(setlist) };
 }
 
 /* The one name for opening the song planner from My Duties. */
@@ -310,14 +312,12 @@ function whenLine(service) {
 
 /* ---- the list ---- */
 
-function weekday(iso) { return new Date(iso + 'T12:00:00').getDay(); }
-
 /* "This week", then the rest of this month, then each later month. */
 function groupName(date) {
   const today = todayISO();
   const month = date.slice(0, 7), thisMonth = today.slice(0, 7);
   const monthOnly = name => date.slice(0, 4) === today.slice(0, 4) ? name.replace(/ \d{4}$/, '') : name;
-  if (date <= addDays(today, 6 - weekday(today))) return 'This week';
+  if (date <= addDays(today, 6 - dayOfWeek(today))) return 'This week';
   return month === thisMonth ? 'Later in ' + monthOnly(monthName(month)) : monthOnly(monthName(month));
 }
 
@@ -418,7 +418,7 @@ function gapBefore(day, previous) {
   if (!previous) return 'none';
   if (day.kind === 'feast' || previous.kind === 'feast') return 'wide';
   if (day.kind === 'light' && previous.kind === 'light') return 'small';
-  return weekday(previous.date) === 6 ? 'wide' : 'mid';
+  return dayOfWeek(previous.date) === 6 ? 'wide' : 'mid';
 }
 
 /* The month as one timeline, as in Manage: every service date in range,
@@ -448,7 +448,7 @@ function timeline(upcomingDuties, pastDuties, within) {
   });
   const spotlit = upcomingDuties.find(item => isSpotlit(item.service));
   nextKey = spotlit ? requestKey(spotlit) : '';
-  const weekEnd = addDays(todayISO(), 6 - weekday(todayISO()));
+  const weekEnd = addDays(todayISO(), 6 - dayOfWeek(todayISO()));
   let index = 0;
   return html`<section class="duty-group" aria-label="This month">
     <div class="duty-timeline${enteringNow ? ' is-entering' : ''}">${list.map((day, at) => {

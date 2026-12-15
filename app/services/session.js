@@ -14,6 +14,7 @@ import { afterSignIn, unregisterPush, forgetDutyAlerts } from './notifications.j
 import { countOnce } from './usage.js';
 import { endViewAs, realMember } from './view-as.js';
 import { notice } from '../ui/banners.js';
+import { sendWaitingFor } from '../ui/undo.js';
 
 /* The site passcode is a light curtain for the device, not a lock: the
    schedule is readable without it, and the hash of a 4-digit code is easy to
@@ -223,6 +224,9 @@ export async function signOut() {
   const names = [...new Set([real && real.memberName, session.member && session.member.memberName, ui.me].filter(Boolean))];
   leaving = true;
   try {
+    // A declined request or a note marked done whose Undo toast is still up
+    // is sent now, while the session can still save it.
+    await sendWaitingFor();
     await unregisterPush().catch(() => {});
     try { if (fb.auth) await fb.signOut(fb.auth); }
     catch (_error) { /* the local session is cleared below either way */ }

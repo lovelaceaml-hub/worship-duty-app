@@ -291,8 +291,10 @@ test('My Duty opens straight on the duty cards; the arrow steps from your depart
 
   assert.equal(await view.locator('.sch-period .mc-label').innerText(), 'July 2026');
   assert.equal(await view.locator('.duty-lists > .duty-group:not(.duty-earlier) > .duty-group-head').count(), 0);
-  assert.equal(await view.locator('.duty-tl-day').first().evaluate(el => el.classList.contains('is-free')), true, 'today\'s service, with no duty of his');
-  assert.equal(await view.locator('.duty-tl-day:not(.is-free) .duty-tl-box').first().innerText(), '11\nSAT');
+  // The whole month shows: days already held first, then today's service,
+  // where he has no duty.
+  assert.equal(await view.locator('.duty-tl-day:not(.is-past)').first().evaluate(el => el.classList.contains('is-free')), true, 'today\'s service, with no duty of his');
+  assert.equal(await view.locator('.duty-tl-day:not(.is-free):not(.is-past) .duty-tl-box').first().innerText(), '11\nSAT');
   const presider = view.locator('.duty-item', { has: page.locator('[data-act="duty-row"][data-key="2026-07-11_morning:Presider"]') });
   // No song tag: a small note after "Presider", grey until the songs are planned.
   assert.equal(await presider.locator('.duty-item-head .duty-chip').count(), 0);
@@ -306,8 +308,11 @@ test('My Duty opens straight on the duty cards; the arrow steps from your depart
   });
   assert.ok(gap >= -1 && gap <= 4, 'the note sits right after the word: ' + gap);
 
-  // The next duty starts open on his department, with no calendar, + or
-  // round buttons; Can't make it shows only without touch.
+  // Four days ahead the next duty is closed (it opens by itself only from a
+  // day before, Anthony 2026-12-13). The arrow opens it on his department,
+  // with no calendar, + or round buttons; Can't make it shows only without touch.
+  assert.equal(await presider.locator('.duty-item-head').getAttribute('aria-expanded'), 'false');
+  await presider.locator('.duty-item-head').click();
   await presider.locator('.duty-team .duty-group-name', { hasText: 'Worship' }).waitFor();
   assert.equal(await presider.locator('.duty-item-head').getAttribute('aria-expanded'), 'true');
   assert.equal(await presider.locator('.duty-team .duty-group').count(), 1);
@@ -320,15 +325,12 @@ test('My Duty opens straight on the duty cards; the arrow steps from your depart
   await presider.locator('.duty-item-head').click();
   await presider.locator('.duty-item-head[aria-expanded="false"]').waitFor();
 
-  // The duties already served follow under Earlier, as grey rows that open on tap.
-  const earlier = view.locator('.duty-earlier');
-  if (await earlier.count()) {
-    assert.equal(await earlier.locator('.duty-group-head').innerText(), 'Earlier');
-    const past = earlier.locator('.duty-item.is-past').first();
-    await past.locator('.duty-item-head').click();
-    await past.locator('.duty-item-body').waitFor();
-    assert.equal(await past.locator('[data-act="request-open"]').count(), 0);
-  }
+  // The duties already served this month stay on the timeline as grey rows
+  // that open on tap, with no Can't make it.
+  const past = view.locator('.duty-tl-day.is-past .duty-item.is-past').first();
+  await past.locator('.duty-item-head').click();
+  await past.locator('.duty-item-body').waitFor();
+  assert.equal(await past.locator('[data-act="request-open"]').count(), 0);
   assert.deepEqual(errors, []);
   await context.close();
 });

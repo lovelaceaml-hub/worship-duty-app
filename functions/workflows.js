@@ -40,7 +40,7 @@ const {
   authorizationCandidate
 } = require('./department-handlers.js');
 const { serviceStart, hasStarted } = require('./time.js');
-const { canonicalName } = require('./names.js');
+const { canonicalName, canonicalAssignments } = require('./names.js');
 const { loadNameMap } = require('./app-docs.js');
 const replacements = require('./replacements.js');
 
@@ -57,13 +57,6 @@ function displayName(actor) {
 const DUTY_ORDER = Object.values(permissions.DEPARTMENT_DUTIES).flat();
 function dutyOrder(duties) {
   return Array.from(new Set(duties)).sort((a, b) => DUTY_ORDER.indexOf(a) - DUTY_ORDER.indexOf(b));
-}
-
-/* A service's assignments with every name in its current spelling. */
-function canonicalAssignments(assignments, canonical) {
-  const out = {};
-  Object.keys(assignments || {}).forEach(duty => { out[duty] = canonical(assignments[duty]); });
-  return out;
 }
 
 /* The availability with an 'available' day for one service (date and

@@ -79,7 +79,10 @@ test('a Presider drafts songs locally, opens the runsheet and keeps the draft on
   const returnedCard = planner.locator('.svc-card', { has: page.locator('[data-act="song-edit"][data-id="' + id + '"]') });
   await returnedCard.locator('.tag', { hasText: 'Draft' }).waitFor();
   await returnedCard.locator('[data-act="song-edit"][data-id="' + id + '"]').click();
-  await planner.locator('.builder .total', { hasText: '2 songs' }).waitFor();
+  // Edit songs opens the list on Home (Anthony, 2026-12-12), with the draft.
+  await planner.locator('.guide-row.is-current[data-id="' + id + '"]').waitFor();
+  await guide.locator('.guide-prep .num', { hasText: '002' }).waitFor();
+  assert.equal(await guide.locator('.guide-prep li').count(), 2);
 
   assert.deepEqual(await fakeDoc(page, 'setlists/' + id), sourceSetlist, 'the Firestore fixture remains unchanged');
   assert.equal((await fakeDoc(page, 'schedule/' + id)).choirSong, sourceChoirSong, 'the choir field remains unchanged');

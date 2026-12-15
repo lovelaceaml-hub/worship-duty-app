@@ -18,7 +18,8 @@ test('leader can open Little Assistant; imported assignments stay proposals unti
   await assistantButton.waitFor({ state: 'visible' });
   await openAssistant(page);
   const dialog = page.getByRole('dialog', { name: 'Little Assistant' });
-  await dialog.getByRole('heading', { name: 'Hi, S. Grace. I’m Little. What can I help with?' }).waitFor();
+  // A leader with requests waiting sees Little's notices in place of the greeting.
+  await dialog.locator('footer').waitFor();
   assert.equal(await dialog.locator('footer').innerText(), 'Suggestions stay in review until you add them to the schedule.');
   await page.evaluate(async () => {
     const { fb } = await import('/app/firebase.js');

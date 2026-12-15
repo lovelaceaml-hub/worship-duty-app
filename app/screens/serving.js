@@ -4,11 +4,11 @@
    (lib/serving.js). Before a first duty is served the page says so plainly,
    with nothing made up. The current streak growing plays a small star, once
    a week. */
-import { html, raw } from '../html.js';
+import { html, raw, esc } from '../html.js';
 import { data, ui, nameOf, readJSON, writeJSON } from '../store.js';
-import { pacificNow, shortDate, monthShort } from '../lib/dates.js';
+import { pacificNow, shortDate, monthShort, weekOf } from '../lib/dates.js';
 import { initials } from '../lib/names.js';
-import { servingStats, yearGrid, level, weekOf } from '../lib/serving.js';
+import { servingStats, yearGrid, level } from '../lib/serving.js';
 import { statsStrip, shimmerCard, railLayout } from '../ui/pieces.js';
 import { sheepArt } from '../ui/sheep-art.js';
 import { moment } from '../ui/moments.js';
@@ -43,7 +43,7 @@ function heatmap(result) {
     const swapped = day && day.count && day.swapped ? ' is-swapped' : '';
     const future = date > today ? ' is-future' : '';
     const tip = day ? shortDate(date) + ': ' + (day.duties.length ? day.duties.join('; ') : day.swapped ? 'swapped' : 'asked off') : '';
-    return `<circle class="hm-cell${kind}${swapped}${future}" cx="${col * PITCH + PITCH / 2}" cy="${row * PITCH + PITCH / 2}" r="4.5" style="--d:${col * 8 + row * 6}ms"${tip ? ` data-tip="${tip.replace(/"/g, '&quot;')}"` : ''}/>`;
+    return `<circle class="hm-cell${kind}${swapped}${future}" cx="${col * PITCH + PITCH / 2}" cy="${row * PITCH + PITCH / 2}" r="4.5" style="--d:${col * 8 + row * 6}ms"${tip ? ` data-tip="${esc(tip)}"` : ''}/>`;
   }).join('');
   const months = cells.filter(cell => cell.date.endsWith('-01')).map(cell =>
     html`<span style="left:${(cell.col / columns * 100).toFixed(2)}%">${monthShort(cell.date)}</span>`);

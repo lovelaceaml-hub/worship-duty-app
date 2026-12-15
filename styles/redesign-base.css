@@ -101,7 +101,6 @@ html[data-appearance="prism"] .empty { border: 0; border-radius: 20px; backgroun
 
 /* The Month view and lists match the Week cards */
 html[data-appearance="prism"] .calendar { border: 1px solid var(--line); border-radius: 20px; box-shadow: none; }
-html[data-appearance="prism"] .day-badge { border-radius: var(--r-pill); background: var(--pill); color: var(--ink); }
 
 html[data-appearance="prism"] .gate:has(.form-error) input[type=password] { animation: shake .4s cubic-bezier(.36,.07,.19,.97); }
 html[data-appearance="prism"] .form-error { color: #e2413b; font-weight: 500; }

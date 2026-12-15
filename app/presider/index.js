@@ -5,7 +5,7 @@
    Services lists every service; History shows what has been sung. */
 import { loadLyrics } from './lyrics.js';
 import { defineActions } from '../actions.js';
-import { data, ui } from '../store.js';
+import { data, ui, session } from '../store.js';
 import { notice } from '../ui/banners.js';
 import { inMenuZone } from '../ui/gestures.js';
 import { replaceMarkup } from '../ui/replace.js';
@@ -96,9 +96,11 @@ function openList(id) {
 
 /* Add Little Assistant's suggested songs once the song lists have loaded, so
    the list is the one saved, not an empty stand-in. */
-function addSuggestion(id, songIds, tries = 0) {
+function addSuggestion(id, songIds, tries = 0, who = session.member && session.member.memberName) {
+  // Signed out or viewing as someone else since: the suggestion is dropped.
+  if (!session.member || session.member.memberName !== who) return;
   if (!planner.loaded.setlists || !planner.setlists[id]) {
-    if (tries < 40) setTimeout(() => addSuggestion(id, songIds, tries + 1), 250);
+    if (tries < 40) setTimeout(() => addSuggestion(id, songIds, tries + 1, who), 250);
     else notice('The suggested songs could not be added. Add them on Home.', true);
     return;
   }
@@ -161,7 +163,11 @@ export function mount(element) {
 /* ---- actions ---- */
 
 function downloadHistory() {
-  const escape = value => /[",\n]/.test(String(value)) ? '"' + String(value).replace(/"/g, '""') + '"' : String(value);
+  // A cell starting = + - or @ would run as a formula in a spreadsheet: a ' keeps it text.
+  const escape = value => {
+    const text = /^[=+\-@]/.test(String(value)) ? "'" + value : String(value);
+    return /[",\n]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
+  };
   const rows = [['songId', 'number', 'title', 'date', 'service', 'by', 'addedByHand'].join(',')];
   planner.songs.forEach(song => (statsFor(song.id).history || []).slice().sort((a, b) => (a.date || '').localeCompare(b.date || ''))
     .forEach(entry => rows.push([song.id, song.number, song.title, entry.date || '', entry.service || '', entry.by || '', entry.backfilled ? 'yes' : 'no'].map(escape).join(','))));

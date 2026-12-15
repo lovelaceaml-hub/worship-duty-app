@@ -82,7 +82,16 @@ export function undoLater(label, { apply, revert, commit, failed = 'That was not
   });
 }
 
-/* Leaving the page or the member sends what is still waiting. */
-function sendAll() { Array.from(waiting).forEach(entry => entry.send()); }
-if (typeof window !== 'undefined') window.addEventListener('pagehide', sendAll);
-onMemberChange(sendAll);
+/* Leaving the page or the member sends what is still waiting. Signing out
+   and View as wait for it first (sendWaitingFor), while the member's own
+   sign-in can still save it; the member change then finds nothing left. */
+function sendWaiting() { return Promise.all(Array.from(waiting).map(entry => entry.send())); }
+
+/* The same, but given at most `ms`: offline, a write waits for the
+   connection, and signing out must not wait with it. */
+export function sendWaitingFor(ms = 4000) {
+  if (!waiting.size) return Promise.resolve();
+  return Promise.race([sendWaiting(), new Promise(resolve => setTimeout(resolve, ms))]);
+}
+if (typeof window !== 'undefined') window.addEventListener('pagehide', sendWaiting);
+onMemberChange(sendWaiting);

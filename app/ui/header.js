@@ -1,7 +1,9 @@
 import { draftOnly } from '../preview.js';
 /* The header: the menu button (two lines) on the left, the name of the
-   current screen and the sync status, and on the right only search and a
-   Settings gear (ui/header-tools.js). The menu button opens the side menu
+   current screen and the sync status, and on the right the Tasks button
+   (search takes its place on the Tasks page) and, on the Schedule, View
+   options (ui/header-tools.js). Settings is in the side menu only. The menu
+   button opens the side menu
    from the left: the member's name and role at its top, with Your
    serving under it (screens/serving.js), then You (My
    availability, Settings), Help (Little Assistant, How the app works),

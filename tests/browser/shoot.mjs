@@ -31,7 +31,7 @@ for (const [label, viewport] of [['phone', PHONE], ['desktop', DESKTOP]]) {
   await shoot(page, label + '-sign-in');
   await signIn(page, 'B. Adam');
   // The Schedule tab (Month, the default) and its day card, Week, View
-  // options, then the My Duty tab with a card closed and open.
+  // options, then the My Duty tab with a card closed and open (View options is on the Schedule only).
   const schedule = async (act, attr, value) => { await page.locator(`[data-act="${act}"][${attr}="${value}"]`).click(); await page.waitForTimeout(350); };
   const viewOptions = async () => { await page.locator('.header [data-act="schedule-filters"]').click(); await page.locator('#schedule-view-options').waitFor(); };
   await page.evaluate(() => window.scrollTo(0, 0));
@@ -51,9 +51,6 @@ for (const [label, viewport] of [['phone', PHONE], ['desktop', DESKTOP]]) {
   await page.keyboard.press('Escape');
   await tab(page, 'my');
   await shoot(page, label + '-my-duty-tab');
-  await viewOptions();
-  await shoot(page, label + '-my-duty-view-options', { fullPage: false });
-  await page.keyboard.press('Escape');
   await tab(page, 'schedule');
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.locator('[data-act="open-side-menu"]').click();

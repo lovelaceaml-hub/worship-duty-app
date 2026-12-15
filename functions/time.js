@@ -16,6 +16,13 @@ function pacificDate(date = new Date()) {
   return `${value.year}-${value.month}-${value.day}`;
 }
 
+/* A date (YYYY-MM-DD) moved by a number of days, read at noon UTC so no time zone can change the day. */
+function addDays(iso, days) {
+  const date = new Date(iso + 'T12:00:00Z');
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
 const PACIFIC_PARTS = new Intl.DateTimeFormat('en-US', {
   timeZone: TIME_ZONE, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit',
   hour: '2-digit', minute: '2-digit', second: '2-digit'
@@ -78,4 +85,4 @@ function clockTime(time) {
   return (hour % 12 || 12) + ':' + minutes + ' ' + (hour >= 12 ? 'PM' : 'AM');
 }
 
-module.exports = { TIME_ZONE, DEFAULT_TIMES, DAY_MS, pacificDate, pacificTime, startClock, serviceStart, hasStarted, longDate, clockTime };
+module.exports = { TIME_ZONE, DEFAULT_TIMES, DAY_MS, addDays, pacificDate, pacificTime, startClock, serviceStart, hasStarted, longDate, clockTime };

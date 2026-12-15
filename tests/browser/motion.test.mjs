@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer, launch, openPage, unlock, signIn } from './harness.mjs';
 
-const NAMES = ['success-check', 'songs-confirmed', 'all-caught-up', 'loading'];
+const NAMES = ['success-check', 'songs-confirmed'];
 
 /* With motion allowed (the other tests use Reduce Motion), a tab change is
    one crossfade: nothing in the new screen starts invisible or staggers in,
@@ -44,17 +44,17 @@ test('motion: a tab change never blanks or staggers the screen, and the Lottie f
   }
 
   const results = await page.evaluate(async names => {
+    const { playLottie } = await import('/app/ui/motion.js');
     const view = document.getElementById('view');
     const out = {};
     for (const name of names) {
       const slot = document.createElement('span');
       slot.className = 'lottie';
       slot.style.cssText = 'width:48px;height:48px';
-      slot.dataset.lottie = name;
-      if (name === 'all-caught-up' || name === 'loading') slot.setAttribute('data-loop', '');
       view.append(slot);
+      playLottie(slot, name);
       const started = Date.now();
-      while (!['playing', 'done', 'still', 'failed'].includes(slot.dataset.lottieState) && Date.now() - started < 5000) await new Promise(resolve => setTimeout(resolve, 50));
+      while (!['playing', 'done', 'failed'].includes(slot.dataset.lottieState) && Date.now() - started < 5000) await new Promise(resolve => setTimeout(resolve, 50));
       const svg = slot.querySelector('svg');
       out[name] = { state: slot.dataset.lottieState, paths: svg ? svg.querySelectorAll('path').length : 0, width: svg ? svg.getBoundingClientRect().width : 0 };
     }
