@@ -2,6 +2,27 @@
 
 The deployed Hosting commit is available in the [live release record](https://lv-zion-duties.web.app/release.json). For backend versions, use the [Functions drift reports](https://github.com/lovelaceaml-hub/worship-duty-app/actions/workflows/functions-drift.yml). The dated notes below describe earlier releases.
 
+## Released 2026-12-15: full review (PR #91)
+
+Live: app release r1797369438888 (commit 9c84197), every Function released
+from GitHub (backend run 49648580066), rules unchanged.
+
+- Fixed: Little lost the cursor while typing; signing out or starting View as
+  within the Undo window of a declined request or a note marked done made it
+  fail (sign-out now sends it first, waiting at most 4 seconds); the swap
+  picker stayed open after a session ended; leftovers between members on a
+  shared device; backup download; CSV cells starting with = + - @; a
+  dateless setlist; Fill from search.
+- My Duty's past days are quiet by size and grey, no longer faded (they
+  failed the 4.5:1 contrast check).
+- Cleanup: duplicate helpers and unused exports in Functions and the app;
+  222 dead or overridden stylesheet lines (computed styles of 67 screens,
+  light and dark, compared before and after).
+- Tests: 8 stale browser tests updated. Full suites passed locally (unit 172,
+  Functions 254, rules 122, browser 258) and on GitHub.
+- Left as is: the spreadsheet import pre-check allows 240 rows while the
+  server caps 120 assignments (the server's message is the one shown).
+
 ## Released 2026-12-15: backend release from GitHub works
 
 - The "Firebase backend release (Functions and rules)" workflow on GitHub now deploys. The deploy account `gh-backend-deploy` was given `roles/secretmanager.viewer` on the three Functions secrets (`SONG_INGEST_TOKEN`, `MEMBER_SETUP_PIN`, `WORSHIP_DUTY_OPENAI_API_KEY`) and the custom role `firestoreDatabaseMetadataReader` for reading the Firestore database. Its first successful run deployed `plannerAssistant` (run 49453881963).
