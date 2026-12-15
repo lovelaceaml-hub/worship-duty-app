@@ -53,7 +53,6 @@ html[data-appearance="prism"] #view .pastel-swatch {
 html[data-appearance="prism"] #view .pastel-swatch[aria-checked="true"] { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--pc-dot); }
 
 /* A service time's dot, before "Morning · 9:00 AM". */
-html[data-appearance="prism"] .svc-dot { display: inline-block; width: 7px; height: 7px; margin: 0 6px 1px 0; border-radius: 50%; background: var(--pc-dot); vertical-align: middle; }
 
 
 /* ---- My Duty's timeline, as in Manage ----
@@ -63,7 +62,7 @@ html[data-appearance="prism"] .svc-dot { display: inline-block; width: 7px; heig
    tick into each one after. Each card is one line: the duty, then its time
    after a dot in the service's color. */
 html[data-appearance="prism"] .duty-timeline { display: flex; flex-direction: column; }
-html[data-appearance="prism"] .duty-tl-day { --mid: 26px; display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 0; }
+html[data-appearance="prism"] .duty-tl-day { display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 0; }
 html[data-appearance="prism"] .duty-tl-date { display: flex; flex-direction: column; align-items: center; padding-top: calc(var(--mid) - 19px); }
 html[data-appearance="prism"] .duty-tl-box {
   display: flex; flex-direction: column; justify-content: center; align-items: center; box-sizing: border-box; width: 38px; height: 38px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); line-height: 1.05;
@@ -81,16 +80,13 @@ html[data-appearance="prism"] .duty-tl-row::before { content: ""; position: abso
 html[data-appearance="prism"] .duty-tl-row:first-child::before { left: -17px; width: 17px; }
 /* Down the gutter to the next card's tick (8px apart). */
 html[data-appearance="prism"] .duty-tl-row:not(:last-child)::after { content: ""; position: absolute; top: var(--mid); bottom: calc(-4px - var(--mid)); left: -8px; width: 1px; background: var(--line); }
-html[data-appearance="prism"] #view .duty-timeline .duty-item { margin: 0 0 8px; }
-html[data-appearance="prism"] #view .duty-timeline .duty-item-head { grid-template-columns: minmax(0, 1fr) auto 16px; gap: 10px; min-height: 52px; padding: 8px 14px; }
+html[data-appearance="prism"] #view .duty-timeline .duty-item-head { gap: 10px; }
 /* The duty and time keep their room; a long chip shortens with "…". */
 html[data-appearance="prism"] #view .duty-timeline .duty-item-head { grid-template-columns: auto minmax(0, 1fr) 16px; }
 html[data-appearance="prism"] #view .duty-timeline .duty-item-head > :is(.duty-chip, .service-now) { justify-self: end; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-html[data-appearance="prism"] .duty-item-text.is-line { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+html[data-appearance="prism"] .duty-item-text.is-line { display: flex; min-width: 0; }
 html[data-appearance="prism"] .duty-item-text.is-line .duty-title { flex: 0 1 auto; min-width: 0; }
 html[data-appearance="prism"] #view .duty-item-text.is-line .duty-time { flex: none; }
-html[data-appearance="prism"] .duty-timeline .svc-dot { background: var(--pc-dot); }
-html[data-appearance="prism"] #view .duty-timeline .duty-item-body { padding-left: 14px; }
 html[data-appearance="prism"] #view .duty-timeline .duty-item-head > .duty-chip { display: block; line-height: 18px; }
 html[data-appearance="prism"] #view .duty-timeline .duty-item-head > .duty-chevron { grid-column: 3; }
 
@@ -137,15 +133,10 @@ html[data-appearance="prism"] #view .account-head:has(> .screen-title:only-child
 
 /* ---- Duty cards like the My departments / All switch, flipped (round 4):
    the time in a grey pill, the duty, then the chip and the chevron. ---- */
-html[data-appearance="prism"] #view .duty-timeline .duty-item { border-radius: 26px; }
-html[data-appearance="prism"] #view .duty-timeline .duty-item-head { min-height: 48px; padding: 6px 14px 6px 6px; }
 html[data-appearance="prism"] .duty-item-text.is-line { align-items: center; gap: 12px; }
-html[data-appearance="prism"] #view .duty-timeline .duty-item-text.is-line .duty-time {
-  display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border-radius: 999px; background: var(--pill);
-  color: var(--ink); font-size: 0.875rem; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap;
+html[data-appearance="prism"] #view .duty-timeline .duty-item-text.is-line .duty-time { font-variant-numeric: tabular-nums; white-space: nowrap;
 }
 html[data-appearance="prism"] .duty-timeline .duty-item-text.is-line .duty-title { overflow: hidden; font-size: 0.9375rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
-html[data-appearance="prism"] .duty-tl-day { --mid: 24px; }
 
 /* ---- Round 5: one line, spacing by day, slimmer cards ---- */
 html[data-appearance="prism"] .duty-tl-day { --mid: 21px; position: relative; }

@@ -11,7 +11,7 @@ their department if a name search finds no exact match. Give the new member
 their temporary PIN privately. They choose a new PIN at first sign-in. Set the
 duties they can take before turning on scheduling for them.
 
-With **Swaps** on (Manage → Features; off until the backend is released), a
+With **Swaps** on (Manage → Features; a switch that is off by default), a
 member can ask a named teammate in the same department to take a duty from My
 Duties, optionally for one of the teammate's duties in return. The teammate
 accepts or declines in My Duties, then a department leader approves or
@@ -46,7 +46,7 @@ Functions (Node 22), sign-in (member name and PIN), and push notifications.
 | `app/config/` | Departments and duties (with the names shown for older stored ones: "Sermon" shows as Opening Prayer, "Prayer of Thanks" as Thanks Prayer; the Sheet and database keep the old names), and the feature switches in Manage, Features. |
 | `app/lib/` | The rules, with no side effects: dates, services, availability, double duties, workload, Fill, requests, names. Unit tested. |
 | `app/services/` | Reads, writes and server calls: sign-in, requests, departments, notifications, feedback. |
-| `app/screens/` | One file per screen or Manage section. The Schedule is a month calendar beside the chosen day. |
+| `app/screens/` | One file per screen or Manage section. The Schedule is a week or month calendar with the chosen day's card under it. |
 | `app/ui/` | Pieces used on many screens: header, tabs, banners and toasts, cards. `replace.js` redraws a screen while keeping the member's place: focus, the caret, unsaved field values and scroll. |
 | `app/presider/` | The song planner: each service's prayers, Preparation Songs, Glory (and Thanks) and Choir song, and Copy for Signal. |
 | `styles/base.css` | The layout and structure of every screen. |
@@ -193,16 +193,19 @@ rules) each have their own button; the Mac commands below stay as a fallback.
   `onVercelScheduleWrite` or `worshipVercelReconcile` (the guard refuses them
   by name). One-time setup: `ops/cloud-shell/backend-deploy-wif.sh` in the
   study-room-scheduler repository (Anthony, Google Cloud Shell) prints the
-  repository variables it reads. It also gives `gh-backend-deploy`
-  `roles/secretmanager.viewer` on the three Functions secrets
-  (`SONG_INGEST_TOKEN`, `MEMBER_SETUP_PIN`, `WORSHIP_DUTY_OPENAI_API_KEY`):
-  firebase-tools looks up every secret the code defines on every deploy.
-  Viewer sees names and versions only, never a value. The workflow checks
-  this before it deploys and names any secret the account cannot see.
+  repository variables it reads. That setup is done (2026-12-15): the deploy
+  account `gh-backend-deploy` has `roles/secretmanager.viewer` on the three
+  Functions secrets (`SONG_INGEST_TOKEN`, `MEMBER_SETUP_PIN`,
+  `WORSHIP_DUTY_OPENAI_API_KEY`), because firebase-tools looks up every secret
+  the code defines on every deploy, and the custom role
+  `firestoreDatabaseMetadataReader` for reading the Firestore database. Viewer
+  sees names and versions only, never a value. The workflow checks this
+  before it deploys and names any secret the account cannot see. Its first
+  successful run deployed `plannerAssistant` (run 49453881963).
 - **Functions drift check** (weekly, read-only) compares the live Functions
   with `main` and lists the result in the run summary.
 
-**From your Mac:**
+**From your Mac** (a fallback; the GitHub buttons above do the same work):
 
 ```bash
 node scripts/release.mjs preview

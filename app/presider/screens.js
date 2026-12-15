@@ -108,7 +108,7 @@ function allCurrent() {
 function pastLists() {
   const liveIds = new Set(allCurrent().map(item => (item.setlist || {}).id));
   return Object.values(planner.setlists).filter(setlist => !liveIds.has(setlist.id) && (setlist.status === 'sung' || setlist.date <= todayISO()))
-    .sort((a, b) => b.date.localeCompare(a.date));
+    .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
 }
 
 function serviceFor(setlist) { return data.services.find(service => serviceId(service) === setlist.id) || null; }

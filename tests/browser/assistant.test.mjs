@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
-import { startServer, launch, openPage, unlock, signIn, openAssistant } from './harness.mjs';
+import { startServer, launch, openPage, unlock, signIn, openAssistant, littleTopic } from './harness.mjs';
 
 test('draft preview identifies the signed-in leader, formats answers and stages an import without a schedule write', async t => {
   const server = await startServer('.', { draftOnly: true });
@@ -21,6 +21,7 @@ test('draft preview identifies the signed-in leader, formats answers and stages 
     window.__assistantCalls = [];
     fb.callable = name => name !== 'plannerAssistant' ? callable(name) : async payload => {
       window.__assistantCalls.push({ kind: payload.kind, source: payload.source, sheetId: payload.sheetId, gid: payload.gid });
+      if (payload.kind === 'history') return { data: { kind: 'history', turns: [] } };
       if (payload.kind === 'question') return { data: { kind: 'answer', answer: 'Your next service\n- **Saturday morning**' } };
       if (payload.kind === 'sheetUrl') return { data: { kind: 'import', rows: [], skipped: 0, reasons: [], skippedDetails: [] } };
       if (payload.kind === 'table') return { data: { kind: 'import', rows: [], skipped: 0, reasons: [], skippedDetails: [] } };
@@ -32,7 +33,7 @@ test('draft preview identifies the signed-in leader, formats answers and stages 
   await dialog.getByRole('heading', { name: 'Hi, S. Grace. I’m Little. What can I help with?' }).waitFor();
   assert.equal(await dialog.locator('footer').innerText(), 'Draft preview · Changes last until reload');
   assert.equal(await dialog.getByRole('textbox', { name: 'Ask Little Assistant' }).evaluate(el => el === document.activeElement), true);
-  await dialog.getByRole('button', { name: 'When am I serving?' }).click();
+  await littleTopic(page, 'When am I serving?');
   await dialog.locator('li strong', { hasText: 'Saturday morning' }).waitFor();
   await dialog.getByRole('textbox', { name: 'Ask Little Assistant' }).fill('Saved question');
   const transcript = await dialog.getByRole('log', { name: 'Conversation' }).elementHandle();
@@ -92,7 +93,7 @@ test('draft preview identifies the signed-in leader, formats answers and stages 
   await page.locator('.plan-actions').getByText('Draft only.', { exact: false }).waitFor();
   assert.equal(await page.locator('[data-act="plan-save"]').count(), 0);
   await openAssistant(page);
-  await dialog.getByRole('button', { name: 'Review current draft' }).click();
+  await littleTopic(page, 'Review current draft');
   assert.equal(await dialog.isVisible(), false);
   await page.locator('.plan-actions').getByText('Draft only.', { exact: false }).waitFor();
   assert.deepEqual(await page.evaluate(id => window.__fake.get(id), id), before);

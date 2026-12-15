@@ -9,13 +9,10 @@
    touched, which gets every duty of its department (not Worship). */
 const authz = require('./department-auth.js');
 const permissions = require('./permissions.js');
+const { addDays } = require('./time.js');
 
 const RECENT_DAYS = 35;
 const SYSTEM = 'system:serving-members';
-
-function addDays(iso, days) {
-  return new Date(Date.parse(iso + 'T12:00:00Z') + days * 864e5).toISOString().slice(0, 10);
-}
 
 /* department -> name -> { duties: Set, last: 'YYYY-MM-DD' } */
 function servingRecords(services, canonicalName = name => name) {
@@ -132,4 +129,4 @@ async function addServingMembers(db, { today, now = Date.now(), canonicalName, l
   return result;
 }
 
-module.exports = { RECENT_DAYS, servingRecords, statusFor, addServingMembers };
+module.exports = { RECENT_DAYS, statusFor, addServingMembers };

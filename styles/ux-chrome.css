@@ -53,44 +53,17 @@ html[data-appearance="prism"] .header .menu-button { justify-self: start; margin
   html[data-appearance="prism"] .header-icon:is(:hover, :active, .is-pressed, [aria-expanded="true"]) { background: color-mix(in srgb, var(--surface) 90%, transparent); }
   html[data-appearance="prism"] .header-icon .ic { width: 22px; height: 22px; stroke-width: 1.9; }
   html[data-appearance="prism"] .header .menu-button { margin-left: 0; }
-  html[data-appearance="prism"] .header .header-title .brand-screen { font-size: 1.0625rem; font-weight: 650; letter-spacing: -.01em; }
+  html[data-appearance="prism"] .header .header-title .brand-screen { letter-spacing: -.01em; }
 }
 @media (max-width: 640px) and (prefers-reduced-transparency: reduce) {
   html[data-appearance="prism"] .header-icon { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 
 /* ---- the sheets ---- */
-.ux-sheet {
-  position: fixed; inset: auto 0 0; box-sizing: border-box;
-  width: min(560px, 100%); max-width: 100%; max-height: min(80vh, 640px); margin: 0 auto;
-  padding: 0 0 max(var(--s-4), env(safe-area-inset-bottom));
-  overflow: auto; overscroll-behavior: contain;
-  border: 1px solid var(--line); border-bottom: 0; border-radius: var(--r-3) var(--r-3) 0 0;
-  background: var(--surface); color: var(--ink); box-shadow: 0 -12px 40px rgba(0, 0, 0, .12);
-}
 /* It slides up as every sheet does (motion.css); on a computer it is a
    centred dialog that scales in. */
-@media (min-width: 641px) {
-  .ux-sheet { inset: 0; width: min(480px, calc(100% - 48px)); margin: auto; border-bottom: 1px solid var(--line); border-radius: var(--r-3); box-shadow: var(--dialog-shadow, 0 20px 60px rgba(0, 0, 0, .18)); }
-  html[data-appearance] dialog[open].ux-sheet { animation: dialog-in .22s var(--ease-dialog) both; }
-}
 /* The grab handle every phone sheet shows at its top. */
-@media (max-width: 640px) {
-  .ux-sheet::before { content: ""; display: block; width: 36px; height: 5px; margin: 8px auto 0; border-radius: 3px; background: var(--field-line); }
-}
-.ux-sheet-head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); padding: var(--s-3) var(--s-3) var(--s-2) var(--s-5); background: var(--surface); }
-.ux-sheet-head h2 { margin: 0; color: var(--ink); font-size: 1.0625rem; font-weight: 650; letter-spacing: -.01em; }
-.ux-sheet-body { padding: 0 var(--s-5) var(--s-2); }
-.ux-group + .ux-group { margin-top: var(--s-4); }
-.ux-label { margin: var(--s-2) 0 var(--s-2); color: var(--muted); font-size: 0.7812rem; font-weight: 600; letter-spacing: 0; }
 .ux-list { margin: 0; padding: 0; list-style: none; border: 1px solid var(--line); border-radius: var(--r-2); }
-.ux-row { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); padding: var(--s-3) var(--s-4); }
-.ux-row + .ux-row { border-top: 1px solid var(--line); }
-.ux-row-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.ux-row-copy strong { font-size: 0.875rem; font-weight: 550; line-height: 1.35; }
-.ux-row-copy small { color: var(--muted); font-size: 0.7812rem; }
-.ux-empty { margin: var(--s-2) 0 var(--s-4); color: var(--muted); font-size: 0.875rem; line-height: 1.45; }
-.ux-sheet-link { display: inline-flex; align-items: center; min-height: 36px; margin-top: var(--s-3); padding: 0 var(--s-4); border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--surface); color: var(--ink); font-size: 0.8438rem; font-weight: 550; }
 
 /* ---- the header fades into the page (phones) ----
    html[data-past-top]: the page has moved more than 4px; a frosted band
@@ -128,13 +101,12 @@ html[data-appearance="prism"] .header .menu-button { justify-self: start; margin
      name once that shows. The live dot's ring is never drawn. */
   html[data-appearance="prism"] .header .header-title .sync-status.is-live { display: none; }
   html[data-appearance="prism"] .header .header-title .sync-status:not(.is-live) {
-    display: inline-flex; align-items: center; gap: 6px; flex: none; width: auto; height: auto; min-height: 0; margin: 0; padding: 3px 9px;
-    overflow: visible; border: 0; border-radius: 999px; background: var(--pill); color: var(--muted); font-size: 0.6875rem; font-weight: 600; line-height: 1.2; white-space: nowrap;
+    display: inline-flex; align-items: center; gap: 6px; flex: none; min-height: 0; margin: 0; border: 0; border-radius: 999px; font-weight: 600; line-height: 1.2; white-space: nowrap;
   }
   html[data-appearance="prism"][data-scrolled] .header .header-title .sync-status:not(.is-live) {
     width: 8px; height: 8px; margin-left: 6px; padding: 0; overflow: hidden; background: none; color: transparent; font-size: 0;
   }
-  html[data-appearance="prism"] .header .header-title .sync-status::before { flex: none; width: 6px; height: 6px; box-shadow: none; }
+  html[data-appearance="prism"] .header .header-title .sync-status::before { flex: none; box-shadow: none; }
   html[data-appearance="prism"][data-scrolled] .header .header-title .sync-status::before { width: 8px; height: 8px; }
   /* At the top the pill stands in for the hidden screen name. */
   html[data-appearance="prism"]:not([data-scrolled]) .header .header-title:has(.sync-status:not(.is-live)) .brand-screen { display: none; }
@@ -154,7 +126,7 @@ html[data-appearance="prism"] .header .menu-button { justify-self: start; margin
 }
 
 /* ---- section labels pinned under the header ---- */
-html[data-appearance="prism"] { --label-top: 0px; --frost: color-mix(in srgb, var(--canvas) 86%, transparent); }
+html[data-appearance="prism"] { --label-top: 0px; }
 @media (max-width: 640px) { html[data-appearance="prism"] { --label-top: var(--head-h, 66px); } }
 @media (max-width: 640px) and (prefers-reduced-motion: no-preference) {
   html[data-appearance="prism"] { --label-top: calc(var(--head-h, 66px) - 12px); }
@@ -168,5 +140,4 @@ html[data-appearance="prism"]:has(#view [data-subpage]) { --label-top: 0px; }
 /* Icons from the one set (ui/icons.js) that keep their old, smaller size. */
 html[data-appearance] :is(.ic.row-chevron, .ic.plan-chevron) { width: 14px; height: 14px; }
 html[data-appearance] :is(.ic.duty-chevron, .ic.help-chevron, .ic.manage-row-chevron, .back-link .ic) { width: 16px; height: 16px; }
-html[data-appearance] .ic.sch-chevron { width: 16px; height: 16px; }
 html[data-appearance] :is(.avail-save .ic, .view-as-search .ic) { width: 18px; height: 18px; }

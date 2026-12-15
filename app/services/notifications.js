@@ -61,7 +61,7 @@ export function markDutiesSeen() {
 /* What a member who signs out leaves on the device about their duties. */
 export function forgetDutyAlerts(name) {
   if (!name) return;
-  ['wds-alerts-', 'wds-unread-', 'wds-seen-', 'wds-duty-visit-'].forEach(prefix => writeText(prefix + name, null));
+  ['wds-alerts-', 'wds-unread-', 'wds-seen-', 'wds-duty-visit-', 'wds-approved-seen-', 'wds-little-seen-', 'wds-little-cleared-'].forEach(prefix => writeText(prefix + name, null));
   const reminded = readJSON('wds-reminded', {});
   Object.keys(reminded).forEach(id => { if (id.startsWith(name + '|')) delete reminded[id]; });
   writeJSON('wds-reminded', reminded);

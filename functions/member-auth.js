@@ -775,8 +775,6 @@ function createMemberAuthCallables(dependencies = {}) {
 
 module.exports = {
   isRetiredPin,
-  PRIVILEGED_ROLES,
-  SONG_EDITOR_ROLES,
   validatePin,
   isPrivileged,
   isSongEditor,

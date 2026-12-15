@@ -49,6 +49,14 @@ function cleanName(raw, nameMap = {}) {
   return canonicalName(value, nameMap);
 }
 
+/* A service's assignments with every name in its current spelling. `canonical`
+   maps one stored name, e.g. name => canonicalName(name, nameMap). */
+function canonicalAssignments(assignments, canonical) {
+  const out = {};
+  Object.keys(assignments || {}).forEach(duty => { out[duty] = canonical(assignments[duty]); });
+  return out;
+}
+
 /* Whether a name can be a member's sign-in name (an accounts document id). */
 function usableMemberName(name) {
   const value = tidy(name);
@@ -65,4 +73,4 @@ function dutyName(duty) {
   return DUTY_NAMES[duty] || duty;
 }
 
-module.exports = { BUILT_IN_NAME_MAP, canonicalName, cleanName, usableMemberName, memberNameKey, DUTY_NAMES, dutyName };
+module.exports = { BUILT_IN_NAME_MAP, canonicalName, canonicalAssignments, cleanName, usableMemberName, memberNameKey, DUTY_NAMES, dutyName };

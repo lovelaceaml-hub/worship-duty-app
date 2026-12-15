@@ -117,7 +117,7 @@ test('Little’s messages can be cleared one at a time or all at once', async t 
   await dialog.locator('.little-clear-all [data-act="little-clear"]', { hasText: 'Clear all' }).click();
   await dialog.locator('.assistant-noticed').waitFor({ state: 'detached' });
   await page.reload();
-  await unlock(page);
+  await page.locator('.assistant-launch').waitFor(); // the device stays unlocked and signed in
   await page.locator('.assistant-launch').click();
   await dialog.waitFor();
   assert.equal(await dialog.locator('.assistant-noticed').count(), 0, 'cleared messages stay cleared');

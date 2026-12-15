@@ -2,9 +2,24 @@
 
 The deployed Hosting commit is available in the [live release record](https://lv-zion-duties.web.app/release.json). For backend versions, use the [Functions drift reports](https://github.com/lovelaceaml-hub/worship-duty-app/actions/workflows/functions-drift.yml). The dated notes below describe earlier releases.
 
-## Not released yet: bump stops on the song slider
+## Released 2026-12-15: backend release from GitHub works
 
-App only. While a finger or the mouse drags the song slider, the thumb catches on each mark (1, 101, 201, 301, 401, Appx) for about 12px either side, the mark darkens, and phones that support web vibration (Android, not iPhone) give a small tick. Arrow keys still move one song at a time.
+- The "Firebase backend release (Functions and rules)" workflow on GitHub now deploys. The deploy account `gh-backend-deploy` was given `roles/secretmanager.viewer` on the three Functions secrets (`SONG_INGEST_TOKEN`, `MEMBER_SETUP_PIN`, `WORSHIP_DUTY_OPENAI_API_KEY`) and the custom role `firestoreDatabaseMetadataReader` for reading the Firestore database. Its first successful run deployed `plannerAssistant` (run 49453881963).
+- [PR #81](https://github.com/lovelaceaml-hub/worship-duty-app/pull/81) (5d81c49, on `main`) adds a step to that workflow that stops early and names the exact command if the deploy account cannot see the Functions secrets.
+- The Mac commands in the README stay as a fallback. The earlier notes saying the backend could not be released from GitHub are history.
+
+## Released 2026-12-13: song slider, Songs, My Duty and Fill
+
+App only, live as release `r1797193891176`, commit `f077ac7` ([PR #90](https://github.com/lovelaceaml-hub/worship-duty-app/pull/90)), built 2026-12-13. No Functions or rules change. In plain words, one line per pull request:
+
+- [PR #83](https://github.com/lovelaceaml-hub/worship-duty-app/pull/83): bump stops on the song slider. While a finger or the mouse drags it, the thumb catches on 1, 101, 201, 301, 401 and Appendix, the mark darkens, and phones that allow web vibration (Android, not iPhone) give a small tick. Arrow keys still move one song at a time.
+- [PR #84](https://github.com/lovelaceaml-hub/worship-duty-app/pull/84): Songs are on Home only, and the Library page is gone. Every song shows its length, a filter narrows the list to one category, and Glory and Thanks songs can be cleared. Little's cards each have an x, and there is Clear all.
+- [PR #85](https://github.com/lovelaceaml-hub/worship-duty-app/pull/85): on Home, preparation songs are reordered by dragging a grip (the up and down arrows are gone), chosen songs are bold gold instead of glowing, the step line is gone, and the times-sung circle is smaller.
+- [PR #86](https://github.com/lovelaceaml-hub/worship-duty-app/pull/86): Glory, Thanks and Choir songs show as rows, tapping a song no longer jumps the screen, and History has count-up numbers, a chart of songs sung each month and a sortable song table.
+- [PR #87](https://github.com/lovelaceaml-hub/worship-duty-app/pull/87): My Duty's highlighted card moves on 15 minutes after its service starts, and the page shows the whole month, with served duties as slim grey rows.
+- [PR #88](https://github.com/lovelaceaml-hub/worship-duty-app/pull/88): the next duty is highlighted only from 24 hours before its service, today's date box says Today, and a service day with no duty says so. Each card also got a day label (Today, Tomorrow or the date), which PR #89 removed.
+- [PR #89](https://github.com/lovelaceaml-hub/worship-duty-app/pull/89): the day label above each duty card is taken out again. The highlight, the Today box and the no-duty note stay.
+- [PR #90](https://github.com/lovelaceaml-hub/worship-duty-app/pull/90): Fill gaps lists the department's free people under an empty duty, so one tap assigns one. Assign shows only when nobody is listed.
 
 ## Released 2026-12-12: gliding song slider
 
@@ -185,6 +200,7 @@ Previously updated 2026-11-06 (leader added, release verified).
   `gh-backend-deploy` gets 403 reading the Firestore database. Granting it
   read access to the database (for example Cloud Datastore Viewer) needs
   Anthony's approval; until then deploy functions and rules from the Mac.
+  (Resolved 2026-12-15, see the top of this file.)
 
 Previously updated 2026-11-04.
 

@@ -5,7 +5,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { servingStats, yearGrid, level, weekOf } from '../../app/lib/serving.js';
+import { servingStats, yearGrid, level } from '../../app/lib/serving.js';
+import { weekOf } from '../../app/lib/dates.js';
 import { shimmerCard, callout, numberedSteps, railLayout, statsStrip } from '../../app/ui/pieces.js';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');

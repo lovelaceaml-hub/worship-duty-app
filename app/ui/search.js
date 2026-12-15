@@ -1,5 +1,7 @@
-/* One search for everything: the magnifier in the header opens a
-   full-height sheet with a field. It looks, on this device, through what the
+/* One search for everything: the search button in the header (shown on the
+   Tasks page, where it takes the Tasks button's place), or Cmd+K or Ctrl+K
+   from any screen with no sheet open, opens a full-height sheet with a
+   field. It looks, on this device, through what the
    app has already loaded: people, services (by day or name: "sat",
    "dec 12", "tuesday evening"), duties ("usher"), songs by number or title
    (presiders and song editors), and the app's pages. Results come in small
@@ -15,6 +17,8 @@
    "new service" opens the New service form. Each uses the app's own path. */
 import { html, raw, esc } from '../html.js';
 import { defineActions } from '../actions.js';
+import { notice } from './banners.js';
+import { problem } from '../firebase.js';
 import { data, ui, session, nameOf, readJSON, writeJSON, onMemberChange } from '../store.js';
 import { goTo, render } from '../render.js';
 import { openTab } from '../navigation.js';
@@ -162,7 +166,7 @@ function actions(query) {
     if (!fill[1]) out.push({ title: html`<b>fill</b> a day`, sub: 'Type a day, like "fill sat"', complete: 'fill ' });
     (day ? upcomingOn(day.dates, day.label).filter(isUpcoming) : []).forEach(service => out.push({
       title: html`<b>Fill gaps</b> · ${serviceLine(service)}`, sub: 'Opens the service and proposes people for its empty duties',
-      run: () => { if (openService(serviceId(service))) draftEmptyDuties({ date: service.date, service: service.service }); }
+      run: () => { if (openService(serviceId(service))) draftEmptyDuties({ date: service.date, service: service.service }).catch(error => notice('Fill did not finish: ' + problem(error), true)); }
     }));
   }
   if (free) {

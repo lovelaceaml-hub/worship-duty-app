@@ -26,8 +26,9 @@ test('on a phone, section labels and the day card date scroll with the page', as
   await page.locator('#view .sch-daycard-title').waitFor();
   assert.deepEqual(await positions(page, '#view .sch-daycard-title'), ['static']);
   await tab(page, 'my');
-  await page.locator('#view .duty-group-head').first().waitFor();
-  const heads = await positions(page, '#view .duty-group-head');
+  // My Duty is one timeline (no section labels): its date boxes scroll too.
+  await page.locator('#view .duty-tl-date').first().waitFor();
+  const heads = await positions(page, '#view .duty-tl-date');
   assert.ok(heads.length >= 1 && heads.every(position => position === 'static'), heads.join());
   assert.deepEqual(errors, []);
 });

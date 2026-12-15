@@ -68,4 +68,4 @@ async function loadPrefs(db, nameMap) {
   return { prefsOf, wants: (name, type) => prefsOf(name)[type] === true };
 }
 
-module.exports = { TYPES, REMINDER_TIMES, DEFAULT_PREFS, MORNING_CLOCK, normalizePrefs, reminderDueAt, loadPrefs };
+module.exports = { TYPES, REMINDER_TIMES, DEFAULT_PREFS, normalizePrefs, reminderDueAt, loadPrefs };

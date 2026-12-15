@@ -18,15 +18,12 @@
   --ease-sheet: cubic-bezier(.2, .8, .2, 1);
   --ease-spring: cubic-bezier(.34, 1.36, .64, 1);
   --ease-draw: cubic-bezier(.65, 0, .35, 1);
-  --ease-opacity: cubic-bezier(.2, .7, .1, 1);
   --ease-dialog: cubic-bezier(.17, .17, .3, 1);
   --ease-standard: cubic-bezier(.4, 0, .2, 1);
-  --dur-tap: .12s;
   --dur-quick: .2s;
   --dur-fast: .15s;
   --dur-base: .3s;
   --dur-sheet: .42s;
-  --dur-slow: .5s;
   --stagger-start: .11s;
   --stagger-step: 22ms;
   --dur-countdown: 6s;
@@ -48,7 +45,6 @@
 /* The one entrance: 6px up, a 2px blur clearing. */
 @keyframes rise { from { opacity: 0; transform: translateY(6px); filter: blur(2px); } to { opacity: 1; transform: none; filter: none; } }
 /* Headline words: a little further, a little softer. */
-@keyframes word-rise { from { opacity: 0; transform: translateY(.32em); filter: blur(3px); } to { opacity: 1; transform: none; filter: none; } }
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes fade-out { from { opacity: 1; } to { opacity: 0; } }
 @keyframes fade-down { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
@@ -76,9 +72,7 @@
 @keyframes shimmer-text { from { background-position: 100% 0; } to { background-position: 0 0; } }
 
 /* ---- Generic classes for any screen ---- */
-.rise-in { animation: rise var(--dur-slow) var(--ease-rise) both; }
 .fade-down { animation: fade-down var(--dur-base) var(--ease-rise) both; }
-.menu-in { transform-origin: top right; animation: menu-in .18s var(--ease-dialog) both; }
 /* One stagger for every list: .11s, then 22ms a row (the 11th and later
    together). --i comes from the markup or from motion.js. */
 .stagger > * { animation: rise .42s var(--ease-rise) both; animation-delay: calc(var(--stagger-start) + min(var(--i, 0), 10) * var(--stagger-step)); }
@@ -189,14 +183,6 @@ details > summary::after { transition: rotate .22s var(--ease-fluid); }
 }
 
 /* ---- Glass: round header buttons and floating pills ---- */
-.glass-btn {
-  display: grid; place-items: center; width: 44px; height: 44px; min-height: 0; padding: 0; border: 0; border-radius: 50%;
-  background: var(--glass-bg); color: var(--ink);
-  -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
-  box-shadow: inset 0 0 0 1px var(--glass-ring), 0 6px 18px rgba(0, 0, 0, .06), 0 1px 2px rgba(0, 0, 0, .04);
-}
-.glass-btn:is(:active, .is-pressed) { background: color-mix(in srgb, var(--surface, #fff) 90%, transparent); }
-.glass-btn svg { width: 22px; height: 22px; stroke-width: 1.9; }
 
 /* ---- Sheets, dialogs, menus ---- */
 /* Dialogs scale in from .96 and fade, as on openai.com. Bottom sheets on a
@@ -249,7 +235,7 @@ html[data-appearance] .toast:not(.is-error) .toast-action { background: color-mi
 .tab-dot:not([hidden]) { animation: dot-pop .4s var(--ease-rise) both; }
 
 /* The existing wrong-PIN shake, under its shared name. */
-.gate:has(.form-error) input[type="password"], .shake { animation: shake .4s cubic-bezier(.36, .07, .19, .97); }
+.gate:has(.form-error) input[type="password"] { animation: shake .4s cubic-bezier(.36, .07, .19, .97); }
 
 /* ---- Line icons that draw themselves ----
    Icons from ui/icons.js carry pathLength="1": under .draw each stroke
@@ -267,7 +253,7 @@ html[data-appearance] .tab.is-active.is-drawing .ic-fill { display: none; }
 /* ---- Loading: skeletons and shimmer text ----
    One fixed background sweeps every skeleton block, so the page shimmers as
    one. Blocks show after 250ms, so a fast load never flashes. */
-.skeleton, [aria-busy="true"] .skeleton-line {
+.skeleton {
   border-radius: 8px; color: transparent;
   background: linear-gradient(90deg, color-mix(in srgb, var(--ink, #111113) 5%, transparent), color-mix(in srgb, var(--ink, #111113) 10%, transparent), color-mix(in srgb, var(--ink, #111113) 5%, transparent)) 0 0 / 1000px 100% fixed;
   animation: sk 3s linear infinite, fade-in .3s ease .25s both;
@@ -325,7 +311,6 @@ html[data-appearance] .tab.is-active.is-drawing .ic-fill { display: none; }
 .lottie svg { width: 100% !important; height: 100% !important; }
 .lottie [stroke^="rgb"] { stroke: currentColor; }
 .lottie [fill^="rgb"] { fill: currentColor; }
-.empty-mark { display: block; width: 44px; height: 44px; margin: 0 auto 8px; opacity: .7; }
 .empty:has(> .empty-mark) { text-align: center; }
 .motion-celebrate { position: fixed; inset: 0; z-index: 400; display: grid; place-items: center; pointer-events: none; animation: fade-in var(--dur-fast) ease both; }
 .motion-celebrate[data-leaving] { animation: fade-out .25s ease both; }
@@ -354,7 +339,7 @@ html[data-hidden] *, html[data-hidden] *::before, html[data-hidden] *::after { a
 /* ---- Reduce transparency: solid fills for glass ---- */
 @media (prefers-reduced-transparency: reduce) {
   :root { --glass-bg: var(--surface, #fff); }
-  .glass-btn, html[data-appearance] .toast:not(.is-error) { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--surface, #fff); }
+  html[data-appearance] .toast:not(.is-error) { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--surface, #fff); }
 }
 
 /* ---- Reduce Motion ----
@@ -371,7 +356,6 @@ html[data-hidden] *, html[data-hidden] *::before, html[data-hidden] *::after { a
     transition-property: opacity, color, background-color, border-color, outline-color, box-shadow, fill, stroke !important;
   }
   @keyframes rise { from { opacity: 0; } to { opacity: 1; } }
-  @keyframes word-rise { from { opacity: 0; } to { opacity: 1; } }
   @keyframes fade-down { from { opacity: 0; } to { opacity: 1; } }
   @keyframes dialog-in { from { opacity: 0; } to { opacity: 1; } }
   @keyframes menu-in { from { opacity: 0; } to { opacity: 1; } }
@@ -392,7 +376,7 @@ html[data-hidden] *, html[data-hidden] *::before, html[data-hidden] *::after { a
   .expand > .expand-inner { translate: none; transition: opacity .15s ease !important; transition-delay: 0s !important; }
   .w, .wf { animation: none !important; }
   .draw :is(path, circle, rect, line, polyline) { stroke-dashoffset: 0; }
-  .skeleton, [aria-busy="true"] .skeleton-line { background: color-mix(in srgb, var(--ink, #111113) 7%, transparent); }
+  .skeleton { background: color-mix(in srgb, var(--ink, #111113) 7%, transparent); }
   .shimmer { color: inherit; -webkit-text-fill-color: currentColor; background: none; }
   :is(button, .primary, .ghost, .chip, [role="button"], a.button, .settings-row, .svc-card, .duty-item, .tab svg):is(:active, .is-pressed, :has(:active)) { transform: none !important; }
 }

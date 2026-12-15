@@ -366,4 +366,4 @@ function createCoverHandlers({ db, now = () => Date.now(), logger = console, wor
   return Object.freeze({ askToCover, answerCoverAsk, cancelCoverAsk, expireCoverAsks });
 }
 
-module.exports = { createCoverHandlers, askIdFor, expiryFor, ASK_MS, MAX_QUEUE };
+module.exports = { createCoverHandlers, askIdFor, expiryFor, MAX_QUEUE };

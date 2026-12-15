@@ -4,24 +4,14 @@
    (app/ui/sheet.js). Values follow docs board-gaps M3 to M5. */
 
 html[data-appearance="prism"] {
-  --duty-go: #3faa4a;
-  --duty-wait: #f0b429;
   --duty-wait-bg: #fdf3dc;
   --duty-wait-ink: #8a5a00;
-  --duty-tint-1: #efeff1;
-  --duty-tint-2: #f4efe4;
-  --duty-tint-3: #e8eff4;
-  --duty-tint-4: #f1eaf3;
   --duty-hair: #dcdce0;
 }
 @media (prefers-color-scheme: dark) {
   html[data-appearance="prism"] {
     --duty-wait-bg: rgba(240, 180, 41, .16);
     --duty-wait-ink: #f3c96b;
-    --duty-tint-1: #26262b;
-    --duty-tint-2: #2d2923;
-    --duty-tint-3: #232a30;
-    --duty-tint-4: #2c2530;
     --duty-hair: #34343a;
   }
 }

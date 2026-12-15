@@ -20,7 +20,7 @@
 const authz = require('./department-auth.js');
 const permissions = require('./permissions.js');
 const { requestActor, inputData, profileRef, errorWithCode } = require('./department-handlers.js');
-const { canonicalName } = require('./names.js');
+const { canonicalName, canonicalAssignments } = require('./names.js');
 const { loadNameMap } = require('./app-docs.js');
 const { hasStarted } = require('./time.js');
 const replacements = require('./replacements.js');
@@ -41,12 +41,6 @@ function whyNot(profile, service, duty, assignments, okPairs, canonical) {
   const name = canonical(target.memberName || target.member);
   if (permissions.blockingDuties(assignments, name, duty, okPairs).length) return 'already-serving';
   return '';
-}
-
-function canonicalAssignments(assignments, canonical) {
-  const out = {};
-  Object.keys(assignments || {}).forEach(duty => { out[duty] = canonical(assignments[duty]); });
-  return out;
 }
 
 /* The swap options for one duty, from data already read:

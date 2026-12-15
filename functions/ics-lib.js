@@ -124,4 +124,4 @@ function buildIcsForMember(services, member, nameMap) {
   return lines.map(fold).join('\r\n') + '\r\n';
 }
 
-module.exports = { buildIcsForMember, dutiesForMember };
+module.exports = { buildIcsForMember };

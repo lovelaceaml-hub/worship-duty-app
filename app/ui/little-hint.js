@@ -8,7 +8,7 @@
      littleHint('manage-service', { service, context })  a month plan service */
 import { html } from '../html.js';
 import { defineActions } from '../actions.js';
-import { data, ui, nameOf, canonical, readJSON, writeJSON, readText } from '../store.js';
+import { data, ui, nameOf, canonical, readJSON, writeJSON, readText, onMemberChange } from '../store.js';
 import { render as redraw } from '../render.js';
 import { notice } from './banners.js';
 import { hintsFor } from '../services/hints.js';
@@ -35,6 +35,7 @@ const shown = new Map();
    one fades in: every redraw replaces the markup). */
 const acted = new Set();
 const seen = new Set();
+onMemberChange(() => { acted.clear(); seen.clear(); });
 
 const dismissed = () => new Set(readJSON(DISMISSED, []));
 const hidden = id => acted.has(id) || dismissed().has(id);

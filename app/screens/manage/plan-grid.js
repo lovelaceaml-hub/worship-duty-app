@@ -15,7 +15,7 @@ import { render as redraw } from '../../render.js';
 import { notice } from '../../ui/banners.js';
 import { dutyName, PRAYER_DUTIES } from '../../config/duties.js';
 import { serviceId, isUpcoming, serviceClock } from '../../lib/services.js';
-import { monthName, weekdayShort, dayOfMonth, monthShort, addDays, shortStamp } from '../../lib/dates.js';
+import { monthName, weekdayShort, dayOfMonth, monthShort, addDays, shortStamp, weekOf } from '../../lib/dates.js';
 import { candidates } from '../../lib/availability.js';
 import { reasonText } from '../../lib/reasons.js';
 import { canEditDuty } from '../../services/access.js';
@@ -184,12 +184,6 @@ function more(service, state, context, span) {
 }
 
 const chevron = icon('chevron-right', { className: 'plan-chevron' });
-
-/* The Sunday that starts a date's week. */
-function weekOf(iso) {
-  const day = new Date(iso + 'T12:00:00Z').getUTCDay();
-  return addDays(iso, -day);
-}
 
 /* "Jul 5 – 11", "Dec 27 – Jan 2" */
 function weekLabel(start) {

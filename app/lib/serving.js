@@ -7,15 +7,11 @@
    and the week in progress only adds to the current streak once its duty
    is served. */
 import { dutiesOf, startsAt, startTime } from './services.js';
-import { addDays, shortDate } from './dates.js';
+import { addDays, shortDate, dayOfWeek, weekOf, daysBetween } from './dates.js';
 import { dutyName } from '../config/duties.js';
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-
-const dayOfWeek = iso => new Date(iso + 'T12:00:00Z').getUTCDay();
-/* The Sunday that starts the week of `iso`. */
-export const weekOf = iso => addDays(iso, -dayOfWeek(iso));
 
 function partOfDay(service) {
   const hour = Number(startTime(service).slice(0, 2));
@@ -121,7 +117,7 @@ export function yearGrid(year) {
   const start = weekOf(first);
   const out = [];
   for (let date = first; date.slice(0, 4) === year; date = addDays(date, 1)) {
-    const offset = Math.round((Date.parse(date + 'T12:00:00Z') - Date.parse(start + 'T12:00:00Z')) / 86400000);
+    const offset = daysBetween(start, date);
     out.push({ date, col: Math.floor(offset / 7), row: offset % 7 });
   }
   return out;

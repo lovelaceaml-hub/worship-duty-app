@@ -3,8 +3,6 @@
    ManageHome (computer Manage home). Every motion stops under Reduce Motion. */
 
 html[data-appearance="prism"] {
-  --m-line: var(--line);
-  --m-row-line: var(--hairline);
   --m-soft: var(--subtle);
   --m-tile: #f4f4f6;
   --m-dash: #c4c4ca;
@@ -66,7 +64,7 @@ html[data-appearance="prism"] .plan-search::before { content: ""; position: abso
 html[data-appearance="prism"] .plan-search input { width: 100%; min-height: 44px; margin: 0; padding: 0 14px 0 38px; border: 1px solid var(--line); border-radius: 12px; background: var(--m-soft); color: var(--ink); font-size: 0.9375rem; font-weight: 400; }
 html[data-appearance="prism"] .plan-search input::placeholder { color: var(--faint); }
 html[data-appearance="prism"] .plan-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-html[data-appearance="prism"] .plan-chip { display: inline-flex; align-items: center; gap: var(--s-1); min-height: 32px; padding: 0 var(--s-3); border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); font-size: 0.7812rem; font-weight: 500; transition: background .15s, color .15s, border-color .15s; }
+html[data-appearance="prism"] .plan-chip { display: inline-flex; align-items: center; gap: var(--s-1); border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-weight: 500; transition: background .15s, color .15s, border-color .15s; }
 html[data-appearance="prism"] .plan-chip[aria-pressed="true"] { border-color: var(--accent-fill); background: var(--accent-fill); color: var(--on-accent); }
 
 /* ---- month plan on a phone: dated step list ----
@@ -132,7 +130,7 @@ html[data-appearance="prism"] .plan-dot { flex: none; width: 7px; height: 7px; b
 html[data-appearance="prism"] .plan-more > td { padding: 0; border-top: 0 !important; background: none; }
 html[data-appearance="prism"] .plan-more-body { display: flex; flex-direction: column; gap: 8px; padding: 0 12px 12px 34px; text-align: left; white-space: normal; animation: fade-down .25s var(--m-ease) both; }
 html[data-appearance="prism"] .plan-more-note { margin: 0; color: var(--muted); font-size: 0.7812rem; line-height: 1.45; }
-html[data-appearance="prism"] .plan-more-body .button-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
+html[data-appearance="prism"] .plan-more-body .button-row { margin: 0; }
 html[data-appearance="prism"] .plan-more-body :is(.primary, .ghost) { min-height: 34px; padding: 0 12px; border-radius: 17px; font-size: 0.7812rem; font-weight: 600; }
 html[data-appearance="prism"] .request-answer.is-compact { display: grid; gap: 8px; }
 html[data-appearance="prism"] .request-answer.is-compact .field { gap: 4px; margin: 0; font-size: 0.7812rem; }
@@ -161,7 +159,7 @@ html[data-appearance="prism"] .plan-table tbody tr { height: 50px; }
 html[data-appearance="prism"] .plan-table tbody th[scope="row"] { position: static; padding: 0 12px; color: color-mix(in srgb, var(--ink) 72%, var(--muted)); font-weight: 400; white-space: nowrap; }
 html[data-appearance="prism"] .plan-dept { display: block; color: var(--faint); font-size: 0.7188rem; }
 html[data-appearance="prism"] .plan-table td.plan-cell { min-width: 0; padding: 4px 12px; background: none; box-shadow: none; outline: 0; vertical-align: middle; }
-html[data-appearance="prism"] .plan-table .plan-cell:is(.is-empty, .is-unusual) .plan-value { border: 0; padding: 0; color: var(--faint); font-size: 0.875rem; font-weight: 500; }
+html[data-appearance="prism"] .plan-table .plan-cell:is(.is-empty, .is-unusual) .plan-value { border: 0; padding: 0; color: var(--faint); font-weight: 500; }
 html[data-appearance="prism"] .plan-table .plan-cell:is(.is-empty, .is-unusual) .plan-value::before { content: "No one yet"; }
 html[data-appearance="prism"] .plan-table .plan-cell:is(.is-empty, .is-unusual) .plan-value { font-size: 0; }
 html[data-appearance="prism"] .plan-table .plan-cell:is(.is-empty, .is-unusual) .plan-value::before { font-size: 0.875rem; }

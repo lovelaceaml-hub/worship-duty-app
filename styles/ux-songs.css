@@ -17,7 +17,7 @@
 :root[data-appearance="prism"] #song-root .song-row .times { min-width: 3ch; color: var(--faint, var(--muted)); text-align: right; }
 
 /* ---- Pick: slots on the step line, no box, no pill buttons ---- */
-:root[data-appearance="prism"] #song-root .card.guide-slots { gap: 0; padding: 0; border: 0; background: none; box-shadow: none; }
+:root[data-appearance="prism"] #song-root .card.guide-slots { gap: 0; border: 0; background: none; box-shadow: none; }
 :root[data-appearance="prism"] #song-root .guide-slot {
   position: relative; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; min-height: 36px; padding: 4px 0; border-radius: 0; background: none;
 }
@@ -26,7 +26,7 @@
   content: ""; position: absolute; top: 18px; left: -24.5px; width: 16px; height: 1px; background: var(--line);
 }
 :root[data-appearance="prism"] #song-root .guide-slot.is-active::before { height: 2px; margin-top: -0.5px; background: var(--ink); }
-:root[data-appearance="prism"] #song-root .guide-slot-text { grid-template-columns: 124px minmax(0, 1fr); align-items: baseline; gap: 8px; }
+:root[data-appearance="prism"] #song-root .guide-slot-text { align-items: baseline; gap: 8px; }
 :root[data-appearance="prism"] #song-root .guide-label { color: var(--muted); font-size: 0.8125rem; }
 :root[data-appearance="prism"] #song-root .guide-slot.is-active .guide-label { color: var(--ink); font-weight: 600; }
 :root[data-appearance="prism"] #song-root .guide-slot .guide-song { overflow: hidden; font-size: 0.9375rem; text-overflow: ellipsis; white-space: nowrap; }
@@ -72,7 +72,7 @@
 :root[data-appearance="prism"] #song-root button.age-dot[aria-expanded="true"] { box-shadow: 0 0 0 2px var(--surface), 0 0 0 3px var(--ink); }
 
 /* The Pick list row: the song, then its circle; who sang it opens below. */
-:root[data-appearance="prism"] #song-root .guide-hit { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 6px; padding-right: 2px; }
+:root[data-appearance="prism"] #song-root .guide-hit { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 6px; }
 :root[data-appearance="prism"] #song-root .guide-hit > .age-detail { grid-column: 1 / -1; }
 .age-detail { display: grid; gap: 0; margin: 0 0 6px 44px; padding: 0; list-style: none; color: var(--muted); font-size: 0.75rem; line-height: 1.5; }
 .age-detail li { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 8px; }

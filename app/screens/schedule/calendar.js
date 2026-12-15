@@ -12,14 +12,14 @@ import { html } from '../../html.js';
 import { ui } from '../../store.js';
 import { DEPARTMENTS } from '../../config/duties.js';
 import { dutiesOf, serviceClock } from '../../lib/services.js';
-import { monthName, longDate, todayISO, addDays } from '../../lib/dates.js';
+import { monthName, longDate, todayISO, addDays, weekOf } from '../../lib/dates.js';
 import { onlyDepartment } from '../../services/access.js';
 import { isCurrent } from '../../ui/components.js';
 import { monthChanger } from '../../ui/month-changer.js';
 import { icon } from '../../ui/icons.js';
 import { dutyView } from '../my-duties.js';
 import {
-  selection, mode, scope, departments, myDepartments, weekRange, noServices, detailService, weekOf
+  selection, mode, scope, departments, myDepartments, weekRange, noServices, detailService
 } from './index.js';
 import { dayCard } from './cards.js';
 import { detailView } from './detail.js';

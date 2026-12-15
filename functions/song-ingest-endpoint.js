@@ -62,4 +62,4 @@ function createSongIngestEndpoint({ db, logger, token }) {
   };
 }
 
-module.exports = { createSongIngestEndpoint, sameToken };
+module.exports = { createSongIngestEndpoint };

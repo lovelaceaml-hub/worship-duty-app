@@ -10,7 +10,8 @@
      mouse drags the thumb, it catches on 1, 101, 201, 301, 401 and Appx for
      about 12px either side, the mark darkens, and phones that allow it give
      a small tick. Arrow keys still move one song at a time.
-   Nothing redraws; a redraw puts the list and the slider back at the top. */
+   A redraw keeps the list where it was while it shows the same songs
+   (presider/index.js draw), and the thumb follows the list. */
 
 const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const LIST = '#song-root .guide-results';
