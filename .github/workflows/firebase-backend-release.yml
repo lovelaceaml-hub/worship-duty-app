@@ -195,6 +195,29 @@ jobs:
           "${cmd[@]}" > "$RUNNER_TEMP/functions-list.json"
           node -e 'const j=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")); const l=Array.isArray(j.result)?j.result:[]; console.log("Signed in. lv-zion-duties has " + l.length + " Cloud Functions.");' "$RUNNER_TEMP/functions-list.json"
 
+      - name: Check the deploy account can see the Functions secrets
+        # firebase-tools looks up every secret the codebase defines, even when
+        # only some Functions are released. Without secretmanager.viewer the
+        # deploy stops with a 403 after a minute of setup; this says why first.
+        # Reads metadata only: viewer cannot read a secret's value.
+        if: steps.scope.outputs.names != ''
+        run: |
+          set -euo pipefail
+          secrets="$(grep -ohE "defineSecret\\(['\"][A-Z0-9_]+['\"]" functions/*.js | sed -E "s/.*['\"]([A-Z0-9_]+)['\"]/\\1/" | sort -u)"
+          missing=""
+          for s in $secrets; do
+            if gcloud secrets describe "$s" --project lv-zion-duties --format='value(name)' >/dev/null 2>&1; then
+              echo "ok  $s"
+            else
+              echo "no  $s"
+              missing="$missing $s"
+            fi
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::$DEPLOY_SA cannot see these secrets:$missing. Nothing deployed. One-time fix in Google Cloud Shell, for each one: gcloud secrets add-iam-policy-binding NAME --project lv-zion-duties --member serviceAccount:$DEPLOY_SA --role roles/secretmanager.viewer (backend-deploy-wif.sh in study-room-scheduler does this)."
+            exit 1
+          fi
+
       - name: Deploy the named Functions (guarded, through deploy-functions.mjs)
         if: steps.scope.outputs.names != ''
         env:
