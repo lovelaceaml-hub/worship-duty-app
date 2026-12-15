@@ -193,7 +193,12 @@ rules) each have their own button; the Mac commands below stay as a fallback.
   `onVercelScheduleWrite` or `worshipVercelReconcile` (the guard refuses them
   by name). One-time setup: `ops/cloud-shell/backend-deploy-wif.sh` in the
   study-room-scheduler repository (Anthony, Google Cloud Shell) prints the
-  repository variables it reads.
+  repository variables it reads. It also gives `gh-backend-deploy`
+  `roles/secretmanager.viewer` on the three Functions secrets
+  (`SONG_INGEST_TOKEN`, `MEMBER_SETUP_PIN`, `WORSHIP_DUTY_OPENAI_API_KEY`):
+  firebase-tools looks up every secret the code defines on every deploy.
+  Viewer sees names and versions only, never a value. The workflow checks
+  this before it deploys and names any secret the account cannot see.
 - **Functions drift check** (weekly, read-only) compares the live Functions
   with `main` and lists the result in the run summary.
 
