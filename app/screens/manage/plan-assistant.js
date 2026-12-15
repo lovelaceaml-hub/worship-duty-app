@@ -556,10 +556,11 @@ function setTopics(open, refocus = false) {
 
 /* Put markup into one part of the chat, only when it changed, so a paint
    that changes nothing there keeps the control in use. A control that had
-   focus (the question box, a header button) gets it back, caret included. */
+   focus (the question box, a header button) gets it back, caret included.
+   Closing the chat empties the parts, so an empty part is always filled. */
 const slotMarkup = new WeakMap();
 function fillSlot(el, markup) {
-  if (!el || slotMarkup.get(el) === markup) return;
+  if (!el || (slotMarkup.get(el) === markup && (el.firstChild || !markup))) return;
   const active = el.contains(document.activeElement) ? document.activeElement : null;
   const key = active && (active.id ? '#' + CSS.escape(active.id) : active.dataset.act ? '[data-act="' + CSS.escape(active.dataset.act) + '"]' : '');
   const caret = active && typeof active.selectionStart === 'number' ? [active.selectionStart, active.selectionEnd] : null;
