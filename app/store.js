@@ -65,6 +65,8 @@ export const ui = {
   plan: { month: '', open: '', filter: 'all', query: '', service: '', member: '', row: '', proposals: {}, scope: null, unfilled: {}, skipped: {}, saving: {}, busy: false, filling: false, scroll: false, scrollTo: '', adding: false, fillMode: '' },
   accountFrom: null,    // { tab, account } the Tasks view was opened from, so leaving it returns there
   manageFeature: 0,     // index of the Manage home feature slide being shown
+  manageSort: '',       // how Manage home lists departments ('' = the first sort)
+  departmentMenu: '',   // the department whose menu is open on Manage home
   manageReturn: null,   // { section, month, serviceId } when opening a service from Checks
   checksFocus: '',      // service link to restore after returning from its month-plan details
   scheduleReturn: null, // Schedule view and tab to restore after editing one service

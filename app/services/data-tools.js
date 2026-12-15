@@ -22,8 +22,12 @@ export function downloadBackup() {
   const link = document.createElement('a');
   link.href = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' }));
   link.download = 'worship-schedule-backup-' + todayISO() + '.json';
+  // Some browsers cancel a download whose link is not on the page or whose
+  // address is freed at once.
+  document.body.appendChild(link);
   link.click();
-  URL.revokeObjectURL(link.href);
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(link.href), 30000);
 }
 
 /* Change fields of app/settings. They show at once (`optimistic`), or only

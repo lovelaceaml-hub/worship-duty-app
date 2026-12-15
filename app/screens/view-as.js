@@ -12,6 +12,7 @@ import { dutiesOf, upcoming, serviceClock } from '../lib/services.js';
 import { shortDate } from '../lib/dates.js';
 import { canViewAs, viewingAs, roleOf, startViewAs, stopViewAs, realMember } from '../services/view-as.js';
 import { icon } from '../ui/icons.js';
+import { sendWaiting } from '../ui/undo.js';
 
 let query = '';
 let picked = '';
@@ -81,10 +82,12 @@ defineActions({
   'view-as-clear': { allowed: canViewAs, run: () => { picked = ''; redraw(); } },
   'view-as-start': {
     allowed: canViewAs,
-    run: el => {
+    run: async el => {
       const name = el.dataset.member;
       if (name === viewingAs()) { goTo('schedule', { asked: true }); return; }
       picked = '';
+      // Changes are off while viewing: what is waiting to be sent goes first.
+      await sendWaiting();
       if (startViewAs(name)) goTo('schedule', { asked: true });
     }
   },

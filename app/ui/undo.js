@@ -82,7 +82,9 @@ export function undoLater(label, { apply, revert, commit, failed = 'That was not
   });
 }
 
-/* Leaving the page or the member sends what is still waiting. */
-function sendAll() { Array.from(waiting).forEach(entry => entry.send()); }
-if (typeof window !== 'undefined') window.addEventListener('pagehide', sendAll);
-onMemberChange(sendAll);
+/* Leaving the page or the member sends what is still waiting. Signing out
+   and View as wait for it first (sendWaiting), while the member's own
+   sign-in can still save it; the member change then finds nothing left. */
+export function sendWaiting() { return Promise.all(Array.from(waiting).map(entry => entry.send())); }
+if (typeof window !== 'undefined') window.addEventListener('pagehide', sendWaiting);
+onMemberChange(sendWaiting);

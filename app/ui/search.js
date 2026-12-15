@@ -17,6 +17,8 @@
    "new service" opens the New service form. Each uses the app's own path. */
 import { html, raw, esc } from '../html.js';
 import { defineActions } from '../actions.js';
+import { notice } from './banners.js';
+import { problem } from '../firebase.js';
 import { data, ui, session, nameOf, readJSON, writeJSON, onMemberChange } from '../store.js';
 import { goTo, render } from '../render.js';
 import { openTab } from '../navigation.js';
@@ -164,7 +166,7 @@ function actions(query) {
     if (!fill[1]) out.push({ title: html`<b>fill</b> a day`, sub: 'Type a day, like "fill sat"', complete: 'fill ' });
     (day ? upcomingOn(day.dates, day.label).filter(isUpcoming) : []).forEach(service => out.push({
       title: html`<b>Fill gaps</b> · ${serviceLine(service)}`, sub: 'Opens the service and proposes people for its empty duties',
-      run: () => { if (openService(serviceId(service))) draftEmptyDuties({ date: service.date, service: service.service }); }
+      run: () => { if (openService(serviceId(service))) draftEmptyDuties({ date: service.date, service: service.service }).catch(error => notice('Fill did not finish: ' + problem(error), true)); }
     }));
   }
   if (free) {
