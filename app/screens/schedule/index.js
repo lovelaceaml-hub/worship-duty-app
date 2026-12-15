@@ -14,7 +14,7 @@ import { data, ui, feature, readText, writeText } from '../../store.js';
 import { render as redraw, goTo } from '../../render.js';
 import { DEPARTMENTS } from '../../config/duties.js';
 import { serviceId, byStart, startsAt, isUpcoming, isNow, departmentHasAssignments, dutiesOf } from '../../lib/services.js';
-import { addDays, addMonths, monthsBetween, monthName, monthShort, dayOfMonth, todayISO } from '../../lib/dates.js';
+import { addDays, addMonths, monthsBetween, monthName, monthShort, dayOfMonth, todayISO, weekOf, daysBetween } from '../../lib/dates.js';
 import { canManageAnyDepartment, onlyDepartment, memberDepartments } from '../../services/access.js';
 import { markDutiesSeen } from '../../services/notifications.js';
 import { draftOnly } from '../../preview.js';
@@ -112,9 +112,7 @@ function nowOrNext(services) {
   return services.filter(service => isNow(service)).pop() || services.find(service => isUpcoming(service)) || null;
 }
 
-export const weekday = iso => new Date(iso + 'T12:00:00').getDay();
-export const weekOf = iso => addDays(iso, -weekday(iso));
-const weeksBetween = (from, to) => Math.round((new Date(to + 'T12:00:00') - new Date(from + 'T12:00:00')) / (7 * 864e5));
+const weeksBetween = (from, to) => Math.round(daysBetween(from, to) / 7);
 
 /* "Dec 7 – 13", or "Dec 28 – Jan 3" */
 export function weekRange(start) {

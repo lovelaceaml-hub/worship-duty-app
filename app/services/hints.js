@@ -24,9 +24,9 @@ import { suggestReplacements } from '../lib/workload.js';
 import { whyNot } from '../lib/availability.js';
 import { openDoubleDuties } from '../lib/conflicts.js';
 import { serviceId } from '../lib/services.js';
+import { addDays } from '../lib/dates.js';
 import { dutyName } from '../config/duties.js';
 
-const DAY_MS = 864e5;
 /* "Usually takes it": held this duty at least twice in the 8 weeks before. */
 const USUAL_WEEKS = 8, USUAL_TIMES = 2;
 
@@ -84,7 +84,7 @@ function doubled(ctx, id, nameOf) {
 
 /* How often `name` held `duty` in the weeks before the service. */
 function heldLately(history, service, duty, name) {
-  const from = new Date(Date.parse(service.date + 'T12:00:00Z') - USUAL_WEEKS * 7 * DAY_MS).toISOString().slice(0, 10);
+  const from = addDays(service.date, -USUAL_WEEKS * 7);
   return (history || []).filter(other => other && other.date >= from && other.date < service.date && (other.assignments || {})[duty] === name).length;
 }
 

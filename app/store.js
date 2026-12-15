@@ -1,4 +1,3 @@
-import { draftOnly } from './preview.js';
 /* Everything the app knows, in one place. Modules read and change these
    objects directly; a change on screen is followed by render() or
    renderSoon() from render.js.
@@ -7,6 +6,7 @@ import { draftOnly } from './preview.js';
    session  who is signed in
    ui       what this device is showing
    loaded   which shared records have arrived */
+import { draftOnly } from './preview.js';
 import { featureOn } from './config/features.js';
 import { canonicalName, displayName } from './lib/names.js';
 import { addDays, todayISO } from './lib/dates.js';
@@ -53,7 +53,8 @@ export const ui = {
   // next service), the day picked in the month strip, the departments picked
   // (null for the member's own), My Duty's "Show all", the Filter open, and
   // the service whose page is open.
-  schedule: { mode: '', week: '', month: '', date: '', departments: null, allMine: false, filters: false, detail: '', cantPick: '' },
+  // time is the service picked on that day (its serviceId), '' for none.
+  schedule: { mode: '', week: '', month: '', date: '', departments: null, time: '', filters: false, detail: '', cantPick: '' },
   // Manage, month plan: the month shown and the service whose details are
   // open; Fill's proposals ('serviceId|duty' -> { memberUid, memberName })
   // with the { department, month } they belong to, the duties Fill could not
@@ -62,6 +63,8 @@ export const ui = {
   // (-> the name going on); Fill reading the lists (filling) and what to
   // scroll to after a redraw. See services/planner.js.
   plan: { month: '', open: '', filter: 'all', query: '', service: '', member: '', row: '', proposals: {}, scope: null, unfilled: {}, skipped: {}, saving: {}, busy: false, filling: false, scroll: false, scrollTo: '', adding: false, fillMode: '' },
+  accountFrom: null,    // { tab, account } the Tasks view was opened from, so leaving it returns there
+  manageFeature: 0,     // index of the Manage home feature slide being shown
   manageReturn: null,   // { section, month, serviceId } when opening a service from Checks
   checksFocus: '',      // service link to restore after returning from its month-plan details
   scheduleReturn: null, // Schedule view and tab to restore after editing one service

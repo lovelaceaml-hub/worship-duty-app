@@ -32,7 +32,7 @@ import { SERVICE_LABELS } from '../config/duties.js';
 import { departments, loadOwnProfiles } from '../services/rosters.js';
 import { saveOwnAvailability } from '../services/departments.js';
 import { normalizeAvailability, timeKey, timeLabel } from '../lib/availability.js';
-import { longDate, todayISO, addMonths, addDays, monthName, monthsBetween } from '../lib/dates.js';
+import { longDate, todayISO, addMonths, addDays, monthName, monthsBetween, dayOfWeek } from '../lib/dates.js';
 import { monthChanger } from '../ui/month-changer.js';
 import { icon } from '../ui/icons.js';
 import { memberPastel, chosenPastel, choosePastel } from '../ui/pastel.js';
@@ -108,7 +108,7 @@ const dayOff = (current, date) => (current.exceptions[date] || {})['*'] === 'una
 /* Days of `month` laid out from Sunday, with blanks before the 1st. */
 function monthDays(month) {
   const first = month + '-01';
-  const lead = new Date(first + 'T12:00:00').getDay();
+  const lead = dayOfWeek(first);
   const out = Array.from({ length: lead }, () => '');
   for (let date = first; date.startsWith(month); date = addDays(date, 1)) out.push(date);
   return out;

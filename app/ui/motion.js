@@ -8,34 +8,27 @@
      transitionView(update) runs a tab change inside a View Transition (the
                             header and tabs stay; the screens crossfade and
                             the new one rises 6px) where supported
-     playLottie(el, name, { loop })
-                            plays a Lottie file from assets/motion/ in `el`
+     playLottie(el, name)   plays a Lottie file from assets/motion/ in `el`
      celebrate(name)        a short centred overlay ("sent", "confirmed")
      toastMotion(toast)     a drawn check on a confirmation toast
    It also keeps presses instant on iOS (.is-pressed on pointerdown), gives a
    light tick on switches and segmented controls (Android), and keeps the
    edge fades of rows that scroll sideways (.edge-fade).
-   Elements with data-lottie="name" (data-loop to repeat) play by themselves
-   when they appear in the screen. The player (vendor/lottie_light.min.js)
-   loads only when the first animation plays.
-   Reduce Motion: no movement, blur or loops. Screens fade, loops show a
-   still frame, and the success check plays once, quickly. Nothing plays
-   while the tab is hidden. */
+   The player (vendor/lottie_light.min.js) loads only when the first
+   animation plays.
+   Reduce Motion: no movement or blur. Screens fade, and the success check
+   plays once, quickly. Nothing plays while the tab is hidden. */
 
 /* Full stamped paths, so the service worker keeps them for offline use. */
 const FILES = {
   'success-check': 'assets/motion/success-check.json?v=DEV',
   'songs-confirmed': 'assets/motion/songs-confirmed.json?v=DEV',
-  'all-caught-up': 'assets/motion/all-caught-up.json?v=DEV',
-  loading: 'assets/motion/loading.json?v=DEV',
   'request-sent': 'assets/motion/request-sent.json?v=DEV',
   'swap-done': 'assets/motion/swap-done.json?v=DEV',
   'duty-confirmed': 'assets/motion/duty-confirmed.json?v=DEV',
   streak: 'assets/motion/streak.json?v=DEV'
 };
 const PLAYER = 'vendor/lottie_light.min.js?v=DEV';
-/* The frame a loop rests on under Reduce Motion. */
-const STILL = { 'all-caught-up': 45, loading: 20 };
 
 const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const hidden = () => typeof document !== 'undefined' && document.visibilityState === 'hidden';
@@ -202,7 +195,7 @@ function sweep() {
   });
 }
 
-export async function playLottie(el, name, { loop = false } = {}) {
+export async function playLottie(el, name) {
   if (!el || !FILES[name]) return null;
   el.dataset.lottieState = 'loading';
   let lottie, source;
@@ -210,10 +203,9 @@ export async function playLottie(el, name, { loop = false } = {}) {
   catch (_error) { el.dataset.lottieState = 'failed'; return null; }
   if (!el.isConnected) return null;
   sweep();
-  const still = loop && reduced();
   el.textContent = '';
   const anim = lottie.loadAnimation({
-    container: el, renderer: 'svg', loop: loop && !still, autoplay: false,
+    container: el, renderer: 'svg', loop: false, autoplay: false,
     animationData: structuredClone(source), // the player changes the data it is given
     rendererSettings: { preserveAspectRatio: 'xMidYMid meet', progressiveLoad: false }
   });
@@ -221,18 +213,8 @@ export async function playLottie(el, name, { loop = false } = {}) {
   el.dataset.lottie = name;
   el.dataset.lottieState = 'playing';
   anim.addEventListener('complete', () => { el.dataset.lottieState = 'done'; });
-  if (still) {
-    anim.goToAndStop(STILL[name] || 0, true);
-    el.dataset.lottieState = 'still';
-  } else if (loop) {
-    // Start where a loop drawn earlier would be by now, so a redraw of the
-    // screen does not visibly restart it.
-    const frames = anim.totalFrames || 1;
-    anim.goToAndPlay(Math.floor(performance.now() / 1000 * (source.fr || 60)) % frames, true);
-  } else {
-    if (reduced()) anim.setSpeed(1.6);
-    anim.play();
-  }
+  if (reduced()) anim.setSpeed(1.6);
+  anim.play();
   if (hidden()) lottie.freeze();
   return anim;
 }
@@ -275,12 +257,7 @@ export function toastMotion(item) {
   if (/request was sent/i.test(text)) celebrate('success-check');
 }
 
-/* ---- slots, sliding thumbs, hidden tabs ---- */
-
-function playSlots(root) {
-  root.querySelectorAll('[data-lottie]:not([data-lottie-state])').forEach(el =>
-    playLottie(el, el.dataset.lottie, { loop: el.hasAttribute('data-loop') }));
-}
+/* ---- sliding thumbs, hidden tabs ---- */
 
 /* Every redraw draws the screen anew, so a switch or a segmented control
    would jump to its new place. The one the member pressed slides there from
@@ -403,8 +380,7 @@ if (typeof document !== 'undefined' && typeof MutationObserver === 'function') {
   const start = () => {
     const view = document.getElementById('view');
     if (!view) return;
-    playSlots(view);
-    new MutationObserver(() => { playTurns(view); slide(view); playSlots(view); }).observe(view, { childList: true, subtree: true });
+    new MutationObserver(() => { playTurns(view); slide(view); }).observe(view, { childList: true, subtree: true });
   };
   // Rows outside #view too (the subnav copy, the presider page).
   const watchRows = () => { allEdges(); new MutationObserver(allEdges).observe(document.body, { childList: true, subtree: true }); };

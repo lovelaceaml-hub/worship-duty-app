@@ -7,7 +7,7 @@ import { hostingFiles } from '../../scripts/hosting-files.mjs';
 import { playLottie } from '../../app/ui/motion.js';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const NAMES = ['success-check', 'songs-confirmed', 'all-caught-up', 'loading'];
+const NAMES = ['success-check', 'songs-confirmed'];
 
 /* Every colour in a Lottie file: stroke and fill "c" values. */
 function colours(node, out = []) {
