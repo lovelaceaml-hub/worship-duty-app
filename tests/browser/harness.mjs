@@ -132,6 +132,15 @@ export async function scheduleDepartment(page, name) {
   await page.keyboard.press('Escape');
 }
 
+/* Ask Little one of its topics: they sit in the Topics menu (round 7: no
+   suggestion buttons in the chat itself). */
+export async function littleTopic(page, name) {
+  const dialog = page.getByRole('dialog', { name: 'Little Assistant' });
+  const menu = dialog.getByRole('button', { name: 'Topics and earlier chats' });
+  if (await menu.getAttribute('aria-expanded') !== 'true') await menu.click();
+  await dialog.locator('#assistant-topics').getByRole('button', { name }).click();
+}
+
 /* Open the Little Assistant chat: a tap on Little always opens it. */
 export async function openAssistant(page) {
   await page.locator('.assistant-launch').click();
