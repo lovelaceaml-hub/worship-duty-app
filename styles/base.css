@@ -72,7 +72,6 @@ p { margin: 0; }
 
 /* ---- header ---- */
 .brand { display: flex; align-items: center; gap: 12px; min-width: 0; margin-right: auto; padding: 0; border: 0; background: none; text-align: left; }
-.brand-mark { flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: var(--accent-grad); color: var(--on-accent); font-size: 0.9375rem; font-weight: 750; letter-spacing: -0.03em; }
 .brand-screen { display: block; margin-top: 3px; overflow: hidden; color: var(--accent); font-size: 0.7188rem; font-weight: 700; letter-spacing: 0.15em; text-overflow: ellipsis; text-transform: uppercase; white-space: nowrap; }
 .sync-status { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; padding: 5px 11px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--muted); font-size: 0.75rem; font-weight: 650; }
 .sync-status::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--faint); }
@@ -81,7 +80,6 @@ p { margin: 0; }
 .header-tools { position: relative; display: flex; align-items: center; gap: 6px; }
 .icon-button { display: inline-grid; place-items: center; min-width: 40px; min-height: 40px; padding: 0 8px; border: 0; border-radius: 10px; background: none; color: var(--muted); font-size: 1.125rem; line-height: 1; }
 .account { position: relative; }
-.account-chip { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 3px; border: 0; background: none; font-size: 0.8125rem; font-weight: 650; }
 .account-initials { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-size: 0.75rem; font-weight: 750; }
 
 .account-menu { position: absolute; top: calc(100% + 6px); right: 0; z-index: 120; display: grid; gap: 2px; min-width: 196px; padding: 6px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); box-shadow: 0 14px 34px rgba(23, 74, 107, 0.16); }
@@ -172,8 +170,8 @@ input:focus, select:focus, textarea:focus { border-color: var(--brand); box-shad
 .switch-row:first-child { border-top: 0; }
 .switch-row span { display: grid; gap: 2px; }
 .switch-row small { color: var(--muted); font-size: 0.8125rem; font-weight: 400; }
-input[role="switch"] { appearance: none; flex: none; position: relative; width: 48px; height: 28px; margin: 0; border-radius: 999px; background: #aeb9c0; transition: background 0.2s; cursor: pointer; }
-input[role="switch"]::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.24); transition: transform 0.2s; }
+input[role="switch"] { appearance: none; flex: none; position: relative; width: 48px; height: 28px; margin: 0; border-radius: 999px; background: #aeb9c0; cursor: pointer; }
+input[role="switch"]::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.24); }
 input[role="switch"]:checked::after { transform: translateX(20px); }
 input[role="switch"]:disabled { opacity: 0.5; cursor: default; }
 .help { margin: 0 0 14px; color: var(--muted); font-size: 0.8125rem; }
@@ -198,8 +196,6 @@ input[role="switch"]:disabled { opacity: 0.5; cursor: default; }
 }
 
 /* ---- services and duties ---- */
-
-.day-badge { padding: 3px 9px; border-radius: 4px; background: var(--accent); color: var(--on-accent); font-size: 0.75rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; }
 .service-label::before { content: "· "; }
 /* "Now": a service under way, on the Schedule and My Duties. */
 .service-now { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 4px; background: var(--ok); color: #fff; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.04em; line-height: 1.4; text-transform: uppercase; vertical-align: 2px; }

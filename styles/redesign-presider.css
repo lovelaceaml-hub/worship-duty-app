@@ -5,7 +5,7 @@
    a 30px title, grey pill segments with a white active segment, black pills. */
 
 /* ---- title, who, and the section switch ---- */
-:root[data-appearance="prism"] #song-root .planner-title { margin: 4px 0 10px; color: var(--ink); font-size: 1.875rem; font-weight: 650; letter-spacing: -.03em; line-height: 1.15; }
+:root[data-appearance="prism"] #song-root .planner-title { color: var(--ink); line-height: 1.15; }
 :root[data-appearance="prism"] #song-root .planner-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0 0 16px; padding: 0; border-radius: 0; background: none; }
 :root[data-appearance="prism"] #song-root .planner-role { padding: 0; background: none; color: var(--muted); font-size: 0.75rem; font-weight: 500; letter-spacing: 0; text-transform: none; }
 
@@ -73,7 +73,7 @@
 :root[data-appearance="prism"] #song-root :is(.order-step, .song-row) .num { min-width: 0; padding: 0; border: 0; border-radius: 0; background: none; color: var(--muted); font-size: 0.8125rem; font-weight: 500; text-align: left; font-variant-numeric: tabular-nums; }
 :root[data-appearance="prism"] #song-root .runsheet .order-step .num { padding: 0; background: none; color: var(--muted); }
 
-:root[data-appearance="prism"] #song-root .song-list { margin-top: 12px; overflow: hidden; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); box-shadow: none; }
+:root[data-appearance="prism"] #song-root .song-list { box-shadow: none; }
 :root[data-appearance="prism"] #song-root .song-row { min-height: 56px; padding: 10px 60px 10px 16px; border-radius: 0 !important; font-size: 0.9375rem; }
 :root[data-appearance="prism"] #song-root button.song-row:hover { background: var(--subtle); }
 :root[data-appearance="prism"] #song-root .song-row .title { color: var(--ink); font-weight: 500; }
@@ -81,8 +81,6 @@
 :root[data-appearance="prism"] #song-root .song-row.is-static:last-child { border-bottom: 0; }
 
 /* The list being built. */
-:root[data-appearance="prism"] #song-root .builder .svc-head { margin-bottom: 2px; }
-:root[data-appearance="prism"] #song-root .set-row .icon-button[data-act="song-remove"],
 :root[data-appearance="prism"] #song-root .confirm { flex-direction: column; align-items: stretch; margin-top: 14px; padding: 14px; border: 0; border-radius: 16px; background: var(--pill); color: var(--ink); font-size: 0.875rem; }
 :root[data-appearance="prism"] #song-root .confirm p { margin: 0; }
 :root[data-appearance="prism"] #song-root .confirm.is-changed { background: var(--warn-soft); color: var(--warn); }

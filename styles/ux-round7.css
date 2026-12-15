@@ -120,18 +120,9 @@ html[data-appearance="prism"] #view .sch-daycard .sch-time[aria-pressed="true"] 
 
 /* No step line down the left of Home's Pick, Review and Share: the number
    sits beside its title and the panel takes the full width (Anthony, 2026-12-12). */
-:root[data-appearance="prism"] #song-root .num-steps.guide-steps { padding-left: 0; }
-:root[data-appearance="prism"] #song-root .guide-steps .num-step { display: grid; grid-template-columns: 24px minmax(0, 1fr); column-gap: 10px; align-items: center; }
-:root[data-appearance="prism"] #song-root .guide-steps .num-step::before,
-:root[data-appearance="prism"] #song-root .guide-steps .num-step::after { content: none; display: none; }
-:root[data-appearance="prism"] #song-root .guide-steps .num-badge { position: relative; top: auto; left: auto; }
-:root[data-appearance="prism"] #song-root .guide-steps .num-body { display: contents; }
-:root[data-appearance="prism"] #song-root .guide-steps .num-text { grid-column: 1 / -1; }
-:root[data-appearance="prism"] #song-root .guide-steps .guide-slot::before { content: none; display: none; }
 
 /* The times-sung circle, smaller (Anthony, 2026-12-12); a tappable one keeps
    a bigger invisible target around it. */
-:root[data-appearance="prism"] #song-root .age-dot { width: 18px; height: 18px; min-width: 18px; min-height: 18px; font-size: 0.5625rem; }
 :root[data-appearance="prism"] #song-root button.age-dot { position: relative; }
 :root[data-appearance="prism"] #song-root button.age-dot::after { content: ""; position: absolute; inset: -10px; }
 :root[data-appearance="prism"] #song-root .guide-slot:has(> .guide-slot-clear) { grid-template-columns: minmax(0, 1fr) auto auto; }
@@ -148,22 +139,22 @@ html[data-appearance="prism"] #view .sch-daycard .sch-time[aria-pressed="true"] 
 
 /* ---- My Duty: the whole month on the timeline (Anthony, 2026-12-13). Days
    already past stay on the line but small and quiet: a smaller date box,
-   faint text, and the member's served duties as slim grey rows ---- */
+   faint text, and the member's served duties as slim grey rows. Quiet by
+   size and grey, not by fading, so the text keeps a 4.5:1 contrast. ---- */
 html[data-appearance="prism"] .duty-tl-day.is-past { --mid: 14px; }
 html[data-appearance="prism"] .duty-tl-day.is-past .duty-tl-date { padding-top: calc(var(--mid) - 13px); }
-html[data-appearance="prism"] .duty-tl-day.is-past .duty-tl-box { width: 26px; height: 26px; border-color: color-mix(in srgb, var(--line) 60%, transparent); border-radius: 8px; background: none; opacity: .7; }
+html[data-appearance="prism"] .duty-tl-day.is-past .duty-tl-box { width: 26px; height: 26px; border-color: color-mix(in srgb, var(--line) 60%, transparent); border-radius: 8px; background: none; }
 html[data-appearance="prism"] .duty-tl-day.is-past .duty-tl-box b { color: var(--muted); font-size: 0.75rem; font-weight: 600; }
-html[data-appearance="prism"] .duty-tl-day.is-past .duty-tl-box span { font-size: 0.4688rem; }
+html[data-appearance="prism"] .duty-tl-day.is-past .duty-tl-box span { color: var(--muted); font-size: 0.4688rem; }
 html[data-appearance="prism"] .duty-tl-day.is-past.gap-wide { --gap-h: 14px; padding-top: 14px; }
 html[data-appearance="prism"] .duty-tl-day.is-past.gap-mid { --gap-h: 8px; padding-top: 8px; }
 html[data-appearance="prism"] .duty-tl-day.is-past .duty-tl-free { font-size: 0.75rem; opacity: .85; }
-html[data-appearance="prism"] #view .duty-timeline .duty-item.is-past { border: 0; border-radius: 10px; background: none; box-shadow: none; opacity: .75; }
+html[data-appearance="prism"] #view .duty-timeline .duty-item.is-past { border: 0; border-radius: 10px; background: none; box-shadow: none; }
 html[data-appearance="prism"] #view .duty-timeline .duty-item.is-past .duty-item-head { grid-template-columns: minmax(0, 1fr) 14px; min-height: 28px; padding: 3px 6px; }
 /* The date box says the date; the card keeps it for screen readers. */
 html[data-appearance="prism"] #view .duty-timeline .duty-item.is-past .duty-past-date { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
 html[data-appearance="prism"] #view .duty-timeline .duty-item.is-past .duty-title { font-size: 0.8125rem; }
 html[data-appearance="prism"] #view .duty-timeline .duty-item.is-past .duty-item-body { padding: 0 6px 10px; }
-html[data-appearance="prism"] #view .duty-timeline .duty-item.is-past.is-open { opacity: 1; }
 
 /* ---- Glory, Thanks and Choir in the same format as the preparation songs
    (Anthony, 2026-12-13): the label and Pick / Change on top, the song as a
