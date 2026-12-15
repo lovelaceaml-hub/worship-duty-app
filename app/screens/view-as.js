@@ -12,7 +12,7 @@ import { dutiesOf, upcoming, serviceClock } from '../lib/services.js';
 import { shortDate } from '../lib/dates.js';
 import { canViewAs, viewingAs, roleOf, startViewAs, stopViewAs, realMember } from '../services/view-as.js';
 import { icon } from '../ui/icons.js';
-import { sendWaiting } from '../ui/undo.js';
+import { sendWaitingFor } from '../ui/undo.js';
 
 let query = '';
 let picked = '';
@@ -87,7 +87,7 @@ defineActions({
       if (name === viewingAs()) { goTo('schedule', { asked: true }); return; }
       picked = '';
       // Changes are off while viewing: what is waiting to be sent goes first.
-      await sendWaiting();
+      await sendWaitingFor();
       if (startViewAs(name)) goTo('schedule', { asked: true });
     }
   },
