@@ -39,7 +39,7 @@ The same design is being applied to lvz.app in a separate session (lovelaceaml-h
 ## Built so far (Dec 10, 2026, PR #73)
 - Minimal tokens in `styles/prism.css` (light and dark), black primary buttons, neutral morning/afternoon/evening chips, theme-color for both modes.
 - Phone tab bar: icons only, translucent with blur, a grey pill that slides to the active tab (`--tab-index` set in `app/ui/tabs.js`); Manage uses a 2×2 grid icon. Computers keep labels with a white selected segment.
-- Sheep button (`app/ui/feedback-button.js`, `app/services/alerts.js`): white floats; red, yellow, orange, blue and purple bob with a ring in their color. Its name stays "Open Duty Assistant" and what is waiting is its description. Green and pink wait on request-status and reply data.
+- Sheep button (`app/ui/feedback-button.js`, `app/services/alerts.js`): white floats; red, yellow, orange, blue and purple bob with a ring in their color. Its name is "Little Assistant" and what is waiting is its description. Green and pink wait on request-status and reply data.
 - Assistant (`styles/assistant.css`, `plan-assistant.js`): light sheet that follows dark mode, sheep on the name pill, shimmer status line while working, typing bubble with a tiny sheep, "Seen", word-by-word welcome, grey suggestion cards, black Yes.
 - Motion (`styles/motion.css`, `app/ui/motion.js`): screen entrance with staggered blocks, dialog and menu scale-in, toast and banner entrances, dot pop, everything off under Reduce Motion.
 - Still to build: Dot-style topics / What's new sheet, department duty list redesign, Settings in grouped cards, Manage home, presider songs and request-status sheep, Lottie celebrations.
