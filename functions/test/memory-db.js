@@ -75,6 +75,8 @@ function memoryDb(docs = {}, { live = false } = {}) {
     return {
       id: path.split('/').pop(),
       exists: store.has(path),
+      // An opaque snapshot version for the import's update precondition.
+      updateTime: JSON.stringify(data),
       ref: ref(path),
       data: () => clone(data),
       get: field => (clone(data) || {})[field]
@@ -87,6 +89,9 @@ function memoryDb(docs = {}, { live = false } = {}) {
     else store.set(path, plain(value));
   };
   const check = ([path, , options]) => {
+    if (options?.lastUpdateTime !== undefined && options.lastUpdateTime !== JSON.stringify(store.get(path))) {
+      throw failure(9, 'FAILED_PRECONDITION: Document changed: ' + path);
+    }
     if (options && options.create && store.has(path)) throw failure(6, 'ALREADY_EXISTS: Document already exists: ' + path);
     if (options && options.update && !store.has(path)) throw failure(5, 'NOT_FOUND: No document to update: ' + path);
   };
@@ -100,7 +105,7 @@ function memoryDb(docs = {}, { live = false } = {}) {
       set: async (value, options) => write([path, value, options]),
       update: async value => write([path, value, { update: true }]),
       create: async value => write([path, value, { create: true }]),
-      delete: async () => write([path, undefined])
+      delete: async options => write([path, undefined, options])
     };
   }
   function query(prefix, filters = [], order = null, max = Infinity) {
@@ -187,7 +192,7 @@ function memoryDb(docs = {}, { live = false } = {}) {
       const queue = (item, value, options) => new Promise((resolve, reject) => writes.push({ item: [item.path, value, options], resolve, reject }));
       return {
         set: (item, value, options) => queue(item, value, options),
-        update: (item, value) => queue(item, value, { update: true }),
+        update: (item, value, precondition) => queue(item, value, { update: true, ...precondition }),
         create: (item, value) => queue(item, value, { create: true }),
         delete: item => queue(item, undefined),
         onWriteError: () => false,

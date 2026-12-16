@@ -9,8 +9,8 @@
    unanswered is past. The server checks the same (functions/swaps.js,
    workflows.js approveSwap). */
 import { whyNot } from './availability.js';
-import { serviceId, isUpcoming } from './services.js';
-import { requestId } from './requests.js';
+import { serviceId } from './services.js';
+import { requestId, hasStarted } from './requests.js';
 
 const WAITING = ['pending', 'accepted'];
 
@@ -18,8 +18,12 @@ const WAITING = ['pending', 'accepted'];
    else the stored one. */
 export function swapStatus(swap, services, now = new Date()) {
   if (!WAITING.includes(swap.status)) return swap.status;
-  const service = services.find(item => serviceId(item) === swap.svcId) || { date: swap.date, service: swap.service };
-  return service.date && !isUpcoming(service, now) ? 'past' : swap.status;
+  if (hasStarted(swap, services, now)) return 'past';
+  // The server can only exchange duties while both services are ahead.
+  if (swap.returnDuty && hasStarted({
+    svcId: swap.returnSvcId, date: swap.returnDate, service: swap.returnService
+  }, services, now)) return 'past';
+  return swap.status;
 }
 
 export function isWaiting(swap, services, now = new Date()) {

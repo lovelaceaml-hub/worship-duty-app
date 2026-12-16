@@ -81,3 +81,9 @@ test('a planning year runs from December 1 through the next December', () => {
   assert.deepEqual([services[1].time, services[1].worship, services[0].worship], ['10:00', 'Sabbath Day', 'Third Day']);
   assert.equal(serviceId('2027-01-02', 'Early Morning'), '2027-01-02_early-morning');
 });
+
+test('duplicate Entry headings cannot direct write-back to the wrong column', () => {
+  for (const label of ['DATE', ' service ', 'presider']) {
+    assert.throws(() => grid.parseTab('2026 Entry', [[], HEADER.concat(label)]), /repeats the .* column/);
+  }
+});

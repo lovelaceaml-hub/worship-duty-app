@@ -17,7 +17,7 @@
    Real confirmations stay only for what cannot be undone: deleting a member
    or a note, signing out of every device, imports that overwrite. */
 import { showToast } from './toast.js';
-import { onMemberChange } from '../store.js';
+import { memberSignal, onMemberChange } from '../store.js';
 
 const UNDO_FOR = 5000;
 const isFailure = value => value === false;
@@ -27,22 +27,24 @@ function retryToast(text, retry) {
 }
 
 export function withUndo(label, doFn, undoFn, { failed = 'That was not saved.', undone = 'Undone.' } = {}) {
-  const done = Promise.resolve().then(doFn).then(value => !isFailure(value), () => false);
+  const signal = memberSignal();
+  const done = Promise.resolve().then(() => !signal.aborted && doFn()).then(value => !isFailure(value), () => false);
   const toast = showToast(label, {
     kind: 'undo',
     duration: UNDO_FOR,
     action: {
       label: 'Undo',
       run: async () => {
-        if (!await done) return;
+        if (!await done || signal.aborted) return;
         const back = await Promise.resolve().then(undoFn).then(value => !isFailure(value), () => false);
+        if (signal.aborted) return;
         if (back) showToast(undone);
         else retryToast('The undo was not saved.', () => withUndo(label, undoFn, doFn, { failed, undone }));
       }
     }
   });
   done.then(ok => {
-    if (ok) return;
+    if (signal.aborted || ok) return;
     toast.close('cleared');
     retryToast(typeof failed === 'function' ? failed() : failed, () => withUndo(label, doFn, undoFn, { failed, undone }));
   });
@@ -53,14 +55,15 @@ export function withUndo(label, doFn, undoFn, { failed = 'That was not saved.', 
 const waiting = new Set();
 
 export function undoLater(label, { apply, revert, commit, failed = 'That was not saved.' }) {
+  const signal = memberSignal();
   apply();
   const entry = { sent: false, send: null };
   entry.send = async () => {
     if (entry.sent) return;
     entry.sent = true;
     waiting.delete(entry);
-    const ok = await Promise.resolve().then(commit).then(value => !isFailure(value), () => false);
-    if (ok) return;
+    const ok = await Promise.resolve().then(() => !signal.aborted && commit()).then(value => !isFailure(value), () => false);
+    if (signal.aborted || ok) return;
     revert();
     retryToast(failed, () => undoLater(label, { apply, revert, commit, failed }));
   };
@@ -91,7 +94,9 @@ function sendWaiting() { return Promise.all(Array.from(waiting).map(entry => ent
    connection, and signing out must not wait with it. */
 export function sendWaitingFor(ms = 4000) {
   if (!waiting.size) return Promise.resolve();
-  return Promise.race([sendWaiting(), new Promise(resolve => setTimeout(resolve, ms))]);
+  let timer;
+  const timeout = new Promise(resolve => { timer = setTimeout(resolve, ms); });
+  return Promise.race([sendWaiting(), timeout]).finally(() => clearTimeout(timer));
 }
 if (typeof window !== 'undefined') window.addEventListener('pagehide', sendWaiting);
-onMemberChange(sendWaiting);
+onMemberChange(() => waiting.clear());

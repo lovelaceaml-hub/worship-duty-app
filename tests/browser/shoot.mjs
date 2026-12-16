@@ -1,30 +1,36 @@
-/* Screenshots of every screen, on a phone and a desktop, with the fake
+/* Screenshots of common screens and dialogs, on a phone and a desktop, with the fake
    data. For checking how the app looks.
-     node tests/browser/shoot.mjs --out /tmp/shots [--dark] [--only schedule]
+     node tests/browser/shoot.mjs --out /tmp/shots [--dark] [--only schedule] [--viewport phone|desktop]
    Files are named <viewport>-<screen>.png. */
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { startServer, launch, openPage, unlock, signIn, tab, section, manageDepartment, PHONE, DESKTOP } from './harness.mjs';
+import { startServer, launch, openPage, unlock, signIn, openDuty, tab, section, manageDepartment, PHONE, DESKTOP } from './harness.mjs';
 
 const args = process.argv.slice(2);
 const option = (name, fallback) => { const at = args.indexOf(name); return at === -1 ? fallback : args[at + 1]; };
 const out = path.resolve(option('--out', 'screenshots'));
 const only = option('--only', '');
 const dark = args.includes('--dark');
+const size = option('--viewport', '');
+const sizes = [['phone', PHONE], ['desktop', DESKTOP]];
+if (size !== '' && !sizes.some(([name]) => name === size)) throw new Error('Choose --viewport phone or desktop.');
 await fs.mkdir(out, { recursive: true });
 
 const server = await startServer(option('--root', '.'));
-const browser = await launch();
+let browser;
+let saved = 0;
 const problems = [];
 
 async function shoot(page, name, { fullPage = true } = {}) {
   if (only && !name.includes(only)) return;
-  await page.waitForTimeout(250);
+  await page.waitForTimeout(300);
   await page.screenshot({ path: path.join(out, name + '.png'), fullPage });
+  saved++;
 }
 
-for (const [label, viewport] of [['phone', PHONE], ['desktop', DESKTOP]]) {
+async function capture(label, viewport) {
   const { context, page, errors } = await openPage(browser, server.url, { viewport, dark });
+  page.setDefaultTimeout(7000);
   await page.locator('#site-passcode').waitFor();
   await shoot(page, label + '-passcode');
   await unlock(page);
@@ -59,7 +65,7 @@ for (const [label, viewport] of [['phone', PHONE], ['desktop', DESKTOP]]) {
   await page.keyboard.press('Escape');
   await tab(page, 'my');
   await shoot(page, label + '-my-duties');
-  await page.locator('.duty-item-head').first().click();
+  await openDuty(page);
   await shoot(page, label + '-my-duties-open');
   await page.locator('#view [data-act="request-open"]').first().click();
   await page.locator('dialog.sheet [data-act="request-reason"]').first().click();
@@ -79,6 +85,10 @@ for (const [label, viewport] of [['phone', PHONE], ['desktop', DESKTOP]]) {
   await page.waitForTimeout(400);
   await shoot(page, label + '-availability');
   await page.locator('[data-act="open-side-menu"]').click();
+  await page.locator('[data-slot="menu"] [data-view="serving"]').click();
+  await page.locator('#view .serving').waitFor();
+  await shoot(page, label + '-serving');
+  await page.locator('[data-act="open-side-menu"]').click();
   await page.locator('[data-slot="menu"] [data-view="settings"]').click();
   await shoot(page, label + '-settings');
   await page.locator('#view [data-act="account"][data-view="help"]').click();
@@ -97,9 +107,19 @@ for (const [label, viewport] of [['phone', PHONE], ['desktop', DESKTOP]]) {
   await page.waitForTimeout(300);
   await page.locator('[data-act="open-side-menu"]').click();
   await page.locator('[data-slot="view-as"]').click();
-  await page.locator('#view .view-as-row').nth(2).click();
+  await page.locator('#view .view-as-row[data-member="S. Grace"]').click();
   await page.waitForTimeout(500);
-  await shoot(page, label + '-view-as');
+  await shoot(page, label + '-view-as', { fullPage: false });
+  await page.locator('#view [data-act="view-as-start"]').click();
+  await page.locator('#banners [data-act="view-as-stop"]').waitFor();
+  await shoot(page, label + '-viewing', { fullPage: false });
+  await page.locator('#banners [data-act="view-as-stop"]').click();
+  await page.locator('.header [data-slot="header-tasks"]').click();
+  await page.locator('#view .tasks-page').waitFor();
+  await shoot(page, label + '-tasks');
+  await page.locator('#view .tk-row [data-view="whats-new"]').click();
+  await page.locator('#view .wn-page').waitFor();
+  await shoot(page, label + '-whats-new');
   await tab(page, 'songs');
   await page.locator('#song-root .planner-sections').waitFor({ state: 'attached' });
   await shoot(page, label + '-presider-home');
@@ -133,7 +153,14 @@ for (const [label, viewport] of [['phone', PHONE], ['desktop', DESKTOP]]) {
   await context.close();
 }
 
-await browser.close();
-server.stop();
-console.log('Saved screenshots to ' + out);
+try {
+  browser = await launch();
+  for (const [label, viewport] of sizes) {
+    if (!size || size === label) await capture(label, viewport);
+  }
+} finally {
+  try { await browser?.close(); } finally { server.stop(); }
+}
+if (!saved) throw new Error('No screenshot name matched ' + only);
+console.log('Saved ' + saved + ' screenshots to ' + out);
 if (problems.length) { console.error('Page errors:\n' + problems.join('\n')); process.exitCode = 1; }

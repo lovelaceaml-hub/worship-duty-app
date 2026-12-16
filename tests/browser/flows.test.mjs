@@ -394,6 +394,11 @@ test('the song planner shows how often songs were sung, adds a song and confirms
   await songAt(2);
   // The arrow keys on a grip move that song one place, and it keeps focus.
   await grips.last().focus();
+  const rapid = await page.evaluate(() => ['ArrowUp', 'ArrowDown'].map(key => {
+    document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+    return document.activeElement.dataset.index;
+  }));
+  assert.deepEqual(rapid, ['1', '2'], 'focus follows the same song even before the next frame');
   await page.keyboard.press('ArrowUp');
   await songAt(1);
   await page.keyboard.press('ArrowDown');
@@ -875,7 +880,7 @@ test('Edit assignments from a service\'s page returns to the same page and focus
   assert.equal(await page.locator('#view .plan-toolbar .mc-label').innerText(), 'July 2026');
   await page.locator('#view [data-act="plan-back-schedule"]').click();
   await edit.waitFor();
-  assert.equal(await page.locator('#view').evaluate(view => document.activeElement?.dataset?.service), '2026-07-18_morning');
+  assert.equal(await page.evaluate(() => document.activeElement?.dataset?.service), '2026-07-18_morning');
   assert.deepEqual(errors, []);
   await context.close();
 });
@@ -904,7 +909,7 @@ test('after an assignment changes, Back to Schedule still lands on the service',
   await page.waitForFunction(([id, duty, oldName]) => window.__fake.get('schedule/' + id).assignments[duty] !== oldName, [id, chosen.duty, chosen.name]);
   await page.locator('#view [data-act="plan-back-schedule"]').click();
   await page.locator(`#view .sch-detail[data-service="${id}"]`).waitFor();
-  assert.equal(await page.locator('#view').evaluate(view => document.activeElement?.dataset?.service), id);
+  assert.equal(await page.evaluate(() => document.activeElement?.dataset?.service), id);
   assert.deepEqual(errors, []);
   await context.close();
 });
@@ -920,7 +925,7 @@ test('a scoped leader edits a service without reselecting department and returns
   assert.equal(await page.locator('#view .manage-page-title').innerText(), 'Usher Sisters');
   await page.locator('#view [data-act="plan-back-schedule"]').click();
   await page.locator('#view .sch-detail [data-act="schedule-edit"][data-service="2026-07-18_morning"]').waitFor();
-  assert.equal(await page.locator('#view').evaluate(view => document.activeElement?.dataset?.service), '2026-07-18_morning');
+  assert.equal(await page.evaluate(() => document.activeElement?.dataset?.service), '2026-07-18_morning');
   assert.deepEqual(errors, []);
   await context.close();
 });
@@ -946,7 +951,7 @@ test('a phone can review a service held, from its day in the calendar, and retur
   await page.locator('#view .plan-detail[data-service="2026-07-07_evening"]').waitFor();
   await page.locator('#view [data-act="plan-back-schedule"]').click();
   await review.waitFor();
-  assert.equal(await page.locator('#view').evaluate(view => document.activeElement?.dataset?.service), '2026-07-07_evening');
+  assert.equal(await page.evaluate(() => document.activeElement?.dataset?.service), '2026-07-07_evening');
   assert.deepEqual(errors, []);
   await context.close();
 });

@@ -17,6 +17,11 @@ export function normalizePrefs(saved) {
   return prefs;
 }
 
+/* Build the complete rules-checked document from the latest saved choices. */
+export function preferenceRecord(saved, change, name, updatedAt = Date.now()) {
+  return { ...normalizePrefs({ ...saved, ...change }), name, updatedAt };
+}
+
 /* When a duty's reminder is due, in the app's Pacific wall-clock ms (as
    pacificNow().wall and startsAt), for a service on `date` starting at
    `start`. Same rule as functions/notify-prefs.js reminderDueAt: "Morning

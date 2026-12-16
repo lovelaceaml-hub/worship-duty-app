@@ -58,6 +58,15 @@ async function open() {
 const turnOn = page => page.evaluate(() => import('/app/services/notifications.js').then(module => module.turnOn()));
 const pushCalls = page => page.evaluate(() => window.__pushCalls);
 
+// The page notification and Messaging registration run independently. Keep
+// the SDK ordering assertion, but wait for the actual notification callback.
+async function expectAlerts(page, count, messaging) {
+  await page.waitForFunction(n => window.__pushCalls.filter(call => call === 'notification').length >= n, count);
+  const calls = await pushCalls(page);
+  assert.equal(calls.filter(call => call === 'notification').length, count);
+  assert.deepEqual(calls.filter(call => call !== 'notification'), messaging);
+}
+
 test('ordinary startup and sign-in never request the optional Messaging SDK', async () => {
   const { context, page, errors } = await open();
   let requests = 0;
@@ -78,7 +87,7 @@ test('enabling push loads Messaging once and reopening refreshes the saved token
   await signIn(page, 'S. Naomi');
   await turnOn(page);
   assert.equal(requests(), 1);
-  assert.deepEqual(await pushCalls(page), ['notification', 'supported', 'initialize', 'getToken']);
+  await expectAlerts(page, 1, ['supported', 'initialize', 'getToken']);
   assert.equal(await page.evaluate(() => window.__fake.get('tokens/test-push-token').name), 'S. Naomi');
   await page.evaluate(() => {
     window.__fake.set('tokens/test-push-token', { name: 'S. Naomi', lastSeenAt: 1 });
@@ -117,7 +126,7 @@ test('unsupported browsers keep local alerts and do not register a push token', 
   await page.evaluate(() => { window.__pushSupported = false; });
   await turnOn(page);
   await page.locator('#banners', { hasText: 'Alerts show while the app is open' }).waitFor();
-  assert.deepEqual(await pushCalls(page), ['notification', 'supported']);
+  await expectAlerts(page, 1, ['supported']);
   assert.equal(await page.evaluate(() => localStorage.getItem('wds-fcm-token')), null);
   assert.deepEqual(errors, []);
   await context.close();
@@ -131,12 +140,20 @@ test('a Messaging failure is reported and enabling push again retries it', async
   await turnOn(page);
   await page.locator('#banners', { hasText: 'Alerts show while the app is open' }).waitFor();
   assert.equal(await page.evaluate(() => localStorage.getItem('wds-fcm-token')), null);
-  await page.evaluate(() => { window.__pushFailure = false; });
+  await expectAlerts(page, 1, ['supported']);
+  await page.evaluate(() => {
+    window.__pushFailure = false;
+    // Reproduce a service-worker lookup finishing after the token is saved.
+    const late = Promise.withResolvers();
+    navigator.serviceWorker.getRegistration = () => late.promise;
+    window.__releaseRegistration = late.resolve;
+  });
   await turnOn(page);
   assert.equal(await page.evaluate(() => window.__fake.get('tokens/test-push-token').name), 'S. Naomi');
-  const calls = await pushCalls(page);
-  assert.equal(calls.filter(call => call === 'notification').length, 2);
-  assert.deepEqual(calls.filter(call => call !== 'notification'), ['supported', 'supported', 'initialize', 'getToken']);
+  const messaging = ['supported', 'supported', 'initialize', 'getToken'];
+  await expectAlerts(page, 1, messaging);
+  await page.evaluate(() => window.__releaseRegistration());
+  await expectAlerts(page, 2, messaging);
   assert.deepEqual(errors, []);
   await context.close();
 });
@@ -181,4 +198,45 @@ test('saved token cleanup loads Messaging even before push registration', async 
   assert.equal(await page.evaluate(() => localStorage.getItem('wds-fcm-token')), null);
   assert.deepEqual(errors, []);
   await context.close();
+});
+
+test('signing out during View as removes the real push record', async t => {
+  const { context, page, errors } = await open();
+  t.after(() => context.close());
+  await unlock(page);
+  await signIn(page, 'B. Adam');
+  await turnOn(page);
+  const result = await page.evaluate(async () => {
+    const { startViewAs } = await import('/app/services/view-as.js');
+    const { signOut } = await import('/app/services/session.js');
+    const owner = window.__fake.get('tokens/test-push-token')?.name;
+    const switched = startViewAs('B. Amos');
+    await signOut();
+    return { owner, switched, deleted: !window.__fake.get('tokens/test-push-token') };
+  });
+  assert.deepEqual(result, { owner: 'B. Adam', switched: true, deleted: true });
+  assert.deepEqual(errors, []);
+});
+
+test('a pending push cleanup cannot hold the device or delete a later sign-in’s token', async t => {
+  const { context, page, errors } = await open();
+  t.after(() => context.close());
+  const result = await page.evaluate(async () => {
+    const { unregisterPush } = await import('/app/services/notifications.js');
+    const { fb } = await import('/app/firebase.js');
+    const late = Promise.withResolvers();
+    window.__waitForPush = late.promise;
+    localStorage.setItem('wds-fcm-token', 'old');
+    const slow = Promise.withResolvers();
+    fb.deleteDoc = () => slow.promise;
+    await unregisterPush(25);
+    const cleared = localStorage.getItem('wds-fcm-token') === null;
+    localStorage.setItem('wds-fcm-token', 'new');
+    slow.resolve();
+    late.resolve();
+    await (await import('/app/firebase.js')).ensureMessaging();
+    return { cleared, token: localStorage.getItem('wds-fcm-token'), deleted: window.__pushCalls.includes('deleteToken') };
+  });
+  assert.deepEqual(result, { cleared: true, token: 'new', deleted: false });
+  assert.deepEqual(errors, []);
 });

@@ -21,7 +21,9 @@ function lastImportLine() {
   const last = lastSheetImport();
   if (!last || !last.at) return '';
   const changes = [plural(last.added || 0, 'service') + ' added', (last.updated || 0) + ' updated'];
-  if (last.skipped) changes.push(plural(last.skipped, 'row') + ' skipped');
+  if (last.failed) changes.push(plural(last.failed, 'write') + ' failed');
+  const warnings = last.warnings ?? last.skipped; // older imports stored warning counts as skipped
+  if (warnings) changes.push(plural(warnings, 'warning'));
   // Many filled duties blank in the Sheet at once are not cleared by the
   // timed import; Import now clears them.
   const held = last.held ? ' ' + plural(last.held, 'filled duty', 'filled duties') + ' are blank in the Sheet and were kept. Press Import now to clear them.' : '';
@@ -117,7 +119,7 @@ function renameCard() {
     <form class="inline-form" data-act="member-rename">
       <select name="from" aria-label="Current name" required><option value="">Current name</option>
         ${names.map(name => html`<option value="${name}">${name}${untitled(name) ? ' (no title)' : ''}</option>`)}</select>
-      <input type="text" name="to" maxlength="80" placeholder="Correct name, e.g. S. Bridgette" aria-label="Correct name" required>
+      <input type="text" name="to" maxlength="80" placeholder="Correct name" aria-label="Correct name" required>
       <button type="submit" class="primary"${sheet.renaming ? ' disabled' : ''}>${sheet.renaming ? 'Saving…' : 'Fix name'}</button>
     </form>
   </section>`;

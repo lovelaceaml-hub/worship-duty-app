@@ -71,3 +71,24 @@ test('explicit personal dates outside the selected month explain the scope', () 
     kind: 'answer', answer: 'That date is outside the selected November 2026 plan. Select that month to check your assignments.'
   });
 });
+
+test('Little uses the same missing and invalid start times as the schedule and skips impossible dates', () => {
+  const row = { date: '2026-12-10', assignments: { Presider: 'B. Anthony' } };
+  const result = answer('When is my next service?', { services: [
+    { ...row, service: 'Evening' }, { ...row, service: 'Morning', time: '29:00' },
+    { ...row, date: '2026-12-01', service: 'Afternoon' }
+  ] });
+  assert.match(result.answer, /Morning Service.*10:00 AM/);
+  assert.doesNotMatch(answer('Show me my schedule this month.', { month: '2027-02', services: [
+    { ...row, date: '2027-02-29', service: 'Morning' }
+  ] }).answer, /Presider/);
+});
+
+test('personal answers use the same prayer names members see on the schedule', () => {
+  const result = answer('When am I serving this Saturday?', { services: [
+    { date: '2026-12-12', service: 'Morning', assignments: { Sermon: 'B. Anthony', 'Prayer of Thanks': 'B. Anthony' } }
+  ] });
+  assert.match(result.answer, /Opening Prayer/);
+  assert.match(result.answer, /Thanks Prayer/);
+  assert.doesNotMatch(result.answer, /Sermon|Prayer of Thanks/);
+});

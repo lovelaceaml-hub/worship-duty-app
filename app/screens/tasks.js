@@ -6,11 +6,14 @@
    (ui/cover-card.js, ui/swap-inbox.js), the member's change requests,
    their duty updates (services/notifications.js) and what Little would
    flag (services/alerts.js). */
-import { html, raw } from '../html.js';
+import { html } from '../html.js';
 import { defineActions } from '../actions.js';
-import { data, ui, canonical } from '../store.js';
+import { data, ui, canonical, feature, onMemberChange } from '../store.js';
 import { draftOnly } from '../preview.js';
 import { render as redraw } from '../render.js';
+import { incomingAsks } from '../services/cover.js';
+import { incomingSwaps, sentSwaps } from '../services/swaps.js';
+import { viewingAs } from '../services/view-as.js';
 import { coverCards } from '../ui/cover-card.js';
 import { swapInbox } from '../ui/swap-inbox.js';
 import { statusChip } from '../ui/components.js';
@@ -25,9 +28,10 @@ import { whatsNewUnread, markWhatsNewSeen } from '../ui/whats-new.js';
 
 /* Something on the Tasks page the member has not dealt with or seen: the
    header button's dot. */
-export const tasksDot = () => !!ui.me && (allAlerts().length > 0 || hasNewDuties() || whatsNewUnread() || !!String(coverCards()).trim() || /swap-card/.test(String(swapInbox())));
+export const tasksDot = () => !!ui.me && (allAlerts().length > 0 || hasNewDuties() || whatsNewUnread() || incomingAsks().length > 0 || (feature('swaps') && incomingSwaps().length > 0));
 
 const folded = new Set();
+onMemberChange(() => folded.clear());
 const byNewest = (a, b) => (b.createdAt || 0) - (a.createdAt || 0);
 const when = t => new Date(Number(t)).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 
@@ -50,24 +54,28 @@ function requestRow(request, withName) {
 export function render() {
   const since = addDays(todayISO(), -30);
   const status = request => shownStatus(request, data.services, canonical);
-  const mine = data.requests.filter(request => request.name === ui.me && String(request.date || '') >= since).sort(byNewest);
+  const mine = viewingAs() ? [] : data.requests.filter(request => request.name === ui.me && String(request.date || '') >= since).sort(byNewest);
   const waiting = mine.filter(request => status(request) === 'pending');
   const past = mine.filter(request => status(request) !== 'pending');
   const toAnswer = !draftOnly && canManageAnyDepartment()
     ? data.requests.filter(request => request.name !== ui.me && status(request) === 'pending' && canResolveRequest(request)).sort(byNewest) : [];
-  const covers = String(coverCards()), swaps = String(swapInbox());
-  const asks = (covers.match(/class="cover-card/g) || []).length + (swaps.match(/class="[^"]*swap-card/g) || []).length;
+  const covers = incomingAsks();
+  const incoming = feature('swaps') ? incomingSwaps() : [];
+  const sent = feature('swaps') ? sentSwaps() : [];
+  const awaitingLeader = sent.filter(swap => swap.status === 'accepted');
+  const awaitingPartner = sent.filter(swap => swap.status !== 'accepted');
   const alerts = allAlerts();
   const updates = recentUpdates().slice(0, 12);
-  const needs = asks + toAnswer.length;
+  const needs = covers.length + incoming.length + toAnswer.length;
 
   const parts = [
-    section('needs', 'Needs you', needs, needs ? html`${raw(covers)}${raw(swaps)}
+    section('needs', 'Needs you', needs, needs ? html`${coverCards(covers)}${swapInbox(incoming, [])}
       ${toAnswer.length ? html`<p class="tk-label">Requests to answer</p><ul class="tk-list">${toAnswer.slice(0, 8).map(request => requestRow(request, true))}</ul>
         <button type="button" class="try-pill" data-act="tasks-follow" data-target="manage">Open Manage <span aria-hidden="true">→</span></button>` : ''}`
       : html`<p class="tk-empty">Nothing needs you right now.</p>`),
-    section('waiting', 'Waiting on your leader', waiting.length, waiting.length
-      ? html`<ul class="tk-list">${waiting.map(request => requestRow(request, false))}</ul>`
+    awaitingPartner.length ? section('partner', 'Waiting on a teammate', awaitingPartner.length, swapInbox([], awaitingPartner)) : '',
+    section('waiting', 'Waiting on your leader', waiting.length + awaitingLeader.length, waiting.length || awaitingLeader.length
+      ? html`${swapInbox([], awaitingLeader)}<ul class="tk-list">${waiting.map(request => requestRow(request, false))}</ul>`
       : html`<p class="tk-empty">No change requests waiting.</p>`),
     section('updates', 'Updates', updates.length, updates.length
       ? html`<ul class="tk-list">${updates.map(update => html`<li class="tk-row"><span class="tk-copy"><strong>${update.txt}</strong><small>${when(update.t)}</small></span></li>`)}</ul>`

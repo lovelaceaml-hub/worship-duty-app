@@ -39,12 +39,11 @@ html[data-appearance="prism"] input[type=time], html[data-appearance="prism"] in
 html[data-appearance="prism"] input[type=email], html[data-appearance="prism"] input[type=tel],
 html[data-appearance="prism"] input[inputmode], html[data-appearance="prism"] select,
 html[data-appearance="prism"] textarea { border: 1px solid transparent; border-radius: 14px; background-color: var(--pill); color: var(--ink); font-weight: 450; }
-html[data-appearance="prism"] input:focus, html[data-appearance="prism"] select:focus,
+html[data-appearance="prism"] input:where(:not([role="switch"])):focus, html[data-appearance="prism"] select:focus,
 html[data-appearance="prism"] textarea:focus { border-color: var(--ink); background-color: var(--surface); box-shadow: none; outline: none; }
 html[data-appearance="prism"] .search input { border-radius: 14px; }
 html[data-appearance="prism"] .search kbd { display: none; }
 html[data-appearance="prism"] .field, html[data-appearance="prism"] .field-label { color: var(--muted); font-size: 0.8125rem; font-weight: 500; }
-html[data-appearance="prism"] input[role="switch"]:checked { background: var(--accent-fill); }
 
 /* Chips: white outlined pills; the active one is black */
 html[data-appearance="prism"] .chip { min-height: 36px; padding: 0 14px; border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--surface); color: var(--ink); font-size: 0.8125rem; font-weight: 500; }

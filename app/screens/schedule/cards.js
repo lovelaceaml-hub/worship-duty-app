@@ -14,6 +14,7 @@ import { longDate } from '../../lib/dates.js';
 import { dutyName } from '../../config/duties.js';
 import { onlyDepartment } from '../../services/access.js';
 import { getSetlist, isConfirmed, isDraftSetlist } from '../../presider/data.js';
+import { loadSongSeed } from '../../presider/assets.js';
 import { planner } from '../../presider/state.js';
 import { songNumber } from '../../presider/catalog.js';
 import { nowTag, isCurrent } from '../../ui/components.js';
@@ -33,10 +34,7 @@ function songById(id) {
   if (seed) return seed.find(song => song.id === id) || null;
   if (!seedLoading) {
     seedLoading = true;
-    const script = Object.assign(document.createElement('script'), { src: 'song-seed.js?v=DEV' });
-    script.onload = () => renderSoon();
-    script.onerror = () => { seedLoading = false; };
-    document.head.appendChild(script);
+    loadSongSeed().then(() => renderSoon(), () => { seedLoading = false; });
   }
   return null;
 }

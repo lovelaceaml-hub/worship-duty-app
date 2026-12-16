@@ -4,10 +4,13 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
+import os from 'node:os';
+import { execFileSync } from 'node:child_process';
+import { hostingFiles } from '../../scripts/hosting-files.mjs';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
-async function installWorker(files, { failedUrl = '' } = {}) {
+async function installWorker(files, { failedUrl = '', builtWorker } = {}) {
   const release = 'test7';
   const workerUrl = new URL('https://worship.example/sw.js');
   const shellUrl = new URL('./', workerUrl).href;
@@ -50,7 +53,7 @@ async function installWorker(files, { failedUrl = '' } = {}) {
     clients: { async claim() {} },
     registration: { async showNotification() {} }
   };
-  const source = (await fs.readFile(path.join(repo, 'sw.js'), 'utf8'))
+  const source = builtWorker ?? (await fs.readFile(path.join(repo, 'sw.js'), 'utf8'))
     .replace("const RELEASE = 'DEV';", `const RELEASE = '${release}';`);
   vm.runInNewContext(source, { self, caches, fetch, URL, importScripts() { throw new Error('offline test'); } });
   const install = listeners.get('install');
@@ -103,4 +106,26 @@ test('a deployment during installation discards the new offline copy', async () 
   worker.cacheData.set('wds-previous', new Map());
   await assert.rejects(worker.settled, /release changed/);
   assert.deepEqual([...worker.cacheData.keys()], ['wds-previous']);
+});
+
+test('the built worker reaches every shipped module, stylesheet and asset on a cold installation', async t => {
+  const out = await fs.mkdtemp(path.join(os.tmpdir(), 'wds-offline-'));
+  t.after(() => fs.rm(out, { recursive: true, force: true }));
+  execFileSync(process.execPath, ['scripts/build.mjs', '--out', out], {
+    cwd: repo, env: { ...process.env, RELEASE_STAMP: 'test7', WDS_DRAFT_ONLY: '0' }
+  });
+  const origin = 'https://worship.example/';
+  const files = new Map();
+  const workerSource = await fs.readFile(path.join(out, 'sw.js'), 'utf8');
+  const shipped = (await hostingFiles(repo)).filter(file => file !== 'sw.js');
+  for (const file of shipped) {
+    const suffix = ['index.html', 'manifest.json', 'icon.svg'].includes(file) ? '' : '?v=test7';
+    const url = origin + (file === 'index.html' ? '' : file.split(path.sep).join('/')) + suffix;
+    files.set(url, await fs.readFile(path.join(out, file)));
+  }
+  const expected = [...files.keys()].sort();
+  files.set(origin + 'release.json', await fs.readFile(path.join(out, 'release.json')));
+  const worker = await installWorker(files, { builtWorker: workerSource });
+  const { cacheData } = await worker.settled;
+  assert.deepEqual([...cacheData.get('wds-test7').keys()].sort(), expected);
 });

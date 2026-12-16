@@ -66,13 +66,17 @@ test('How the app works pages through four cards, opens its questions, and is re
   assert.equal(await page.locator('#view .help-back').isDisabled(), true);
   await page.locator('#view .help-next').click();
   assert.equal(await current(), 'Your duties');
+  await page.locator('#view .help-dot').nth(2).click();
+  const colors = page.locator('#view .help-colors');
+  assert.equal(await colors.locator('li').count(), 6);
+  assert.match(await colors.innerText(), /Green change approved/);
   await page.locator('#view .help-dot').nth(3).click();
   assert.equal(await current(), 'Songs for your service');
   assert.equal(await page.locator('#view .help-next').innerText(), 'Done');
   const text = await page.locator('#view .help').innerText();
   assert.doesNotMatch(text, /swap|reminder/i, 'nothing about swaps or reminder times');
   await page.locator('#view .help-faq').first().click();
-  await page.locator('#view .help-answer', { hasText: 'choose My Duty' }).waitFor();
+  await page.locator('#view .help-answer', { hasText: 'Open My Duty, tap your duty' }).waitFor();
   await page.locator('#view .help-ask').click();
   await page.locator('#schedule-assistant-dialog[open]').waitFor();
   assert.deepEqual(errors, []);

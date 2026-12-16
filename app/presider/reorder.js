@@ -111,11 +111,10 @@ function key(event, place) {
   if (to < 0 || to >= rows.length) return;
   const listId = grip.dataset.list;
   place(listId, Number(row.dataset.index), Number(rows[to].dataset.index));
-  // Keep focus on the song that moved, now in its new place.
-  requestAnimationFrame(() => {
-    const again = document.querySelectorAll(`${GRIP}[data-list="${CSS.escape(listId)}"]`)[to];
-    if (again) again.focus();
-  });
+  // place() redraws synchronously. Move focus before the next keydown,
+  // even when several key presses arrive within one animation frame.
+  const again = document.querySelectorAll(`${GRIP}[data-list="${CSS.escape(listId)}"]`)[to];
+  again?.focus();
 }
 
 let ending = false;

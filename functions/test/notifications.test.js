@@ -198,7 +198,7 @@ function notifierFor(docs, { throws = () => null, db = memoryDb(docs, { live: tr
       return { responses: message.tokens.map(() => ({ success: true })) };
     }
   };
-  const logger = { error: (text, details) => errors.push(text), warn() {}, info() {} };
+  const logger = { error: text => errors.push(text), warn() {}, info() {} };
   return { notifier: createNotifier({ db, messaging, logger }), sent, errors };
 }
 

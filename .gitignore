@@ -2,6 +2,7 @@ node_modules/
 functions/node_modules/
 .firebase/
 .env*
+.runtimeconfig.json
 *.log
 .DS_Store
 

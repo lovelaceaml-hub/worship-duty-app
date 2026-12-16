@@ -241,3 +241,18 @@ test('the year of a Raw Data row follows its weekday, or its worship\'s', () => 
   assert.equal(never.date, null);
   assert.match(never.warnings[0], /not a Wednesday last year, this year or next year/);
 });
+
+test('a repeated member column stops import instead of silently taking one', () => {
+  const result = sheetRowsToServices([HEADER.concat(' MEMBER '), row('5/2', 'Morning', 'Presider', 'A').concat('B')], TODAY);
+  assert.deepEqual(result.services, []);
+  assert.match(result.warnings[0], /repeats the member column/);
+});
+
+test('Raw Data uses zero-based month indexes and rejects every month’s overflow date', () => {
+  const months = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
+  const days = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  months.forEach((month, index) => {
+    assert.deepEqual(parseSheetDate(month + ' ' + days[index]), { month: index, day: days[index], weekday: null });
+    assert.equal(parseSheetDate(month + ' ' + (days[index] + 1)), null);
+  });
+});

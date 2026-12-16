@@ -10,8 +10,8 @@
    department's leaders; written only by the server. The leader's row shows
    the ask's state: "Asked S. Naomi, waiting", "S. Naomi accepted",
    "S. Naomi declined". */
-import { fb, call } from '../firebase.js';
-import { data, session, canonical, nameOf, onMemberChange } from '../store.js';
+import { call } from '../firebase.js';
+import { data, canonical, nameOf, onMemberChange } from '../store.js';
 import { renderSoon } from '../render.js';
 import { draftOnly } from '../preview.js';
 import { departmentOf, dutyName } from '../config/duties.js';
@@ -22,73 +22,26 @@ import { todayISO } from '../lib/dates.js';
 import { NEXT_BEST, askIdFor, askLine as lineOf, waitsFor } from '../lib/cover.js';
 import { canEditDuty } from './access.js';
 import { roster, rosterLoaded, loadRoster } from './rosters.js';
+import { memberList, personalUid } from './member-lists.js';
 
-const asks = new Map();      // id -> ask, from every listener
-let results = [];            // one list per listener
-let stopWatching = [];
-let watching = '';
+let asks = new Map();
 const busy = new Set();      // ask ids, or 'svc|duty' while an ask is being sent
 
 onMemberChange(() => busy.clear());
 
-/* Who this session reads asks for, the same test the rules make: an
-   administrator every department, a leader theirs, and everyone their own. */
-function readScope(member) {
-  const roles = Array.isArray(member.roles) ? member.roles : [];
-  const admin = member.admin === true || member.role === 'admin' || roles.includes('admin');
-  const leader = member.departmentLeader === true || member.role === 'departmentLeader' || roles.includes('departmentLeader');
-  const map = member.departmentLeaders && typeof member.departmentLeaders === 'object' ? member.departmentLeaders : {};
-  const departments = leader ? Array.from(new Set([].concat(member.departments || [], Object.keys(map).filter(name => map[name] === true))))
-    .filter(name => typeof name === 'string' && name) : [];
-  return { admin, departments };
-}
+const watch = memberList('coverAsks', ['askedUid'], {
+  reset() { asks.clear(); },
+  receive(records) { asks = records; renderSoon(); },
+  failed(error) { console.warn('Asks to cover are not available:', error); }
+});
 
-function merge() {
-  asks.clear();
-  results.forEach(list => list.forEach(ask => asks.set(ask.id, ask)));
-  renderSoon();
-}
-
-/* Listeners for the member signed in; called at every sign-in change and
-   again from the screens, so View as follows too. Keeps running listeners
-   while nothing changed. */
-export function watchCoverAsks() {
-  const member = session.status === 'verified' && fb.db && !draftOnly ? session.member : null;
-  const uid = session.user ? session.user.uid : '';
-  const key = member ? JSON.stringify([uid, member.memberName, member.roleVersion, readScope(member)]) : '';
-  if (key === watching) return;
-  watching = key;
-  stopWatching.forEach(stop => stop());
-  stopWatching = [];
-  results = [];
-  asks.clear();
-  if (!member) return;
-  const collection = fb.collection(fb.db, 'coverAsks');
-  const scope = readScope(member);
-  const sources = [];
-  if (scope.admin) sources.push(collection);
-  else for (let from = 0; from < scope.departments.length; from += 10) {
-    sources.push(fb.query(collection, fb.where('department', 'in', scope.departments.slice(from, from + 10))));
-  }
-  sources.push(fb.query(collection, fb.where('askedUid', '==', uid)));
-  sources.forEach((source, index) => {
-    results[index] = [];
-    stopWatching.push(fb.onSnapshot(source, snapshot => {
-      results[index] = snapshot.docs.map(doc => Object.assign({ id: doc.id }, doc.data()));
-      merge();
-    }, error => {
-      console.warn('Asks to cover are not available:', error);
-      watching = '';
-    }));
-  });
-}
+export function watchCoverAsks() { watch(!draftOnly); }
 
 /* ---- the member asked ---- */
 
 /* Asks waiting for this member's answer, soonest service first. */
 export function incomingAsks() {
-  watchCoverAsks();
-  const uid = session.user ? session.user.uid : '';
+  const uid = personalUid();
   if (!uid) return [];
   return Array.from(asks.values()).filter(ask => waitsFor(ask, uid) && isUpcoming(data.services.find(service => serviceId(service) === ask.svcId) || ask))
     .sort((a, b) => (a.date + a.service).localeCompare(b.date + b.service));
@@ -113,7 +66,6 @@ export const isBusy = key => busy.has(key);
 
 /* The latest ask for a duty this session can see, or null. */
 export function askFor(svcId, duty) {
-  watchCoverAsks();
   return asks.get(askIdFor(svcId, duty)) || null;
 }
 
