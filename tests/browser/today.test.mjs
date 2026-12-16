@@ -72,6 +72,8 @@ test('What\'s new shows once per member on a device, as one card that leads to i
   await page.locator('#view .wn-page').waitFor();
   assert.equal(await page.evaluate(() => document.documentElement.dataset.screen), 'whats-new');
   assert.ok(await page.locator('#view .wn-section').count() >= 5);
+  const change = page.locator('#view .wn-section', { hasText: 'Ask for a change' });
+  assert.match(await change.innerText(), /swipe left.*computer.*Can't make it/is);
   assert.deepEqual(errors, []);
   await context.close();
 });

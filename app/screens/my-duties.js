@@ -23,7 +23,7 @@ import { syncSheet } from '../ui/sheet.js';
 import { dutyGroups, statusChip, empty, isCurrent, nowTag } from '../ui/components.js';
 import { dutiesOf, serviceId, serviceClock, isUpcoming, isNow, isSpotlit, startsAt, startTime } from '../lib/services.js';
 import { longDate, dayOfMonth, weekdayShort, shortDate, monthName, addDays, todayISO, dayOfWeek } from '../lib/dates.js';
-import { openRequestFor, shownStatus } from '../lib/requests.js';
+import { openRequestFor, shownStatus, requestAction } from '../lib/requests.js';
 import { sendRequest, withdrawRequest } from '../services/requests.js';
 import { recentUpdates, clearRecentUpdates, lastDutyVisit, recordDutyVisit, turnOn, turnOff } from '../services/notifications.js';
 import { canEditSongsFor, onlyDepartment } from '../services/access.js';
@@ -149,7 +149,7 @@ function canAsk(item) {
 function cantMakeIt(item) {
   if (!canAsk(item)) return '';
   return html`<button type="button" class="duty-pill duty-ask" data-act="request-open" data-key="${requestKey(item)}"
-    aria-label="Can't make it: ${dutyName(item.duty)}, ${shortDate(item.service.date)}, ${serviceClock(item.service)}">Can't make it</button>`;
+    aria-label="${requestAction}: ${dutyName(item.duty)}, ${shortDate(item.service.date)}, ${serviceClock(item.service)}">${requestAction}</button>`;
 }
 
 function draftItem() {
@@ -354,7 +354,7 @@ function dutyRow(item, past, index) {
   const id = 'duty-' + key.replace(/[^a-z0-9]+/gi, '-').toLowerCase();
   const soon = !past && groupName(item.service.date) === 'This week';
   // A swipe left on a phone offers Can't make it (ui/gestures.js), opening the same sheet.
-  const swipe = !past && canAsk(item) ? html` data-swipe-actions="request-open:Can't make it" data-key="${key}"` : '';
+  const swipe = !past && canAsk(item) ? html` data-swipe-actions="request-open:${requestAction}" data-key="${key}"` : '';
   const head = past
     ? html`<span class="duty-past-date">${shortDate(item.service.date)}</span>
       <span class="duty-item-text"><span class="duty-title">${dutyName(item.duty)}</span><span class="sr-only">, ${whenLine(item.service)}, served</span></span>

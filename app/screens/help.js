@@ -8,6 +8,7 @@
 import { html } from '../html.js';
 import { defineActions } from '../actions.js';
 import { ui } from '../store.js';
+import { requestAction, requestPath } from '../lib/requests.js';
 import { SHEEP } from '../services/alerts.js';
 import { planAssistantAvailable } from './manage/plan-assistant.js';
 import { icon } from '../ui/icons.js';
@@ -27,13 +28,13 @@ const scheduleArt = html`<div class="help-art" aria-hidden="true">
   </div>
 </div>`;
 
-/* 02: the next duty, with the Request a change button. */
+/* 02: the request action is revealed differently on phones and computers. */
 const dutiesArt = html`<div class="help-art" aria-hidden="true">
   <div class="help-mini-card">
     <span class="help-mini-kicker">Next duty</span>
     ${bar(52, ' is-ink is-tall')}
     ${bar(38)}
-    <span class="help-mini-pill">Request a change</span>
+    <span class="help-mini-pill">${requestAction}</span>
   </div>
 </div>`;
 
@@ -65,7 +66,7 @@ const SLIDES = [
   { label: 'Schedule', title: 'See every service', art: scheduleArt,
     body: 'The Schedule shows the month as a calendar. Tap a day, then a time, to see every duty. You show up as You, in bold. The sliders at the top switch to Week.' },
   { label: 'My Duty', title: 'Your duties', art: dutiesArt,
-    body: "My Duty, the first tab, lists what you serve. If you can't make it, request a change. Your leader answers in the app." },
+    body: 'My Duty lists your upcoming duties. To request a change, choose “' + requestAction + '”. Your leader answers in the app.' },
   { label: 'Little the sheep', title: 'Little watches for you', art: sheepArt, extra: colorLegend,
     body: 'Little changes color when you have a new alert. Tap Little to read it.' },
   { label: 'Presider', title: 'Songs for your service', art: songsArt,
@@ -73,7 +74,7 @@ const SLIDES = [
 ];
 
 const FAQS = [
-  ['How do I ask for a change?', 'Open My Duty, tap your duty, then choose Can\'t make it. Your leader answers in the app.'],
+  ['How do I ask for a change?', 'Open My Duty. ' + requestPath + ' Choose “' + requestAction + '”, then Send request.'],
   ['Why is one name in bold?', 'Bold is you. In every service your name shows as You, so you can find yourself fast.'],
   ['Can I add duties to my calendar?', 'Yes. Go to Settings, then Add duties to my calendar. It works with Apple, Google and Outlook.']
 ];
@@ -108,18 +109,16 @@ function carousel() {
 const HOW_TOS = [
   { id: 'help-ask-off', title: 'Ask off a duty', steps: [
     ['Open My Duty', 'Your duties are listed from the next one on.'],
-    ['Tap the duty, then Can’t make it', 'A short form opens at the bottom of the screen.'],
-    ['Add a note and send', 'Your leader sees the request in Manage and answers in the app.']
+    ['Choose “' + requestAction + '”', requestPath],
+    ['Send request', 'You can include a note for your leader before you send the request.']
   ], note: 'You stay on the duty until your leader answers. While the request waits, you can withdraw it from the same duty.' },
   { id: 'help-songs', title: 'Choose songs as presider', steps: [
     ['Open Presider', 'Your service to preside is at the top.'],
-    ['Pick the songs', 'Start with the preparation songs, then the rest.'],
+    ['Pick the songs', 'Choose your songs, then tap Review songs.'],
     ['Confirm', 'Check the total time, then tap Confirm songs.'],
     ['Share', 'Copy the message for Signal in one tap.']
   ], note: 'You can still edit the songs after you confirm. Confirm again when you do.' }
 ];
-
-const howTos = () => HOW_TOS;
 
 function howTo(item) {
   return html`<section class="help-howto" aria-labelledby="${item.id}">
@@ -155,14 +154,14 @@ function askCard() {
 
 export function render() {
   const sections = [{ id: 'help-start', label: 'Four things to know' }, { id: 'help-how', label: 'How to' }]
-    .concat(howTos().map(item => ({ id: item.id, label: item.title, depth: 1 })))
+    .concat(HOW_TOS.map(item => ({ id: item.id, label: item.title, depth: 1 })))
     .concat({ id: 'help-questions', label: 'Questions' });
   return html`<div class="help">
     ${railLayout(sections, html`
       <p class="account-lede" id="help-start">Four things to know. It takes about a minute.</p>
       ${carousel()}
       <h2 class="help-section-title" id="help-how" tabindex="-1">How to</h2>
-      ${howTos().map(howTo)}
+      ${HOW_TOS.map(howTo)}
       ${questions()}
       ${askCard()}`)}
   </div>`;
