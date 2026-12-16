@@ -2,20 +2,22 @@
 
 The deployed Hosting commit is available in the [live release record](https://lv-zion-duties.web.app/release.json). For backend versions, use the [Functions drift reports](https://github.com/lovelaceaml-hub/worship-duty-app/actions/workflows/functions-drift.yml). The dated notes below describe earlier releases.
 
-## December 15, 2026 review prepared locally
+## December 15, 2026 review branch
 
-Branch `codex/duty-integrity-review` starts from `59ff9f3`. The last code
-commit is `c82c751`. See the [review and verification report](reviews/2026-12-15-duty-integrity.md)
+Branch `codex/duty-integrity-review` starts from `59ff9f3`. See the
+[review and verification report](reviews/2026-12-15-duty-integrity.md)
 for the 849 tests, design checks and remaining integration boundaries.
 The branch includes matching browser, Functions and Firestore changes.
 Song planning now checks the current assignment. A Sheet deletion that
 matches more than one row waits for reconciliation. Moving a service does
 not move its separate requests or song lists.
 
-No push, preview or production deployment was made. The previously released
-version below remains the baseline. A code push creates a preview connected
-to live data. Follow the [release instructions](../README.md#release) if
-rollout is requested.
+The [cloud tests](https://github.com/lovelaceaml-hub/worship-duty-app/actions/workflows/tests.yml?query=branch%3Acodex%2Fduty-integrity-review)
+found a narrow-screen overflow in Manage. The follow-up changes wrap long
+approval labels. Firebase Hosting declined the automatic preview at
+the channel limit. Existing previews and production were left untouched.
+See the [read-only Functions comparison](https://github.com/lovelaceaml-hub/worship-duty-app/actions/runs/49688670921)
+and the [release instructions](../README.md#release) for this shared project.
 
 ## Released 2026-12-15: full review (PR #91)
 

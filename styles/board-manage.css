@@ -63,8 +63,8 @@ html[data-appearance="prism"] .leader-note { margin: 0 0 14px; }
   html[data-appearance="prism"] .manage-page[data-page="home"] .manage-home-head .manage-title { font-size: 1.875rem; }
   html[data-appearance="prism"] .manage-lede { margin: 0 0 16px; color: var(--muted); font-size: 0.9375rem; }
 
-  html[data-appearance="prism"] .manage-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 22px; }
-  html[data-appearance="prism"] .manage-stat { display: grid; overflow-wrap: anywhere; gap: 2px; padding: 12px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); animation: rise .5s var(--bm-rise) both; animation-delay: calc(.05s + var(--i, 0) * .06s); }
+  html[data-appearance="prism"] .manage-stats { display: flex; flex-wrap: wrap; gap: var(--s-2); margin: 0 0 22px; }
+  html[data-appearance="prism"] .manage-stat { display: grid; flex: 1 1 0; align-content: start; gap: 2px; padding: var(--s-3); border: 1px solid var(--line); border-radius: 16px; background: var(--surface); animation: rise .5s var(--bm-rise) both; animation-delay: calc(.05s + var(--i, 0) * .06s); }
   html[data-appearance="prism"] .manage-stat strong { color: var(--ink); font-size: 1.375rem; font-weight: 650; letter-spacing: -.02em; line-height: 1.1; }
   html[data-appearance="prism"] .manage-stat span { color: var(--muted); font-size: 0.75rem; }
 

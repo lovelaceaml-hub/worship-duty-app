@@ -84,6 +84,13 @@ test('Manage keeps one visible title, wraps the controls and separates both name
   await give.evaluate(button => { button.textContent = 'Approve and give to S. ' + 'VeryLongSurname'.repeat(3); });
   await page.evaluate(() => { document.documentElement.style.fontSize = '22px'; });
   await fits(page, '.manage-grid-name, .manage-queue-card, .request-answer, .request-answer .button-row, [data-act="request-give"]');
+  const members = page.locator('.manage-stat span', { hasText: 'Members' });
+  const lines = await members.evaluate(label => {
+    const range = document.createRange();
+    range.selectNodeContents(label);
+    return range.getClientRects().length;
+  });
+  assert.equal(lines, 1, 'the member count label stays together');
   const bounds = await give.boundingBox();
   assert.ok(bounds.x >= 0 && bounds.x + bounds.width <= 320 && bounds.height > 44);
   await section(page, 'manage-section', 'data');

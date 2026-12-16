@@ -1,10 +1,12 @@
 # LV Zion Worship Duty review, December 15, 2026
 
-**849 passing tests, zero failures or skips in the final results.** The work is on the local branch `codex/duty-integrity-review`. The functional changes are in `1fb3b5c`, the design pass in `5aea97d` and the final save and scheduling fixes in `c82c751`. The base is `59ff9f3` on main. No branch was pushed and no Hosting, Functions, rules, Sheet or member records were changed in production.
+**849 passing local tests, zero failures or skips in the final results.** The work is on the review branch `codex/duty-integrity-review`. The functional changes are in `1fb3b5c`, the design pass in `5aea97d` and the save and scheduling fixes in `c82c751`. The follow-up layout changes cover the Linux browser findings below. The base is `59ff9f3` on main. Production Hosting, Functions, Firestore rules, the Sheet and member records are unchanged.
 
 ## What was checked
 
-The [live release marker](https://lv-zion-duties.web.app/release.json) identified writable release `r1797369438888` from `9c84197`. The intervening commits on main changed documentation only. I built that release from a clean archive with the published stamp. The hosted index, main entry point, preview setting, schedule service, glass stylesheet, service worker and manifest matched the rebuild byte for byte. This comparison establishes a baseline for Hosting. It does not verify the deployed Functions or Firestore rules.
+The [live release marker](https://lv-zion-duties.web.app/release.json) identified writable release `r1797369438888` from `9c84197`. The intervening commits on main changed documentation only. I built that release from a clean archive with the published stamp. All 189 hosted static files matched the rebuild byte for byte. The release marker stayed the same through the comparison.
+
+The [read-only backend comparison](https://github.com/lovelaceaml-hub/worship-duty-app/actions/runs/49688670921) found that all 44 Functions managed by this repository matched main. Two other Functions in the shared project have a different owner and are excluded by that workflow. The live Firestore rules read was denied. The emulator results below cover the proposed rules only.
 
 The review covered the browser module graph, screens and actions, service worker and offline storage, sign-in and role changes, scheduling, department workflows, member availability, requests, covers, swaps, assistant, songs, exports, notifications, Sheet sync, calendars, Functions, Firestore rules, dependency locks, CI and release scripts. Automated checks covered the full module graph and shipped files. Manual review concentrated on code where one action spans users, documents, or systems.
 
@@ -45,9 +47,9 @@ The [layout tests](../../tests/browser/design-consistency.test.mjs) exercise wid
 
 - One listener implementation handles permission scope, duplicates and teardown for requests and cover asks. Four paths now share one song catalog load, with retry after failure. The assistant shares its button arrow. The original Signal library and seed are unchanged.
 - The module check covered 132 browser modules, 235 actions and 42 Functions modules. It now checks local Functions dependencies without starting the SDK. The [worker installation test](../../tests/unit/service-worker.test.mjs) verifies the complete built asset set against a cold offline installation.
-- A PostCSS pass parsed 34 stylesheets and 3,095 rules containing 10,222 declarations after the refactor. I removed a shadowed height declaration and kept four compatibility fallbacks for overflow and transitions. No exact duplicate rules or byte-identical shipped files were found. This scan cannot identify every visually equivalent selector.
+- A PostCSS pass parsed 34 stylesheets and 3,091 rules containing 10,230 declarations after the refactor. I removed a shadowed height declaration and kept four compatibility fallbacks for overflow and transitions. No exact duplicate rules or byte-identical shipped files were found. This scan cannot identify every visually equivalent selector.
 - Both npm audits returned zero known vulnerabilities after updating the transitive Functions dependency `semver` from 7.8.5 to 7.8.6. The Hosting source guard passed. The backend source guard passed on a clean export and its 42 self-checks passed. Local private configuration remains excluded from test fixtures and disallowed by the release guard.
-- Older PRs [45](https://github.com/lovelaceaml-hub/worship-duty-app/pull/45), [60](https://github.com/lovelaceaml-hub/worship-duty-app/pull/60), [66](https://github.com/lovelaceaml-hub/worship-duty-app/pull/66), [67](https://github.com/lovelaceaml-hub/worship-duty-app/pull/67), [68](https://github.com/lovelaceaml-hub/worship-duty-app/pull/68) and [71](https://github.com/lovelaceaml-hub/worship-duty-app/pull/71) were checked for overlap. The assistant naming and markup issues from 71 are addressed here. Preview policy, self-scheduling and dependency upgrades remain separate decisions. No remote PRs or branches were changed.
+- Older PRs [45](https://github.com/lovelaceaml-hub/worship-duty-app/pull/45), [60](https://github.com/lovelaceaml-hub/worship-duty-app/pull/60), [66](https://github.com/lovelaceaml-hub/worship-duty-app/pull/66), [67](https://github.com/lovelaceaml-hub/worship-duty-app/pull/67), [68](https://github.com/lovelaceaml-hub/worship-duty-app/pull/68) and [71](https://github.com/lovelaceaml-hub/worship-duty-app/pull/71) were checked for overlap. The assistant naming and markup issues from 71 are addressed here. Preview policy, self-scheduling and dependency upgrades remain separate decisions. The existing PRs and their branches were left alone.
 
 ## Verification
 
@@ -60,6 +62,16 @@ The [layout tests](../../tests/browser/design-consistency.test.mjs) exercise wid
 | **Total** | **106** | **849** |
 
 The suites ran locally in batches. The browser suites ran again during the design pass. The final changes had focused reruns, including all 32 flow tests and 42 Manage tests. The Functions and rules source did not change during the design pass. Focused reruns are excluded from the count. One repeat run exposed a keyboard timeout after a reorder. Following the fix, the same-frame test passed three times in isolation and all 32 flow tests passed together. The final accessibility pass found no serious or critical axe issues on the covered light and dark screens. Run the [documented checks](../../README.md#tests) to reproduce the suites.
+
+### Linux browser verification
+
+The [first GitHub run](https://github.com/lovelaceaml-hub/worship-duty-app/actions/runs/49688230831) passed 848 of 849 tests. At 320 pixels with enlarged text, the suggested member’s name made the whole approval card too wide. A wider local font reproduced the problem. The card now wraps long names, department cards can use one column, and the summary tiles share space according to their labels. The test keeps its original viewport check and also verifies a long unbroken name and the member count label.
+
+The offline comparison includes an additional Manage example with 22-pixel text in a wider font. At a 320-pixel viewport the original page measured 372 pixels across and the new one measured 320 in both themes. See the [branch test runs](https://github.com/lovelaceaml-hub/worship-duty-app/actions/workflows/tests.yml?query=branch%3Acodex%2Fduty-integrity-review) for cloud results. The Hosting preview has a separate workflow.
+
+## Hosting preview
+
+The [preview workflow](https://github.com/lovelaceaml-hub/worship-duty-app/actions/runs/49688229983) reached the Firebase Hosting channel quota. All 50 temporary channels were occupied. No existing preview was removed or overwritten. The screenshots and browser tests use fake records. The branch has no published preview.
 
 ## Release boundaries
 
