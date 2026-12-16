@@ -2,9 +2,22 @@
 
 The deployed Hosting commit is available in the [live release record](https://lv-zion-duties.web.app/release.json). For backend versions, use the [Functions drift reports](https://github.com/lovelaceaml-hub/worship-duty-app/actions/workflows/functions-drift.yml). The dated notes below describe earlier releases.
 
+## December 15, 2026 Hosting update, PR #95
+
+The [live site](https://lv-zion-duties.web.app) is running `r1797385739444` at
+[`97891d1`](https://github.com/lovelaceaml-hub/worship-duty-app/pull/95).
+Help and What's new explain how to reveal **Can't make it** by swiping left
+on a phone or opening the duty on a computer. My Duty uses the same label.
+
+The [focused run](https://github.com/lovelaceaml-hub/worship-duty-app/actions/runs/49695681780)
+passed 47 browser and four offline tests. After the
+[Hosting release](https://github.com/lovelaceaml-hub/worship-duty-app/actions/runs/49695951603),
+all 191 static files matched the rebuild and the calendar returned HTTP 200.
+The Functions and rules remain at the verified PR #94 versions below.
+
 ## December 15, 2026 production release, PR #94
 
-[Worship Duty](https://lv-zion-duties.web.app) is running release `r1797385126769`
+[Worship Duty](https://lv-zion-duties.web.app) was released as `r1797385126769`
 from [`5c613fe`](https://github.com/lovelaceaml-hub/worship-duty-app/pull/94).
 The app is writable. The [Hosting release](https://github.com/lovelaceaml-hub/worship-duty-app/actions/runs/49694471865)
 passed the calendar check, and 191 of 191 live files matched the release build.
