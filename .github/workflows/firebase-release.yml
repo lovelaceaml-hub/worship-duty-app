@@ -144,7 +144,7 @@ jobs:
             echo "### Full-suite mode explicitly authorized" >> "$GITHUB_STEP_SUMMARY"
             echo "Authorization is not a pass: inspect every suite step's outcome. Skipped or failed suites are not passes." >> "$GITHUB_STEP_SUMMARY"
           else
-            echo "### Fast tests ran; slow suites NOT RUN" >> "$GITHUB_STEP_SUMMARY"
-            echo "The unit, rules and Cloud Functions tests ran. The browser suite did not; it needs full_suite_approved ticked on a manual run." >> "$GITHUB_STEP_SUMMARY"
+            echo "### Fast tests scheduled; slow suites NOT RUN" >> "$GITHUB_STEP_SUMMARY"
+            echo "The unit, rules and Cloud Functions tests are part of every run (a failed or skipped step above is not a pass). The browser suite did not; it needs full_suite_approved ticked on a manual run." >> "$GITHUB_STEP_SUMMARY"
           fi
 
