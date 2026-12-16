@@ -2,6 +2,15 @@
 
 The deployed Hosting commit is available in the [live release record](https://lv-zion-duties.web.app/release.json). For backend versions, use the [Functions drift reports](https://github.com/lovelaceaml-hub/worship-duty-app/actions/workflows/functions-drift.yml). The dated notes below describe earlier releases.
 
+## December 15, 2026 layout proposal, awaiting review
+
+The [interactive design review](reviews/2026-12-15-design-review.md)
+compares the deployed app with the proposed layouts on
+`design/compact-controls`. Both panes use the fake SDK. The branch is
+excluded from Firebase preview deployment. Keep it off production until
+Anthony has reviewed the design and authorized release. There are no
+changes to the backend, Sheet integration or data model.
+
 ## December 15, 2026 Hosting update, PR #95
 
 The [live site](https://lv-zion-duties.web.app) is running `r1797385739444` at
