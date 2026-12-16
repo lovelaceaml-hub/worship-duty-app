@@ -96,8 +96,8 @@ html[data-appearance="prism"] #song-root .svc-actions:has(details[open]) { flex-
 html[data-appearance="prism"] #song-root .svc-options[open] summary { margin-left: auto; }
 html[data-appearance="prism"] #song-root .svc-menu { display: flex; gap: 8px; justify-content: end; }
 @container (max-width: 22rem) {
-  html[data-appearance="prism"] #song-root .svc-actions:has([data-act="song-runsheet"]) { flex-wrap: wrap; }
-  html[data-appearance="prism"] #song-root .svc-actions:has([data-act="song-runsheet"]) .svc-main { flex: 1 0 100%; }
+  html[data-appearance="prism"] #song-root .svc-actions:has([data-act="song-runsheet"]):has(.tool-button) { flex-wrap: wrap; }
+  html[data-appearance="prism"] #song-root .svc-actions:has([data-act="song-runsheet"]):has(.tool-button) .svc-main { flex: 1 0 100%; }
 }
 /* Computers: Home keeps a readable column. */
 @media (min-width: 900px) {

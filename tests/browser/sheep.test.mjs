@@ -195,7 +195,7 @@ async function dragSheep(page, to) {
   return scrolled;
 }
 
-test('Little floats above the bar at the bottom right, drags to a side, and stays there', async t => {
+test('Little starts in its own slot in the bar, drags to a side, and stays there', async t => {
   const server = await startServer('.');
   t.after(server.stop);
   const browser = await launch();
@@ -205,12 +205,12 @@ test('Little floats above the bar at the bottom right, drags to a side, and stay
   await signIn(page, 'B. Adam');
   await page.waitForFunction(() => document.querySelector('.assistant-launch')?.dataset.alert === 'x');
 
-  // The bar gives the tabs its full width; the sheep is 12px off the right and 12px above the bar.
+  // Little shares the tab bar without covering a tab or a duty.
   const start = await layout(page);
   assert.equal(Math.round(start.width - start.sheep.right), 12, '12px from the right edge');
-  assert.equal(Math.round(start.bar.y - start.sheep.bottom), 12, '12px above the bar');
+  assert.ok(start.sheep.y >= start.bar.y, 'in the bar');
   const tabs = await page.locator('nav.tabs .tab:visible').evaluateAll(all => all.map(tab => tab.getBoundingClientRect()).map(r => [r.left, r.right]));
-  assert.ok(Math.abs(tabs[0][0] - (start.width - tabs.at(-1)[1])) <= 1, 'the tabs are centred in the bar');
+  assert.ok(tabs.at(-1)[1] <= start.sheep.x, 'the sheep has its own target');
 
   // A tap opens the chat.
   const chat = page.locator('#schedule-assistant-dialog');
@@ -286,7 +286,7 @@ test('a moved Little opens the chat on a tap, and a double tap puts it back; the
   assert.equal(await chat.evaluate(dialog => dialog.open), false);
   const back = await layout(page);
   assert.equal(Math.round(back.width - back.sheep.right), 12);
-  assert.equal(Math.round(back.bar.y - back.sheep.bottom), 12);
+  assert.ok(back.sheep.y >= back.bar.y);
   assert.equal(await page.evaluate(() => localStorage.getItem('wds-little-spot')), null);
 
   // A long press (or the context-menu key) opens the chat too; nowhere offers Move Little.

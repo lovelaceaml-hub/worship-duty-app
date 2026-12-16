@@ -42,10 +42,10 @@ html[data-appearance="prism"] .leader-who { display: flex; flex-wrap: wrap; alig
 html[data-appearance="prism"] .leader-role { flex: 0 0 160px; color: var(--ink); font-size: 0.9375rem; font-weight: 600; }
 html[data-appearance="prism"] .leader-names { display: flex; flex-wrap: wrap; gap: 6px; }
 html[data-appearance="prism"] .leader-chip { display: inline-flex; align-items: center; gap: 2px; min-height: 28px; padding: 0 3px 0 10px; border-radius: 999px; background: var(--pill); color: var(--ink); font-size: 0.8125rem; font-weight: 500; }
-html[data-appearance="prism"] .leader-remove { display: grid; place-items: center; width: 22px; min-width: 22px; height: 22px; min-height: 22px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--muted); font-size: 0.9375rem; line-height: 1; }
+html[data-appearance="prism"] .leader-remove { display: grid; place-items: center; width: 44px; min-width: 44px; height: 44px; min-height: 44px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--muted); font-size: 0.9375rem; line-height: 1; }
 html[data-appearance="prism"] .leader-remove:hover { background: var(--pill-hover); color: var(--danger); }
 html[data-appearance="prism"] .leader-none { color: var(--muted); font-size: 0.8125rem; }
-html[data-appearance="prism"] select.leader-add { width: 96px; min-height: 32px; padding: 0 26px 0 12px; border: 1px solid var(--line); border-radius: 999px; background-color: var(--surface); color: var(--ink); font-size: 0.8125rem; font-weight: 600; background-position: right 8px center; }
+html[data-appearance="prism"] select.leader-add { width: min(45%, 8rem); min-height: 44px; padding: 0 26px 0 12px; border: 1px solid var(--line); border-radius: 999px; background-color: var(--surface); color: var(--ink); font-size: 0.8125rem; font-weight: 600; background-position: right 8px center; }
 html[data-appearance="prism"] .leader-note { margin: 0 0 14px; }
 
 /* ---- Manage home on a phone: the summary ---- */

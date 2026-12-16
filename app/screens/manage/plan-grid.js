@@ -131,7 +131,7 @@ export function filters(context, services, lead = '') {
     <div class="plan-tools">
       ${lead}
       <label class="plan-search"><span class="sr-only">Search duties or names</span>
-      <input type="search" data-input="plan-search" placeholder="Search duties or names…" value="${ui.plan.query || ''}" autocomplete="off"></label>
+      <input type="search" data-input="plan-search" placeholder="Search…" value="${ui.plan.query || ''}" autocomplete="off"></label>
       <button type="button" class="tool-button" data-act="plan-filters" aria-expanded="${!!ui.plan.filtersOpen}" aria-controls="plan-options" aria-label="${label}" title="${label}">${icon('filter')}${count ? html`<span class="filter-count">${count}</span>` : ''}</button>
     </div>
     <div class="plan-chips" id="plan-options" role="group" aria-label="Show"${ui.plan.filtersOpen ? '' : ' hidden'}>

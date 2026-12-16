@@ -16,13 +16,9 @@ html { font-size: 16px; }
   html[data-appearance="prism"] { --muted: #66666b; --faint: #6a6a6f; }
 }
 
-/* Phone tap targets: every primary control answers a touch at least
-   44 x 44px. Controls drawn smaller keep their look; an invisible layer
-   centred on each takes the touch. Selects simply grow to 44px. */
+/* Reserve space for the actual target. A transparent pseudo-element
+   outside the border box can intercept an adjacent action. */
 @media (max-width: 640px) {
-  html[data-appearance="prism"] :is(.header .brand, .header .account-chip, .header .header-icon, #view :is(.segmented button, button.small, button.ghost, button.soft, button.primary, button.link, .request-pill, .duty-pill, .sch-card-head, .sch-switch button, .manage-pager-prev, .manage-pager-next, .department-more, [data-act="song-section"], [data-act="song-scope"])) { position: relative; }
-  html[data-appearance="prism"] :is(.header .brand, .header .account-chip, .header .header-icon, #view :is(.segmented button, button.small, button.ghost, button.soft, button.primary, button.link, .request-pill, .duty-pill, .sch-card-head, .sch-switch button, .manage-pager-prev, .manage-pager-next, .department-more, [data-act="song-section"], [data-act="song-scope"]))::after {
-    content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%);
-  }
+  html[data-appearance="prism"] :is(.header .header-icon, #view .duty-pill, #view .plan-row, #view .department-more) { min-height: var(--action-size); }
   html[data-appearance="prism"] #view select { min-height: 44px; }
 }

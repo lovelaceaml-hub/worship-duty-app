@@ -392,7 +392,7 @@ const SLOT_NAMES = { glory: 'Glory', thanks: 'Thanks', choir: 'Choir' };
 function otherDate() {
   if (!canManageSongs()) return '';
   return html`<section class="card guide-other-date">
-    <h3 class="card-subtitle">${tile('calendar')}Another date</h3>
+    ${view.otherDate ? html`<h3 class="card-subtitle">${tile('calendar')}Another date</h3>` : ''}
     ${view.otherDate
       ? html`<form class="inline-form" data-act="song-other-date">
           <input type="date" name="date" value="${todayISO()}" aria-label="Date" required>
@@ -400,7 +400,7 @@ function otherDate() {
           <select name="label" aria-label="Service">${SERVICE_LABELS.map(label => html`<option${label === 'Morning' ? ' selected' : ''}>${label}</option>`)}</select>
           <button type="submit" class="primary">Start</button>
         </form>`
-      : html`<button type="button" class="link" data-act="song-other-open">Plan another date</button>`}
+      : html`<button type="button" class="link" data-act="song-other-open">${tile('calendar')}Plan another date</button>`}
   </section>`;
 }
 

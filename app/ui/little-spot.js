@@ -114,7 +114,18 @@ export function floatSheep(button, { onTap, onMenu, onMove }) {
     if (button.hidden || press?.dragging || !button.isConnected) return;
     if (!button.offsetWidth) return;
     const { box } = measure(button);
-    const to = spotPoint(readSpot(), box);
+    // The default phone position has a reserved slot in the tab bar.
+    // An explicitly moved sheep still follows the saved edge and height.
+    const spot = readSpot();
+    const tabs = document.querySelector('nav.tabs');
+    const docked = !spot && shown(tabs) && getComputedStyle(tabs).position === 'fixed';
+    const to = spotPoint(spot, box);
+    if (docked) {
+      const first = tabs.querySelector('.tab:not([hidden])');
+      const slot = (first || tabs).getBoundingClientRect();
+      to.y = slot.top + (slot.height - button.offsetHeight) / 2;
+    }
+    button.classList.toggle('is-docked', docked);
     if (point && Math.abs(point.x - to.x) < 0.5 && Math.abs(point.y - to.y) < 0.5 && button.classList.contains('is-floating')) return;
     if (animate && point && !calm()) {
       button.classList.add('is-snapping');

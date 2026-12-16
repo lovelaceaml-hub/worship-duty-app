@@ -207,23 +207,24 @@ async function enter(f, screen, token) {
   if (screen === 'welcome') return;
   if (screen in groups.Manage) {
     await tab('manage');
-    if (['services','requests','departments','profile','editor','fill'].includes(screen)) {
+    if (['services','requests','departments','profile','editor','fill'].includes(screen) && !d.querySelector('.manage-section[data-section="services"]')) {
       d.querySelector('[data-act="manage-scope"][data-scope="all"]')?.click();
       await press('.department-open[data-department="Usher Sisters"]');
     }
     const part = ({ profile:'departments', fill:'services', editor:'services' })[screen] || screen;
-    if (!d.querySelector('.manage-section[data-section="' + part + '"]')) {
+    if (!d.querySelector('.manage-page[data-page="' + part + '"]')) {
       const b = d.createElement('button');
       Object.assign(b.dataset, {act:'manage-section',section:part});
       b.hidden = true; d.getElementById('view').append(b); b.click(); b.remove();
     }
-    await find('.manage-section[data-section="' + part + '"]');
+    await find('.manage-page[data-page="' + part + '"]');
     if (screen === 'profile') await act('department-member');
     if (screen === 'editor') {
       const service = await find('[data-act="plan-open"][data-service="2026-07-11_morning"]');
       service.click();
     }
     if (screen === 'fill') await act('plan-fill');
+    if (screen === 'editor') (await find('.plan-detail')).scrollIntoView({ block: 'center' });
   } else if (screen in groups.Presider) {
     await tab('songs');
     const section = ({ listings:'services', history:'history' })[screen] || 'home';
@@ -265,7 +266,7 @@ async function enter(f, screen, token) {
 function pair(frame, peer) {
   const d = frame.contentDocument;
   function mirror(e) {
-    if (!e.isTrusted || !peer.contentDocument) return;
+    if (d.replaying || !peer.contentDocument) return;
     const click = e.type === 'click';
     const el = e.target.closest(click ? 'button,[data-tab],summary,a[href]' : 'input,textarea,select');
     if (!el) return;
@@ -278,13 +279,17 @@ function pair(frame, peer) {
     const other = peer.contentDocument.querySelectorAll(root+selector)[index];
     if (!other || other.disabled || other.type === 'file') return;
     if (click) {
+      if (!e.isTrusted) return;
       if (!el.dataset.act && !scope && other.textContent.trim() !== el.textContent.trim()) return;
       if (el.dataset.act === 'song-delete' || el.dataset.act === 'service-delete') return;
       other.click();
     } else {
-      other.value = el.value;
-      if (/checkbox|radio/.test(el.type)) other.checked = el.checked;
-      other.dispatchEvent(new peer.contentWindow.Event(e.type, { bubbles:true }));
+      peer.contentDocument.replaying = true;
+      try {
+        other.value = el.value;
+        if (/checkbox|radio/.test(el.type)) other.checked = el.checked;
+        other.dispatchEvent(new peer.contentWindow.Event(e.type, { bubbles:true }));
+      } finally { peer.contentDocument.replaying = false; }
     }
   }
   for (const type of ['click','input','change']) d.addEventListener(type, mirror, true);

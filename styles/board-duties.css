@@ -112,7 +112,9 @@ html[data-appearance="prism"] #view .duty-team .duty-name { flex: 1 1 auto; colo
 html[data-appearance="prism"] #view .duty-team .person { color: var(--ink); text-align: right; }
 html[data-appearance="prism"] #view .duty-team .person.is-me { font-weight: 650; }
 html[data-appearance="prism"] .duty-note { color: var(--muted); font-size: 0.8125rem; line-height: 1.45; }
-html[data-appearance="prism"] .duty-row-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+html[data-appearance="prism"] .duty-row-actions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); align-items: stretch; gap: 8px; }
+html[data-appearance="prism"] .duty-row-actions > :only-child { grid-column: 1 / -1; }
+html[data-appearance="prism"] #view .duty-row-actions .duty-pill { justify-content: center; padding-inline: 8px; }
 html[data-appearance="prism"] #view .duty-pill {
   display: inline-flex; align-items: center; min-height: 38px; padding: 0 16px; border: 1px solid var(--line); border-radius: 19px;
   background: var(--surface); color: var(--ink); font: inherit; font-size: 0.8125rem; font-weight: 600; cursor: pointer;

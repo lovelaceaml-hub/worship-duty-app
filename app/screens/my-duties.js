@@ -4,8 +4,8 @@
    and a chevron) that opens in place to show its song row (for a Presider),
    the team and any note, then Can't make it and Swap (Swap only when Swaps
    is on). A request already sent shows Request sent and Withdraw instead.
-   On a computer the card has Can't make it; on a phone a swipe left offers
-   it. A duty shows "Now" for its first 20 minutes. The next duty opens and
+   On a phone, swiping left offers the same action as opening the card.
+   A duty shows "Now" for its first 20 minutes. The next duty opens and
    shines from 24 hours before its service until 15 minutes after it starts.
    Duties already served (where the app shows past services) sit on the same
    timeline as slim grey rows. Cover asks, swap offers and requests still
@@ -328,16 +328,11 @@ function rowChip(item) {
   return '';
 }
 
-/* An opened row's actions: only a request already sent and its Withdraw. */
+/* The change action stays available without a swipe on every device. */
 function rowChips(item, past) {
-  // Round 7 (Anthony, 2026-12-12): no Add to calendar, Can't make it or +
-  // in the card. Can't make it stays on a swipe left; a request already
-  // sent keeps its Withdraw.
   if (past) return '';
   const request = pending(item);
   if (!request) {
-    // Can't make it shows only where there is no touch to swipe with
-    // (a computer); on a phone it is the swipe left (styles/ux-round7.css).
     const chips = [cantMakeIt(item), swapButton(item, 'duty-pill')].filter(Boolean);
     return chips.length ? html`<div class="duty-row-actions">${chips}</div>` : '';
   }

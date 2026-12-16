@@ -151,8 +151,8 @@ dialog.assistant-sheet[open]::backdrop { background: rgba(17, 17, 19, 0.08); }
 .assistant-rows > li > b { white-space: nowrap; }
 /* Times under each turn, and the Yes / No answer to an action. */
 .assistant-time { justify-self: center; color: var(--as-muted); font-size: 0.6875rem; }
-.assistant-confirm { display: flex; gap: 8px; margin-top: 4px; }
-.assistant-confirm button { min-width: 84px; min-height: 44px; padding: 8px 18px; border-radius: 22px; font-size: 0.9375rem; font-weight: 600; }
+.assistant-confirm { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; margin-top: 4px; }
+.assistant-confirm button { min-width: 0; min-height: var(--action-size); padding: 8px; white-space: normal; overflow-wrap: anywhere; border-radius: 22px; font-size: 0.9375rem; font-weight: 600; }
 .assistant-yes { border: 0; background: var(--as-primary); color: var(--as-on-primary); }
 .assistant-no { border: 1px solid var(--as-line); background: transparent; color: var(--as-ink); }
 
@@ -258,7 +258,7 @@ dialog.assistant-sheet[open]::backdrop { background: rgba(17, 17, 19, 0.08); }
 .assistant-topics-body { position: relative; flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 4px 18px 18px; }
 .assistant-topics-label { margin: 14px 0 6px; color: var(--as-muted); font-size: 0.7812rem; font-weight: 500; }
 .assistant-topics .assistant-starters { gap: 0; }
-.assistant-topics .assistant-starters button, .assistant-chats button { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 50px; padding: 10px 0; border: 0; border-top: 1px solid var(--as-line); border-radius: 0; background: transparent; color: var(--as-ink); font-size: 0.9375rem; font-weight: 550; text-align: left; animation: rise .45s cubic-bezier(.16,1,.3,1) both; }
+.assistant-topics .assistant-starters button, .assistant-chats button { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: var(--action-size); padding: 8px 0; border: 0; border-top: 1px solid var(--as-line); border-radius: 0; background: transparent; color: var(--as-ink); font-size: 0.9375rem; font-weight: 550; text-align: left; animation: rise .45s cubic-bezier(.16,1,.3,1) both; }
 .assistant-topics .assistant-starters button:first-child, .assistant-chats li:first-child button { border-top: 0; }
 .assistant-chats { display: grid; margin: 0; padding: 0; list-style: none; }
 .assistant-chats span { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
