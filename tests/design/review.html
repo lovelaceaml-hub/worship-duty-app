@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; frame-src 'self' about:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Worship Duty · Design review</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--ink:#1e2026;--muted:#606471;--line:#dcdde3;--surface:white;--track:#edecf2;--field:#f5f5f8;--accent:#64499e;--soft:#ece6fb}
+body{margin:0;background:var(--field);color:var(--ink);font:14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+body.dark{color-scheme:dark;--ink:#f4f4f6;--muted:#babac6;--line:#414148;--surface:#232328;--field:#151518;--track:#34343b;--accent:#d3bdff;--soft:#45365c}
+button,select{font:inherit;font-size:13px;font-weight:550;cursor:pointer;color:inherit;min-height:38px;border:1px solid var(--line);background:var(--surface);border-radius:11px;padding:5px 10px;max-width:100%}
+button:hover, select:hover{border-color:var(--accent)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+header, .tools, .stack, .rail, .modes, .lane, .tag, .brand{display:flex;align-items:center}
+header{gap:14px;padding:12px 24px;justify-content:space-between;background:var(--surface);border-bottom:1px solid var(--line)}
+.brand{gap:12px;font-size:18px;font-weight:680;letter-spacing:-.45px;white-space:nowrap}
+.logo{width:36px;height:36px;border-radius:12px;background:var(--ink);color:var(--surface);padding:7px}
+.tag{gap:7px;font-size:12px;color:var(--muted);font-weight:500;letter-spacing:0}
+.tag:before{content:"";width:7px;height:7px;border-radius:10px;background:#3b996f}
+.modes{padding:3px;border-radius:13px;background:var(--track);gap:3px}
+.modes button{border:0;min-height:34px;background:none;color:var(--muted);padding:6px 15px}
+.modes [aria-pressed=true]{background:var(--surface);color:var(--ink);box-shadow:0 1px 4px #1112}
+.tools{gap:8px;flex-wrap:wrap}
+.rail{align-items:stretch;min-height:calc(100dvh - 66px)}
+aside{background:var(--surface);border-right:1px solid var(--line);width:248px;padding:18px 15px;flex:none;height:calc(100dvh - 66px);overflow:auto;scrollbar-width:thin}
+h1,h2,p{margin:0}
+h1{font-size:22px;letter-spacing:-.6px;line-height:1.2}
+h2,.eyebrow{font-size:11px;letter-spacing:1.15px;font-weight:700;text-transform:uppercase;color:var(--muted)}
+aside h2{margin:18px 9px 6px}
+aside h2:first-child{margin-top:0}
+aside button{display:block;width:100%;text-align:left;border:0;padding:7px 10px;min-height:34px}
+aside button:hover{background:var(--field)}
+aside button[aria-current=true]{background:var(--soft);color:var(--accent);font-weight:650}
+aside button[aria-current=true]:after{content:"●";float:right;font-size:10px;margin-top:2px}
+main{min-width:0;flex:1;padding:18px clamp(12px,2vw,40px) 20px}
+.intro{display:flex;align-items:start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 auto 12px;max-width:1600px}
+.intro p{max-width:67ch;font-size:13px;margin-top:5px;color:var(--muted)}
+.lane{gap:clamp(16px,2vw,40px);justify-content:center;align-items:start}
+.stack{flex-direction:column;gap:8px;min-width:0}
+.caption{display:flex;align-items:center;justify-content:space-between;width:100%;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.caption b{font-weight:650;font-size:13px;color:var(--ink)}
+#new .caption b{color:var(--accent)}
+.stage{overflow:hidden;border-radius:22px;background:var(--surface);box-shadow:0 10px 32px #1918270d,0 1px 6px #19182712,0 0 0 1px var(--line);position:relative}
+iframe{transform-origin:top left;border:0;display:block;background:var(--surface)}
+#screen{display:none}
+#status{font-size:12px;margin-top:12px;text-align:center;color:var(--muted)}
+[hidden]{display:none!important}
+#targets[aria-pressed=true]{background:var(--soft);color:var(--accent)}
+@media(max-width:1140px){aside{display:none}#screen{display:block}.brand .tag{display:none}header{flex-wrap:wrap;padding:10px 14px;gap:8px}main{padding-top:12px}.intro{align-items:center}.intro p{max-width:56ch}}
+@media(max-width:750px){.rail{min-height:0}main{padding:10px 8px 14px}.brand{font-size:16px;gap:6px}.brand .logo{width:30px;height:30px}.tools{gap:5px}header{gap:6px;padding:10px}.modes button{padding:5px 9px}.intro h1{display:none}.intro p{font-size:12px;margin:0}.intro{gap:8px}.tools select,.tools button{min-height:36px;font-size:12px;padding:4px 6px}.stage{border-radius:15px}#mode [data-mode="both"]{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><svg class="logo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="4"/><path d="M7 3v4m10-4v4M3 10h18m-13 5 3 3 5-5"/></svg> Worship Duty <span class="tag">Sample data only</span></div>
+  <div class="modes" id="mode" role="group" aria-label="Comparison"><button data-mode="before">Before</button><button data-mode="both">Compare</button><button data-mode="after">After</button></div>
+  <div class="tools">
+    <select id="screen" aria-label="Screen"></select>
+    <select id="size" aria-label="Device width"></select>
+    <select id="theme" aria-label="Theme"><option value="light">Light</option><option value="dark">Dark</option></select>
+    <select id="type" aria-label="Text size"><option value="16">Text 100%</option><option value="20">125%</option><option value="24">150%</option><option value="32">200%</option></select>
+    <button id="targets" aria-pressed="false" title="Show the spacing grid and control bounds">Targets</button>
+  </div>
+</header>
+<div class="rail">
+<aside aria-label="Review screens"></aside>
+<main>
+  <div class="intro">
+    <div><h1 id="heading"></h1><p id="note"></p></div>
+    <div class="tools">
+      <select id="role" aria-label="Sample role"><option value="B. Adam">Administrator</option><option value="S. Grace">Department leader</option><option value="M. Ruth">Presider</option><option value="S. Leah">Member</option></select>
+      <select id="scenario" aria-label="Sample records"><option value="normal">Sample data</option><option value="busy">Crowded</option><option value="long">Long names</option><option value="empty">Empty</option><option value="error">Failed saves</option></select>
+      <button id="reset" title="Reopen this example with fresh sample data">Reset</button>
+    </div>
+  </div>
+  <div class="lane">
+    <section class="stack" id="old"><div class="caption"><b>Before</b><span></span></div><div class="stage"><iframe title="Current release with sample data"></iframe></div></section>
+    <section class="stack" id="new"><div class="caption"><b>After</b><span></span></div><div class="stage"><iframe title="Proposed design with sample data"></iframe></div></section>
+  </div>
+  <p id="status" role="status"></p>
+</main>
+</div>
+<script>
+const data = /*BUNDLES*/;
+const $ = selector => document.querySelector(selector);
+const versions = [...document.querySelectorAll('iframe')];
+const groups = {
+  'Manage': {
+    requests: ['Requests','Open the service from its heading. Choose a replacement, then approve or decline in the same place on every card.'],
+    services: ['Department duties','Search and Fill gaps stay in view. Open the filter button to choose a service, member or duty status.'],
+    editor: ['Service editor','Change the service time or review each duty. The schedule and department keep their own return paths.'],
+    fill: ['Fill gaps','Check the scope and suggested assignments before applying them. Changes stay in this sample.'],
+    home: ['Manage home','The suggested replacement appears above the decision, so a long name no longer stretches Approve.'],
+    planning: ['Checks','Compare a one-time exception with a permanent allowance for the same pair of duties.'],
+    departments: ['Members & invitations','Open a member, search by name or make a sample invitation.'],
+    profile: ['Member profile','Date, service time and availability use a responsive grid. Try changing a day and discarding the edit.'],
+    feedback: ['Feedback','Mark done and Delete share a row and button height. Deletion keeps its warning color.'],
+    leaders: ['Leaders','Review each roster and assignment in a readable column.'],
+    features: ['Features','Scan related switches and check descriptions at larger text sizes.'],
+    data: ['Data tools','Backup comes first. Imports and Sheet settings sit together, separate from year creation and member changes.']
+  },
+  'My Duty': {
+    request: ['Request a change','Four reasons share a balanced grid. Expanded cards also offer the action on a touch screen.'],
+    my: ['My duties','Open the next assignment to confirm it, request a change or look for a swap.'],
+    tasks: ['Tasks & alerts','Open a pending decision and follow it back to its source.']
+  },
+  'Schedule': {
+    month: ['Month','Move between months or choose a service. Filter departments from the header.'],
+    week: ['Week','Check service times and assignments with the week visible.'],
+    detail: ['Service details','Open the service and compare names, statuses and management actions.'],
+    filters: ['Department filters','Select all, your own departments or a custom group.']
+  },
+  'Presider': {
+    listings: ['Services','Expand a heading for songs. Runsheet stays visible. The menu holds management actions.'],
+    songs: ['Choose songs','Tap a grip to choose a position, drag it or use arrow keys. Review songs before confirming.'],
+    confirm: ['Review songs','Check the order and running time before confirming songs.'],
+    history: ['Song history','Change the sort order and explore categories. Phone rows give the full song title room to wrap.']
+  },
+  'Account & support': {
+    settings: ['Settings','Eight colors form two equal rows on a phone. Calendar, notification and PIN controls follow below.'],
+    availability: ['Availability','Change a weekly preference or add a date exception.'],
+    serving: ['Your serving','Check service counts and trends across months.'],
+    little: ['Little Assistant','Open topics or compose a question. Try asking about your next duty.'],
+    search: ['Search','Search sample names, dates and songs from the same header.'],
+    help: ['Help','Read the guide and try its shortcuts.'],
+    news: ['What’s new','Follow a shortcut from the release notes into the app.'],
+    view: ['View as','Inspect the role switcher using fictional accounts.'],
+    welcome: ['Welcome','Step through first-use guidance and open the release notes.'],
+    gate: ['Passcode','Use sample passcode 2468, then pick B. Adam and enter PIN 1234.'],
+    login: ['Member sign-in','Choose a sample name and enter 1234. You can also try the recovery options.'],
+    pin: ['New PIN','B. Silas needs to choose a new PIN. Use fictional digits only.']
+  }
+};
+const screens = Object.assign({}, ...Object.values(groups));
+const widths = [320,360,375,390,393,412,430,480,568,640,641,767,768,820,899,900,1024,1180,1280,1440,1920];
+for (const w of widths) $('#size').add(new Option((w < 768 ? 'Phone' : w < 1180 ? 'Tablet' : 'Desktop') + ' · ' + w, w));
+$('#size').value = '390';
+for (const [name, list] of Object.entries(groups)) {
+  const g = document.createElement('optgroup');
+  g.label = name; $('#screen').append(g);
+  const title = document.createElement('h2');
+  title.textContent = name; $('aside').append(title);
+  for (const [key, [label]] of Object.entries(list)) {
+    g.append(new Option(label, key));
+    const b = document.createElement('button');
+    b.textContent = label; b.dataset.screen = key; b.onclick = () => navigate(key); $('aside').append(b);
+  }
+}
+let mode = innerWidth < 751 ? 'after' : 'both', generation = 0, overlay = false;
+function size() {
+  const w = Number($('#size').value);
+  const h = w < 480 ? Math.round(w * 2.04) : w < 768 ? 460 : w < 1180 ? 1000 : 900;
+  const split = mode === 'both' && innerWidth > 750;
+  const actual = split ? 'both' : mode === 'before' ? 'before' : 'after';
+  for (const b of document.querySelectorAll('[data-mode]')) b.setAttribute('aria-pressed', b.dataset.mode === actual);
+  const room = $('.lane').clientWidth;
+  const space = split ? (room - parseFloat(getComputedStyle($('.lane')).gap)) / 2 : room;
+  const ratio = Math.min(1, space/w, innerWidth < 751 ? 1 : Math.max(520,innerHeight-219)/h);
+  versions.forEach((frame,i) => {
+    const panel = frame.closest('.stack');
+    panel.hidden = !split && actual !== (i ? 'after' : 'before');
+    frame.width = w; frame.height = h;
+    frame.style.transform = 'scale(' + ratio + ')';
+    frame.parentElement.style.width = w*ratio + 'px'; frame.parentElement.style.height = h*ratio + 'px';
+    panel.querySelector('.caption span').textContent = w + ' × ' + h + (ratio < .99 ? ' · ' + Math.round(100*ratio) + '%' : '');
+  });
+}
+function display() {
+  const theme = $('#theme').value;
+  document.body.classList.toggle('dark', theme === 'dark');
+  versions.forEach((f,i) => {
+    const d = f.contentDocument, style = d?.getElementById('sample-theme');
+    if (!style) return;
+    if (style.dataset.theme !== theme) {
+      style.textContent = data.versions[i].css.replace(/\(prefers-color-scheme:\s*(light|dark)\)/g, (_,v) => v === theme ? '(min-width:0px)' : '(max-width:0px)');
+      style.dataset.theme = theme;
+    }
+    d.documentElement.style.colorScheme = theme;
+    d.documentElement.style.fontSize = $('#type').value+'px';
+    d.getElementById('bounds').textContent = overlay ? 'body::after{content:"";position:fixed;inset:0;z-index:99999;pointer-events:none;background:linear-gradient(90deg,#956aff20 1px,transparent 1px),linear-gradient(#956aff20 1px,transparent 1px);background-size:8px 8px} :is(button,summary,select,input,textarea,a[href]){outline:1px solid #11957e!important;outline-offset:-1px}' : '';
+  });
+}
+
+// Route through the application's controls, including its access checks.
+const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+async function enter(f, screen, token) {
+  const d = f.contentDocument;
+  async function find(selector) {
+    for (let i = 0; i < 80 && token === generation; i++) {
+      const el = d.querySelector(selector);
+      if (el) return el;
+      await pause(50);
+    }
+    throw Error('No matching sample for this role or data set.');
+  }
+  async function press(selector) {
+    (await find(selector)).click();
+    await pause(75);
+  }
+  const act = name => press('[data-act="' + name + '"]');
+  const tab = name => press('nav.tabs [data-tab="' + name + '"]:not([hidden])');
+  if (['login','gate','pin'].includes(screen)) return find({ login:'#sign-in-member',gate:'#site-passcode',pin:'#new-pin' }[screen]);
+  await find('nav.tabs:not([hidden]) [data-tab="my"]:not([hidden])');
+  await pause(120);
+  if (screen === 'welcome') return;
+  if (screen in groups.Manage) {
+    await tab('manage');
+    if (['services','requests','departments','profile','editor','fill'].includes(screen)) {
+      d.querySelector('[data-act="manage-scope"][data-scope="all"]')?.click();
+      await press('.department-open[data-department="Usher Sisters"]');
+    }
+    const part = ({ profile:'departments', fill:'services', editor:'services' })[screen] || screen;
+    if (!d.querySelector('.manage-section[data-section="' + part + '"]')) {
+      const b = d.createElement('button');
+      Object.assign(b.dataset, {act:'manage-section',section:part});
+      b.hidden = true; d.getElementById('view').append(b); b.click(); b.remove();
+    }
+    await find('.manage-section[data-section="' + part + '"]');
+    if (screen === 'profile') await act('department-member');
+    if (screen === 'editor') {
+      const service = await find('[data-act="plan-open"][data-service="2026-07-11_morning"]');
+      service.click();
+    }
+    if (screen === 'fill') await act('plan-fill');
+  } else if (screen in groups.Presider) {
+    await tab('songs');
+    const section = ({ listings:'services', history:'history' })[screen] || 'home';
+    await press('#song-root [data-act="song-section"][data-section="'+section+'"]');
+    if (screen === 'confirm') await press('[data-act="song-step"][data-step="confirm"]');
+  } else if (['my','request'].includes(screen)) {
+    await tab('my');
+    if (screen === 'request') {
+      const rows = d.querySelectorAll('.duty-item:not(.is-past) [data-act="duty-row"]');
+      for (const r of rows) {
+        const b = [...d.querySelectorAll('[data-act="duty-row"]')].find(el=>el.dataset.key===r.dataset.key);
+        if (!b) continue;
+        if (b.getAttribute('aria-expanded') !== 'true') b.click();
+        await pause(40);
+        const open = d.querySelector('[data-act="request-open"]');
+        if (open) { open.click(); break; }
+      }
+      await find('.reason-chips');
+    }
+  } else if (screen in groups.Schedule || ['little','search'].includes(screen)) {
+    await tab('schedule');
+    if (screen === 'filters') await act('schedule-filters');
+    if (screen === 'detail') await act('schedule-service');
+    if (screen === 'little') await press('.assistant-launch');
+    if (screen === 'search') await act('search-open');
+  } else if (screen === 'tasks') await press('[data-slot="header-tasks"]');
+  else {
+    await act('open-side-menu');
+    if (screen === 'view') await act('view-as-menu');
+    else {
+      await press('nav [data-view="' + (screen === 'news' ? 'settings' : screen) + '"]');
+      if (screen === 'news') await press('[data-view="whats-new"]');
+    }
+  }
+  await pause(100);
+}
+// Mirror equivalent commands by their semantic attributes, never by coordinates.
+// Controls unique to a version (e.g. the overflow disclosure) stay local.
+function pair(frame, peer) {
+  const d = frame.contentDocument;
+  function mirror(e) {
+    if (!e.isTrusted || !peer.contentDocument) return;
+    const click = e.type === 'click';
+    const el = e.target.closest(click ? 'button,[data-tab],summary,a[href]' : 'input,textarea,select');
+    if (!el) return;
+    if (e.type === 'input' && /checkbox|radio|file/.test(el.type)) return;
+    const attrs = ['data-act','data-key','data-id','data-section','data-index','data-change','data-input','data-tab','data-view','data-uid','data-date','data-duty','data-service','data-slot','data-filter','data-mode','data-color','data-direction','data-department','data-step','data-name','data-value','data-reason','name','type'];
+    const selector = el.localName + attrs.filter(k=>el.hasAttribute(k)).map(k=>'['+k+'="'+CSS.escape(el.getAttribute(k))+'"]').join('');
+    const scope = el.closest('form[data-act]');
+    const root = scope ? 'form[data-act="' + scope.dataset.act + '"]' + (scope.dataset.id ? '[data-id="' + CSS.escape(scope.dataset.id) + '"]' : '') + ' ' : '';
+    const index = [...d.querySelectorAll(root+selector)].indexOf(el);
+    const other = peer.contentDocument.querySelectorAll(root+selector)[index];
+    if (!other || other.disabled || other.type === 'file') return;
+    if (click) {
+      if (!el.dataset.act && !scope && other.textContent.trim() !== el.textContent.trim()) return;
+      if (el.dataset.act === 'song-delete' || el.dataset.act === 'service-delete') return;
+      other.click();
+    } else {
+      other.value = el.value;
+      if (/checkbox|radio/.test(el.type)) other.checked = el.checked;
+      other.dispatchEvent(new peer.contentWindow.Event(e.type, { bubbles:true }));
+    }
+  }
+  for (const type of ['click','input','change']) d.addEventListener(type, mirror, true);
+  d.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && e.isTrusted) {
+      const peerDoc = peer.contentDocument;
+      const open = peerDoc.querySelector('dialog[open]');
+      if (open) open.requestClose ? open.requestClose() : open.close();
+      else peerDoc.dispatchEvent(new peer.contentWindow.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
+    }
+  }, true);
+}
+function markup(i, screen) {
+  const { shell, setup, app } = data.versions[i];
+  const config = { screen, role:$('#role').value, scenario:$('#scenario').value, assets:data.assets };
+  const script = code => '<script>'+code.replace(/<\/script/gi,'<\\/script')+'<\/script>';
+  const scripts = [ 'window.demo='+JSON.stringify(config), data.init, setup, 'window.seedPreview()', data.player, app ].map(script).join('');
+  return shell.replace('</head>', '<style id="sample-theme"></style><style id="bounds"></style></head>').replace('</body>',()=>scripts+'</body>');
+}
+async function navigate(key) {
+  const token = ++generation;
+  const role = $('#role').value;
+  const admin = role === 'B. Adam';
+  const allowed = s => !((!admin && ['view','feedback','features','leaders'].includes(s)) ||
+    (s in groups.Manage && !admin && role !== 'S. Grace') ||
+    (s in groups.Presider && !admin && role !== 'M. Ruth'));
+  for (const el of document.querySelectorAll('[data-screen],#screen option')) {
+    el.hidden = !allowed(el.dataset.screen || el.value);
+  }
+  if (!allowed(key)) key = role === 'M. Ruth' ? 'songs' : role === 'S. Grace' ? 'home' : 'my';
+  if ($('#scenario').value === 'empty' && ['editor','fill','detail','request','confirm'].includes(key)) key = 'my';
+  $('#screen').value = key;
+  document.querySelectorAll('[data-screen]').forEach(b=>b.setAttribute('aria-current', b.dataset.screen === key));
+  $('#heading').textContent = screens[key][0];
+  $('#note').textContent = screens[key][1];
+  $('#status').textContent = 'Opening sample…';
+  document.body.dataset.ready = '';
+  size();
+  try {
+    await Promise.all(versions.map((frame,i)=>new Promise((resolve,reject)=>{
+      frame.onload = async () => {
+        if (token !== generation) return resolve();
+        try { display(); await enter(frame, key, token); resolve(); } catch(error) { reject(error); }
+      };
+      frame.srcdoc = markup(i,key);
+    })));
+    if (token !== generation) return;
+    versions.forEach((frame,i)=>pair(frame, versions[1-i]));
+    $('#status').textContent = 'Fictional records  ·  July 7, 2026  ·  Changes stay in this example. Reset to start over.';
+    document.body.dataset.ready = key;
+  } catch(error) {
+    if (token !== generation) return;
+    $('#status').textContent = error.message + ' Try Reset or a different sample.';
+    document.body.dataset.ready = 'error';
+  }
+}
+for (const b of document.querySelectorAll('[data-mode]')) b.onclick = () => { mode = b.dataset.mode; size(); };
+$('#size').onchange = size;
+$('#targets').onclick = () => { overlay = !overlay; $('#targets').setAttribute('aria-pressed',overlay); display(); };
+$('#theme').onchange = $('#type').onchange = display;
+$('#role').onchange = $('#screen').onchange = $('#scenario').onchange = $('#reset').onclick = () => navigate($('#screen').value);
+window.addEventListener('resize',size);
+navigate('requests');
+</script>
+</body>
+</html>
