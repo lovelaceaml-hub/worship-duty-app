@@ -297,6 +297,15 @@ html[data-appearance="prism"] .manage-home-head .manage-new { min-height: 52px; 
 /* On a phone, + New service is a light outlined chip, not an ink pill. */
 @media (max-width: 640px) {
   html[data-appearance="prism"] .manage-home-head { gap: var(--s-2); }
+  /* A wider system font must not push New service onto its own line.
+     At larger text sizes both controls get a row of their own. */
+  html[data-appearance="prism"] .manage-home-head:has(.manage-switch):has(.manage-new) {
+    display: grid; align-items: stretch;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.75rem), 1fr));
+  }
+  html[data-appearance="prism"] .manage-home-head .manage-switch { max-width: 100%; }
+  html[data-appearance="prism"] .manage-home-head .manage-switch button { flex: 1 1 auto; padding-inline: 6px; overflow-wrap: anywhere; }
+  html[data-appearance="prism"] .manage-home-head .manage-switch button:last-child { flex: 0 0 auto; }
   html[data-appearance="prism"] .manage-home-head .manage-new { padding: 0 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); box-shadow: none; font-size: 0.8125rem; }
   html[data-appearance="prism"] .manage-home-head .manage-new[aria-expanded="true"] { background: var(--pill); }
 }
