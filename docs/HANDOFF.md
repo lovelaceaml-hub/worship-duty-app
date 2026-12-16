@@ -2,6 +2,21 @@
 
 The deployed Hosting commit is available in the [live release record](https://lv-zion-duties.web.app/release.json). For backend versions, use the [Functions drift reports](https://github.com/lovelaceaml-hub/worship-duty-app/actions/workflows/functions-drift.yml). The dated notes below describe earlier releases.
 
+## December 15, 2026 review prepared locally
+
+Branch `codex/duty-integrity-review` starts from `59ff9f3`. The last code
+commit is `c82c751`. See the [review and verification report](reviews/2026-12-15-duty-integrity.md)
+for the 849 tests, design checks and remaining integration boundaries.
+The branch includes matching browser, Functions and Firestore changes.
+Song planning now checks the current assignment. A Sheet deletion that
+matches more than one row waits for reconciliation. Moving a service does
+not move its separate requests or song lists.
+
+No push, preview or production deployment was made. The previously released
+version below remains the baseline. A code push creates a preview connected
+to live data. Follow the [release instructions](../README.md#release) if
+rollout is requested.
+
 ## Released 2026-12-15: full review (PR #91)
 
 Live: app release r1797369438888 (commit 9c84197), every Function released

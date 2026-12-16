@@ -1,0 +1,68 @@
+# LV Zion Worship Duty review, December 15, 2026
+
+**849 passing tests, zero failures or skips in the final results.** The work is on the local branch `codex/duty-integrity-review`. The functional changes are in `1fb3b5c`, the design pass in `5aea97d` and the final save and scheduling fixes in `c82c751`. The base is `59ff9f3` on main. No branch was pushed and no Hosting, Functions, rules, Sheet or member records were changed in production.
+
+## What was checked
+
+The [live release marker](https://lv-zion-duties.web.app/release.json) identified writable release `r1797369438888` from `9c84197`. The intervening commits on main changed documentation only. I built that release from a clean archive with the published stamp. The hosted index, main entry point, preview setting, schedule service, glass stylesheet, service worker and manifest matched the rebuild byte for byte. This comparison establishes a baseline for Hosting. It does not verify the deployed Functions or Firestore rules.
+
+The review covered the browser module graph, screens and actions, service worker and offline storage, sign-in and role changes, scheduling, department workflows, member availability, requests, covers, swaps, assistant, songs, exports, notifications, Sheet sync, calendars, Functions, Firestore rules, dependency locks, CI and release scripts. Automated checks covered the full module graph and shipped files. Manual review concentrated on code where one action spans users, documents, or systems.
+
+## Findings and changes
+
+| Area | What could go wrong | Change and evidence |
+| --- | --- | --- |
+| Shared devices | Offline writes, undo actions and late reads could outlive the member who started them. View as could display the administrator's personal tasks. | Cancel queued work on identity changes. Scope subscriptions, pending feedback, roster reads and notification history to the active member. See [member lists](../../tests/unit/member-lists.test.mjs) and [browser interleavings](../../tests/browser/session-integrity.test.mjs). |
+| Service edits | Moving a service in two writes could leave two records or lose the original. A stale schedule could overwrite changes on another device. | Read the destination and current source together. Create the new record and delete the old one in a single transaction. Only change focus after the move succeeds. See [schedule rules tests](../../tests/rules-emulator/schedule.test.mjs). |
+| Simultaneous decisions | Marking one double duty could remove another leader’s decision or accept a changed assignment. A failed deletion could put an old service back after a refresh. | Merge marks against the current document and check the exact duties. Roll back only the local change that failed. Ignore late responses after a member change. See [interleaving tests](../../tests/browser/session-integrity.test.mjs). |
+| Sheet sync | Concurrent edits could disappear, failed writes could count as saved and a completed retry could erase a newer failure. | Require the version used for planning, create only missing services, merge roster additions transactionally and acknowledge only the queue version sent. Check [write-back tests](../../functions/test/write-back.test.js). |
+| Duplicate rows and headers | The import used the last matching service row. An edit could update the first, and deleting one could expose the other. | Within a year tab, match the same normalized service for reads, edits and retries. Hold ambiguous deletions. Reject duplicate recognized headings. See [Sheet sync](../../functions/test/sheet-sync.test.js). |
+| Imports and assistant | Quoted tabs could break CSV. Trimming could shift a TSV header. The assistant used different prayer names than the schedule. | Separate [table parsing](../../functions/planner-table.js) from model requests, preserve empty columns and reuse the duty names. The Excel precheck allows 240 populated rows including headings. The server counts up to 120 assignments or song rows. Wide tables can contain multiple assignments per row. |
+| Tasks and backups | Counting rendered markup produced incorrect totals. Sent swaps could disappear or wait on the wrong person. A backup omitted swaps. | Count the underlying records, separate teammate and leader decisions, expire an exchange when either service starts, and include swaps in the backup. See [swap tests](../../tests/unit/swaps.test.mjs). |
+| Notification settings | One device could overwrite another's choices. An unfinished push cleanup could delay sign-out indefinitely. | Queue choices in order and merge against the current document. Start both token cleanups while signed in and bound the wait to four seconds. See [push tests](../../tests/browser/push.test.mjs). |
+| Song permissions | Every signed-in member could write lists and counts under the previous source rules. A stale presider name could confer editing access in the app. | The branch uses the current scheduled assignment. Editors and admins can plan other dates and correct history. Direct member edits to sung lists are blocked. See [member rules tests](../../tests/rules-emulator/members.test.mjs). |
+| Song history and keyboard access | Recording could count a no-op as success or rely on an outdated service. Fast key presses could move focus to the wrong song. | Read the current list and service in one transaction. Count committed changes only. Restore focus during the redraw. Check [recorder tests](../../functions/test/song-recorder.test.mjs) and [browser flows](../../tests/browser/flows.test.mjs). |
+| Calendar and display | Impossible dates could roll forward. Identical service labels could generate different identifiers or default times across outputs. | Align date validation, service identifiers, Pacific display times and defaults across the schedule, calendar feed, public schedule and assistant. See [parity tests](../../tests/unit/services.test.mjs). |
+
+## Design and formatting
+
+The changes keep the existing light and dark appearance, service colors, navigation, movable Little and reduced motion settings. I used a writable local build with fake Firebase, a fixed Pacific clock and made-up records so the preview banner did not affect the measurements.
+
+| Area | Finding and change |
+| --- | --- |
+| Tasks and What’s new | Long names, notes and alert counts ended in ellipses. Task rows now wrap, use the shared card treatment and keep each action beside its content. Group headings are full-width buttons. The actions are at least 44 pixels tall. |
+| Headings and page width | Manage repeated its heading on phones. The desktop tabs covered the title slot, leaving account pages without a visible title. Account pages have a centered 640-pixel maximum width and display the content heading where tabs take over. Manage subpages use their own heading once. |
+| Save feedback | A pending save could appear behind the desktop tabs. The existing notification area now shows desktop saves and long offline messages. A browser test checks the position of the message against the actual tab bar during a resize. |
+| Controls | Settings, Availability, member profiles and Features used several switch designs. They now share one 51 by 31 pixel switch. Focus preserves the state color. The Manage scope selector and New service button wrap in reading order. The current and corrected name fields stack on narrow screens. |
+| Text size | Converted 25 fixed text sizes in Help, Your serving, charts and other shared controls to scale with the root size. The Help carousel follows changes in the active card height even when the window size stays the same. |
+| Instructions | Help now illustrates all six active alert colors with Little’s actual artwork. Help, Features and assistant confirmations direct members to My Duty. The service editor explains what stays on the original date when moving a service. |
+
+The [screenshot walkthrough](../../tests/browser/shoot.mjs) now opens an upcoming duty, confirms View as, returns to the original account and covers Tasks, What’s new and Your serving. It closes the local server after failures and reports the number of captures. The final run produced 156 screenshots across 39 states, two viewport sizes and both themes. The separate offline comparison pairs these with pre-design captures from the functional branch. Some states look identical. The comparison is not a screenshot of live member records.
+
+The [layout tests](../../tests/browser/design-consistency.test.mjs) exercise widths from 320 to 1280 pixels, both sides of the tablet breakpoint, keyboard focus, long text and enlarged text up to 22 pixels. The screenshots document a subset of app states. Assertions on visible text, geometry and behavior are the automated checks. There is no automatic pixel baseline.
+
+## Redundancy and release checks
+
+- One listener implementation handles permission scope, duplicates and teardown for requests and cover asks. Four paths now share one song catalog load, with retry after failure. The assistant shares its button arrow. The original Signal library and seed are unchanged.
+- The module check covered 132 browser modules, 235 actions and 42 Functions modules. It now checks local Functions dependencies without starting the SDK. The [worker installation test](../../tests/unit/service-worker.test.mjs) verifies the complete built asset set against a cold offline installation.
+- A PostCSS pass parsed 34 stylesheets and 3,095 rules containing 10,222 declarations after the refactor. I removed a shadowed height declaration and kept four compatibility fallbacks for overflow and transitions. No exact duplicate rules or byte-identical shipped files were found. This scan cannot identify every visually equivalent selector.
+- Both npm audits returned zero known vulnerabilities after updating the transitive Functions dependency `semver` from 7.8.5 to 7.8.6. The Hosting source guard passed. The backend source guard passed on a clean export and its 42 self-checks passed. Local private configuration remains excluded from test fixtures and disallowed by the release guard.
+- Older PRs [45](https://github.com/lovelaceaml-hub/worship-duty-app/pull/45), [60](https://github.com/lovelaceaml-hub/worship-duty-app/pull/60), [66](https://github.com/lovelaceaml-hub/worship-duty-app/pull/66), [67](https://github.com/lovelaceaml-hub/worship-duty-app/pull/67), [68](https://github.com/lovelaceaml-hub/worship-duty-app/pull/68) and [71](https://github.com/lovelaceaml-hub/worship-duty-app/pull/71) were checked for overlap. The assistant naming and markup issues from 71 are addressed here. Preview policy, self-scheduling and dependency upgrades remain separate decisions. No remote PRs or branches were changed.
+
+## Verification
+
+| Suite | Files | Passed |
+| --- | ---: | ---: |
+| Client unit tests and source rules | 27 | 179 |
+| Functions on Node 22 | 32 | 269 |
+| Firestore emulator, demo project | 7 | 126 |
+| Chromium with fake Firebase | 40 | 275 |
+| **Total** | **106** | **849** |
+
+The suites ran locally in batches. The browser suites ran again during the design pass. The final changes had focused reruns, including all 32 flow tests and 42 Manage tests. The Functions and rules source did not change during the design pass. Focused reruns are excluded from the count. One repeat run exposed a keyboard timeout after a reorder. Following the fix, the same-frame test passed three times in isolation and all 32 flow tests passed together. The final accessibility pass found no serious or critical axe issues on the covered light and dark screens. Run the [documented checks](../../README.md#tests) to reproduce the suites.
+
+## Release boundaries
+
+The stricter song rules are an intentional behavior change. Only the assigned presider, a song editor or an administrator may edit a planned list for a scheduled service. Recorded lists are protected from direct client changes. Review them alongside the matching browser and backend changes before rollout. The existing preview workflow publishes a temporary site backed by live data when a code branch is pushed. Use the [project release instructions](../../README.md#release) for this shared Firebase project.
+
+Service moves are atomic within the schedule collection. They do not migrate existing requests or song lists to a new service ID. Google Sheets is a separate system and write-back is asynchronous. An interrupted network can still prevent remote token removal even after local sign-out finishes. Real push delivery, live Sheet writes, model calls, Signal ingestion, authenticated production sessions and physical iOS or Android devices were outside the local test run.
