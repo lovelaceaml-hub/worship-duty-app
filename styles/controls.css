@@ -18,7 +18,7 @@
   position: relative; flex: none; align-self: center; display: inline-grid; place-items: center;
   width: var(--action-size); height: var(--action-size); min-height: var(--action-size);
   border: 0; border-radius: 50%; padding: 0; color: var(--ink); cursor: pointer; list-style: none;
-  background: radial-gradient(circle closest-side, var(--pill) 81%, transparent 83%);
+  background: radial-gradient(circle closest-side, var(--pill) calc(var(--tool-face) / 2 - 1px), transparent calc(var(--tool-face) / 2));
 }
 :root[data-appearance="prism"] #view .tool-button:is(:hover, [aria-expanded="true"], details[open] > summary) {
   background: var(--pill-hover);
@@ -100,7 +100,6 @@
 :root[data-appearance="prism"] #song-root .svc-meta { margin: 4px 0 8px; }
 :root[data-appearance="prism"] #song-root .guide-slot .guide-label { white-space: normal; }
 :root[data-appearance="prism"] #song-root .guide-slot-text { grid-template-columns: minmax(0,1fr) auto; }
-:root[data-appearance="prism"] #song-root .guide-slot-songs.is-aligned li { grid-template-columns: 44px 34px minmax(0,1fr) auto 44px; }
 :root[data-appearance="prism"] .assistant-sheet :is(.assistant-result, .assistant-song-review, .assistant-rows li, .assistant-message) { min-width: 0; overflow-wrap: anywhere; }
 :root[data-appearance="prism"] .assistant-sheet .assistant-primary { max-width: 100%; border-radius: var(--r-pill); min-height: var(--action-size); white-space: normal; }
 :root[data-keyboard="open"] dialog.assistant-sheet[open] .assistant-footer { display: none; }

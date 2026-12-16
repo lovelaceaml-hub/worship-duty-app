@@ -76,6 +76,13 @@ test('Manage keeps one visible title, wraps the controls and separates both name
   const scope = await page.locator('.manage-switch').boundingBox();
   const create = await page.locator('.manage-new').boundingBox();
   assert.ok(scope.x + scope.width < create.x && Math.abs(scope.y - create.y) <= 1 && create.height >= 44);
+  await page.setViewportSize({ width: 320, height: 653 });
+  const change = await page.locator('.manage-queue-card [data-act="request-give"]').first().boundingBox();
+  const nav = await page.locator('nav.tabs').boundingBox();
+  assert.ok(change.y + change.height <= nav.y, 'the first suggested decision stays above navigation');
+  const narrowScope = await page.locator('.manage-switch').boundingBox();
+  const narrowNew = await page.locator('.manage-new').boundingBox();
+  assert.ok(narrowScope.x + narrowScope.width < narrowNew.x && Math.abs(narrowScope.y - narrowNew.y) <= 1);
   await page.setViewportSize({ width: 320, height: 720 });
   await page.evaluate(() => { document.documentElement.style.fontSize = '20px'; });
   await fits(page, '.manage-home-head, .manage-switch button, .manage-new, .manage-queue-card');
@@ -223,4 +230,26 @@ test('Features exposes every configured switch exactly once', async t => {
   const keys = await page.evaluate(async () => (await import('/app/config/features.js')).FEATURES.map(item=>item.id));
   const shown = await page.locator('.feature-groups [data-change="feature"]').evaluateAll(nodes=>nodes.map(node=>node.dataset.id));
   assert.deepEqual(shown.sort(),keys.sort());
+});
+
+test('Manage keeps the decision row stable with reduced transparency and a different replacement', async t => {
+  const page = await open(t, { viewport: {width:320, height:653} });
+  const session = await page.context().newCDPSession(page);
+  await session.send('Emulation.setEmulatedMedia', {media:'screen', features:[
+    {name:'prefers-reduced-transparency',value:'reduce'},
+    {name:'prefers-reduced-motion',value:'reduce'}
+  ]});
+  await tab(page, 'manage');
+  const card = page.locator('.manage-queue-card.is-request').first();
+  const actions = card.locator('.request-answer .action-pair');
+  const start = await actions.boundingBox();
+  assert.equal(await page.evaluate(()=>matchMedia('(prefers-reduced-transparency: reduce)').matches),true);
+  assert.equal(await page.locator('.manage-stat').first().evaluate(el=>getComputedStyle(el).animationName), 'none');
+  await card.locator('select[data-change="request-choice"]').selectOption('__open');
+  await card.locator('button[type=submit]').waitFor();
+  const changed = await actions.boundingBox();
+  assert.ok(Math.abs(start.y - changed.y) <= 1 && start.height === changed.height);
+  const nav = await page.locator('nav.tabs').boundingBox();
+  assert.ok(changed.y + changed.height <= nav.y);
+  assert.equal(await card.evaluate(el=>getComputedStyle(el).backdropFilter),'none');
 });

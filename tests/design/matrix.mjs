@@ -126,7 +126,9 @@ try {
       if (engine==='chromium') {
         for(const theme of ['light','dark']){
           await capture(key,390,16,theme);
-          const frame=page.frames().at(-1);
+          // Wait for theme colors to finish interpolating before computing contrast.
+          await page.waitForTimeout(350);
+          const frame=await (await page.locator('#new iframe').elementHandle()).contentFrame();
           if (!await frame.evaluate(()=>!!window.axe)) await frame.addScriptTag({path:AXE});
           // The comparison is self-contained and cannot fetch page assets.
           // Reduced motion is on. Avoid waiting on long-running UI timers.
