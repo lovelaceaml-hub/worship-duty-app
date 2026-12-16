@@ -591,8 +591,10 @@ test('a song editor with no Presider duty sees a clear empty Home, and history d
   assert.equal(await page.locator('#song-root .hist-month.is-picked').count(), 1);
   const table = page.locator('#song-root .hist-card', { has: page.locator('.card-subtitle', { hasText: 'Every song' }) });
   await table.locator('.hint', { hasText: 'never been sung' }).waitFor();
-  await table.locator('[data-act="song-history-sort"][data-key="times"][data-dir="desc"]').click();
-  await table.locator('th[aria-sort="descending"]').waitFor();
+  const sort = table.locator('[data-change="song-history-order"]');
+  if (await sort.isVisible()) await sort.selectOption('times:desc');
+  else await table.locator('[data-act="song-history-sort"][data-key="times"][data-dir="desc"]').click();
+  await table.locator('th[aria-sort="descending"]').waitFor({ state: 'attached' });
   const most = await table.locator('tbody td.times').allInnerTexts();
   const counts = most.map(text => parseInt(text, 10));
   assert.ok(counts.length && counts.every((count, index) => index === 0 || counts[index - 1] >= count), 'most sung first: ' + most.join(', '));

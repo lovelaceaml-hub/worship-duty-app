@@ -332,6 +332,12 @@ defineActions({
     view.historyAll = false;
     draw();
   },
+  'song-history-order': el => {
+    const [key, dir] = el.value.split(':');
+    view.historySort = { key, dir };
+    draw();
+    document.querySelector('[data-change="song-history-order"]')?.focus({ preventScroll: true });
+  },
   'song-history-sort': el => {
     const key = el.dataset.key;
     const was = view.historySort;

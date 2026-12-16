@@ -302,7 +302,7 @@ function pickStep(setlist, service) {
           // Drag the grip to change the order the songs are sung in; with
           // the keyboard, the up and down arrow keys on it (reorder.js).
           const grip = prep.length < 2 ? '' : html`<button type="button" class="guide-grip" data-no-swipe data-list="${setlist.id}" data-index="${item.index}"
-            aria-label="Reorder ${name}, number ${position + 1} of ${prep.length}. Drag, or press the up or down arrow">${icon('grip')}</button>`;
+            aria-label="Reorder ${name}, number ${position + 1} of ${prep.length}. Tap to choose a position, drag, or press the up or down arrow">${icon('grip')}</button>`;
           return html`<li data-index="${item.index}">${grip}<span class="num">${song ? songNumber(song) : ''}</span><span class="guide-song">${name}</span><span class="time">${song ? minutes(song.durationSec) : ''}</span>
             <button type="button" class="icon-button" data-act="song-remove" data-index="${item.index}" data-list="${setlist.id}" aria-label="Remove ${name}">&times;</button></li>`;
         })}</ol>` : ''}
@@ -516,6 +516,10 @@ function songTable() {
     return html`<th scope="col" class="${className}" aria-sort="${sort}"><button type="button" class="hist-sort${on ? ' is-on' : ''}" data-act="song-history-sort" data-key="${name}">${label}<span class="hist-arrow" aria-hidden="true">${on ? (dir === 'asc' ? '↑' : '↓') : ''}</span></button></th>`;
   };
   return html`<section class="card hist-card"><h3 class="card-subtitle">${tile('clock')}Every song</h3>
+    <label class="hist-select"><span>Sort by</span>
+      <select data-change="song-history-order">${[...PRESETS, ['last', 'desc', 'Most recent'], ['number', 'asc', 'Number ↑'], ['number', 'desc', 'Number ↓']].map(([name, way, label]) =>
+        html`<option value="${name}:${way}"${key === name && dir === way ? ' selected' : ''}>${label}</option>`)}</select>
+    </label>
     <div class="chips hist-presets" role="group" aria-label="Sort the songs">${PRESETS.map(([name, way, label]) => {
       const on = key === name && dir === way;
       return html`<button type="button" class="chip${on ? ' is-active' : ''}" data-act="song-history-sort" data-key="${name}" data-dir="${way}" aria-pressed="${on}">${label}</button>`;

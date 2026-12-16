@@ -598,7 +598,7 @@ test('when Approve can no longer work, the request card offers to close it', asy
   const card = page.locator('#view .request', { has: page.locator('.card-subtitle', { hasText: 'S. Leah' }) });
   await card.locator('select[name="uid"]').selectOption('__open');
   await page.evaluate(() => { window.__fakeFail = { resolveDutyAttention: { code: 'failed-precondition', reason: 'not-holder', message: 'That member is no longer on that duty.' } }; });
-  await card.locator('button[type="submit"]', { hasText: 'Approve and leave it open' }).click();
+  await card.getByRole('button', { name: 'Approve and leave it open' }).click();
   await card.locator('.card-note', { hasText: 'That member is no longer on that duty. Decline the request to close it' }).waitFor();
   await page.evaluate(() => { window.__fakeFail = {}; });
   await card.locator('[data-act="request-close"]').click();
@@ -902,11 +902,12 @@ test('on a phone the month plan is a dated step list; an asked-off duty opens to
   const give = more.locator('[data-act="request-give"]');
   await give.waitFor();
   const top = await give.getAttribute('data-uid');
-  assert.match(await give.innerText(), /^Approve and give to /);
+  assert.match(await give.getAttribute('aria-label'), /^Approve and give to /);
   const other = await more.locator('select[name="uid"] option').evaluateAll((options, top) => options.map(option => option.value).find(value => value && value !== top && value !== '__open'), top);
   await more.locator('select[name="uid"]').selectOption(other);
-  await more.locator('form.request-answer button[type="submit"]', { hasText: /^Approve and give to / }).waitFor();
+  await more.getByRole('button', { name: /^Approve and give to / }).waitFor();
   assert.equal(await more.locator('[data-act="request-give"]').count(), 0);
+  await page.locator('[data-act="plan-filters"]').click();
   assert.match(await page.locator('#view .plan-chip[aria-pressed="true"]').innerText(), /Asked off/);
   // The chip pressed again shows every duty.
   await page.locator('#view .plan-chip[data-filter="asked"]').click();
@@ -1013,7 +1014,7 @@ test('on a phone Manage home is a summary: numbers, what needs the leader, the d
   assert.ok(queue.y < grid.y && grid.y < tools.y);
   // A change request is answered in its card, in one tap.
   const request = page.locator('#view .manage-queue-card.is-request', { hasText: 'S. Leah asked off' });
-  await request.locator('[data-act="request-give"]', { hasText: /^Approve and give to / }).waitFor();
+  await request.getByRole('button', { name: /^Approve and give to / }).waitFor();
   await request.locator('[data-act="request-decline"]').waitFor();
   // Double duties held by several people say how many; once only one
   // person's is left (the others marked OK), the card names them.
@@ -1043,9 +1044,10 @@ test('on a phone Manage home is a summary: numbers, what needs the leader, the d
   await page.locator('#view .manage-bar[data-subpage] .manage-back').waitFor();
   // Fill gaps starts the chip row on a phone, not the top bar.
   assert.equal(await page.locator('#view .manage-bar [data-act="plan-fill"]').count(), 0);
-  await page.locator('#view .plan-chips [data-act="plan-fill"]', { hasText: 'Fill gaps' }).waitFor();
+  await page.locator('#view .plan-tools [data-act="plan-fill"]', { hasText: 'Fill gaps' }).waitFor();
   assert.equal(await page.locator('#view .plan-toolbar .mc-label').innerText(), 'July 2026');
   assert.match(await page.locator('#view .plan-toolbar .mc-sub').innerText(), /^\d+ services · /);
+  await page.locator('[data-act="plan-filters"]').click();
   await page.locator('#view .plan-chip[data-filter="empty"]', { hasText: 'Empty only' }).waitFor();
   await page.locator('#view .plan-chip.is-pick select[data-change="plan-filter-service"]').waitFor({ state: 'attached' });
   await page.locator('#view .plan-chip.is-pick select[data-change="plan-filter-member"]').waitFor({ state: 'attached' });
@@ -1070,7 +1072,7 @@ test('on a phone, Build next month\'s schedule drafts that month with Fill; appr
   const request = page.locator('#view .manage-queue-card.is-request', { hasText: 'S. Leah asked off' });
   const give = request.locator('[data-act="request-give"]');
   await give.waitFor();
-  const name = (await give.innerText()).replace('Approve and give to ', '');
+  const name = (await give.getAttribute('aria-label')).replace('Approve and give to ', '');
   await give.click();
   await banner(page, 'Approved. ' + name + ' has ');
   await request.waitFor({ state: 'detached' });

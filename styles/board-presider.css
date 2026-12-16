@@ -79,19 +79,25 @@ html[data-appearance="prism"] #song-root .guide-status { flex: none; color: var(
 /* ---- No Presider duty coming up ---- */
 html[data-appearance="prism"] #song-root .guide-empty .shimmer-actions > :is(.primary, .ghost) { width: 100%; min-height: 50px; border-radius: 25px; font-size: 0.9375rem; }
 
-/* ---- service cards: one full-width action, then chips ---- */
-html[data-appearance="prism"] #song-root .svc-card > .primary.svc-main { width: 100%; min-height: 48px; margin-top: 2px; border-radius: 24px; }
-html[data-appearance="prism"] #song-root .svc-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-html[data-appearance="prism"] #song-root .svc-chip { display: inline-flex; align-items: center; min-height: 34px; padding: 0 12px; border: 0; border-radius: 17px; background: var(--pill); color: var(--ink); font-size: 0.8125rem; font-weight: 600; transition: background-color .15s, transform .15s; }
-html[data-appearance="prism"] #song-root button.svc-chip:hover { background: var(--pill-hover); }
-html[data-appearance="prism"] #song-root button.svc-chip:active { transform: scale(.96); }
-html[data-appearance="prism"] #song-root .svc-chip.is-danger { color: var(--danger); }
-html[data-appearance="prism"] #song-root .svc-chip.is-quiet { padding: 0 4px; background: none; color: var(--muted); font-weight: 500; }
-
-/* Fingers need room. */
-@media (pointer: coarse) {
-  html[data-appearance="prism"] #song-root .svc-chip { min-height: 40px; }
-  html[data-appearance="prism"] #song-root .guide-prep .icon-button { width: 40px; min-width: 40px; height: 40px; min-height: 40px; }
+/* Keep the primary task, Runsheet and tools in a predictable order.
+   On a small card the primary takes a complete row above utilities. */
+html[data-appearance="prism"] #song-root .svc-card { container-type: inline-size; }
+html[data-appearance="prism"] #song-root .svc-title { min-width: 0; overflow-wrap: anywhere; }
+html[data-appearance="prism"] #song-root .svc-toggle {
+  display: flex; align-items: center; gap: 8px; padding: 0; min-height: var(--action-size);
+  border: none; background: none; color: inherit; font: inherit; text-align: start;
+}
+html[data-appearance="prism"] #song-root .svc-toggle[aria-expanded="true"] .ic { transform: rotate(180deg); }
+html[data-appearance="prism"] #song-root .svc-actions { display: flex; align-items: stretch; gap: 8px; }
+html[data-appearance="prism"] #song-root .svc-actions > :is(.ghost, .primary) { flex: 1; padding-inline: 8px; }
+html[data-appearance="prism"] #song-root .svc-options { margin: 0; }
+html[data-appearance="prism"] #song-root .svc-options[open] { width: 100%; }
+html[data-appearance="prism"] #song-root .svc-actions:has(details[open]) { flex-wrap: wrap; }
+html[data-appearance="prism"] #song-root .svc-options[open] summary { margin-left: auto; }
+html[data-appearance="prism"] #song-root .svc-menu { display: flex; gap: 8px; justify-content: end; }
+@container (max-width: 22rem) {
+  html[data-appearance="prism"] #song-root .svc-actions:has([data-act="song-runsheet"]) { flex-wrap: wrap; }
+  html[data-appearance="prism"] #song-root .svc-actions:has([data-act="song-runsheet"]) .svc-main { flex: 1 0 100%; }
 }
 /* Computers: Home keeps a readable column. */
 @media (min-width: 900px) {
@@ -99,5 +105,5 @@ html[data-appearance="prism"] #song-root .svc-chip.is-quiet { padding: 0 4px; ba
 }
 @media (prefers-reduced-motion: reduce) {
   html[data-appearance="prism"] #song-root .guide.is-entering .guide-panel > * { animation: none; }
-  html[data-appearance="prism"] #song-root :is(.guide-slot, .guide-pick, .primary.guide-copy, .svc-chip) { transition: none; }
+  html[data-appearance="prism"] #song-root :is(.guide-slot, .guide-pick, .primary.guide-copy) { transition: none; }
 }

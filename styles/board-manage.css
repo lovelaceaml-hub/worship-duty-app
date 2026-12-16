@@ -13,25 +13,17 @@ html[data-appearance="prism"] {
 
 /* ---- one-tap answer (month plan rows and Manage home cards) ---- */
 
-/* The approval label includes the suggested member's name. Keep it
-   readable at large type sizes, even for names with no spaces. */
-html[data-appearance="prism"] .request-answer .button-row :is(.primary, .ghost) {
-  min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere; line-height: 1.35;
-}
-html[data-appearance="prism"] .request-answer.is-compact .button-row :is(.primary, .ghost) { min-height: 44px; padding: 8px 16px; border-radius: var(--r-pill); font-size: 0.8438rem; font-weight: 600; }
-html[data-appearance="prism"] .request-answer.is-compact .button-row .ghost { border-color: var(--field-line); background: transparent; }
-html[data-appearance="prism"] .request-else { display: block; margin: 0; }
-html[data-appearance="prism"] .request-else select { width: auto; max-width: 100%; min-height: 36px; padding-right: 32px; border-radius: 999px; font-size: 0.8125rem; }
+html[data-appearance="prism"] .request-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+html[data-appearance="prism"] .request-head .hint { margin: 0; overflow-wrap: anywhere; }
+html[data-appearance="prism"] .request-answer { display: grid; gap: 8px; margin-top: 8px; }
+html[data-appearance="prism"] .request-answer .field { margin: 0; min-width: 0; gap: 4px; }
+html[data-appearance="prism"] .request-answer .field select { width: 100%; min-height: var(--action-size); }
 html[data-appearance="prism"] .plan-more-body .plan-more-note { font-size: 0.8125rem; }
 
 /* ---- asked-off notice: an amber dot, not the (i) ---- */
 
 html[data-appearance="prism"] .manage-section .card-note.plan-asked { padding-left: 32px; }
 html[data-appearance="prism"] .manage-section .card-note.plan-asked::before { top: 18px; left: 15px; width: 8px; height: 8px; border-radius: 50%; background: var(--bm-amber); -webkit-mask: none; mask: none; }
-
-/* ---- Fill gaps in the chip row ---- */
-
-html[data-appearance="prism"] .plan-chips .fill-button { flex: none; min-height: 34px; padding: 0 14px; border-radius: 999px; font-size: 0.8125rem; font-weight: 600; white-space: nowrap; }
 
 /* ---- Checks and the member page: tappable Mark OK and Back ---- */
 

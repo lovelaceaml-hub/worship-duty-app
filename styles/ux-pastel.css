@@ -46,7 +46,10 @@ html[data-appearance="prism"] :is(.account-initials, .profile-initials, .serving
 }
 
 /* Settings: Your color. */
-html[data-appearance="prism"] .pastel-swatches { display: flex; flex-wrap: wrap; gap: 8px; padding: 14px 14px 4px; }
+html[data-appearance="prism"] .pastel-swatches { display: grid; grid-template-columns: repeat(4, 44px); justify-content: space-between; gap: 8px; max-width: 292px; padding: 12px 16px 8px; }
+@media (min-width: 540px) {
+  html[data-appearance="prism"] .pastel-swatches { grid-template-columns: repeat(8, 44px); max-width: 468px; }
+}
 html[data-appearance="prism"] #view .pastel-swatch {
   width: 32px; height: 32px; min-height: 0; padding: 0; border: 1px solid color-mix(in srgb, var(--pc-dot) 45%, transparent); border-radius: 50%; background: var(--pc); cursor: pointer;
 }

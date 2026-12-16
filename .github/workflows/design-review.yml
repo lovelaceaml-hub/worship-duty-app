@@ -1,0 +1,24 @@
+name: Worship Duty design review
+on:
+  push:
+    branches: [design/compact-controls]
+    paths-ignore: ['docs/**', '**/*.md']
+permissions:
+  contents: read
+jobs:
+  interactions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run check && npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: Browser regressions with the fake SDK
+        run: node --test --test-concurrency=4 "tests/browser/*.test.mjs"

@@ -5,6 +5,7 @@
    member is told either way. A request whose service was moved or deleted
    can only be closed; one whose service has started is past and leaves the
    list. */
+import { icon } from '../../ui/icons.js';
 import { html, plural } from '../../html.js';
 import { defineActions } from '../../actions.js';
 import { data, ui, nameOf, canonical } from '../../store.js';
@@ -72,31 +73,33 @@ export function answerForm(request, stats, { compact = false } = {}) {
   const top = compact && !choice && !refused ? ranked[0] : null;
   const disabled = working ? ' disabled' : '';
   const decline = html`<button type="button" class="ghost" data-act="request-decline" data-id="${request.id}"${disabled}>Decline</button>`;
-  const option = profile => html`<option value="${profile.memberUid}"${choice === profile.memberUid ? ' selected' : ''}>${nameOf(profile.memberName)}</option>`;
+  const picked = top ? top.memberUid : choice;
+  const option = profile => html`<option value="${profile.memberUid}"${picked === profile.memberUid ? ' selected' : ''}>${nameOf(profile.memberName)}</option>`;
   const picker = html`<select name="uid" data-change="request-choice" data-id="${request.id}" aria-label="Who takes ${dutyName(request.duty)}?"${working || !loaded ? ' disabled' : ''}>
-          <option value=""${choice ? '' : ' selected'} disabled>${!loaded ? 'Loading the ' + department + ' list…' : compact ? 'Someone else…' : 'Choose…'}</option>
+          <option value=""${picked ? '' : ' selected'} disabled>${!loaded ? 'Loading the ' + department + ' list…' : compact ? 'Someone else…' : 'Choose…'}</option>
           <option value="${OPEN}"${choice === OPEN ? ' selected' : ''}>Leave it open for now</option>
           ${ranked.length ? html`<optgroup label="Suggested">${ranked.slice(0, 3).map(option)}</optgroup>` : ''}
           ${ranked.length > 3 ? html`<optgroup label="Others who can take it">${ranked.slice(3).map(option)}</optgroup>` : ''}
         </select>`;
+  const label = approveLabel(picked, people);
+  const replacement = html`<label class="field"><span>${top ? 'Suggested replacement' : 'Replacement'}</span>${picker}</label>`;
   if (top) {
     return html`<div class="request-answer is-compact is-one-tap">
-      <div class="button-row">
-        <button type="button" class="primary" data-act="request-give" data-id="${request.id}" data-uid="${top.memberUid}"${disabled}>${working ? 'Saving…' : approveLabel(top.memberUid, people)}</button>
+      ${replacement}
+      <div class="action-pair">
+        <button type="button" class="primary" data-act="request-give" data-id="${request.id}" data-uid="${top.memberUid}" aria-label="${label}"${disabled}>${working ? 'Saving…' : 'Approve'}</button>
         ${decline}
       </div>
-      <label class="request-else"><span class="sr-only">Someone else</span>${picker}</label>
     </div>`;
   }
   return html`<form class="request-answer${compact ? ' is-compact' : ''}" data-act="request-approve" data-id="${request.id}">
-      ${compact ? html`<label class="request-else">${picker}</label>` : html`<label class="field"><span>Who takes ${dutyName(request.duty)}?</span>${picker}</label>`}
+      ${replacement}
       ${loaded && !ranked.length ? html`<p class="hint small">No one else in ${department} can take this duty then.</p>` : ''}
       ${refused ? html`<p class="card-note is-warning">${refused}
         <button type="button" class="link" data-act="request-close" data-id="${request.id}"${disabled}>Close request</button></p>` : ''}
-      <div class="button-row">
-        <button type="submit" class="primary"${working || !choice ? ' disabled' : ''}>${working ? 'Saving…' : choice ? approveLabel(choice, people) : 'Approve and replace'}</button>
+      <div class="action-pair">
+        <button type="submit" class="primary" aria-label="${label}"${working || !choice ? ' disabled' : ''}>${working ? 'Saving…' : 'Approve'}</button>
         ${decline}
-        ${compact ? '' : html`<button type="button" class="ghost" data-act="planning-open" data-service="${request.svcId}">Open service</button>`}
       </div>
     </form>`;
 }
@@ -106,8 +109,12 @@ function openCard(request, stats) {
   const working = state.busy[choiceKey(request.id)];
   if (!service) return goneCard(request, working);
   return html`<article class="card request">
-    <div class="card-title-row"><h3 class="card-subtitle">${nameOf(request.name)} · ${dutyName(request.duty)}</h3>${statusChip('pending')}</div>
-    <p class="hint">${request.worship} ${request.service}, ${shortDate(request.date)} · asked ${shortStamp(request.createdAt)}</p>
+    <div class="request-head">
+      <div><h3 class="card-subtitle">${dutyName(request.duty)}</h3>
+        <p class="hint">${nameOf(request.name)} · ${request.worship} ${request.service}, ${shortDate(request.date)}</p>
+        <small class="hint">Pending · asked ${shortStamp(request.createdAt)}</small></div>
+      <button type="button" class="tool-button" title="Open service" aria-label="Open service" data-act="planning-open" data-service="${request.svcId}">${icon('open')}</button>
+    </div>
     ${request.note ? html`<blockquote class="note">${request.note}</blockquote>` : ''}
     ${coverControl(service, request.duty, request)}
     ${answerForm(request, stats)}
