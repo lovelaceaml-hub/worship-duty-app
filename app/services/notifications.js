@@ -1,21 +1,24 @@
 /* Alerts about a member's own duties.
    - Duty changes: when the schedule gains a duty for this member since they
      last looked, or a duty they held goes to someone else, it is added to
-     "Recent updates" on My Duties and the My Duties tab gets a dot.
+     "Recent updates" on the My Duty tab, which gets a dot.
    - Reminder: once, in the 24 hours before each duty.
    With notifications turned on, both also show as phone notifications. When
    the server can reach the phone by push, it sends them instead, so they are
    not shown twice. */
 import { fb, ensureMessaging } from '../firebase.js';
-import { data, ui, feature, canonical, readJSON, writeJSON, readText, writeText } from '../store.js';
+import { data, loaded, session, ui, feature, canonical, readJSON, writeJSON, readText, writeText, onMyDuties } from '../store.js';
 import { endSession } from './session.js';
 import { renderSoon } from '../render.js';
 import { notice, banner, dismiss } from '../ui/banners.js';
 import { dutiesOf, upcoming, serviceId, startsAt, serviceClock, isUpcoming } from '../lib/services.js';
 import { shortDate, pacificNow } from '../lib/dates.js';
 import { dutyName } from '../config/duties.js';
+import { viewingAs } from './view-as.js';
+import { wantsNotification, currentPrefs, prefsKnown, onPrefsLoaded } from './notify-prefs.js';
+import { reminderDueAt } from '../lib/notify-prefs.js';
 
-let baselineNext = false;
+let scheduleConfirmed = false;
 let pushGeneration = 0;
 
 function notificationsAllowed() { return 'Notification' in window && Notification.permission === 'granted'; }
@@ -37,7 +40,14 @@ async function showNotification(title, body) {
   try { new Notification(title, { body }); } catch (_error) { /* not supported */ }
 }
 
-export function recentUpdates() { return readJSON('wds-alerts-' + ui.me, []); }
+export function recentUpdates() {
+  const updates = readJSON('wds-alerts-' + ui.me, []);
+  return Array.isArray(updates) ? updates : [];
+}
+export function lastDutyVisit() { return Number(readText('wds-duty-visit-' + ui.me, '0')) || 0; }
+export function recordDutyVisit(through) {
+  if (ui.me && through > lastDutyVisit()) writeText('wds-duty-visit-' + ui.me, String(through));
+}
 export function clearRecentUpdates() {
   writeText('wds-alerts-' + ui.me, null);
   writeText('wds-unread-' + ui.me, '0');
@@ -51,20 +61,14 @@ export function markDutiesSeen() {
 /* What a member who signs out leaves on the device about their duties. */
 export function forgetDutyAlerts(name) {
   if (!name) return;
-  ['wds-alerts-', 'wds-unread-', 'wds-seen-'].forEach(prefix => writeText(prefix + name, null));
+  ['wds-alerts-', 'wds-unread-', 'wds-seen-', 'wds-duty-visit-', 'wds-approved-seen-', 'wds-little-seen-', 'wds-little-cleared-'].forEach(prefix => writeText(prefix + name, null));
   const reminded = readJSON('wds-reminded', {});
   Object.keys(reminded).forEach(id => { if (id.startsWith(name + '|')) delete reminded[id]; });
   writeJSON('wds-reminded', reminded);
 }
 
-function dutiesChangedText(added, removed) {
-  if (added && removed) return 'Your duties changed.';
-  if (added) return added === 1 ? 'You have a new duty.' : 'You have ' + added + ' new duties.';
-  return removed === 1 ? 'You are no longer on one of your duties.' : 'You are no longer on ' + removed + ' of your duties.';
-}
-
 function checkNewDuties() {
-  if (!ui.me) return;
+  if (!ui.me || session.status !== 'verified' || viewingAs() || !scheduleConfirmed || !loaded.settings) return;
   // The member's name was fixed while they were signed in: their duties now
   // carry the new spelling, so none of this is news, and the server has
   // ended the session. They sign in again under the new name.
@@ -73,10 +77,9 @@ function checkNewDuties() {
   const current = {};
   dutiesOf(ui.me, upcoming(data.services)).forEach(item => { current[serviceId(item.service) + '|' + item.duty] = item; });
   const seen = readJSON(seenKey, null);
-  if (seen === null || baselineNext || !feature('notifications')) {
+  if (!Array.isArray(seen) || !feature('notifications')) {
     // First look on this device, a fresh sign-in, or alerts turned off:
     // remember what is there now without announcing it.
-    baselineNext = false;
     writeJSON(seenKey, Object.keys(current));
     return;
   }
@@ -93,19 +96,22 @@ function checkNewDuties() {
   writeJSON(seenKey, Object.keys(current));
   if (!fresh.length && !gone.length) return;
   const updates = recentUpdates();
+  // Several snapshots can arrive in the same millisecond. Keep the local
+  // cursor advancing even when the device clock moves backwards.
+  const t = Math.max(Date.now(), (Number(updates[0]?.t) || 0) + 1, lastDutyVisit() + 1);
   fresh.forEach(id => {
     const text = describe(current[id].duty, current[id].service);
-    updates.unshift({ t: Date.now(), txt: 'New duty: ' + text });
-    if (!pushActive()) showNotification('New duty for you', text);
+    updates.unshift({ t, serviceId: serviceId(current[id].service), dutyId: current[id].duty, change: 'added', txt: 'New duty: ' + text });
+    if (!pushActive() && wantsNotification('newDuty')) showNotification('New duty for you', text);
   });
   gone.forEach(id => {
     const [svc, duty] = id.split('|');
-    updates.unshift({ t: Date.now(), txt: 'No longer on: ' + describe(duty, services.get(svc)) });
+    updates.unshift({ t, serviceId: svc, dutyId: duty, change: 'removed', txt: 'No longer on: ' + describe(duty, services.get(svc)) });
   });
   writeJSON('wds-alerts-' + ui.me, updates.slice(0, 30));
-  if (ui.tab !== 'my') {
+  if (!onMyDuties()) {
     writeText('wds-unread-' + ui.me, String(Number(readText('wds-unread-' + ui.me, '0')) + fresh.length + gone.length));
-    banner(dutiesChangedText(fresh.length, gone.length), { id: 'duties', action: { label: 'Open My Duties', act: 'tab', data: { tab: 'my' } } });
+    // The sheep turns blue (alerts.js) and the Schedule tab shows a dot; no banner.
   }
   renderSoon();
 }
@@ -118,30 +124,41 @@ export function checkReminders() {
   const before = Object.keys(reminded).length;
   Object.keys(reminded).forEach(id => { if (Date.now() - reminded[id] > 7 * 24 * 3600 * 1000) delete reminded[id]; });
   const pruned = Object.keys(reminded).length < before;
+  // The member's reminder time (Settings) applies here too, so a "Morning
+  // of" reminder is not shown, and marked done, the day before.
+  // Until the choices are read it waits; their arrival checks again.
+  const reminderTime = currentPrefs().reminderTime;
+  if (!prefsKnown()) return;
   const due = dutiesOf(ui.me, upcoming(data.services, now)).filter(item => {
     const id = ui.me + '|' + serviceId(item.service) + '|' + item.duty;
     const start = startsAt(item.service);
-    if (reminded[id] || !(start > now && start - now < 24 * 3600 * 1000)) return false;
+    if (reminded[id] || !(start > now && now > reminderDueAt(item.service.date, start, reminderTime))) return false;
     reminded[id] = Date.now();
     return true;
   });
   if (!due.length) { if (pruned) writeJSON('wds-reminded', reminded); return; }
-  due.forEach(item => { if (!pushActive()) showNotification('Duty reminder', describe(item.duty, item.service)); });
-  banner(due.length === 1 ? 'Reminder: ' + describe(due[0].duty, due[0].service) : 'Reminder: you have ' + due.length + ' duties in the next 24 hours.', { id: 'reminder' });
+  // The member's own choice (Settings) also governs this device's own alerts.
+  if (wantsNotification('reminder')) due.forEach(item => { if (!pushActive()) showNotification('A little reminder', describe(item.duty, item.service)); });
+  banner(due.length === 1 ? 'A little reminder: ' + describe(due[0].duty, due[0].service) : 'A little reminder: you have ' + due.length + ' duties in the next 24 hours.', { id: 'reminder' });
   writeJSON('wds-reminded', reminded);
 }
 
+onPrefsLoaded(() => checkReminders());
+
 export function afterSignIn() {
-  baselineNext = true;
   checkNewDuties();
   checkReminders();
   if (notificationsOn()) registerPush();
 }
 
-export function afterScheduleChange() {
+export function afterScheduleChange(confirmed) {
+  scheduleConfirmed = confirmed;
   checkNewDuties();
   checkReminders();
 }
+
+// A restored auth session and the schedule can arrive before settings.
+export function afterDutySettings() { checkNewDuties(); }
 
 /* ---- phone push (Firebase Cloud Messaging) ---- */
 

@@ -8,11 +8,13 @@ import { renderSoon, setLeaveGuard } from '../render.js';
 import { resetDepartments } from './rosters.js';
 import { acceptPendingInvite } from './departments.js';
 import { watchRequests } from './requests.js';
+import { watchCoverAsks } from './cover.js';
 import { watchSetlists } from '../sync.js';
 import { afterSignIn, unregisterPush, forgetDutyAlerts } from './notifications.js';
 import { countOnce } from './usage.js';
 import { endViewAs, realMember } from './view-as.js';
 import { notice } from '../ui/banners.js';
+import { sendWaitingFor } from '../ui/undo.js';
 
 /* The site passcode is a light curtain for the device, not a lock: the
    schedule is readable without it, and the hash of a 4-digit code is easy to
@@ -92,6 +94,7 @@ function setMember(member, user) {
     writeText('wds-me', member.mustChangePin ? null : member.memberName);
   }
   watchRequests();
+  watchCoverAsks();
   watchSetlists(session.status === 'verified');
 }
 
@@ -117,6 +120,8 @@ export async function onAuthChange(user) {
   } catch (_error) {
     member = null;
   }
+  // Claims may arrive after another member signs in or the device signs out.
+  if (fb.auth.currentUser !== user) return;
   // A fresh sign-in reaches here twice (the auth observer, and signInWith),
   // a PIN change once; the work after a sign-in runs once per member.
   const before = session.status === 'verified' ? realMember() : null;
@@ -219,6 +224,9 @@ export async function signOut() {
   const names = [...new Set([real && real.memberName, session.member && session.member.memberName, ui.me].filter(Boolean))];
   leaving = true;
   try {
+    // A declined request or a note marked done whose Undo toast is still up
+    // is sent now, while the session can still save it.
+    await sendWaitingFor();
     await unregisterPush().catch(() => {});
     try { if (fb.auth) await fb.signOut(fb.auth); }
     catch (_error) { /* the local session is cleared below either way */ }
@@ -257,9 +265,13 @@ export function watchSessionEnd() {
   const callable = fb.callable;
   fb.callable = name => {
     const run = callable(name);
-    return payload => run(payload).catch(error => {
-      if (error && error.details && error.details.reason === 'session-ended') endSession();
-      throw error;
-    });
+    return async payload => {
+      const user = fb.auth.currentUser;
+      try { return await run(payload); }
+      catch (error) {
+        if (user && fb.auth.currentUser === user && error?.details?.reason === 'session-ended') endSession();
+        throw error;
+      }
+    };
   };
 }

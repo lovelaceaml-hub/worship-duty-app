@@ -63,8 +63,10 @@ async function renameMember(db, { from, to, newAccount, auth = null, now = Date.
   Object.keys(map).forEach(key => { if (map[key] === from) map[key] = to; });
   map[from] = to;
   delete map[to];
-  await mapRef.set({ map });
-
+  const accounts = db.collection('accounts');
+  const fromRef = accounts.doc(from);
+  const toRef = accounts.doc(to);
+  const initialTarget = await toRef.get();
   // Department name lists and leader settings.
   const departmentsRef = db.collection('app').doc('departments');
   const departmentsSnap = await departmentsRef.get();
@@ -94,13 +96,14 @@ async function renameMember(db, { from, to, newAccount, auth = null, now = Date.
 
   // Transfer the credential and retire the source name in the same transaction.
   // Concurrent PIN changes are read on retry instead of being overwritten.
-  const accounts = db.collection('accounts');
-  const fromRef = accounts.doc(from);
-  const toRef = accounts.doc(to);
   const fresh = await newAccount(to);
   const { keptUid, targetUid, merge, endTargetSessions } = await db.runTransaction(async transaction => {
     const oldSnap = await transaction.get(fromRef);
     const toSnap = await transaction.get(toRef);
+    if (toSnap.exists && !initialTarget.exists && toSnap.data()?.renamedFrom !== from) {
+      throw Object.assign(new Error('The destination member was added during the rename. Reload and review both names.'), { code: 'aborted' });
+    }
+    transaction.set(mapRef, { map });
     const oldAccount = oldSnap.exists ? oldSnap.data() || {} : null;
     const toAccount = toSnap.exists ? toSnap.data() || {} : null;
     const keptUid = uidOf(oldAccount, from);
@@ -248,9 +251,19 @@ async function renameMember(db, { from, to, newAccount, auth = null, now = Date.
     await document.ref.update({ name: to });
     counts.devices += 1;
   }
+  // Notification choices (notify-prefs.js) follow the member too.
+  for (const document of (await db.collection('notifyPrefs').get()).docs) {
+    if ((document.data() || {}).name !== from) continue;
+    await document.ref.update({ name: to });
+  }
 
   // Last, the member list: until here a failed fix can simply be run again.
-  if (!resuming) await membersRef.set(Object.assign({}, members, { list: swap(list, from, to).sort() }));
+  if (!resuming) {
+    await db.runTransaction(async transaction => {
+      const current = (await transaction.get(membersRef)).data() || {};
+      transaction.set(membersRef, { list: swap(current.list, from, to).sort() }, { merge: true });
+    });
+  }
 
   return Object.assign({ from, to }, counts);
 }

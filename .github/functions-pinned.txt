@@ -16,8 +16,15 @@ unassignDepartmentDuty
 overrideDepartmentAssignment
 saveMemberAvailability
 resolveDutyAttention
+listSwapPartners
+askToCover
+answerCoverAsk
+cancelCoverAsk
+coverAskTimeouts
 saveDepartmentAssignments
+plannerAssistant
 searchDepartmentCandidates
+createDepartmentMember
 createDepartmentInvitation
 revokeDepartmentInvitation
 acceptDepartmentInvitation

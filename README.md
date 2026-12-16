@@ -6,10 +6,24 @@ answer requests, and keep their department rosters.
 
 Live at https://lv-zion-duties.web.app.
 
+In **Manage → Departments → Add a member**, leaders can create a member in
+their department if a name search finds no exact match. Give the new member
+their temporary PIN privately. They choose a new PIN at first sign-in. Set the
+duties they can take before turning on scheduling for them.
+
+With **Swaps** on (Manage → Features; a switch that is off by default), a
+member can ask a named teammate in the same department to take a duty from My
+Duties, optionally for one of the teammate's duties in return. The teammate
+accepts or declines in My Duties, then a department leader approves or
+declines in Manage → Requests. Approval exchanges the duties through the same
+server write as any replacement (`resolveDutyAttention`), so the Sheet
+write-back and alerts follow. A swap is a `requests` document with
+`type: 'swap'` (`functions/swaps.js`, `app/services/swaps.js`).
+
 ## Quick links
 
 - Live app: https://lv-zion-duties.web.app
-- Current status and what is next: [docs/HANDOFF.md](docs/HANDOFF.md)
+- [Live Hosting version](https://lv-zion-duties.web.app/release.json) and [historical handoffs](docs/HANDOFF.md)
 - Ten performance opportunities and selected improvements: [docs/PERFORMANCE-REVIEW.md](docs/PERFORMANCE-REVIEW.md)
 - Repository: https://github.com/lovelaceaml-hub/worship-duty-app
 - Duty Sheet ("LV Zion Worship Duty Schedule"): https://docs.google.com/spreadsheets/d/17YrNykmijnJ_LQPky512X47LZUDUot3KfiWJbeWnLuQ/edit
@@ -32,7 +46,7 @@ Functions (Node 22), sign-in (member name and PIN), and push notifications.
 | `app/config/` | Departments and duties (with the names shown for older stored ones: "Sermon" shows as Opening Prayer, "Prayer of Thanks" as Thanks Prayer; the Sheet and database keep the old names), and the feature switches in Manage, Features. |
 | `app/lib/` | The rules, with no side effects: dates, services, availability, double duties, workload, Fill, requests, names. Unit tested. |
 | `app/services/` | Reads, writes and server calls: sign-in, requests, departments, notifications, feedback. |
-| `app/screens/` | One file per screen or Manage section. The Schedule is a month calendar beside the chosen day. |
+| `app/screens/` | One file per screen or Manage section. The Schedule is a week or month calendar with the chosen day's card under it. |
 | `app/ui/` | Pieces used on many screens: header, tabs, banners and toasts, cards. `replace.js` redraws a screen while keeping the member's place: focus, the caret, unsaved field values and scroll. |
 | `app/presider/` | The song planner: each service's prayers, Preparation Songs, Glory (and Thanks) and Choir song, and Copy for Signal. |
 | `styles/base.css` | The layout and structure of every screen. |
@@ -64,6 +78,13 @@ Functions (Node 22), sign-in (member name and PIN), and push notifications.
   and a line in `screen()` in `app/render.js`. A Manage section goes in
   `app/screens/manage/index.js`.
 
+## Keeping the app maintainable
+
+- When retiring a screen or action, remove its route, markup, handler, selectors, and tests for the retired behavior together. Run `npm run check` to find disconnected modules and actions. Trace dynamic classes, service worker imports, Firebase triggers, and external callers before deleting anything.
+- Keep data parsing separate from rendering and saving. Exercise the user-visible flow with a small fixture, including what happens before a leader presses **Save**. Extract a module when it has its own responsibility and tests.
+- Review weekly dependency pull requests against the release notes and lockfile diff. Check both the root package and `functions/` with `npm audit`. For a Firebase browser SDK upgrade, update the CDN URLs and verify sign-in, offline loading, and messaging together.
+- Check changes to shipped assets against `dist/` after a build. Keep screenshots, reports, and generated output outside the shipped folders. Use repository history for retired code.
+
 ## Run it on your computer
 
 ```bash
@@ -84,6 +105,15 @@ from a phone on the same network.
 
 `npm run serve` runs the app against the real database. Anything you change
 there is real.
+
+`npm run build` writes the Hosting files to `dist/`. The build and local server
+share the asset list in `scripts/hosting-files.mjs`. A build with `--out <folder>`
+requires a new or empty folder. Serve a finished build with
+`npm start -- --root dist` to test it against the fake data.
+
+The service worker keeps one complete release for offline use. It checks the
+live release marker after copying the files. If a deploy replaced the release
+during the copy, the last complete copy stays in use.
 
 ## Tests
 
@@ -122,10 +152,11 @@ npm run test:browser
   and the built files (`tests/browser/*.test.mjs`).
 - `npm run screenshots -- --out /tmp/shots` saves every screen.
 
-GitHub runs only `check` on every push to `main` and every pull request. The
-other four run when **Tests** is started by hand with `full_suite_approved`
-ticked, which needs Anthony's approval for that run; the run summary says
-which of the two happened.
+GitHub runs `check` and `build` on every push to `main` and every pull request.
+Dependabot pull requests also get focused dependency compatibility checks.
+The four full test suites run when **Tests** is started by hand with
+`full_suite_approved` ticked, which needs Anthony's approval for that run.
+The run summary reports which checks ran.
 
 ## Release
 
@@ -134,8 +165,7 @@ rules) each have their own button; the Mac commands below stay as a fallback.
 
 **From GitHub** (also works from a cloud session):
 
-- Every pushed branch except `main` gets its own 7-day preview link, shown in
-  the Actions run summary. Previews use the real data: look, do not tap.
+- App changes pushed to a working branch get a seven-day preview link in the Actions run summary. Previews use real Firebase sign-in and data, so inspect them read-only. Planner assignment proposals are browser drafts and clear on reload. Dependency-bot branches and documentation-only pushes skip preview deployment.
 - To go live, run **Firebase release** on `main`
   (https://github.com/lovelaceaml-hub/worship-duty-app/actions/workflows/firebase-release.yml).
   It runs the module check first, and the unit and browser tests too when
@@ -163,11 +193,19 @@ rules) each have their own button; the Mac commands below stay as a fallback.
   `onVercelScheduleWrite` or `worshipVercelReconcile` (the guard refuses them
   by name). One-time setup: `ops/cloud-shell/backend-deploy-wif.sh` in the
   study-room-scheduler repository (Anthony, Google Cloud Shell) prints the
-  repository variables it reads.
+  repository variables it reads. That setup is done (2026-12-15): the deploy
+  account `gh-backend-deploy` has `roles/secretmanager.viewer` on the three
+  Functions secrets (`SONG_INGEST_TOKEN`, `MEMBER_SETUP_PIN`,
+  `WORSHIP_DUTY_OPENAI_API_KEY`), because firebase-tools looks up every secret
+  the code defines on every deploy, and the custom role
+  `firestoreDatabaseMetadataReader` for reading the Firestore database. Viewer
+  sees names and versions only, never a value. The workflow checks this
+  before it deploys and names any secret the account cannot see. Its first
+  successful run deployed `plannerAssistant` (run 49453881963).
 - **Functions drift check** (weekly, read-only) compares the live Functions
   with `main` and lists the result in the run summary.
 
-**From your Mac:**
+**From your Mac** (a fallback; the GitHub buttons above do the same work):
 
 ```bash
 node scripts/release.mjs preview
@@ -186,11 +224,10 @@ Cloud Functions, when `functions/` changed. Deploy them before the app when
 the app needs the new server code.
 
 ```bash
-node scripts/deploy-functions.mjs
+node scripts/deploy-functions.mjs plannerAssistant
 ```
 
-This deploys this app's functions by name with `firebase-tools@15` (name some
-to deploy only those). Never run a bare `firebase deploy`
+This example deploys only Little Assistant. Pass the names approved for the release to deploy those functions with `firebase-tools@15`. Never run a bare `firebase deploy`
 or `firebase deploy --only functions`: the Firebase project also holds another
 app's functions (`onVercelScheduleWrite` and `worshipVercelReconcile`), and
 those commands would offer to delete them.
@@ -368,6 +405,9 @@ they exist, these duties stay in the app and are not written to the Sheet.
 - The shared PIN lives in Firebase Secret Manager as MEMBER_SETUP_PIN.
   The sign-in and PIN-change functions use it. Configure a fresh value
   privately before release. The published former values are refused.
+- A device stays signed in, even after the app or browser is closed, until
+  the member taps Sign out. The only other ends are the server ones below
+  (a PIN change elsewhere, a reset, a role change or a name fix).
 - Changing a PIN signs the member out on every other device; the device
   they changed it on stays signed in.
 - Five wrong PINs lock the account for 15 minutes, for devices the member
@@ -488,3 +528,10 @@ Sheet's own script copies them into "Raw Data".
   the service starts), a change request (to the scheduler and that
   department's leaders) and its answer, and feedback marked done (to the
   member who sent it). None for services that have started.
+- Each member's notification choices (Settings, Notifications) are in
+  `notifyPrefs/{memberId}` (`functions/notify-prefs.js`): new duties,
+  reminders, changes to their duties, requests and answers, and song
+  reminders for Presiders (a song list not confirmed 3 days before), plus
+  the reminder time, Day before or Morning of (7:00 AM Pacific; services
+  before 9:00 AM are reminded the day before). With nothing saved, alerts
+  work as before; changes to duties and song reminders start off.

@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { hasChoir, hasThanks, isFeast, hasDuty } from '../../app/lib/worship.js';
-import { nextService, upcoming, past, isUpcoming, isInProgress, isNow, dutiesOf, serviceId, startTime, serviceClock, byStart, nextChange } from '../../app/lib/services.js';
+import { nextService, upcoming, past, isUpcoming, isInProgress, isNow, dutiesOf, serviceId, startTime, serviceClock, byStart, nextChange, isSpotlit } from '../../app/lib/services.js';
 import { pacificNow } from '../../app/lib/dates.js';
 
 // 2026-09-14 is in Pacific daylight time (UTC minus 7).
@@ -112,11 +112,22 @@ test('rows without a valid date sort last and never upset the order of the other
 test('the next moment the screens change: a start, the end of Now or of three hours in progress, or midnight', () => {
   const wall = (date, time) => Date.parse(date + 'T' + time + ':00Z');
   assert.equal(nextChange(earlyAndEvening, pacific('2026-09-14', '04:00')), wall('2026-09-14', '05:00'));
-  assert.equal(nextChange(earlyAndEvening, pacific('2026-09-14', '05:00')), wall('2026-09-14', '05:20'), 'the early service stops being Now');
+  assert.equal(nextChange(earlyAndEvening, pacific('2026-09-14', '05:00')), wall('2026-09-14', '05:15'), 'the early service stops being My Duty\'s highlighted card');
+  assert.equal(nextChange(earlyAndEvening, pacific('2026-09-14', '05:15')), wall('2026-09-14', '05:20'), 'the early service stops being Now');
   assert.equal(nextChange(earlyAndEvening, pacific('2026-09-14', '05:20')), wall('2026-09-14', '08:00'), 'the early service stops being in progress');
-  assert.equal(nextChange(earlyAndEvening, pacific('2026-09-14', '08:00')), wall('2026-09-14', '19:30'));
+  assert.equal(nextChange(earlyAndEvening, pacific('2026-09-14', '08:00')), wall('2026-09-14', '09:00'), 'the next morning service is a day away and can be highlighted');
+  assert.equal(nextChange(earlyAndEvening, pacific('2026-09-14', '09:00')), wall('2026-09-14', '19:30'));
   assert.equal(nextChange(earlyAndEvening, pacific('2026-09-14', '22:30')), wall('2026-09-15', '00:00'), 'midnight');
   assert.equal(nextChange([], pacific('2026-09-14', '12:00')), wall('2026-09-15', '00:00'));
+});
+
+test('My Duty highlights a service from a day before until 15 minutes after it starts', () => {
+  const evening = earlyAndEvening[1];
+  assert.equal(isSpotlit(evening, pacific('2026-09-13', '19:29')), false, 'more than a day ahead');
+  assert.equal(isSpotlit(evening, pacific('2026-09-13', '19:30')), true, 'a day ahead');
+  assert.equal(isSpotlit(evening, pacific('2026-09-14', '19:00')), true);
+  assert.equal(isSpotlit(evening, pacific('2026-09-14', '19:44')), true);
+  assert.equal(isSpotlit(evening, pacific('2026-09-14', '19:45')), false);
 });
 
 test('the Schedule and My Duties show a service as Now for its first 20 minutes', () => {

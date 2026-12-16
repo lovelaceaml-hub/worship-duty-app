@@ -1,7 +1,9 @@
 /* The one connection to Firebase. connect() loads the SDK from Google's CDN
    and fills in `fb`; until then fb.db is null and nothing reads or writes. */
+import { draftOnly } from './preview.js';
 import { session } from './store.js';
 import { reasonText } from './lib/reasons.js';
+import { saving } from './services/saving.js';
 
 const SDK = 'https://www.gstatic.com/firebasejs/12.19.0/';
 let firebaseApp = null, messagingReady = null;
@@ -17,6 +19,11 @@ export const fb = {
   callable: null
 };
 
+/* This Firebase test channel uses live reads and keeps assignments as drafts. */
+const testReads = new Set(['verifyMemberPin', 'listDepartmentRoster', 'plannerAssistant']);
+const testOnly = () => Object.assign(new Error('This Firebase test channel keeps drafts on this device.'), { code: 'failed-precondition' });
+const testBlocked = () => Promise.reject(testOnly());
+
 export async function connect(config) {
   const [appSdk, firestore, auth, functions] = await Promise.all([
     import(SDK + 'firebase-app.js'),
@@ -25,20 +32,29 @@ export async function connect(config) {
     import(SDK + 'firebase-functions.js')
   ]);
   const app = appSdk.initializeApp(config);
+  // Ask the browser not to clear saved data (and with it the sign-in) when
+  // space runs low or the app goes unused for a while.
+  try { navigator.storage?.persist?.().catch(() => {}); } catch (_error) { /* optional */ }
   firebaseApp = app;
   const cloud = functions.getFunctions(app, 'us-central1');
   Object.assign(fb, {
     db: firestore.getFirestore(app),
-    auth: auth.getAuth(app),
+    // The sign-in is kept on the device until the member signs out (or the
+    // server ends it after a PIN reset or role change); closing the app or
+    // the tab no longer signs them out. IndexedDB first, localStorage where
+    // IndexedDB is unavailable.
+    auth: auth.initializeAuth(app, { persistence: [auth.indexedDBLocalPersistence, auth.browserLocalPersistence] }),
     doc: firestore.doc, collection: firestore.collection, query: firestore.query,
     where: firestore.where, orderBy: firestore.orderBy, limit: firestore.limit,
     onSnapshot: firestore.onSnapshot, getDoc: firestore.getDoc, getDocs: firestore.getDocs,
-    setDoc: firestore.setDoc, updateDoc: firestore.updateDoc, deleteDoc: firestore.deleteDoc,
-    writeBatch: firestore.writeBatch, runTransaction: firestore.runTransaction,
+    setDoc: draftOnly ? testBlocked : firestore.setDoc, updateDoc: draftOnly ? testBlocked : firestore.updateDoc,
+    deleteDoc: draftOnly ? testBlocked : firestore.deleteDoc,
+    writeBatch: draftOnly ? () => { throw testOnly(); } : firestore.writeBatch,
+    runTransaction: draftOnly ? testBlocked : firestore.runTransaction,
     arrayUnion: firestore.arrayUnion, arrayRemove: firestore.arrayRemove, increment: firestore.increment,
     signInWithCustomToken: auth.signInWithCustomToken, signOut: auth.signOut,
     onAuthStateChanged: auth.onAuthStateChanged,
-    callable: name => functions.httpsCallable(cloud, name)
+    callable: name => !draftOnly || testReads.has(name) ? functions.httpsCallable(cloud, name) : testBlocked
   });
 }
 
@@ -63,10 +79,15 @@ export function ensureMessaging() {
 
 export function connected() { return !!fb.db; }
 
+/* Callables that only read; every other one changes something and shows
+   the save marker (services/saving.js). */
+const READS = new Set(['verifyMemberPin', 'listDepartmentRoster', 'plannerAssistant', 'searchDepartmentCandidates', 'checkSheet']);
+
 /* Call a Cloud Function and return its data. */
 export async function call(name, payload) {
   if (!fb.callable) throw Object.assign(new Error('The app is not connected.'), { code: 'unavailable' });
-  const result = await fb.callable(name)(payload);
+  const run = () => fb.callable(name)(payload);
+  const result = await (READS.has(name) ? run() : saving(run));
   return result && result.data;
 }
 
@@ -75,7 +96,7 @@ export async function call(name, payload) {
 export async function write(run) {
   if (!fb.db) throw Object.assign(new Error('The app is not connected.'), { code: 'unavailable' });
   if (session.status !== 'verified') throw Object.assign(new Error('Sign in first.'), { code: 'unauthenticated' });
-  return run(fb);
+  return saving(() => run(fb));
 }
 
 /* Plain words for a failed call or write. A refusal from the server names

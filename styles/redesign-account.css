@@ -1,0 +1,166 @@
+/* December redesign: account. Follows docs/design/redesign-2026-12 (design boards). Loaded after prism.css.
+   Settings (Settings.dc.html): grouped white cards of rows under small labels,
+   icon tiles with chevrons, black switches, the What's new bell and popover.
+   My Duties and Availability use the same cards (Main.dc.html Week cards:
+   20px radius, 1px line, 16px padding). Colors come from the prism tokens, so
+   dark mode follows the phone. Motion is off under Reduce Motion. */
+
+html[data-appearance="prism"] {
+  --row-line: var(--hairline);
+  --tile: #f4f4f6;
+  --try-line: #e0e0e4;
+  --row-hover: #f4f4f6;
+}
+@media (prefers-color-scheme: dark) {
+  html[data-appearance="prism"] {
+    --tile: #26262b;
+    --try-line: #3a3a40;
+    --row-hover: #202024;
+  }
+}
+
+
+/* ---- shared: titles, groups, cards and rows ---- */
+
+html[data-appearance="prism"] .account-view .screen-title,
+html[data-appearance="prism"] #view > h2.screen-title { margin: 4px 0 6px; font-size: 1.875rem; font-weight: 650; letter-spacing: -.03em; line-height: 1.15; }
+html[data-appearance="prism"] .account-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+html[data-appearance="prism"] .account-head .screen-title { margin: 0; }
+html[data-appearance="prism"] .account-view.is-availability > .screen-title { margin-bottom: 4px; }
+
+html[data-appearance="prism"] .settings,
+html[data-appearance="prism"] .availability { display: flex; flex-direction: column; gap: 20px; max-width: 640px; }
+html[data-appearance="prism"] .settings-group { display: flex; flex-direction: column; gap: 8px; margin: 0; animation: rise .5s cubic-bezier(.16, 1, .3, 1) both; }
+html[data-appearance="prism"] .settings-group:nth-child(2) { animation-delay: .06s; }
+html[data-appearance="prism"] .settings-group:nth-child(3) { animation-delay: .12s; }
+html[data-appearance="prism"] .settings-group:nth-child(n+4) { animation-delay: .18s; }
+html[data-appearance="prism"] .settings-label,
+html[data-appearance="prism"] .availability .settings-label.card-subtitle { margin: 0 4px; color: var(--ink); font-size: 0.9375rem; font-weight: 600; letter-spacing: -.01em; text-transform: none; }
+html[data-appearance="prism"] .settings-card { margin: 0; padding: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); box-shadow: none; }
+html[data-appearance="prism"] .settings-foot { margin: 0 4px; color: var(--muted); font-size: 0.7812rem; line-height: 1.45; }
+html[data-appearance="prism"] .settings-note { margin: 0; padding: 12px 14px; border-top: 1px solid var(--row-line); color: var(--muted); font-size: 0.7812rem; line-height: 1.5; }
+html[data-appearance="prism"] .settings-note:first-child { border-top: 0; }
+html[data-appearance="prism"] .settings-note p { margin: 0 0 6px; }
+html[data-appearance="prism"] .settings-note p:last-child { margin: 0; }
+
+html[data-appearance="prism"] .settings-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; margin: 0; padding: 12px 14px; border: 0; border-top: 1px solid var(--row-line); border-radius: 0; background: transparent; color: var(--ink); font: inherit; text-align: left; box-shadow: none; }
+html[data-appearance="prism"] .settings-card > .settings-row:first-child,
+html[data-appearance="prism"] .settings-card > :first-child > .settings-row:first-child,
+html[data-appearance="prism"] .settings-card > .exceptions:first-child > .settings-row:first-child { border-top: 0; }
+html[data-appearance="prism"] .settings-row.is-link { cursor: pointer; transition: background-color .15s; }
+html[data-appearance="prism"] .settings-row.is-link:hover { background: var(--row-hover); transform: none; }
+html[data-appearance="prism"] .settings-row.is-link:focus-visible { outline: 2px solid var(--focus, var(--ink)); outline-offset: -2px; }
+html[data-appearance="prism"] .row-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+html[data-appearance="prism"] .row-name { color: var(--ink); font-size: 0.9062rem; font-weight: 500; line-height: 1.3; }
+html[data-appearance="prism"] .row-detail { color: var(--muted); font-size: 0.7812rem; font-weight: 400; line-height: 1.4; }
+html[data-appearance="prism"] .row-chevron { flex: none; color: #a1a1a8; transition: transform .2s cubic-bezier(.16, 1, .3, 1); }
+html[data-appearance="prism"] .settings-row[aria-expanded="true"] .row-chevron { transform: rotate(90deg); }
+html[data-appearance="prism"] .icon-tile { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: var(--tile); color: var(--ink); }
+
+/* Black switches (white on dark), with a white knob that slides. */
+html[data-appearance="prism"] :is(.settings, .reminders) input[role="switch"] { width: 46px; height: 28px; background: var(--switch-off); }
+html[data-appearance="prism"] :is(.settings, .reminders) input[role="switch"]::after { width: 22px; height: 22px; transition: transform .22s cubic-bezier(.22, 1, .36, 1), background-color .15s; }
+html[data-appearance="prism"] :is(.settings, .reminders) input[role="switch"]:checked { background: var(--ink); }
+html[data-appearance="prism"] :is(.settings, .reminders) input[role="switch"]:checked::after { transform: translateX(18px); }
+html[data-appearance="prism"] .settings .switch-row { justify-content: flex-start; }
+html[data-appearance="prism"] .settings .switch-row span { display: flex; }
+
+/* ---- Settings ---- */
+
+html[data-appearance="prism"] .settings-profile { display: flex; align-items: center; gap: 12px; padding: 14px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); animation: rise .5s cubic-bezier(.16, 1, .3, 1) both; }
+html[data-appearance="prism"] .profile-initials { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: var(--ink); color: var(--canvas); font-size: 0.9375rem; font-weight: 600; }
+html[data-appearance="prism"] .settings-profile .row-name { font-size: 1rem; font-weight: 600; }
+html[data-appearance="prism"] .settings-profile .row-detail { font-size: 0.8125rem; }
+html[data-appearance="prism"] .settings-row.is-open { border-bottom: 0; }
+html[data-appearance="prism"] .settings-form { padding: 0 14px 14px 60px; }
+html[data-appearance="prism"] .settings-form .pin-form { margin: 0; }
+html[data-appearance="prism"] .settings-form .form-error { margin: 8px 0 0; }
+html[data-appearance="prism"] .settings-sign-out { min-height: 46px; margin: 0; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: #c2332d; font-size: 0.875rem; font-weight: 600; box-shadow: none; }
+html[data-appearance="prism"] .settings-sign-out:hover { background: var(--row-hover); }
+@media (prefers-color-scheme: dark) { html[data-appearance="prism"] .settings-sign-out { color: var(--danger); } }
+
+/* ---- What's new: the bell and its popover ---- */
+html[data-appearance="prism"] .try-pill { min-height: 32px; margin: 4px 0 0; padding: 0 12px; border: 1px solid var(--try-line); border-radius: 16px; background: var(--surface); color: var(--ink); font-size: 0.7812rem; font-weight: 500; box-shadow: none; }
+html[data-appearance="prism"] .try-pill:hover { background: var(--row-hover); }
+
+/* ---- Availability ---- */
+
+html[data-appearance="prism"] .availability > .hint { margin: -8px 4px 0; }
+html[data-appearance="prism"] .availability > .hint.warn { margin: 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--subtle); color: var(--ink); }
+html[data-appearance="prism"] .availability .availability-grid { display: block; gap: 0; }
+html[data-appearance="prism"] .availability .availability-row { border: 0; border-top: 1px solid var(--row-line); border-radius: 0; background: transparent; }
+html[data-appearance="prism"] .availability .availability-row:first-child { border-top: 0; }
+html[data-appearance="prism"] .availability-label { display: flex; }
+html[data-appearance="prism"] .availability .exceptions { display: block; }
+html[data-appearance="prism"] .availability .exception { display: flex; grid-template-columns: none; padding: 10px 14px; border: 0; border-top: 1px solid var(--row-line); border-radius: 0; }
+html[data-appearance="prism"] .availability .exception .row-name { font-weight: 500; }
+html[data-appearance="prism"] .availability .exception-status { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 0.7812rem; font-weight: 500; }
+html[data-appearance="prism"] .status-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+html[data-appearance="prism"] .exception-status.is-available .status-dot { background: var(--ok); }
+html[data-appearance="prism"] .exception-status.is-unavailable .status-dot { background: var(--danger); }
+html[data-appearance="prism"] .availability .exception .link { min-height: 32px; margin: 0; padding: 0 4px; font-size: 0.8125rem; }
+html[data-appearance="prism"] .availability .exception-form { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 12px 14px 14px; border-top: 1px solid var(--row-line); background: var(--subtle); }
+html[data-appearance="prism"] .availability .exception-form > :is(input, select) { flex: 1 1 130px; min-height: 40px; border-radius: 12px; background-color: var(--surface); }
+html[data-appearance="prism"] .availability .exception-form > button { min-height: 40px; border-radius: var(--r-pill); }
+html[data-appearance="prism"] .availability .availability-unsaved { margin: 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); box-shadow: 0 10px 30px rgba(0, 0, 0, .08); }
+html[data-appearance="prism"] .availability-unsaved .primary,
+html[data-appearance="prism"] .availability-unsaved .ghost { min-height: 40px; border-radius: var(--r-pill); }
+
+/* ---- My Duties: Week-card language ---- */
+
+
+
+/* The presider's songs: a card with a black full-width pill. */
+
+/* Requests, recent updates, changes and reminders sit in the same cards. */
+html[data-appearance="prism"] :is(#view, #view .schedule-calendar.is-mine) > :is(.duty-requests, .reminders, .card:not(.duty-card):not(.song-prompt)) { margin: 0 0 14px; padding: 16px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); box-shadow: none; }
+html[data-appearance="prism"] :is(#view, #view .schedule-calendar.is-mine) > :is(.duty-requests, .reminders, .card) .card-title { margin: 0 0 8px; font-size: 1rem; font-weight: 600; letter-spacing: -.01em; }
+html[data-appearance="prism"] #view > .reminders .switch-row { padding: 10px 0; }
+html[data-appearance="prism"] #view > .reminders .button-row .ghost { min-height: 40px; border-radius: var(--r-pill); }
+html[data-appearance="prism"] :is(#view, #view .schedule-calendar.is-mine) > .duty-availability { margin: 4px 2px 16px; color: var(--muted); font-size: 0.8438rem; }
+
+/* ---- computers ---- */
+@media (min-width: 641px) {
+  html[data-appearance="prism"] .account-view.is-settings .account-head,
+  html[data-appearance="prism"] .account-view.is-availability > .screen-title { max-width: 640px; }
+  html[data-appearance="prism"] :is(#view, #view .schedule-calendar.is-mine) > :is(.duty-requests, .reminders, .duty-availability, .duty-changes, .card) { max-width: 720px; }
+}
+
+/* ---- phones ---- */
+@media (max-width: 640px) {
+
+  html[data-appearance="prism"] .settings-form { padding-left: 14px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-appearance="prism"] :is(.settings-group, .settings-profile) { animation: none !important; }
+  html[data-appearance="prism"] :is(.settings-row, .row-chevron, .settings input[role="switch"]::after, .reminders input[role="switch"]::after) { transition: none !important; }
+}
+
+/* ---- My Duties, pass 3: the department board's step list ----
+   A small date box (day over weekday) joined to the next by a thin line;
+   each service's name and time, then one bordered box of duty rows. The
+   month on the tile is for screen readers. Changes since the last visit sit
+   in a grey callout, as on the board. */
+html[data-appearance="prism"] #view .duty-time { order: 2; margin-left: auto; color: var(--muted); font-size: 0.875rem; font-weight: 500; }
+html[data-appearance="prism"] #view .duty-team { margin-top: 10px; }
+
+/* Changes since the last visit: the board's grey info callout. */
+html[data-appearance="prism"] #view .duty-changes {
+  display: block; margin: 0 0 22px; padding: 14px 16px; border: 0; border-radius: 14px; background: var(--pill); box-shadow: none;
+}
+html[data-appearance="prism"] #view .duty-changes h3 { font-size: 0.875rem; font-weight: 650; color: var(--ink); }
+html[data-appearance="prism"] #view .duty-changes-head > span, html[data-appearance="prism"] #view .duty-changes-next { color: var(--muted); font-size: 0.8125rem; }
+html[data-appearance="prism"] #view .duty-change-row { min-height: 44px; padding: 6px 0; border: 0; background: none; }
+html[data-appearance="prism"] #view li + li .duty-change-row { border-top: 1px solid color-mix(in srgb, var(--line) 70%, transparent); }
+html[data-appearance="prism"] #view .duty-change-symbol { color: var(--muted); }
+html[data-appearance="prism"] #view .duty-change-symbol svg { stroke-width: 1.8; }
+html[data-appearance="prism"] #view .duty-change-copy strong { font-weight: 600; color: var(--ink); }
+
+/* Settings and Availability light no tab. */
+html[data-appearance="prism"] nav.tabs[data-no-tab] .tab-pill { opacity: 0; }
+/* Sign out: a plain centered row, not a red card. */
+html[data-appearance="prism"] #view .settings-sign-out {
+  display: block; width: 100%; min-height: 52px; margin: 8px 0 0; border: 1px solid var(--line); border-radius: 16px;
+  background: var(--surface); color: var(--ink); font: inherit; font-size: 0.9375rem; font-weight: 600; box-shadow: none;
+}

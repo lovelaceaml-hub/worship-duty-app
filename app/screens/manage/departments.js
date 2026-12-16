@@ -7,33 +7,19 @@ import { defineActions } from '../../actions.js';
 import { data, ui, nameOf } from '../../store.js';
 import { render as redraw } from '../../render.js';
 import { notice, banner } from '../../ui/banners.js';
+import { withUndo } from '../../ui/undo.js';
 import { empty } from '../../ui/components.js';
 import { DUTY_DEFAULTS, departmentNamed, departmentOf, dutyName, dutyDefault } from '../../config/duties.js';
 import { normalizeAvailability, takesDuty, timeLabel, dutiesFor, WEEKLY_TIMES, SPECIAL_TIMES } from '../../lib/availability.js';
 import { longDate, todayISO, shortDate, shortStamp } from '../../lib/dates.js';
-import { managedDepartments, canManageDepartment, canResetPin, leadersOf, isAdmin, isPrivileged } from '../../services/access.js';
+import { canManageDepartment, canResetPin, leadersOf, isAdmin, isPrivileged } from '../../services/access.js';
 import { departments as state, roster, rosterLoaded, loadRoster, draftOf, hasDraft, editDraft, editAvailability, dropDraft } from '../../services/rosters.js';
-import { saveProfile, profileSaving, setStatus, searchMembers, addMember, addByName, missingMembers, servedDuties, resetPin, createInvite, cancelInvite, activeInvites, inviteLink, saveDutyDefault, saveManualOnly } from '../../services/departments.js';
+import { saveProfile, profileSaving, setStatus, searchMembers, addMember, createDepartmentMember, addByName, missingMembers, servedDuties, resetPin, createInvite, cancelInvite, activeInvites, inviteLink, saveDutyDefault, saveManualOnly } from '../../services/departments.js';
 import { manualOnlyIn } from '../../lib/manual-only.js';
-import { managedDepartment, setManagedDepartment } from './scope.js';
+import { managedDepartment } from './scope.js';
+import { icon } from '../../ui/icons.js';
 
 const dutiesOf = department => (departmentNamed(department) || { duties: [] }).duties;
-
-/* ---- all departments ---- */
-
-function departmentList() {
-  const names = managedDepartments().filter(name => name !== 'All');
-  return html`<div class="card department-list">${names.map(name => {
-    const department = departmentNamed(name);
-    const loaded = state.rosters[name];
-    const leaders = leadersOf(name);
-    return html`<button type="button" class="department-row" data-act="department-open" data-department="${name}" style="--dept: ${department ? department.color : 'currentColor'}">
-      <span class="department-name">${name}</span>
-      <span class="department-meta">${leaders.length ? 'Led by ' + leaders.map(nameOf).join(', ') : 'No leader set'}${loaded ? ' · ' + plural(loaded.length, 'member') : ''}</span>
-      <span class="department-go" aria-hidden="true">›</span>
-    </button>`;
-  })}</div>`;
-}
 
 /* ---- one department ---- */
 
@@ -49,7 +35,7 @@ function searchPanel(department) {
   let results = '';
   if (search && search.busy) results = html`<p class="hint">Searching…</p>`;
   else if (search && search.error) results = html`<p class="form-error">${search.error}</p>`;
-  else if (search && search.done && !search.members.length) results = html`<p class="hint">No member has that name. Check the spelling. Names come from the church's member list; if someone is missing, ask an administrator.</p>`;
+  else if (search && search.done && !search.members.length) results = html`<p class="hint">No member has that name.</p>`;
   else if (search) {
     results = html`<div class="list">${search.members.map(member => {
       const already = roster(department).some(profile => profile.memberUid === member.memberUid);
@@ -70,9 +56,11 @@ function searchPanel(department) {
     <p class="hint">For their first sign-in, tell the member to choose their name and enter 2217. The app will ask them to choose their own PIN.</p>
     <form class="inline-form" data-act="department-search" data-department="${department}">
       <input type="search" name="query" minlength="2" maxlength="80" placeholder="Name, 2 letters or more" aria-label="Member name" value="${search ? search.query : ''}" required>
-      <button type="submit" class="primary"${search && search.busy ? ' disabled' : ''}>Search</button>
+      <button type="submit" class="primary"${search && (search.busy || search.adding) ? ' disabled' : ''}>Search</button>
     </form>
     ${results}
+    ${search?.canCreate ? html`<button type="button" class="ghost" data-act="department-create-member"
+      data-department="${department}"${search.adding ? ' disabled' : ''}>${search.adding ? 'Adding…' : 'Create member: ' + search.query}</button>` : ''}
     <h3 class="card-subtitle">Invite link</h3>
     <p class="hint">Send a link instead. Whoever opens it and signs in joins ${department}. A link works for 7 days and only once. Then choose the duties they can take in their profile.</p>
     ${activeInvites(department).map(invite => html`<div class="invite">
@@ -136,7 +124,7 @@ const isNew = profile => Number(profile.createdAt) > Date.now() - 14 * 864e5;
 function memberRow(department, profile) {
   const waiting = notReady(profile);
   const summary = waiting || ('Can be scheduled · ' + plural(profile.eligibleDuties.length, 'duty', 'duties'));
-  return html`<button type="button" class="member-row${profile.status === 'inactive' ? ' is-inactive' : ''}" data-act="department-member" data-uid="${profile.memberUid}">
+  return html`<button type="button" class="member-row${profile.status === 'inactive' ? ' is-inactive' : ''}" data-act="department-member" data-uid="${profile.memberUid}" data-vt="member-${profile.memberUid}">
     <span class="member-open">
       <span class="member-name">${nameOf(profile.memberName)}</span>
       <span class="member-tags">${leadersOf(department).includes(profile.memberName) ? html`<span class="tag">Leader</span>` : ''}
@@ -152,21 +140,18 @@ function memberRow(department, profile) {
 function departmentRoster(department) {
   loadRoster(department);
   const canEdit = canManageDepartment(department);
-  // Only administrators have the list of every department to go back to.
-  const back = managedDepartments().includes('All') ? html`<button type="button" class="link" data-act="department-list">All departments</button>` : '';
   if (!rosterLoaded(department)) {
     return state.errors[department]
-      ? html`${back}<section class="card"><p class="form-error">${state.errors[department]}</p>
+      ? html`<section class="card"><p class="form-error">${state.errors[department]}</p>
         <button type="button" class="primary" data-act="department-retry" data-department="${department}">Try again</button></section>`
-      : html`${back}${empty('Loading the ' + department + ' roster…')}`;
+      : empty('Loading the ' + department + ' roster…');
   }
   const people = roster(department);
   // Members who still need setting up come first.
   const active = people.filter(profile => profile.status === 'active').sort((a, b) => !notReady(a) - !notReady(b));
   const archived = people.filter(profile => profile.status !== 'active');
-  return html`${back}
-    <h2 class="screen-title">${department}</h2>
-    <p class="hint"><strong>Leaders:</strong> ${leadersOf(department).map(nameOf).join(', ') || 'none set'}</p>
+  return html`
+    <p class="hint department-leaders"><strong>Leaders:</strong> ${leadersOf(department).map(nameOf).join(', ') || 'none set'}</p>
     ${defaultsPanel(department, canEdit)}
     ${canEdit ? missingPanel(department) : ''}
     ${canEdit ? searchPanel(department) : ''}
@@ -223,8 +208,8 @@ function memberProfile(department, uid) {
   // Only administrators reset the PIN of a leader, an administrator or a song
   // editor, or of someone inactive here (the server counts active members only).
   const reset = canResetPin(profile.memberName, department) && (isAdmin() || (!inactive && !isPrivileged(profile.memberName)));
-  return html`<button type="button" class="link" data-act="department-member-back">Back to ${department}</button>
-    <h2 class="screen-title">${nameOf(profile.memberName)} <span class="status profile-status${inactive ? ' is-inactive' : ''}">${inactive ? 'Inactive' : 'Active'}</span></h2>
+  return html`<button type="button" class="back-link" data-act="department-member-back">${icon('chevron-left')}Back to ${department}</button>
+    <h2 class="screen-title" data-vt="member-${uid}">${nameOf(profile.memberName)} <span class="status profile-status${inactive ? ' is-inactive' : ''}">${inactive ? 'Inactive' : 'Active'}</span></h2>
     ${lastChange(profile)}
     ${canEdit || reset ? html`<div class="button-row profile-actions">
       ${canEdit ? html`<button type="button" class="ghost small" data-act="department-status" data-status="${inactive ? 'active' : 'inactive'}"${saving ? ' disabled' : ''}>${inactive ? 'Make active' : 'Make inactive'}</button>` : ''}
@@ -268,7 +253,7 @@ function memberProfile(department, uid) {
 
 export function render() {
   const department = managedDepartment();
-  if (department === 'All') return departmentList();
+  if (department === 'All') return empty('Choose a department on Manage home.');
   if (ui.departmentView && ui.departmentView.department === department) return memberProfile(department, ui.departmentView.uid);
   return departmentRoster(department);
 }
@@ -286,14 +271,6 @@ async function copy(text, done) {
 const openProfile = (department, uid) => { ui.departmentView = { department, uid }; redraw(); window.scrollTo({ top: 0 }); };
 
 defineActions({
-  'department-open': {
-    allowed: el => managedDepartments().includes(el.dataset.department),
-    run: el => { if (setManagedDepartment(el.dataset.department)) redraw(); }
-  },
-  'department-list': {
-    allowed: () => managedDepartments().includes('All'),
-    run: () => { if (setManagedDepartment('All')) redraw(); }
-  },
   'department-retry': el => { loadRoster(el.dataset.department, true); },
   'duty-default': {
     allowed: el => canManageDepartment((departmentOf(el.dataset.duty) || {}).name),
@@ -311,6 +288,17 @@ defineActions({
     }
   },
   'department-search-page': { allowed: editing, run: el => searchMembers(state.search.department, state.search.query, Number(el.dataset.page)) },
+  'department-create-member': {
+    allowed: el => editing() && el.dataset.department === managedDepartment(),
+    run: async el => {
+      const search = state.search;
+      const department = el.dataset.department;
+      if (search?.department !== department || !search.canCreate || search.adding) return;
+      if (!confirm('Create a member named ' + search.query + ' and add them to ' + department + '?')) return;
+      const profile = await createDepartmentMember(search);
+      if (profile && managedDepartment() === department) openProfile(department, profile.memberUid);
+    }
+  },
   'department-add': {
     allowed: editing,
     run: async el => {
@@ -349,9 +337,10 @@ defineActions({
       const { department, uid } = current();
       const profile = draftOf(department, uid);
       if (!profile) return;
-      if (el.dataset.status === 'inactive' &&
-        !confirm('Make ' + nameOf(profile.memberName) + ' inactive in ' + department + '? Fill and the planner stop offering them. They keep the duties they already have.')) return;
-      setStatus(department, uid, el.dataset.status);
+      const status = el.dataset.status, before = profile.status || 'active';
+      if (status === before) return;
+      withUndo(nameOf(profile.memberName) + (status === 'inactive' ? ' is inactive in ' + department + ' now.' : ' is active again.'),
+        () => setStatus(department, uid, status, { quiet: true }), () => setStatus(department, uid, before, { quiet: true }));
     }
   },
   'department-reset-pin': {

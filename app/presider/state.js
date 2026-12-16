@@ -1,12 +1,15 @@
 /* The song planner's own state. Songs come from song-seed.js (replaced by
    the published song list when it loads), song lists from setlists/*, and
    times sung from songStats/*. The schedule itself is the app's. */
-import { readText, onMemberChange } from '../store.js';
+import { onMemberChange } from '../store.js';
 
-export const SECTIONS = ['home', 'library', 'services', 'history'];
-export const SECTION_NAMES = { home: 'Home', library: 'Library', services: 'Services', history: 'History' };
+/* Home is the one place songs are picked (Anthony, 2026-12-12): the
+   separate Library section was folded into it. */
+export const SECTIONS = ['home', 'services', 'history'];
+export const SECTION_NAMES = { home: 'Home', services: 'Services', history: 'History' };
 
 export const planner = {
+  drafts: { setlists: {} },
   songs: [],        // [{ id, number, category, title, durationSec }]
   songById: {},
   setlists: {},     // id -> setlist
@@ -19,28 +22,26 @@ export const planner = {
    to start fresh. */
 const start = () => ({
   section: 'home',
-  scope: 'mine',          // Home: 'mine' or 'all'
-  scopeChosen: false,     // the member picked one (a song editor with no Presider duty starts on 'all')
-  setlist: null,          // id of the song list open in the Library
+  guide: null,            // Home: id of the service being planned (the member's next Presider service when unset)
+  step: null,             // Home: { id, step } once the member moves between Pick, Confirm and Share
+  stepEnter: false,       // a step was just opened, so it rises in
+  pick: '',               // Home: the "Number, title or lyrics" search
+  category: 'All',        // Home: the song category the list is filtered to
+  filterOpen: false,      // Home: the category choices are showing
+  copied: null,           // id of the list copied for Signal a moment ago
   slot: null,             // 'glory', 'thanks' or 'choir' while picking that song
   runsheet: null,         // id of the service shown full screen
   otherDate: false,       // "Plan another date" form open
-  search: '',
-  category: 'All',
-  sort: 'number',
-  page: 0,                // first 100-song group shown
-  more: 0,                // groups added below it by scrolling
-  openSong: null,
+  ageOpen: null,
   songsShown: {},         // service id -> songs shown or hidden on its card
   showPast: false,
   backfill: null,         // { songId, date } while adding a past date
-  helpHidden: readText('nss-help-dismissed') === '1'
+  historyMonth: null,     // History: the month picked on the chart, 'YYYY-MM'
+  historySort: { key: 'times', dir: 'asc' }, // History: how the song table is sorted
+  historyCategory: null,  // History: the category the song table is narrowed to
+  historyAll: false,      // History: every song in the table, not just the first 15
+  justConfirmed: null     // id of the list confirmed a moment ago, for the drawn check
 });
 
 export const view = start();
 onMemberChange(() => Object.assign(view, start()));
-
-/* Plain values the planner shows in several places. */
-export const RECENT_DAYS = 28;
-export const PAGE_SIZE = 100;
-export const SORTS = [['number', 'Number'], ['times', 'Times sung'], ['last', 'Longest since sung'], ['duration', 'Length']];
