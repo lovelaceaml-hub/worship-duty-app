@@ -158,6 +158,11 @@ misses any shipped dependency. The release guard runs against clean source
 fixtures. A checkout containing local Functions configuration still fails
 the real release guard by design.
 
+The [page-by-page design review](docs/reviews/2026-12-15-design-review.md)
+uses fictional data. You can approve each proposed layout, try adjustments
+and copy your feedback. The review branch skips automatic Hosting previews
+because the normal branch preview connects to real member records.
+
 To compare the same fake records on a phone and a desktop, run both
 walkthroughs. Each covers 39 screen states including Tasks, Help, View as
 and Your serving.
@@ -172,11 +177,6 @@ Use `--only tasks` to save just the matching screenshots. For a stamped
 build, add `--root dist`. The harness serves the files with fake Firebase.
 The [layout tests](tests/browser/design-consistency.test.mjs) also check
 narrow screens, enlarged text, keyboard focus and the tablet breakpoint.
-
-The [compact layout review](docs/reviews/2026-12-15-design-review.md)
-covers reusable controls, the screen inventory, test results and steps
-to build the offline before-and-after comparison. Use that comparison
-for design review. The standard Hosting preview uses real member records.
 
 GitHub runs `check` and `build` on every push to `main` and every pull request.
 Dependabot pull requests also get focused dependency compatibility checks.
