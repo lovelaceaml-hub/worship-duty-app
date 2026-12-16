@@ -4,7 +4,7 @@ The deployed Hosting commit is available in the [live release record](https://lv
 
 ## December 16, 2026 page review
 
-The [page-by-page reviewer](reviews/2026-12-15-design-review.md#review-one-page-at-a-time) runs on the separate fictional phone channel. It saves decisions in the reviewer's browser. Use the copied review to identify the pages to revise. Page approvals are design feedback only. Keep the proposal off production pending explicit release approval.
+The [page-by-page reviewer](reviews/2026-12-15-design-review.md#private-feedback-in-firebase) uses the separate fictional phone channel. Read synced decisions with `node tests/design/read-review.mjs` on the signed-in project machine. The offline build still works without Firebase. Page approvals are design feedback only. Keep the proposal off production pending explicit release approval.
 
 ## December 15, 2026 layout proposal, awaiting review
 
