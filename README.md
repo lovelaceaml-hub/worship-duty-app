@@ -11,14 +11,13 @@ their department if a name search finds no exact match. Give the new member
 their temporary PIN privately. They choose a new PIN at first sign-in. Set the
 duties they can take before turning on scheduling for them.
 
-With **Swaps** on (Manage → Features; a switch that is off by default), a
-member can ask a named teammate in the same department to take a duty from My
-Duties, optionally for one of the teammate's duties in return. The teammate
-accepts or declines in My Duties, then a department leader approves or
-declines in Manage → Requests. Approval exchanges the duties through the same
-server write as any replacement (`resolveDutyAttention`), so the Sheet
-write-back and alerts follow. A swap is a `requests` document with
-`type: 'swap'` (`functions/swaps.js`, `app/services/swaps.js`).
+With **Swaps** enabled in Manage → Features (off by default), a member can open
+**My Duty** and ask a named teammate in the same department to take a duty
+or trade for one of theirs. The teammate accepts or declines in **My Duty**.
+A department leader then approves or declines in **Manage → Requests**.
+Approval uses the same server write as a replacement (`resolveDutyAttention`),
+so the Sheet and alerts follow. A swap is a `requests` document with
+`type: 'swap'` (`functions/swaps.js` and `app/services/swaps.js`).
 
 ## Quick links
 
@@ -188,6 +187,9 @@ rules) each have their own button; the Mac commands below stay as a fallback.
 **From GitHub** (also works from a cloud session):
 
 - App changes pushed to a working branch get a seven-day preview link in the Actions run summary. Previews use real Firebase sign-in and data, so inspect them read-only. Planner assignment proposals are browser drafts and clear on reload. Dependency-bot branches and documentation-only pushes skip preview deployment.
+- After a branch is merged, retire its preview when review is complete.
+  See [preview and branch cleanup](docs/reviews/2026-12-15-duty-integrity.md#preview-and-branch-cleanup)
+  for the branch mapping and checks to protect active work.
 - To go live, run **Firebase release** on `main`
   (https://github.com/lovelaceaml-hub/worship-duty-app/actions/workflows/firebase-release.yml).
   It runs the module check first, and the unit and browser tests too when
@@ -362,9 +364,11 @@ on every pair and three of duties.
 
 ## Change requests and flagged duties
 
-- A member asks for a change from My Duties. The duty then says "Asked. You
-  stay on this duty until your leader answers.", and the member can withdraw
-  the request while it waits. A member can ask only about their own duty.
+- In **My Duty**, swipe left on your duty on a phone or open the duty
+  card on a computer. Choose **Can't make it**, add an optional note and
+  select **Send request**. The card shows **Request sent** and **Withdraw**.
+  You remain assigned until a leader answers. You can only request a
+  change for yourself.
 - The department's leaders answer in Manage, Requests: give the duty to
   someone (suggested people first, then everyone who can take it), leave it
   open, or decline (the member stays on). The button says what Approve does.
@@ -408,7 +412,7 @@ Sanctuary #1 and #2. It plans, fills and takes requests like every other
 department. A member whose only department is Children's Teachers (no other
 department list and no other duty in the schedule) sees only Children's
 Teachers duties: the Schedule has no department filter for them, a search
-finds only that department, and "Who else is serving" on My Duties lists only
+finds only that department, and "Who else is serving" on My Duty lists only
 it. Anyone who also serves in another department, and every leader, song
 editor and administrator, sees everything (`onlyDepartment()` in
 `app/services/access.js`; `SEPARATE_DEPARTMENTS` in `app/config/duties.js`).

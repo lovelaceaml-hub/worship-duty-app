@@ -66,6 +66,11 @@ test('How the app works pages through four cards, opens its questions, and is re
   assert.equal(await page.locator('#view .help-back').isDisabled(), true);
   await page.locator('#view .help-next').click();
   assert.equal(await current(), 'Your duties');
+  assert.equal(await page.locator('#view .help-slide:not([inert]) .help-mini-pill').innerText(), "Can't make it");
+  const steps = await page.locator('#view .help-howto').first().innerText();
+  assert.match(steps, /Swipe left/i);
+  assert.match(steps, /computer, open the duty card/i);
+  assert.match(steps, /Send request/i);
   await page.locator('#view .help-dot').nth(2).click();
   const colors = page.locator('#view .help-colors');
   assert.equal(await colors.locator('li').count(), 6);
@@ -76,7 +81,8 @@ test('How the app works pages through four cards, opens its questions, and is re
   const text = await page.locator('#view .help').innerText();
   assert.doesNotMatch(text, /swap|reminder/i, 'nothing about swaps or reminder times');
   await page.locator('#view .help-faq').first().click();
-  await page.locator('#view .help-answer', { hasText: 'Open My Duty, tap your duty' }).waitFor();
+  const answer = await page.locator('#view .help-answer').innerText();
+  assert.match(answer, /Open My Duty.*Swipe left.*computer.*Can't make it.*Send request/is);
   await page.locator('#view .help-ask').click();
   await page.locator('#schedule-assistant-dialog[open]').waitFor();
   assert.deepEqual(errors, []);

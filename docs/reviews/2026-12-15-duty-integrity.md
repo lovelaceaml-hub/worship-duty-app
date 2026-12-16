@@ -1,12 +1,12 @@
 # LV Zion Worship Duty review, December 15, 2026
 
-**849 passing local tests, zero failures or skips in the final results.** The work started on the review branch `codex/duty-integrity-review`. The functional changes are in `1fb3b5c`, the design pass in `5aea97d` and the save and scheduling fixes in `c82c751`. The follow-up layout changes cover the Linux browser findings below. The base is `59ff9f3` on main. During the review, production Hosting, Functions, Firestore rules, the Sheet and member records were unchanged.
+**[PR #94](https://github.com/lovelaceaml-hub/worship-duty-app/pull/94) shipped as [release `r1797385126769`](#production-verification).** All 849 tests passed locally and on GitHub before the final unused code cleanup. The work started on the review branch `codex/duty-integrity-review`. The functional changes are in `1fb3b5c`, the design pass in `5aea97d` and the save and scheduling fixes in `c82c751`. The follow-up layout changes cover the Linux browser findings below. The base is `59ff9f3` on main. During the review, production Hosting, Functions, Firestore rules, the Sheet and member records were unchanged.
 
 ## What was checked
 
 At the start of the review, the [live release marker](https://lv-zion-duties.web.app/release.json) identified writable release `r1797369438888` from `9c84197`. The intervening commits on main changed documentation only. I built that release from a clean archive with the published stamp. All 189 hosted static files matched the rebuild byte for byte. The release marker stayed the same through the comparison.
 
-The [read-only backend comparison](https://github.com/lovelaceaml-hub/worship-duty-app/actions/runs/49688670921) found that all 44 Functions managed by this repository matched main. Two other Functions in the shared project have a different owner and are excluded by that workflow. The live Firestore rules read was denied. The emulator results below cover the proposed rules only.
+The [read-only backend comparison](https://github.com/lovelaceaml-hub/worship-duty-app/actions/runs/49688670921) found that all 44 Functions managed by this repository matched main. Two other Functions in the shared project have a different owner and are excluded by that workflow. The first attempt to inspect the previous live rules was denied. The emulator exercised the proposed rules. After deployment, a separate read through the Firebase CLI account verified the released rules.
 
 The review covered the browser module graph, screens and actions, service worker and offline storage, sign-in and role changes, scheduling, department workflows, member availability, requests, covers, swaps, assistant, songs, exports, notifications, Sheet sync, calendars, Functions, Firestore rules, dependency locks, CI and release scripts. Automated checks covered the full module graph and shipped files. Manual review concentrated on code where one action spans users, documents, or systems.
 
@@ -73,9 +73,25 @@ The [full GitHub run on `15a10ed`](https://github.com/lovelaceaml-hub/worship-du
 
 The offline comparison includes an additional Manage example with 22-pixel text in a wider font. At a 320-pixel viewport the original page measured 372 pixels across and the new one measured 320 in both themes. See the [branch test runs](https://github.com/lovelaceaml-hub/worship-duty-app/actions/workflows/tests.yml?query=branch%3Acodex%2Fduty-integrity-review) for cloud results. The Hosting preview has a separate workflow.
 
-## Hosting preview
+## Production verification
 
-The [preview workflow](https://github.com/lovelaceaml-hub/worship-duty-app/actions/runs/49688229983) reached the Firebase Hosting channel quota. All 50 temporary channels were occupied. The initial review used local builds and fake records for screenshots and browser tests. The release cleanup checks each branch against merged changes, open pull requests and current channel versions before retiring its temporary preview.
+[PR checks](https://github.com/lovelaceaml-hub/worship-duty-app/actions/runs/49693801801) and the [main build](https://github.com/lovelaceaml-hub/worship-duty-app/actions/runs/49694002486) passed. The merged tree at `5c613fe` was identical to the reviewed tree at `c52b88f`. The release workflows ran focused checks. The 849-test result belongs to the separate full run above.
+
+| Check | Evidence |
+| --- | --- |
+| [Backend release](https://github.com/lovelaceaml-hub/worship-duty-app/actions/runs/49694080981) | All 44 named Function updates succeeded. The Firestore rules compiled and were published. |
+| [Deployed Functions](https://github.com/lovelaceaml-hub/worship-duty-app/actions/runs/49694476908) | Source files matched for 44 of 44. The two Functions owned elsewhere were outside the deployment. |
+| Firestore rules | The active default rules matched [the release file](https://github.com/lovelaceaml-hub/worship-duty-app/blob/5c613fe/firestore.rules) byte for byte. The SHA-256 was `0e3f33ffa24bbba39ba18e1f702ce736cf4e1de57b22a361cd124213b18b5bcd`. |
+| [Hosting release](https://github.com/lovelaceaml-hub/worship-duty-app/actions/runs/49694471865) | The [release marker](https://lv-zion-duties.web.app/release.json) showed `r1797385126769` at `5c613fe` with maintenance and draft mode off. The calendar returned HTTP 200 and `text/calendar`. |
+| Static assets | Rebuilt the merged tree with the production release stamp. All 191 static files matched the public site byte for byte. The marker was unchanged before and after comparison. |
+
+## Preview and branch cleanup
+
+The [initial preview](https://github.com/lovelaceaml-hub/worship-duty-app/actions/runs/49688229983) hit the 50-channel limit. Removing 49 obsolete previews freed space for the [successful review preview](https://github.com/lovelaceaml-hub/worship-duty-app/actions/runs/49693762680). The preview attached to the open PR #71 was retained. The review preview was retired after merge.
+
+A verified Git bundle preserved the original branch tips before cleanup. Of 48 old remote branches retired, 13 had been merged directly or by PR, 29 were part of the December redesign in PR #76, two matched merged trees and four were closed, superseded proposals. The six branches with open PRs and the separate sync source were retained.
+
+For future cleanups, match each branch to the output of `bash .github/scripts/deploy-guard.sh channel "$branch"`. Check the site, current preview release, open PRs, exact branch tip and merged tree before removal. A squash merge can hide ancestry. Preserve active work, `live` and `design-gallery-review`. For this shared Firebase project, scope every Hosting command to site and project `lv-zion-duties`.
 
 ## Release boundaries
 
