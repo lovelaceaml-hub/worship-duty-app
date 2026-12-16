@@ -9,6 +9,14 @@ html[data-appearance="prism"] .app > .header > .menu-button { grid-column: 1; ju
 html[data-appearance="prism"] .app > .header > .header-title { grid-column: 2; justify-self: center; }
 html[data-appearance="prism"] .app > .header > .header-tools { grid-column: 3; justify-self: end; }
 
+@media (min-width: 768px) {
+  html[data-appearance="prism"] .header :is(.brand-screen, .sync-status.is-live) { display: none; }
+  html[data-appearance="prism"] .app > .header > .menu-button { grid-row: 1; }
+  html[data-appearance="prism"] .app > .header > .header-title {
+    grid-column: 1; grid-row: 1; justify-self: start; margin-left: 52px;
+  }
+}
+
 /* ---- My Duty: room under the header, flat date boxes and cards ---- */
 html[data-appearance="prism"] #view .schedule-calendar.is-mine > :first-child { margin-top: 14px; }
 html[data-appearance="prism"] .duty-tl-box { box-shadow: none !important; animation: none !important; }

@@ -1,8 +1,7 @@
-/* The small save marker beside the header's sync status. Every write goes
+/* The save marker in the header or notification area. Every write goes
    through saving(): firebase.js wraps direct Firestore writes and the Cloud
-   Functions that change something. The screen has already changed (each
-   write path updates the store first), so the marker only says where the
-   change is:
+   Functions that change something. The marker tracks delivery separately
+   from the screen, which may already show the change.
 
      Saving…                              a write is on its way
      Saved ✓                              all of them arrived (fades)
@@ -87,10 +86,8 @@ const WORDS = {
   failed: 'Not saved'
 };
 
-/* Beside the header's sync status when the header shows; where it does not
-   (a phone's Manage pages have their own top bar), docked in that bar's
-   right end, so it never floats over a card. Only with neither does it sit
-   in the toast stack. */
+/* Wide layouts put tabs over the title slot. Use the toast area there
+   and for the longer offline message. A phone subpage has its own bar. */
 function marker() {
   if (typeof document === 'undefined' || !document.body) return null;
   let el = document.querySelector('.save-marker');
@@ -104,8 +101,9 @@ function marker() {
   }
   const sync = document.querySelector('.header [data-slot="sync"]');
   const title = sync && sync.parentElement;
-  const inHeader = !!title && title.getBoundingClientRect().width > 0;
-  const bar = !inHeader && document.querySelector('#view .manage-bar-action');
+  const compact = state !== 'offline' && window.matchMedia('(max-width: 767px)').matches;
+  const inHeader = compact && !!title && title.getBoundingClientRect().width > 0;
+  const bar = compact && !inHeader && document.querySelector('#view .manage-bar-action');
   const toasts = document.getElementById('toasts');
   if (inHeader) { if (el.previousElementSibling !== sync) sync.after(el); }
   else if (bar) { if (el.parentElement !== bar) bar.prepend(el); }
@@ -118,8 +116,8 @@ function marker() {
 function paint() {
   const now = next();
   clearTimeout(fade);
-  const el = marker();
   state = now;
+  const el = marker();
   if (!el) return;
   if (now === 'idle') { el.hidden = true; return; }
   el.hidden = false;
@@ -149,6 +147,7 @@ export function syncSaving() {
 }
 
 if (typeof window !== 'undefined') {
+  window.addEventListener('resize', syncSaving);
   // Going offline or back changes what a write in flight is waiting for.
   window.addEventListener('offline', () => { if (active || waiting) paint(); });
   window.addEventListener('online', () => { if (active || waiting) paint(); });

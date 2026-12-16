@@ -133,13 +133,14 @@ export function details(service, context) {
       ${ui.manageReturn?.serviceId === id && ui.manageReturn.department === managedDepartment() ? html`<button type="button" class="link" data-act="plan-back-checks">Back to checks</button>` : ''}
       ${ui.scheduleReturn?.serviceId === id && ui.scheduleReturn.department === managedDepartment() ? html`<button type="button" class="link" data-act="plan-back-schedule">Back to ${ui.scheduleReturn.tab === 'my' ? 'My Duty' : 'Schedule'}</button>` : ''}
       <button type="button" class="link" data-act="plan-close">Close</button></div>
-    ${upcoming ? '' : html`<p class="hint">This service has started, so it shows what happened and nothing here can be changed.</p>`}
+    ${upcoming ? '' : html`<p class="hint">This service has started. Its details and assignments are read-only.</p>`}
     ${upcoming && (admin || songs) ? html`<div class="field-grid">
       ${admin ? html`${input('Date', html`<input type="date" value="${service.date}" data-change="service-field" data-service="${id}" data-field="date">`)}
         ${input('Time', html`<input type="time" value="${service.time}" data-change="service-field" data-service="${id}" data-field="time">`)}
         ${input('Worship', worshipControl(service.worship || 'Sabbath Day', html`data-change="service-field" data-service="${id}" data-field="worship"`))}` : ''}
       ${songs ? input('Choir song', html`<input type="text" value="${service.choirSong || ''}" placeholder="e.g. 311 I Repent of My Sin" data-change="service-field" data-service="${id}" data-field="choirSong">`) : ''}
     </div>` : (service.choirSong ? html`<p class="hint">Choir song: ${service.choirSong}</p>` : '')}
+    ${upcoming && admin ? html`<p class="hint">Changing the date moves assignments. Requests and song lists stay with the original date.</p>` : ''}
     ${upcoming && !draftOnly ? replacementPanel(service) : ''}
     ${upcoming && !draftOnly ? doubleDutyNotes(service) : ''}
     ${showsPrayers() && prayers(service) ? html`<p class="plan-praying">Praying: ${prayers(service)}</p>` : ''}

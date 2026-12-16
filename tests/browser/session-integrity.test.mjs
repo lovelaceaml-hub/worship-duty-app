@@ -157,3 +157,69 @@ test('the song catalog retries a failed request and shares one successful downlo
   assert.equal(requests, 2);
   assert.deepEqual(result, { first: ['rejected', 'rejected'], ready: true, scripts: 1, styles: 1 });
 });
+
+test('a double-duty decision merges other marks and cannot approve a changed combination', async t => {
+  const page = await signedIn(t);
+  const result = await page.evaluate(async () => {
+    const { markDoubleDuty } = await import('/app/services/schedule.js');
+    const fake = window.__fake;
+    const path = 'schedule/2026-07-11_morning';
+    const old = fake.get(path);
+    const other = { 'S. Leah': ['Usher Door', 'Usher Front'] };
+    fake.set(path, { ...old, conflictOk: other });
+    await markDoubleDuty(old, 'B. Adam', true);
+    const saved = fake.get(path);
+    await markDoubleDuty(old, 'B. Adam', false);
+    const cleared = fake.get(path);
+    const changed = { ...cleared.assignments, 'Media Booth #2': 'B. Adam' };
+    fake.set(path, { ...cleared, assignments: changed });
+    await markDoubleDuty(old, 'B. Adam', true);
+    return { other, saved: saved.conflictOk, cleared: cleared.conflictOk, after: fake.get(path).conflictOk };
+  });
+  assert.deepEqual(result.saved, { ...result.other, 'B. Adam': ['Presider', 'Media Booth #1'] });
+  assert.deepEqual(result.cleared, result.other);
+  assert.deepEqual(result.after, result.other);
+});
+
+test('a failed delete cannot resurrect a stale service over a newer snapshot', async t => {
+  const page = await signedIn(t);
+  const times = await page.evaluate(async () => {
+    const { deleteService } = await import('/app/services/schedule.js');
+    const { data } = await import('/app/store.js');
+    const { fb } = await import('/app/firebase.js');
+    const original = fb.deleteDoc;
+    const late = Promise.withResolvers();
+    fb.deleteDoc = () => late.promise;
+    const service = data.services.find(row => row.date === '2026-07-11' && row.service === 'Morning');
+    const pending = deleteService(service);
+    data.services = [...data.services, { ...service, time: '08:22' }];
+    late.reject(Object.assign(new Error('Test failure'), { code: 'unavailable' }));
+    await pending;
+    fb.deleteDoc = original;
+    return data.services.filter(row => row.date === '2026-07-11' && row.service === 'Morning').map(row => row.time);
+  });
+  assert.deepEqual(times, ['08:22']);
+});
+
+test('a late service creation or duty-pair response cannot navigate or replace the next member’s settings', async t => {
+  const page = await signedIn(t);
+  const result = await page.evaluate(async () => {
+    const { addService, setOkPair } = await import('/app/services/schedule.js');
+    const { startViewAs } = await import('/app/services/view-as.js');
+    const { data } = await import('/app/store.js');
+    const { fb } = await import('/app/firebase.js');
+    const late = Promise.withResolvers(), added = Promise.withResolvers();
+    const saved = { callable: fb.callable, runTransaction: fb.runTransaction };
+    fb.callable = () => () => late.promise;
+    fb.runTransaction = () => added.promise;
+    const pair = setOkPair(['Media Booth #1', 'Translation #1'], true);
+    const made = addService({ date: '2026-08-20', time: '11:00', service: 'Morning' });
+    Object.assign(fb, saved);
+    const switched = startViewAs('B. Amos');
+    data.settings.okPairs = ['newer choice'];
+    late.resolve({ data: { okPairs: ['old choice'] } });
+    added.resolve();
+    return { switched, pair: await pair, made: await made, current: data.settings.okPairs };
+  });
+  assert.deepEqual(result, { switched: true, pair: false, made: null, current: ['newer choice'] });
+});

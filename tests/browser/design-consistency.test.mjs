@@ -131,3 +131,27 @@ test('The active Help card stays readable after increasing text size without a r
   }, null, { timeout: 2000 });
   await fits(page, '.help-slide:not([inert]), .help-colors li');
 });
+
+test('a save stays in view across the desktop tabs and the phone header', async t => {
+  const page = await open(t, { viewport: DESKTOP });
+  await page.evaluate(async () => {
+    const { saving } = await import('/app/services/saving.js');
+    const pending = Promise.withResolvers();
+    window.finishSave = pending.resolve;
+    window.saved = saving(() => pending.promise);
+  });
+  for (const width of [1280, 900, 768, 390, 1280]) {
+    await page.setViewportSize({ width, height: 840 });
+    await page.waitForFunction(() => {
+      const marker = document.querySelector('.save-marker:not([hidden])');
+      if (!marker) return false;
+      const box = marker.getBoundingClientRect();
+      const tabs = document.querySelector('.tabs').getBoundingClientRect();
+      return box.width > 0 && box.left >= 0 && box.right <= innerWidth && box.top >= 0 && box.bottom <= innerHeight &&
+        (box.bottom <= tabs.top || box.top >= tabs.bottom || box.left >= tabs.right || box.right <= tabs.left);
+    }, null, { timeout: 2500 });
+    assert.equal(await page.locator('.save-marker').getAttribute('data-state'), 'saving');
+  }
+  await page.evaluate(() => { window.finishSave(); return window.saved; });
+  await page.locator('.save-marker[data-state="saved"]').waitFor();
+});

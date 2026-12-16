@@ -6,7 +6,7 @@ import { data, memberSignal } from '../store.js';
 import { renderSoon } from '../render.js';
 import { notice } from '../ui/banners.js';
 import { serviceId } from '../lib/services.js';
-import { doubleDuties, okPairKey } from '../lib/conflicts.js';
+import { doubleDuties, sameDuties, okPairKey } from '../lib/conflicts.js';
 import { dutyName, departmentOf, DUTY_DEFAULTS, dutyDefault } from '../config/duties.js';
 import { canManageDepartment } from './access.js';
 
@@ -47,6 +47,7 @@ function patch(service, fields) {
 /* A new service starts with each duty's default member on it (Opening
    Prayer: see DUTY_DEFAULTS). */
 export async function addService(fields) {
+  const signal = memberSignal();
   const assignments = {};
   Object.keys(DUTY_DEFAULTS).forEach(duty => { const name = dutyDefault(data.settings, duty); if (name) assignments[duty] = name; });
   const service = { date: fields.date, time: fields.time, service: fields.service, worship: fields.worship || 'Sabbath Day', choirSong: '', assignments };
@@ -58,10 +59,10 @@ export async function addService(fields) {
   renderSoon();
   try {
     await createService(service);
-    return service;
+    return signal.aborted ? null : service;
   } catch (error) {
     data.services = data.services.filter(item => item !== service);
-    notice('The service was not added: ' + problem(error), true);
+    if (!signal.aborted) notice('The service was not added: ' + problem(error), true);
     renderSoon();
     return null;
   }
@@ -102,14 +103,20 @@ export async function updateService(service, field, value) {
 }
 
 export async function deleteService(service) {
+  const signal = memberSignal();
   const at = data.services.indexOf(service);
-  data.services = data.services.filter(item => item !== service);
+  const remaining = data.services.filter(item => item !== service);
+  data.services = remaining;
   renderSoon();
   try {
     await write(() => fb.deleteDoc(fb.doc(fb.db, 'schedule', serviceId(service))));
   } catch (error) {
-    if (at !== -1) data.services.splice(at, 0, service);
-    notice('The service was not deleted: ' + problem(error), true);
+    // A newer snapshot may already contain a replacement, or the service
+    // may have been deleted elsewhere. Never insert the old copy over it.
+    if (at !== -1 && data.services === remaining && !remaining.some(item => serviceId(item) === serviceId(service))) {
+      remaining.splice(at, 0, service);
+    }
+    if (!signal.aborted) notice('The service was not deleted: ' + problem(error), true);
     renderSoon();
   }
 }
@@ -119,18 +126,34 @@ export async function deleteService(service) {
    their own department's members and no one else's. A mark stops counting by
    itself once the person's duties change (see isMarkedOk). */
 export async function markDoubleDuty(service, name, ok) {
+  const signal = memberSignal();
   const before = service.conflictOk;
   const conflict = doubleDuties(service).find(item => item.name === name);
+  if (!conflict) return;
   const next = Object.assign({}, service.conflictOk);
-  if (ok && conflict) next[name] = conflict.duties;
+  if (ok) next[name] = conflict.duties;
   else delete next[name];
   service.conflictOk = next;
   renderSoon();
   try {
-    await patch(service, { conflictOk: next });
+    const ref = fb.doc(fb.db, 'schedule', serviceId(service));
+    await write(() => fb.runTransaction(fb.db, async transaction => {
+      const snapshot = await transaction.get(ref);
+      if (signal.aborted) throw new Error('Sign-in changed.');
+      const current = snapshot.exists() && snapshot.data();
+      const actual = current && doubleDuties(current).find(item => item.name === name);
+      // A leader approved the combination shown on screen, never a later one.
+      if (!actual || !sameDuties(conflict.duties, actual.duties)) {
+        throw Object.assign(new Error('The assigned duties changed.'), { code: 'aborted' });
+      }
+      const conflictOk = { ...current.conflictOk };
+      if (ok) conflictOk[name] = actual.duties;
+      else delete conflictOk[name];
+      transaction.update(ref, { conflictOk });
+    }));
   } catch (error) {
-    service.conflictOk = before;
-    notice('That was not saved: ' + problem(error), true);
+    if (service.conflictOk === next) service.conflictOk = before;
+    if (!signal.aborted) notice('That was not saved: ' + problem(error), true);
     renderSoon();
   }
 }
@@ -142,20 +165,23 @@ export const canSetOkPair = duties => duties.length === 2 && duties.some(duty =>
 export async function setOkPair(duties, ok, { quiet = false } = {}) {
   const [a, b] = duties;
   const key = okPairKey(a, b);
+  const signal = memberSignal();
   const before = data.settings.okPairs;
   const saved = Array.isArray(before) ? before : [];
-  data.settings.okPairs = ok ? Array.from(new Set(saved.concat(key))).sort() : saved.filter(item => item !== key);
+  const optimistic = ok ? Array.from(new Set(saved.concat(key))).sort() : saved.filter(item => item !== key);
+  data.settings.okPairs = optimistic;
   renderSoon();
   try {
     const result = await call('setOkPair', { duties: [a, b], ok });
-    data.settings.okPairs = result.okPairs;
+    if (signal.aborted) return false;
+    if (data.settings.okPairs === optimistic) data.settings.okPairs = result.okPairs;
     if (!quiet) notice(ok ? dutyName(a) + ' and ' + dutyName(b) + ' are OK together for anyone now.'
       : dutyName(a) + ' and ' + dutyName(b) + ' together are a double duty again.');
     renderSoon();
     return true;
   } catch (error) {
-    data.settings.okPairs = before;
-    notice('That was not saved: ' + problem(error), true);
+    if (data.settings.okPairs === optimistic) data.settings.okPairs = before;
+    if (!signal.aborted) notice('That was not saved: ' + problem(error), true);
     renderSoon();
     return false;
   }
