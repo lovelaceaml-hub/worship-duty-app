@@ -627,8 +627,15 @@ function createMemberAuthService(dependencies = {}) {
     // The attempt is counted (and a locked account refused) before the PIN
     // is checked, so a burst of guesses cannot all be tried.
     if (typeof memberStore.beginAttempt === 'function') await memberStore.beginAttempt(member.id, input.deviceKey);
+    // The shared setup PIN never opens a leader, administrator or song
+    // editor account: those get a one-time PIN from an administrator.
+    // The setup PIN is one secret for every unclaimed account, so its tries
+    // are also counted across all accounts, not only per name.
+    if (member.pinSetupRequired === true && typeof memberStore.beginSetupAttempt === 'function') {
+      await memberStore.beginSetupAttempt();
+    }
     const valid = member.pinSetupRequired === true
-      ? matchesPin(input.pin, setupPin())
+      ? !isPinProtected(member) && matchesPin(input.pin, setupPin())
       : !isRetiredPin(input.pin) && storedHash && await verifyPin(input.pin, storedHash);
     if (!valid) {
       audit(logger, 'verify', 'denied', null, member);
@@ -672,6 +679,16 @@ function createMemberAuthService(dependencies = {}) {
     if (effectiveMustChangePin(member) && actor.token.pinChangeVerified !== true) {
       throw authError('permission-denied', 'Sign in again before choosing a PIN.', 'session-ended');
     }
+    // An open session alone (a phone left signed in) must not be enough to
+    // replace a personal PIN and sign its owner out everywhere.
+    if (!effectiveMustChangePin(member)) {
+      if (typeof memberStore.beginAttempt === 'function') await memberStore.beginAttempt(member.id);
+      const storedHash = memberPinHash(member);
+      if (!storedHash || !(await verifyPin(input.currentPin, storedHash))) {
+        audit(logger, 'change', 'denied', actor, member);
+        throw authError('permission-denied', 'Your current PIN is not correct.', 'current-pin-wrong');
+      }
+    }
     if (isRetiredPin(input.newPin) || matchesPin(input.newPin, setupPin())) {
       throw authError('invalid-argument', 'That PIN is too easy to guess. Choose a different one.', 'pin-too-common');
     }
@@ -681,7 +698,9 @@ function createMemberAuthService(dependencies = {}) {
     // with the token returned here, so it stays in.
     const pinHash = await hashPin(input.newPin);
     const roleVersion = Number(member.roleVersion || 1) + 1;
-    await updateMember(memberStore, member, { pinHash, pinSetupRequired: false, mustChangePin: false, roleVersion });
+    await updateMember(memberStore, member, {
+      pinHash, pinSetupRequired: false, mustChangePin: false, roleVersion, failedLoginAttempts: 0, loginLockedUntil: 0
+    });
     const uid = cleanText(member.authUid) || `member:${member.id}`;
     if (auth && typeof auth.revokeRefreshTokens === 'function') {
       try {
@@ -722,8 +741,12 @@ function createMemberAuthService(dependencies = {}) {
     // makes every older sign-in token stale, and their refresh tokens are
     // revoked, so a lost phone stops working.
     const roleVersion = Number(member.roleVersion || 1) + 1;
+    // A one-time PIN for this account only, told to the member by whoever
+    // reset it, instead of the shared setup PIN anyone could use first.
+    const temporaryPin = String(crypto.randomInt(100000, 1000000));
+    const pinHash = await hashPin(temporaryPin);
     await updateMember(memberStore, member, {
-      pinHash: null, pin_hash: null, passwordHash: null, pinSetupRequired: true,
+      pinHash, pin_hash: null, passwordHash: null, pinSetupRequired: false,
       mustChangePin: true, failedLoginAttempts: 0, loginLockedUntil: 0, roleVersion,
       trustedDevices: null // a lost phone is no longer a known device
     });
@@ -740,7 +763,7 @@ function createMemberAuthService(dependencies = {}) {
       await persistClaims(member, nextClaims);
     }
     audit(logger, 'reset', 'success', actor, member);
-    return { ok: true, memberId: member.id, mustChangePin: true };
+    return { ok: true, memberId: member.id, mustChangePin: true, temporaryPin };
   }
 
   async function assertPrivilegedSession(request, action = 'privileged') {
