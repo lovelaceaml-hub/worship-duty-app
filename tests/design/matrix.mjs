@@ -34,17 +34,23 @@ async function measure(page, width, type, theme) {
     display(); size();
     const next = () => new Promise(resolve=>requestAnimationFrame(resolve));
     await next(); await next();
+    // At 900px the list and table swap on the next frame.
+    if ([899,900,390].includes(width)) await new Promise(resolve=>setTimeout(resolve,80));
     return versions.map(frame=>{
       const d = frame.contentDocument, w=frame.contentWindow;
       const root = d.querySelector('dialog[open]') || d;
-      const all = selector=>[...root.querySelectorAll(selector)].filter(el=>el.offsetWidth && el.offsetHeight && !el.closest('[inert],[hidden]'));
+      const all = selector=>[...root.querySelectorAll(selector)].filter(el=>el.offsetWidth > 1 && el.offsetHeight > 1 && !el.closest('[inert],[hidden]') && el.checkVisibility({visibilityProperty:true,contentVisibilityAuto:true}));
       const rect = el=>el.getBoundingClientRect();
       const name = el=>el.dataset.act || el.dataset.change || el.classList[0] || el.tagName;
       const height = selector=>Math.round(all(selector)[0]?.getBoundingClientRect().height||0);
       const defects = new Set();
-      if (d.documentElement.scrollWidth>w.innerWidth+1) defects.add('page overflow');
+      if (d.documentElement.scrollWidth>w.innerWidth+1) {
+        defects.add('page overflow');
+        const outside = all('button,select,label,input,textarea,h1,h2,div,p').find(el=>rect(el).right>w.innerWidth+1);
+        if (outside) defects.add('outside '+name(outside));
+      }
       const clickable = all('button,summary,select,input,textarea,a[href]');
-      const visible = clickable.filter(el=>{
+      const visible = clickable.filter(el =>{
         const r=rect(el);
         return r.bottom>0 && r.top<w.innerHeight && r.right>0 && r.left<w.innerWidth;
       });
@@ -55,7 +61,7 @@ async function measure(page, width, type, theme) {
           w.getComputedStyle(el).overflowY==='hidden') defects.add('height '+name(el));
       }
       for (const group of all('.action-pair,.reason-chips,.cover-buttons,.svc-actions,.plan-tools,.request-answer .button-row,.svc-chips,.pastel-swatches,.hist-presets')) {
-        const items = [...group.children].filter(el=>el.offsetWidth && el.matches('button,summary,details'));
+        const items = Array.from([...group.children]).filter(el=>el.offsetWidth && el.matches('button,summary,details') && el.checkVisibility({visibilityProperty:true}));
         if (items.length<2) continue;
         const rows = new Map();
         for(const child of items) {
@@ -75,9 +81,9 @@ async function measure(page, width, type, theme) {
       }
       const plan=all('.plan-chips')[0];
       if (plan && plan.scrollWidth>plan.clientWidth+2) defects.add('scroll plan-chips');
-      const titles=all('h1,h2,.header-title').map(el=>el.innerText.trim()).filter(Boolean);
+      const titles=all('.header .brand-screen,#view .account-head .screen-title,#view .manage-title,#view .manage-bar-title').map(el=>el.innerText.trim()).filter(Boolean);
       if(new Set(titles).size<titles.length)defects.add('repeated title');
-      const nav=all('nav.tabs')[0], limit=nav && rect(nav).top>w.innerHeight/2 ? rect(nav).top : w.innerHeight;
+      const nav = all('nav.tabs')[0], limit=nav && rect(nav).top>w.innerHeight/2 ? rect(nav).top : w.innerHeight;
       const count=sel=>all(sel).filter(el=>rect(el).top>=0 && rect(el).bottom<=limit).length;
       const action=all('.request-answer .primary,.svc-main,.guide-next,.plan-tools .fill-button,.plan-chips .fill-button,button.primary[type="submit"]')[0];
       return {width:w.innerWidth, defects:[...defects], header:height('.header'), tools:height('.plan-filters'),

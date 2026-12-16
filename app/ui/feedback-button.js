@@ -6,7 +6,7 @@
    (screens/manage/plan-assistant.js). It lives outside #view so live redraws
    leave it alone.
    The sheep floats on its own (ui/little-spot.js): at the bottom right by
-   default, above the bottom bar on a phone, and can be dragged anywhere; a
+   default, in the bottom bar on a phone, and can be dragged anywhere; a
    double tap on a moved sheep puts it back in the corner. It listens,
    nods while Little answers and hops when something goes well
    (ui/little.js, styles/ux-pieces.css). */

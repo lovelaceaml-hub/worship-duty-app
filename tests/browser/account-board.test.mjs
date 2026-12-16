@@ -69,7 +69,7 @@ test('How the app works pages through four cards, opens its questions, and is re
   assert.equal(await page.locator('#view .help-slide:not([inert]) .help-mini-pill').innerText(), "Can't make it");
   const steps = await page.locator('#view .help-howto').first().innerText();
   assert.match(steps, /Swipe left/i);
-  assert.match(steps, /computer, open the duty card/i);
+  assert.match(steps, /open the duty card/i);
   assert.match(steps, /Send request/i);
   await page.locator('#view .help-dot').nth(2).click();
   const colors = page.locator('#view .help-colors');

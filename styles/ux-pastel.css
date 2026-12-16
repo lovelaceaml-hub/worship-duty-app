@@ -51,7 +51,7 @@ html[data-appearance="prism"] .pastel-swatches { display: grid; grid-template-co
   html[data-appearance="prism"] .pastel-swatches { grid-template-columns: repeat(8, 44px); max-width: 468px; }
 }
 html[data-appearance="prism"] #view .pastel-swatch {
-  width: 32px; height: 32px; min-height: 0; padding: 0; border: 1px solid color-mix(in srgb, var(--pc-dot) 45%, transparent); border-radius: 50%; background: var(--pc); cursor: pointer;
+  width: 44px; height: 44px; min-height: 44px; padding: 0; border: 5px solid var(--surface); border-radius: 50%; background: var(--pc); cursor: pointer;
 }
 html[data-appearance="prism"] #view .pastel-swatch[aria-checked="true"] { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--pc-dot); }
 

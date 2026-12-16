@@ -364,8 +364,8 @@ on every pair and three of duties.
 
 ## Change requests and flagged duties
 
-- In **My Duty**, swipe left on your duty on a phone or open the duty
-  card on a computer. Choose **Can't make it**, add an optional note and
+- In **My Duty**, open the duty card, or swipe left on a phone.
+  Choose **Can't make it**, add an optional note and
   select **Send request**. The card shows **Request sent** and **Withdraw**.
   You remain assigned until a leader answers. You can only request a
   change for yourself.

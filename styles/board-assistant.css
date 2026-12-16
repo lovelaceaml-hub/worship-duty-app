@@ -1,7 +1,6 @@
 /* Board build: assistant (phone). Every rule is qualified with html[data-appearance="prism"]. */
 
-/* L0: the sheep floats on its own, above the content and (on a phone) 12px
-   above the bottom bar, at the right. ui/little-spot.js places it with the
+/* Little starts in a reserved tab-bar slot on phones. ui/little-spot.js uses
    `translate` property from the top left corner, so it can be dragged
    anywhere; the right and bottom below are only where it starts. While
    dragged it lifts; let go, it springs to the nearer side (a damped spring
@@ -21,7 +20,7 @@ html[data-appearance="prism"] .feedback-button.assistant-launch.is-snapping {
 }
 @media (max-width: 640px) {
   html[data-appearance="prism"] .feedback-button.assistant-launch {
-    right: max(12px, env(safe-area-inset-right)); bottom: calc(var(--above-tabs) + 12px); width: 58px; height: 58px;
+    right: max(12px, env(safe-area-inset-right)); bottom: 8px; width: 44px; height: 44px;
   }
   html[data-appearance="prism"] .feedback-button.assistant-launch .assistant-launch-sheep { width: 46px; height: 46px; }
 }

@@ -111,8 +111,8 @@ function openCard(request, stats) {
   return html`<article class="card request">
     <div class="request-head">
       <div><h3 class="card-subtitle">${dutyName(request.duty)}</h3>
-        <p class="hint">${nameOf(request.name)} · ${request.worship} ${request.service}, ${shortDate(request.date)}</p>
-        <small class="hint">Pending · asked ${shortStamp(request.createdAt)}</small></div>
+        <p class="hint">${nameOf(request.name)} · ${shortDate(request.date)} · ${request.service}</p>
+        <small class="sr-only">${request.worship} · Pending · asked ${shortStamp(request.createdAt)}</small></div>
       <button type="button" class="tool-button" title="Open service" aria-label="Open service" data-act="planning-open" data-service="${request.svcId}">${icon('open')}</button>
     </div>
     ${request.note ? html`<blockquote class="note">${request.note}</blockquote>` : ''}

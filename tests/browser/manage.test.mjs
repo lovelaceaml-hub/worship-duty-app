@@ -595,7 +595,7 @@ test('when Approve can no longer work, the request card offers to close it', asy
   const { context, page, errors } = await as('S. Grace', { viewport: DESKTOP });
   await tab(page, 'manage');
   await section(page, 'manage-section', 'requests');
-  const card = page.locator('#view .request', { has: page.locator('.card-subtitle', { hasText: 'S. Leah' }) });
+  const card = page.locator('#view .request', { has: page.locator('.request-head', { hasText: 'S. Leah' }) });
   await card.locator('select[name="uid"]').selectOption('__open');
   await page.evaluate(() => { window.__fakeFail = { resolveDutyAttention: { code: 'failed-precondition', reason: 'not-holder', message: 'That member is no longer on that duty.' } }; });
   await card.getByRole('button', { name: 'Approve and leave it open' }).click();
