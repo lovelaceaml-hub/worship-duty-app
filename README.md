@@ -160,7 +160,7 @@ the real release guard by design.
 
 The [page-by-page design review](docs/reviews/2026-12-15-design-review.md)
 uses fictional data. You can approve each proposed layout, try adjustments
-and copy your feedback. The review branch skips automatic Hosting previews
+and sync feedback privately from the phone viewer. The review branch skips automatic Hosting previews
 because the normal branch preview connects to real member records.
 
 To compare the same fake records on a phone and a desktop, run both
