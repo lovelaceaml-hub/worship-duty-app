@@ -83,6 +83,12 @@ async function measure(page, width, type, theme) {
           if (Math.min(p.right,q.right)>Math.max(p.left,q.left)+1 && Math.min(p.bottom,q.bottom)>Math.max(p.top,q.top)+1) defects.add('overlap '+name(group));
         }
       }
+      for (const strip of all('#song-root .stats-strip')) {
+        const cells = [...strip.querySelectorAll('.stat')].map(rect);
+        const rows = new Set(cells.map(cell => Math.round(cell.top)));
+        if (rows.size > 1 && rows.size !== cells.length) defects.add('unbalanced history statistics');
+        if (strip.scrollWidth > strip.clientWidth + 2) defects.add('scroll history statistics');
+      }
       const plan=all('.plan-chips')[0];
       if (plan && plan.scrollWidth>plan.clientWidth+2) defects.add('scroll plan-chips');
       const titles=all('.header .brand-screen,#view .account-head .screen-title,#view .manage-title,#view .manage-bar-title').map(el=>el.innerText.trim()).filter(Boolean);

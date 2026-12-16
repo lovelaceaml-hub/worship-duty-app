@@ -606,6 +606,17 @@ test('a song editor with no Presider duty sees a clear empty Home, and history d
   await table.locator('.guide-filter-on', { hasText: 'songs only' }).waitFor();
   await table.locator('[data-act="song-history-category"]', { hasText: 'Show all' }).click();
   await table.locator('.guide-filter-on').waitFor({ state: 'detached' });
+  await page.setViewportSize({width:390, height:796});
+  await sort.waitFor();
+  const strip = page.locator('#song-root .stats-strip');
+  for (const [px, expectedRows] of [[16,1],[32,5]]) {
+    await page.evaluate(px => { document.documentElement.style.fontSize = px + 'px'; }, px);
+    const measures = await strip.evaluate(el => {
+      const cells = [...el.querySelectorAll('.stat')];
+      return [cells.length, new Set(cells.map(c => c.offsetTop)).size, el.scrollWidth > el.clientWidth];
+    });
+    assert.deepEqual(measures, [5,expectedRows,false], 'no stranded or scrolling statistics at ' + px + 'px');
+  }
   assert.deepEqual(errors, []);
   await context.close();
 });
