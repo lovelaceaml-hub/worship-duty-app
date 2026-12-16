@@ -158,6 +158,7 @@ misses any shipped dependency. The release guard runs against clean source
 fixtures. A checkout containing local Functions configuration still fails
 the real release guard by design.
 
+See [the design lock](DESIGN-LOCK.md) for the approval and revision process.
 The [page-by-page design review](docs/reviews/2026-12-15-design-review.md)
 uses fictional data. You can approve each proposed layout, try adjustments
 and sync feedback privately from the phone viewer. The review branch skips automatic Hosting previews

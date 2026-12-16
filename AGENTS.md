@@ -2,6 +2,10 @@
 
 Shared defaults: `~/.claude/INSTRUCTIONS.md`
 
+## Design review
+
+Use the shared `design-pass` workflow. Start with [the design lock](DESIGN-LOCK.md) for the correct app, current comparison, private feedback reader and layout checks. When asked to check design feedback, read the current synced decisions directly. Keep production and live member data out of the comparison.
+
 ## Verification
 
 - `npm run check`: module imports, exports and actions.
