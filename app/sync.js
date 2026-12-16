@@ -5,8 +5,9 @@ import { fb } from './firebase.js';
 import { data, loaded, canonicalizeNames, canonicalizeService, canonicalizeRosters, saveCache } from './store.js';
 import { renderSoon } from './render.js';
 import { notice } from './ui/banners.js';
-import { afterScheduleChange } from './services/notifications.js';
+import { afterScheduleChange, afterDutySettings } from './services/notifications.js';
 import { todayISO } from './lib/dates.js';
+import { serviceId } from './lib/services.js';
 
 function listen(path, apply, failed = () => {}) {
   const target = path.includes('/') ? fb.doc(fb.db, ...path.split('/')) : fb.collection(fb.db, path);
@@ -17,19 +18,35 @@ function listen(path, apply, failed = () => {}) {
 /* Services by document id. A snapshot after the first carries only the
    services that changed, so only those are read and respelled. */
 const services = new Map();
+let scheduleSnapshotSeen = false;
+let lastScheduleFromCache = false;
 
 export function startSync() {
-  fb.onSnapshot(fb.collection(fb.db, 'schedule'), snapshot => {
-    snapshot.docChanges().forEach(change => {
+  fb.onSnapshot(fb.collection(fb.db, 'schedule'), { includeMetadataChanges: true }, snapshot => {
+    const fromCache = snapshot.metadata?.fromCache === true;
+    const changes = snapshot.docChanges();
+    const sourceChanged = !scheduleSnapshotSeen || fromCache !== lastScheduleFromCache;
+    if (!changes.length && !sourceChanged) return;
+    changes.forEach(change => {
       if (change.type === 'removed') services.delete(change.doc.id);
       else services.set(change.doc.id, canonicalizeService(change.doc.data()));
     });
-    data.services = Array.from(services.values());
+    const received = Array.from(services.values());
+    if (fromCache) {
+      const merged = new Map(data.services.map(service => [serviceId(service), service]));
+      received.forEach(service => merged.set(serviceId(service), service));
+      data.services = Array.from(merged.values());
+    } else {
+      data.services = received;
+      saveCache();
+    }
+    scheduleSnapshotSeen = true;
+    lastScheduleFromCache = fromCache;
     loaded.schedule = true;
-    saveCache();
-    afterScheduleChange();
+    afterScheduleChange(!fromCache);
     renderSoon();
   }, error => {
+    afterScheduleChange(false);
     console.warn('Schedule listener stopped:', error);
     notice('The shared schedule could not be reached. Showing the copy saved on this device.', true);
     renderSoon();
@@ -44,7 +61,8 @@ export function startSync() {
     data.settings = snapshot.exists() ? snapshot.data() : {};
     loaded.settings = true;
     saveCache();
-  }, () => { loaded.settings = true; });
+    afterDutySettings();
+  }, () => { loaded.settings = true; afterDutySettings(); });
   listen('app/departments', snapshot => {
     data.rosters = snapshot.exists() ? (snapshot.data().map || {}) : {};
     canonicalizeRosters();

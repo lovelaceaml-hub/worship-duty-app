@@ -1,3 +1,4 @@
+import { draftOnly } from '../../preview.js';
 /* Manage, month plan: one duty at one service, drawn the same in the grid,
    the phone list and a service's details. It shows who is on the duty, or
    Fill's proposal, or the name being saved, marked so a leader can read the
@@ -25,19 +26,25 @@ import { whyNot, candidates } from '../../lib/availability.js';
 import { doubleDuties, isMarkedOk, otherDuties, isUsher, prayerOf } from '../../lib/conflicts.js';
 import { UNFILLED_REASONS } from '../../lib/fill.js';
 import { reasonText, reasonNote, holderNote } from '../../lib/reasons.js';
-import { canEditDuty } from '../../services/access.js';
+import { isOpen } from '../../lib/requests.js';
+import { canEditDuty, canResolveRequest } from '../../services/access.js';
 import { roster, rosterLoaded, profileOf } from '../../services/rosters.js';
-import { keyOf, proposalsIn, changeProposal, savingName, saveDuty } from '../../services/planner.js';
+import { keyOf, proposalsIn, changeProposal, savingName } from '../../services/planner.js';
 import { serviceById, currentScope, departmentsShown } from './scope.js';
+import { saveDutyWithUndo } from '../../ui/undo-duty.js';
 
 const KEEP = '__current';
 
 /* What every cell of one drawing shares: the duties each service usually
    has, how many duties each person has this month, and the proposals in
-   view. Built once per drawing (services.js). */
+   view, and the change requests waiting on a duty ('serviceId|duty' ->
+   request) this leader answers. Built once per drawing (services.js). */
 export function planContext(services, usual) {
   const proposals = proposalsIn(currentScope());
-  const context = { usual, proposals, counts: {} };
+  const asked = {};
+  (data.requests || []).filter(request => request.svcId && request.duty && canResolveRequest(request) && isOpen(request, data.services, canonical))
+    .forEach(request => { asked[keyOf(request.svcId, request.duty)] = request; });
+  const context = { usual, proposals, asked, counts: {} };
   services.forEach(service => Object.values(planned(service, context)).forEach(name => {
     if (name) context.counts[name] = (context.counts[name] || 0) + 1;
   }));
@@ -81,8 +88,9 @@ export function prayers(service) {
    loaded and has people on it. */
 const ready = department => rosterLoaded(department) && roster(department).length > 0;
 
-/* Everything one cell shows: who, what to call it, and why. */
-function dutyState(service, duty, context) {
+/* Everything one cell shows: who, what to call it, and why. The month plan's
+   rows read it too (their status, filters and what opens under them). */
+export function dutyState(service, duty, context) {
   const id = serviceId(service), key = keyOf(id, duty);
   const department = departmentOf(duty).name;
   const holder = (service.assignments || {})[duty] || '';
@@ -92,8 +100,9 @@ function dutyState(service, duty, context) {
   const upcoming = isUpcoming(service);
   const state = {
     id, key, duty, department, shown, proposal, saving: saving !== null, upcoming,
+    asked: (context.asked || {})[key] || null,
     none: !holder && !hasDuty(service, duty),
-    editable: upcoming && canEditDuty(duty) && ready(department),
+    editable: (!draftOnly || !!proposal) && upcoming && canEditDuty(duty) && ready(department),
     usual: context.usual(service).includes(duty),
     classes: ['plan-cell'], note: '', tone: ''
   };
@@ -103,6 +112,8 @@ function dutyState(service, duty, context) {
   state.people = people;
   state.assignments = assignments;
   const say = (note, tone, kind) => { if (!state.note) { state.note = note; state.tone = tone; } if (kind) state.classes.push(kind); };
+  // The leader's own duty is marked, as everywhere in the app.
+  if (shown && shown === ui.me) state.classes.push('is-mine');
   if (proposal) state.classes.push('is-proposed');
   if (state.saving) say('Saving…', 'quiet', 'is-busy');
   const skipped = upcoming && ui.plan.skipped[key];
@@ -165,7 +176,9 @@ function picker(service, state, context, change, describedBy) {
    nothing can be changed), then the short line saying why. */
 function body(service, state, context, change, idPrefix) {
   const noteId = state.note ? idPrefix + state.key.replace(/[^A-Za-z0-9-]+/g, '-') : '';
-  const value = html`<span class="plan-value">${state.shown ? nameOf(state.shown) : 'Not filled'}</span>`;
+  // A small yellow dot: the member asked to come off, or can no longer make it.
+  const dot = state.asked || (state.shown && state.tone === 'warn') ? html`<i class="plan-dot" title="${state.asked ? 'Asked off' : 'Can no longer make it'}"></i>` : '';
+  const value = html`${dot}<span class="plan-value">${!state.shown ? 'Empty' : state.shown === ui.me ? html`<b>${nameOf(state.shown)}</b>` : nameOf(state.shown)}</span>`;
   return html`${state.editable
     ? html`<span class="plan-pick">${value}${picker(service, state, context, change, noteId)}</span>`
     : html`<span class="plan-name">${value}</span>`}
@@ -202,8 +215,10 @@ export function notFilled(service, duty, context) {
   return !state.none && !state.shown && state.usual;
 }
 
-/* A duty changed in the grid, the phone list or the details. */
-function changeDuty(el) {
+/* A duty changed in the grid, the phone list or the details, or a name
+   tapped under an open row (plan-grid.js): `el` carries the service and
+   duty in its dataset and the member's uid as its value. */
+export function changeDuty(el) {
   const service = serviceById(el.dataset.service);
   if (!service || el.value === KEEP) return;
   const duty = el.dataset.duty;
@@ -224,7 +239,7 @@ function changeDuty(el) {
     redraw();
     return;
   }
-  saveDuty(service, duty, profile);
+  saveDutyWithUndo(service, duty, profile);
 }
 
 defineActions({

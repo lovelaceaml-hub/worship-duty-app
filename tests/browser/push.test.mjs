@@ -85,7 +85,8 @@ test('enabling push loads Messaging once and reopening refreshes the saved token
     localStorage.removeItem('wds-reminded');
   });
   await page.reload();
-  await page.waitForFunction(() => window.__fake.get('tokens/test-push-token')?.lastSeenAt > 1);
+  // Firebase loads after the page does, so __fake is missing for a moment.
+  await page.waitForFunction(() => window.__fake?.get('tokens/test-push-token')?.lastSeenAt > 1);
   assert.deepEqual(await pushCalls(page), ['supported', 'initialize', 'getToken']);
   assert.equal(await page.evaluate(() => localStorage.getItem('wds-fcm-token')), 'test-push-token');
   assert.deepEqual(errors, []);

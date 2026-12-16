@@ -14,6 +14,9 @@ const { memberListNames } = require('./department-handlers.js');
 const { refusal, DEFAULT_REASONS } = require('./refusals.js');
 const permissions = require('./permissions.js');
 const { isPlainObject } = require('./util.js');
+const { memberListOf } = require('./app-docs.js');
+const { BUILT_IN_NAME_MAP, canonicalName, usableMemberName, memberNameKey } = require('./names.js');
+const { hashPin } = require('./member-auth.js');
 
 const PAGE_SIZE = 10;
 const INVITATION_DAYS = 7;
@@ -258,14 +261,17 @@ function createMembershipHandlers({ db, now = () => Date.now(), randomBytes = cr
 
   let cachedRows = null;
   let cachedAt = 0;
+  function accountsForSearch() {
+    const accounts = db.collection('accounts');
+    return typeof accounts.select === 'function'
+      ? accounts.select('authUid', 'uid', 'memberUid', 'memberId', 'id', 'memberName', 'name', 'member', 'displayName', 'active', 'renamedTo')
+      : accounts;
+  }
+
   async function accountRows() {
     const at = Number(now());
     if (cachedRows && at - cachedAt < SEARCH_CACHE_MS && at >= cachedAt) return cachedRows;
-    const accounts = db.collection('accounts');
-    const selected = typeof accounts.select === 'function'
-      ? accounts.select('authUid', 'uid', 'memberUid', 'memberId', 'id', 'memberName', 'name', 'member', 'displayName', 'active', 'renamedTo')
-      : accounts;
-    cachedRows = accountSearchRows(await selected.get());
+    cachedRows = accountSearchRows(await accountsForSearch().get());
     cachedAt = at;
     return cachedRows;
   }
@@ -279,7 +285,7 @@ function createMembershipHandlers({ db, now = () => Date.now(), randomBytes = cr
     if (query.length < 2) throw errorWithCode('invalid-argument', 'query must contain at least two characters.');
     const page = assertPage(data.page);
     assertManagement(actor, departmentId);
-    const normalizedQuery = query.toLocaleLowerCase();
+    const normalizedQuery = memberNameKey(query);
     const rows = (await accountRows()).slice();
     // Members who have never signed in have no account yet; they get the
     // uid their first sign-in will give them.
@@ -287,7 +293,7 @@ function createMembershipHandlers({ db, now = () => Date.now(), randomBytes = cr
     (await memberListNames(db)).forEach(name => {
       if (!known.has(name) && !known.has('member:' + name)) rows.push({ memberUid: 'member:' + name, memberName: name });
     });
-    const found = rows.filter(row => row.memberName.toLocaleLowerCase().includes(normalizedQuery)).sort(compareRows);
+    const found = rows.filter(row => memberNameKey(row.memberName).includes(normalizedQuery)).sort(compareRows);
     const start = (page - 1) * PAGE_SIZE;
     return {
       ok: true,
@@ -295,8 +301,75 @@ function createMembershipHandlers({ db, now = () => Date.now(), randomBytes = cr
       members: found.slice(start, start + PAGE_SIZE),
       page,
       pageSize: PAGE_SIZE,
-      total: found.length
+      total: found.length,
+      hasExactMatch: found.some(row => memberNameKey(row.memberName) === normalizedQuery)
     };
+  }
+
+  async function createDepartmentMember(request) {
+    const actor = verifiedActor(request);
+    const data = requestData(request);
+    assertKeys(data, new Set(['departmentId', 'memberName']));
+    const departmentId = departmentFrom(data.departmentId);
+    assertManagement(actor, departmentId);
+    const memberName = normalizeText(data.memberName, 'memberName', 80).normalize('NFC');
+    if (memberName.length < 2 || !usableMemberName(memberName) || !/\p{L}/u.test(memberName) ||
+        /^__.*__$/.test(memberName) || memberName.includes(':')) {
+      throw errorWithCode('invalid-argument', 'Enter a valid member name.', 'invalid-member-name');
+    }
+
+    const memberUid = 'member:' + memberName;
+    const app = db.collection('app');
+    const memberList = app.doc('members');
+    const newAccount = db.collection('accounts').doc(memberName);
+    const newProfile = profileRef(db, departmentId, memberUid);
+    const temporaryPin = String(crypto.randomInt(100000, 1000000));
+    const pinHash = await hashPin(temporaryPin);
+    const at = Number(now());
+    if (!Number.isFinite(at)) throw errorWithCode('internal', 'The server clock is unavailable.');
+    const profile = profileForAccount(departmentId, memberUid, memberName, actor, at);
+    assertTransactionDb(db);
+
+    await db.runTransaction(async transaction => {
+      const [caller, list, map, leaders, existingProfile, accounts] = await Promise.all([
+        transaction.get(accountRef(db, actor)), transaction.get(memberList), transaction.get(app.doc('nameMap')),
+        transaction.get(app.doc('leaderConfig')), transaction.get(newProfile), transaction.get(accountsForSearch())
+      ]);
+      // Role changes update the account's role version in the same transaction
+      // as the leader settings, so this also rejects a just-revoked leader.
+      accountIsCurrent(actor, caller);
+      const names = memberListOf(list.data());
+      const nameMap = map.data()?.map || {};
+      const requestedKey = memberNameKey(memberName);
+      const matches = name => memberNameKey(name) === requestedKey;
+      const recordedName = name => matches(name) || matches(canonicalName(name, nameMap));
+      const aliases = { ...BUILT_IN_NAME_MAP, ...nameMap };
+      const reservedAlias = Object.entries(aliases).some(([from, to]) => matches(from) || matches(to));
+      if (existingProfile.exists || reservedAlias || names.some(recordedName) || accounts.docs.some(document => {
+        const account = document.data() || {};
+        return [document.id, accountName(account, document.id), account.memberId, account.renamedTo]
+          .some(name => typeof name === 'string' && recordedName(name));
+      })) {
+        throw errorWithCode('already-exists', 'That name is already in use. Search again or ask an administrator.', 'member-name-exists');
+      }
+      const defaults = permissions.DEFAULT_PERMISSION_CONFIG;
+      const config = leaders.exists
+        ? { ...leaders.data(), admin: defaults.admin, globalLeaderManager: defaults.globalLeaderManager }
+        : defaults;
+      const identity = { name: memberName, uid: memberUid };
+      if (permissions.canManageLeaders(identity, config) || permissions.departmentsForLeader(identity, config).length ||
+          permissions.canEditSongs(identity, {}, config)) {
+        throw errorWithCode('permission-denied', 'Ask an administrator to add this member.', 'member-name-reserved');
+      }
+      transaction.create(newAccount, {
+        id: memberName, memberId: memberName, name: memberName, memberName, authUid: memberUid,
+        role: 'member', roles: [], departments: [], globalLeaderManager: false, active: true,
+        mustChangePin: true, pinHash, roleVersion: 1
+      });
+      transaction.create(newProfile, profile);
+      transaction.set(memberList, { list: names.concat(memberName).sort() }, { merge: true });
+    });
+    return { ok: true, profile, temporaryPin };
   }
 
   async function createDepartmentInvitation(request) {
@@ -416,6 +489,7 @@ function createMembershipHandlers({ db, now = () => Date.now(), randomBytes = cr
 
   return Object.freeze({
     searchDepartmentCandidates,
+    createDepartmentMember,
     createDepartmentInvitation,
     revokeDepartmentInvitation,
     acceptDepartmentInvitation

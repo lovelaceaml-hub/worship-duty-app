@@ -10,7 +10,7 @@ import os from 'node:os';
 import path from 'node:path';
 import net from 'node:net';
 import { spawn, spawnSync } from 'node:child_process';
-import { repo, startServer, launch, openPage, unlock, signIn, tab, section, PHONE, DESKTOP, TODAY, NOW, PASSCODE } from './harness.mjs';
+import { repo, startServer, launch, openPage, unlock, signIn, tab, openDuty, section, scheduleFilters, scheduleDepartment, PHONE, DESKTOP, TODAY, NOW, PASSCODE } from './harness.mjs';
 
 let server, browser;
 before(async () => { server = await startServer(); browser = await launch(); });
@@ -24,13 +24,13 @@ async function as(member, options = {}) {
 }
 
 async function signOut(page) {
-  await page.locator('[data-slot="member"]').click();
+  await page.locator('[data-act="open-side-menu"]').click(); // Settings puts the bell where the chip was.
   await page.locator('[data-slot="menu"] [data-act="sign-out"]').click();
   await page.locator('#sign-in-member').waitFor();
 }
 
 async function fromMenu(page, action, view = '') {
-  await page.locator('[data-slot="member"]').click();
+  await page.locator('[data-act="open-side-menu"]').click(); // Settings puts the bell where the chip was.
   await page.locator(`[data-slot="menu"] [data-act="${action}"]${view ? `[data-view="${view}"]` : ''}`).click();
   await page.waitForTimeout(300);
 }
@@ -58,14 +58,30 @@ const active = page => page.evaluate(() => {
 test('a redraw keeps keyboard focus on the control the member used, and through live updates', async () => {
   const { context, page, errors } = await as('B. Adam');
   await tab(page, 'my');
-  const toggle = page.locator('.duty-card-toggle').first();
+  const toggle = page.locator('.duty-item-head').first();
   const key = await toggle.getAttribute('data-key');
   await toggle.focus();
+  // The next duty starts open: Enter steps it to all duties, then closes it;
+  // Enter again opens it.
+  const state = () => page.evaluate(k => {
+    const head = document.querySelector('[data-act="duty-row"][data-key="' + k + '"]');
+    return head.getAttribute('aria-expanded') + (head.closest('.duty-item').classList.contains('is-all') ? ' all' : '');
+  }, key);
+  for (let step = 0; step < 2 && (await state()).startsWith('true'); step++) {
+    const before = await state();
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(([k, before]) => {
+      const head = document.querySelector('[data-act="duty-row"][data-key="' + k + '"]');
+      return head.getAttribute('aria-expanded') + (head.closest('.duty-item').classList.contains('is-all') ? ' all' : '') !== before;
+    }, [key, before]);
+  }
+  await page.locator('[data-act="duty-row"][data-key="' + key + '"][aria-expanded="false"]').waitFor();
+  assert.deepEqual([(await active(page)).act, (await active(page)).key], ['duty-row', key], 'focus stays on the row toggle through its steps');
   await page.keyboard.press('Enter');
-  await page.locator('.duty-card.is-open').first().waitFor();
-  assert.deepEqual([(await active(page)).act, (await active(page)).key], ['expand', key], 'focus stays on the card toggle');
+  await page.locator('.duty-item.is-open').first().waitFor();
+  assert.deepEqual([(await active(page)).act, (await active(page)).key], ['duty-row', key], 'focus stays on the row toggle');
   await liveUpdate(page);
-  assert.deepEqual([(await active(page)).act, (await active(page)).key], ['expand', key], 'and after a live update');
+  assert.deepEqual([(await active(page)).act, (await active(page)).key], ['duty-row', key], 'and after a live update');
   assert.deepEqual(errors, []);
   await context.close();
 });
@@ -86,6 +102,7 @@ test('a live update keeps the sign-in name and PIN a member has started to enter
 test('a live update keeps a half-filled "Days that are different" row', async () => {
   const { context, page, errors } = await as('S. Leah');
   await fromMenu(page, 'account', 'availability');
+  await page.locator('[data-act="expand"][data-key="availability-part"]').click();
   const form = page.locator('form[data-act="availability-add"]');
   await form.locator('input[name="date"]').fill('2026-08-15');
   await form.locator('select[name="key"]').selectOption({ index: 2 });
@@ -118,14 +135,31 @@ test('changing a planner cell with the keyboard keeps focus on that cell', async
   await context.close();
 });
 
-test('a tab still opens while the search box has focus', async () => {
+test('with no department picked the Schedule says so, and View options brings them back', async () => {
+  const { context, page, errors } = await as('S. Leah');
+  const view = page.locator('#view');
+  await scheduleDepartment(page, 'Parking Lot');
+  await scheduleFilters(page);
+  await page.locator('#schedule-departments [data-department="Parking Lot"]').click();
+  await page.keyboard.press('Escape');
+  await view.locator('.schedule-empty', { hasText: 'Choose a department in View options.' }).waitFor();
+  await view.locator('.schedule-empty [data-act="schedule-filters"]').click();
+  await page.locator('#schedule-departments [data-set="mine"]').click();
+  await view.locator('.sch-card').first().waitFor();
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test('a tab still opens while View options is open', async () => {
   const { context, page, errors } = await as('B. Adam', { viewport: DESKTOP });
-  await page.locator('#schedule-search').fill('Usher');
-  assert.equal((await active(page)).id, 'schedule-search');
-  // A tap on iOS leaves focus in the field; a plain click() does the same.
-  await page.evaluate(() => document.querySelector('nav.tabs [data-tab="my"]').click());
-  await page.locator('#view .duty-card').first().waitFor();
-  assert.equal(await page.evaluate(() => document.documentElement.dataset.screen), 'my');
+  await page.locator('.header [data-act="schedule-filters"]').click();
+  await page.locator('#schedule-departments').waitFor();
+  await page.evaluate(() => document.querySelector('nav.tabs [data-tab="manage"]').click());
+  await page.locator('#view .manage-page').first().waitFor();
+  assert.equal(await page.evaluate(() => document.documentElement.dataset.screen), 'manage');
+  await page.evaluate(() => document.querySelector('nav.tabs [data-tab="schedule"]').click());
+  await page.locator('#view .sch-card').first().waitFor();
+  assert.equal(await page.locator('#schedule-departments').count(), 0, 'View options is closed on coming back');
   assert.deepEqual(errors, []);
   await context.close();
 });
@@ -134,10 +168,8 @@ test('a tab still opens while the search box has focus', async () => {
 
 test('a confirmation is a toast that goes by itself; a problem is a banner with a named 44px close button', async () => {
   const { context, page, errors } = await as('S. Naomi');
-  await fromMenu(page, 'feedback-open');
-  await page.locator('#feedback-text').fill('The schedule is easy to read.');
-  await page.locator('.feedback-dialog button[type="submit"]').click();
-  const toast = page.locator('#toasts .toast', { hasText: 'Thank you. Your feedback was sent.' });
+  await page.evaluate(() => import('/app/ui/banners.js').then(module => module.notice('Your request was sent to your leader.')));
+  const toast = page.locator('#toasts .toast', { hasText: 'Your request was sent to your leader.' });
   await toast.waitFor();
   assert.equal(await page.locator('#toasts').getAttribute('role'), 'status');
   assert.equal(await page.locator('#banners .banner', { hasText: 'feedback' }).count(), 0, 'a confirmation is not a banner');
@@ -155,17 +187,16 @@ test('a confirmation is a toast that goes by itself; a problem is a banner with 
   await context.close();
 });
 
-test('a new duty and a duty taken away show as news with "Open My Duties", and in Recent updates', async () => {
+test('a new duty and a duty taken away show in Recent updates and the sheep, with no banner', async () => {
   const { context, page, errors } = await as('S. Naomi');
   const ids = await page.evaluate(today => window.__fake.paths('schedule/').sort().filter(docPath => docPath.slice(9, 19) > today), TODAY);
   const free = await page.evaluate(ids => ids.find(id => !Object.values(window.__fake.get(id).assignments).includes('S. Naomi')), ids);
   await page.evaluate(free => window.__fake.set(free, Object.assign(window.__fake.get(free), {
     assignments: Object.assign(window.__fake.get(free).assignments, { 'Usher Back': 'S. Naomi' })
   })), free);
-  const news = page.locator('#banners .banner', { hasText: 'You have a new duty.' });
-  await news.waitFor();
-  assert.equal(await news.evaluate(el => el.classList.contains('is-alert')), false, 'good news is not styled as a problem');
-  await news.locator('[data-act="tab"][data-tab="my"]', { hasText: 'Open My Duties' }).click();
+  await page.waitForFunction(() => Number(localStorage.getItem('wds-unread-S. Naomi') || 0) > 0);
+  assert.equal(await page.locator('#banners .banner', { hasText: /new dut/i }).count(), 0, 'the sheep carries the news, not a banner');
+  await tab(page, 'my');
   await page.locator('#view .update', { hasText: 'New duty: Usher Back' }).waitFor();
   assert.equal(await page.locator('#banners .banner', { hasText: 'new duty' }).count(), 0);
 
@@ -178,7 +209,6 @@ test('a new duty and a duty taken away show as news with "Open My Duties", and i
     window.__fake.set(id, service);
     return duty;
   }, ids);
-  await page.locator('#banners .banner', { hasText: 'You are no longer on one of your duties.' }).waitFor();
   await tab(page, 'my');
   await page.locator('#view .update', { hasText: 'No longer on: ' + held }).waitFor();
   assert.deepEqual(errors, []);
@@ -195,8 +225,8 @@ test('signing out leaves nothing of the member: drafts, banners, name, alerts an
     window.__fake.set('tokens/device-token-1', { name: 'S. Leah', updatedAt: 1 });
   });
   await fromMenu(page, 'account', 'availability');
-  const evening = page.locator('select[data-change="availability-week"][data-key="evening"]');
-  await evening.selectOption('unavailable');
+  const evening = page.locator('input[data-change="availability-week"][data-key="evening"]');
+  await evening.uncheck();
   await page.locator('[data-act="availability-save"]:not([disabled])').waitFor();
   await page.evaluate(() => import('/app/ui/banners.js').then(module => module.notice('Only for S. Leah.', true)));
   await page.locator('#banners .banner', { hasText: 'Only for S. Leah.' }).waitFor();
@@ -212,7 +242,7 @@ test('signing out leaves nothing of the member: drafts, banners, name, alerts an
   await signIn(page, 'S. Naomi');
   assert.equal(await page.locator('#banners .banner', { hasText: 'Only for S. Leah.' }).count(), 0);
   await fromMenu(page, 'account', 'availability');
-  assert.equal(await evening.inputValue(), 'available', 'Naomi sees her own pattern');
+  assert.equal(await evening.isChecked(), true, 'Naomi sees her own pattern');
   assert.equal(await page.locator('.availability-unsaved').count(), 0, 'and nothing waits to be saved');
 
   // Offline after the sign-out, the app does not open as anyone.
@@ -251,6 +281,13 @@ test('offline, a member action says so in plain words, and the app says it is of
   await page.reload();
   await page.locator('#banners .banner', { hasText: 'You are offline. This is the schedule saved on this device.' }).waitFor();
   await tab(page, 'my');
+  await tab(page, 'schedule');
+  await page.locator('#view .sch-card').first().waitFor();
+  assert.equal(await page.locator('nav.tabs [data-tab="schedule"]').getAttribute('aria-current'), 'page');
+  assert.equal(await page.locator('#banners .banner.is-alert').count(), 0, 'personal read-only navigation works from the cached session');
+
+  await tab(page, 'my');
+  await openDuty(page);
   await page.locator('#view [data-act="request-open"]').first().click();
   const refusal = page.locator('#banners .banner.is-alert', { hasText: 'You are offline. Connect to do that.' });
   await refusal.waitFor();
@@ -265,10 +302,10 @@ test('start-up shows the saved schedule while the app connects', async () => {
   await context.route('**/tests/fake/firebase-auth.js', async route => { await held; await route.continue(); });
   await page.reload();
   await page.locator('[data-slot="sync"]', { hasText: 'Connecting' }).waitFor();
-  await page.locator('#view .day-panel .service-card').waitFor();
+  await page.locator('#view .sch-card').first().waitFor();
   assert.equal(await page.locator('nav.tabs').isHidden(), false);
   release();
-  await page.locator('[data-slot="sync"]', { hasText: 'Live' }).waitFor();
+  await page.locator('[data-slot="sync"][data-link="live"]').waitFor({ state: 'attached' });
   assert.deepEqual(errors, []);
   await context.close();
 });
@@ -280,12 +317,12 @@ test('signing out before the app has connected is refused, so the saved sign-in 
   await context.route('**/tests/fake/firebase-auth.js', async route => { await held; await route.continue(); });
   await page.reload();
   await page.locator('[data-slot="sync"]', { hasText: 'Connecting' }).waitFor();
-  await page.locator('[data-slot="member"]').click();
+  await page.locator('.header [data-act="open-side-menu"]').click();
   await page.locator('[data-slot="menu"] [data-act="sign-out"]').click();
   await page.locator('#banners .banner', { hasText: 'The app is still opening. Try again in a moment.' }).waitFor();
   assert.equal(await page.locator('nav.tabs').isHidden(), false, 'the app stays as it was');
   release();
-  await page.locator('[data-slot="sync"]', { hasText: 'Live' }).waitFor();
+  await page.locator('[data-slot="sync"][data-link="live"]').waitFor({ state: 'attached' });
   await signOut(page);
   assert.equal(await page.locator('.gate .form-error').count(), 0, 'a member who signs out is not asked to sign in again');
   await page.reload();
@@ -298,7 +335,7 @@ test('signing out before the app has connected is refused, so the saved sign-in 
 test('a session the server ended (PIN reset, role change, name fix) signs the member out cleanly', async () => {
   const { context, page, errors } = await as('S. Naomi');
   await fromMenu(page, 'account', 'availability');
-  await page.locator('select[data-change="availability-week"][data-key="evening"]').selectOption('unavailable');
+  await page.locator('input[data-change="availability-week"][data-key="evening"]').uncheck();
   await page.evaluate(() => {
     window.__fakeCalls.push = () => { throw Object.assign(new Error('Your session has ended.'), { code: 'functions/unauthenticated', details: { reason: 'session-ended' } }); };
   });
@@ -309,6 +346,54 @@ test('a session the server ended (PIN reset, role change, name fix) signs the me
   assert.equal(await page.evaluate(() => localStorage.getItem('wds-me')), null);
   assert.deepEqual(errors, []);
   await context.close();
+});
+
+test('a late claims response cannot restore the previous member after sign-out', async t => {
+  const { context, page, errors } = await as('S. Naomi');
+  t.after(() => context.close());
+  await page.evaluate(async () => {
+    const { fb } = await import('/app/firebase.js');
+    const { onAuthChange } = await import('/app/services/session.js');
+    const user = fb.auth.currentUser;
+    const token = await user.getIdTokenResult();
+    user.getIdTokenResult = () => new Promise(resolve => { window.finishClaims = () => resolve(token); });
+    window.pendingClaims = onAuthChange(user);
+  });
+  await signOut(page);
+  const status = await page.evaluate(async () => {
+    window.finishClaims();
+    await window.pendingClaims;
+    const { session } = await import('/app/store.js');
+    return [session.status, localStorage.getItem('wds-me')];
+  });
+  assert.deepEqual(status, ['signedOut', null]);
+  assert.deepEqual(errors, []);
+});
+
+test('a delayed refusal from the previous account leaves the current member signed in', async t => {
+  const { context, page, errors } = await as('S. Naomi');
+  t.after(() => context.close());
+  await page.evaluate(async () => {
+    const { fb } = await import('/app/firebase.js');
+    const { watchSessionEnd } = await import('/app/services/session.js');
+    const callable = fb.callable;
+    fb.callable = () => () => new Promise((resolve, reject) => {
+      window.refusePreviousCall = () => reject(Object.assign(new Error('Session ended'), { details: { reason: 'session-ended' } }));
+    });
+    watchSessionEnd();
+    window.previousCall = fb.callable('delayed')({}).catch(error => error.details.reason);
+    fb.callable = callable;
+  });
+  await signOut(page);
+  await signIn(page, 'S. Grace');
+  const result = await page.evaluate(async () => {
+    window.refusePreviousCall();
+    const reason = await window.previousCall;
+    const { fb } = await import('/app/firebase.js');
+    return [reason, fb.auth.currentUser?.uid];
+  });
+  assert.deepEqual(result, ['session-ended', 'member:S. Grace']);
+  assert.deepEqual(errors, []);
 });
 
 test('a session Firebase ends by itself asks the member to sign in again, and the device forgets them', async () => {
@@ -351,7 +436,7 @@ test('a member whose name is fixed while the app is open is signed out, and told
   // Signed in again under the new name, the duties are there and are not news.
   await signIn(page, 'S. Naomi Reyes');
   await tab(page, 'my');
-  await page.locator('#view .duty-card').first().waitFor();
+  await page.locator('#view .duty-item').first().waitFor();
   assert.equal(await page.locator('#banners .banner', { hasText: /new dut|no longer on/i }).count(), 0);
   assert.deepEqual(errors, []);
   await context.close();
@@ -374,14 +459,16 @@ test('a member whose PIN is locked after too many tries is told to wait', async 
 
 test('an open Schedule marks the service Now at its start minute, and moves on after it, by itself', async () => {
   const { context, page, errors } = await as('B. Adam', { now: '2026-07-07T19:59:10-07:00' });
-  const card = page.locator('.day-panel .service-card');
-  assert.equal(await card.getAttribute('data-service'), '2026-07-07_evening');
+  const card = page.locator('#view .sch-card[data-service="2026-07-07_evening"]');
+  assert.equal(await page.locator('#view .sch-card[data-next]').getAttribute('data-service'), '2026-07-07_evening');
   assert.equal(await card.locator('.service-now').count(), 0);
   await page.clock.runFor(90 * 1000);
   await card.locator('.service-now').waitFor();
   assert.equal(await card.getAttribute('data-service'), '2026-07-07_evening', 'the service under way stays on');
   await page.clock.runFor(20 * 60 * 1000);
-  await page.waitForFunction(() => document.querySelector('.day-panel .service-card')?.dataset.service === '2026-07-11_morning');
+  await page.waitForFunction(() => document.querySelector('#view .sch-card[data-next]')?.dataset.service === '2026-07-11_morning');
+  assert.equal(await page.locator('#view .sch-cell[aria-pressed="true"]').getAttribute('data-date'), '2026-07-11', 'the calendar moves on to its day');
+  assert.equal(await page.locator('#view .sch-cell[data-date="2026-07-07"]').evaluate(cell => cell.classList.contains('is-held')), true);
   assert.deepEqual(errors, []);
   await context.close();
 });
@@ -392,7 +479,7 @@ test('a reminder for a service without a stored time uses its usual time', async
   await unlock(page);
   // Whoever has Usher Door at tonight's service.
   await signIn(page, await page.evaluate(() => window.__fake.get('schedule/2026-07-07_evening').assignments['Usher Door']));
-  const reminder = page.locator('#banners .banner', { hasText: 'Reminder:' });
+  const reminder = page.locator('#banners .banner', { hasText: 'A little reminder:' });
   await reminder.waitFor();
   assert.match(await reminder.innerText(), /Tue, Jul 7, 7:30 PM/);
   assert.equal(await reminder.evaluate(el => el.classList.contains('is-alert')), false);
@@ -402,10 +489,10 @@ test('a reminder for a service without a stored time uses its usual time', async
 
 test('a deleted service leaves the Schedule at the next update', async () => {
   const { context, page, errors } = await as('B. Adam', { viewport: DESKTOP });
-  const card = page.locator('.day-panel .service-card');
+  const card = page.locator('#view .sch-card').first();
   const id = await card.getAttribute('data-service');
   await page.evaluate(id => window.__fake.remove('schedule/' + id), id);
-  await page.waitForFunction(id => document.querySelector('.day-panel .service-card')?.dataset.service !== id, id);
+  await page.waitForFunction(id => document.querySelector('#view .sch-card')?.dataset.service !== id, id);
   assert.equal(await page.locator(`#view [data-service="${id}"]`).count(), 0);
   assert.deepEqual(errors, []);
   await context.close();
@@ -413,31 +500,35 @@ test('a deleted service leaves the Schedule at the next update', async () => {
 
 /* ---- the shell's design ---- */
 
-test('on a phone, the round feedback button sits above the tabs, the account menu has feedback and no Appearance, and My Duties stays marked in Availability', async () => {
+test('on a phone, the round assistant button floats above the tabs, the account menu has no feedback form or Appearance, and no tab is lit in Availability', async () => {
   const { context, page, errors } = await as('S. Naomi');
   const button = await page.locator('.feedback-button').boundingBox();
-  const tabs = await page.locator('nav.tabs').boundingBox();
-  assert.ok(button && button.y + button.height <= tabs.y, 'the feedback button shows and clears the tabs');
-  await page.locator('[data-slot="member"]').click();
-  await page.locator('[data-slot="menu"] [data-act="feedback-open"]', { hasText: 'Feedback about the app' }).waitFor();
+  const bar = await page.locator('nav.tabs').boundingBox();
+  assert.ok(button && button.y + button.height <= bar.y, 'the assistant button floats above the bar without covering a tab');
+  await page.locator('.header [data-act="open-side-menu"]').click();
+  await page.locator('[data-slot="menu"] [data-view="availability"]').waitFor();
+  assert.equal(await page.locator('[data-slot="menu"] [data-act="feedback-open"]').count(), 0);
   assert.equal(await page.locator('[data-slot="menu"] [data-act="appearance-open"]').count(), 0);
   await page.locator('[data-slot="menu"] [data-view="availability"]').click();
   await page.waitForTimeout(300);
-  assert.equal(await page.locator('nav.tabs [data-tab="my"]').evaluate(el => el.classList.contains('is-active')), true);
+  assert.equal(await page.locator('nav.tabs .is-active').count(), 0, 'Availability belongs to no tab');
   assert.deepEqual(errors, []);
   await context.close();
 });
 
-test('Manage does not scroll sideways on a computer, and every section button can be reached', async () => {
+test('Manage does not scroll sideways on a computer or a phone, and every tool can be reached', async () => {
   const { context, page, errors } = await as('B. Adam', { viewport: DESKTOP });
   await tab(page, 'manage');
-  await section(page, 'manage-section', 'services');
-  await page.locator('#view .plan-grid').waitFor();
-  const widths = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
-  assert.ok(widths[0] <= widths[1], 'page ' + widths[0] + 'px wide in a ' + widths[1] + 'px window');
-  const feedback = await page.locator('#view [data-act="manage-section"][data-section="feedback"]').boundingBox();
-  const row = await page.locator('#view nav.sections').boundingBox();
-  assert.ok(feedback.x + feedback.width <= row.x + row.width + 1, 'the Feedback section button is not cut off');
+  for (const width of [DESKTOP.width, 375]) {
+    await page.setViewportSize({ width, height: 812 });
+    await section(page, 'manage-section', 'home');
+    const feedback = await page.locator('#view .manage-tool[data-section="feedback"]').boundingBox();
+    assert.ok(feedback.x >= 0 && feedback.x + feedback.width <= width, 'the Feedback row is not cut off');
+    await section(page, 'manage-section', 'services');
+    await page.locator('#view .plan-toolbar').waitFor();
+    const widths = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
+    assert.ok(widths[0] <= widths[1], 'page ' + widths[0] + 'px wide in a ' + widths[1] + 'px window');
+  }
   assert.deepEqual(errors, []);
   await context.close();
 });
@@ -447,6 +538,7 @@ test('Manage does not scroll sideways on a computer, and every section button ca
 test('Copy for Signal names the Presider and gives the Glory and Thanks songs a heading each', async () => {
   const { context, page, errors } = await as('B. Adam', { viewport: DESKTOP });
   await tab(page, 'songs');
+  await section(page, 'song-section', 'services');
   const card = page.locator('#song-root .svc-card', { has: page.locator('[data-act="song-copy"]') }).first();
   await card.waitFor();
   const id = await card.locator('[data-act="song-copy"]').getAttribute('data-id');
@@ -470,7 +562,7 @@ test('Copy for Signal names the Presider and gives the Glory and Thanks songs a 
   await context.close();
 });
 
-test('a song editor with no Presider duty starts on every service, and history does not repeat itself', async () => {
+test('a song editor with no Presider duty sees a clear empty Home, and history does not repeat itself', async () => {
   const { context, page, errors } = await as('M. Ruth', { viewport: DESKTOP });
   // M. Ruth edits songs; here she presides nowhere.
   await page.evaluate(() => window.__fake.paths('schedule/').forEach(docPath => {
@@ -479,13 +571,37 @@ test('a song editor with no Presider duty starts on every service, and history d
   }));
   await tab(page, 'songs');
   await page.locator('#song-root .planner-role', { hasText: 'Song editor' }).waitFor();
-  assert.equal(await page.locator('#song-root [data-act="song-scope"][data-scope="all"]').getAttribute('aria-pressed'), 'true');
+  const empty = page.locator('#song-root .guide-empty');
+  await empty.getByText('No Presider duty coming up').waitFor();
+  assert.equal(await page.locator('#song-root .guide-steps').count(), 0, 'no steps without a Presider duty');
+  assert.equal(await page.locator('#song-root .svc-card').count(), 0, 'Home no longer lists every service');
+  await empty.locator('[data-act="song-section"][data-section="services"]').click();
+  await page.locator('#song-root .svc-card').first().waitFor();
+  await section(page, 'song-section', 'home');
+  // Every song is on Home to look through, with no way to add it anywhere.
+  await page.locator('#song-root .guide-browse .guide-result.is-static .time').first().waitFor();
+  assert.equal(await page.locator('#song-root .guide-browse [data-act="song-add"]').count(), 0);
   await section(page, 'song-section', 'history');
-  const longest = page.locator('#song-root .card', { has: page.locator('.card-subtitle', { hasText: 'Not sung for the longest' }) });
-  await longest.locator('.hint', { hasText: 'never been sung' }).waitFor();
-  await longest.locator('.song-row').first().waitFor();
-  const rows = await longest.locator('.song-row .times').allInnerTexts();
-  assert.ok(rows.length && rows.every(times => times !== '0×'), 'only songs sung before: ' + rows.join(', '));
+  // History: the headline numbers, the month chart and a table that sorts.
+  await page.locator('#song-root .stats-strip .stat-label', { hasText: 'Never sung' }).waitFor();
+  const months = page.locator('#song-root .hist-month');
+  assert.equal(await months.count(), 12);
+  await months.first().click();
+  await page.locator('#song-root .hist-month.is-picked[aria-pressed="true"]').first().waitFor();
+  assert.equal(await page.locator('#song-root .hist-month.is-picked').count(), 1);
+  const table = page.locator('#song-root .hist-card', { has: page.locator('.card-subtitle', { hasText: 'Every song' }) });
+  await table.locator('.hint', { hasText: 'never been sung' }).waitFor();
+  await table.locator('[data-act="song-history-sort"][data-key="times"][data-dir="desc"]').click();
+  await table.locator('th[aria-sort="descending"]').waitFor();
+  const most = await table.locator('tbody td.times').allInnerTexts();
+  const counts = most.map(text => parseInt(text, 10));
+  assert.ok(counts.length && counts.every((count, index) => index === 0 || counts[index - 1] >= count), 'most sung first: ' + most.join(', '));
+  // A category bar narrows the table to its songs.
+  const category = page.locator('#song-root .hist-cat').first();
+  await category.click();
+  await table.locator('.guide-filter-on', { hasText: 'songs only' }).waitFor();
+  await table.locator('[data-act="song-history-category"]', { hasText: 'Show all' }).click();
+  await table.locator('.guide-filter-on').waitFor({ state: 'detached' });
   assert.deepEqual(errors, []);
   await context.close();
 });
@@ -495,7 +611,7 @@ test('a list counted as sung stays as it was sung, even for a song editor', asyn
     songs: ['001', '015', '002'], status: 'sung', sungAt: 1, confirmedAt: 1, updatedAt: 1, source: 'manual' };
   const { context, page, errors } = await as('M. Ruth', { viewport: DESKTOP, fixture: { patch: { 'setlists/2026-07-04_morning': sung } } });
   await tab(page, 'songs');
-  await page.locator('#song-root [data-act="song-scope"][data-scope="all"]').click();
+  await section(page, 'song-section', 'services');
   await page.locator('#song-root [data-act="song-toggle-past"]').click();
   const card = page.locator('#song-root .svc-card', { has: page.locator('[data-id="2026-07-04_morning"]') });
   await card.locator('[data-act="song-toggle-songs"]').waitFor();
@@ -505,6 +621,29 @@ test('a list counted as sung stays as it was sung, even for a song editor', asyn
   }
   assert.deepEqual(errors, []);
   await context.close();
+});
+
+test('adding a past song date keeps history newer than the planner snapshot', async t => {
+  const { context, page } = await as('M. Ruth', { viewport: DESKTOP });
+  t.after(() => context.close());
+  await tab(page, 'songs');
+  await page.locator('#song-root .planner-title').waitFor();
+  await section(page, 'song-section', 'history');
+  await page.locator('[data-act="song-past-date"]').click();
+  const form = page.locator('form[data-act="song-past-save"]');
+  await form.locator('[name="song"]').selectOption('001');
+  await form.locator('[name="date"]').fill('2026-07-01');
+  await page.evaluate(async () => {
+    const { planner } = await import('/app/presider/state.js');
+    const history = [{ date: '2026-07-04', service: '2026-07-04_morning', by: 'S. Hannah', markedAt: 1 }];
+    window.__fake.set('songStats/001', { songId: '001', timesSung: 1, lastSung: '2026-07-04', history });
+    planner.stats['001'] = { timesSung: 0, history: [] };
+  });
+  await form.locator('button[type="submit"]').click();
+  await page.getByText('Past date saved.').waitFor();
+  const saved = await fakeDoc(page, 'songStats/001');
+  assert.equal(saved.timesSung, 2);
+  assert.deepEqual(saved.history.map(entry => entry.date), ['2026-07-04', '2026-07-01']);
 });
 
 test('on a new device, the passcode waits for the settings, so a changed passcode works', async () => {
@@ -605,7 +744,7 @@ test('the first visit, and the first visit after a release, leave a working offl
   const settled = async (page, release) => {
     for (let tries = 0; tries < 150; tries++) {
       const done = await page.evaluate(async release => {
-        const names = await caches.keys();
+        const names = (await caches.keys()).filter(name => name.startsWith('wds-'));
         const worker = navigator.serviceWorker.controller;
         return names.length === 1 && names[0] === 'wds-' + release && !!worker && worker.scriptURL.endsWith('sw.js') &&
           (await navigator.serviceWorker.getRegistration()).active === worker && !(await navigator.serviceWorker.getRegistration()).installing;
@@ -627,6 +766,13 @@ test('the first visit, and the first visit after a release, leave a working offl
     await settled(page, 'r1');
     assert.ok((await stored(page))[0][1] > 40, 'the whole release is stored: ' + JSON.stringify(await stored(page)));
 
+    await page.goto(url + '&check=offline-copy');
+    await page.locator('#site-passcode').waitFor();
+    assert.ok(await page.evaluate(async () => (await fetch('release.json', { cache: 'no-store' })).ok));
+    const cachedURLs = await page.evaluate(async () => (await (await caches.open('wds-r1')).keys()).map(request => request.url));
+    assert.ok(cachedURLs.every(url => !/check=|release\.json/.test(url)), 'the cache only contains release files');
+
+    await page.evaluate(() => caches.open('other-app').then(() => true));
     // Offline on the second open: the stored copy opens.
     await stop(); stop = null;
     await page.reload();
@@ -637,6 +783,7 @@ test('the first visit, and the first visit after a release, leave a working offl
     stop = await serveAt(site, port);
     await page.reload();
     await settled(page, 'r2');
+    assert.ok(await page.evaluate(() => caches.has('other-app')), 'a release only retires Worship Duty caches');
     await stop(); stop = null;
     await page.reload();
     await page.locator('#site-passcode').waitFor();
@@ -761,7 +908,7 @@ test('the dev server serves only the app, inside its folder, and survives a bad 
   assert.equal(await get('/'), 200);
   assert.equal(await get('/app/main.js'), 200);
   assert.equal(await get('/tests/fake/fixture.js'), 200);
-  for (const address of ['/.git/config', '/functions/index.js', '/package.json', '/.claude/settings.json', '/app/../.git/config']) {
+  for (const address of ['/.git/config', '/functions/index.js', '/package.json', '/app/package.json', '/.claude/settings.json', '/app/../.git/config']) {
     assert.equal(await get(address), 404, address);
   }
   assert.equal(await get('/%E0%A4%A'), 400);

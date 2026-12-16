@@ -1,7 +1,6 @@
 /* The New Song list: loaded from song-seed.js, then replaced by the
    published Google Sheet copy when that loads and looks right. */
-import { planner, view, PAGE_SIZE } from './state.js';
-import { daysSince } from '../lib/dates.js';
+import { planner } from './state.js';
 
 const CATALOG_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vR60X_ipfHfqs9WZAdX21vvreetI8CyR7F_vusELR3gt0jfw_t3USeip4y25lF-ePzwY-o8FzCtd10a/pub?output=csv';
 const CATEGORIES = ['Festival', 'Glory', 'Gratitude', 'Faith', 'Hope', 'Love', 'Sacrifice', 'Repentance', 'Preaching', 'Prayer', 'Ceremony', 'Meditation'];
@@ -52,33 +51,12 @@ export function categories() {
   return Array.from(new Set(planner.songs.map(song => song.category)));
 }
 
-export function filteredSongs() {
-  const query = view.search.trim().toLowerCase();
-  const list = planner.songs.filter(song => {
-    if (view.category === 'Appendix' ? !song.id.startsWith('appx-') : (view.category !== 'All' && song.category !== view.category)) return false;
-    return !query || song.title.toLowerCase().includes(query) || String(song.number).toLowerCase().includes(query);
-  });
-  const byNumber = (a, b) => String(a.number).localeCompare(String(b.number), undefined, { numeric: true });
-  return list.sort((a, b) => {
-    const sa = statsFor(a.id), sb = statsFor(b.id);
-    if (view.sort === 'times' && sb.timesSung !== sa.timesSung) return sb.timesSung - sa.timesSung;
-    if (view.sort === 'last' && daysSince(sa.lastSung) !== daysSince(sb.lastSung)) return daysSince(sb.lastSung) - daysSince(sa.lastSung);
-    if (view.sort === 'duration' && b.durationSec !== a.durationSec) return b.durationSec - a.durationSec;
-    return byNumber(a, b);
-  });
-}
-
-/* Groups of 100 numbered songs, then the appendix. */
-export function pages(list) {
-  const numbered = list.filter(song => !song.id.startsWith('appx-'));
-  const appendix = list.filter(song => song.id.startsWith('appx-'));
-  const out = [];
-  for (let i = 0; i < numbered.length; i += PAGE_SIZE) {
-    const group = numbered.slice(i, i + PAGE_SIZE);
-    out.push({ label: group[0].number + '–' + group[group.length - 1].number, songs: group });
-  }
-  if (appendix.length) out.push({ label: 'Appendix', songs: appendix });
-  return out.length ? out : [{ label: '', songs: [] }];
+/* Whether a song is in the category the Pick list is filtered to:
+   "All", "Appendix", or one of the song list's own categories. */
+export function inCategory(song, category) {
+  if (!category || category === 'All') return true;
+  if (category === 'Appendix') return String(song.id).startsWith('appx-');
+  return song.category === category;
 }
 
 /* ---- the published song list ---- */

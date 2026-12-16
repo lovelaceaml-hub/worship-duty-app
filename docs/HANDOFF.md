@@ -1,19 +1,104 @@
 # Handoff: LV Zion Worship Duty
 
-## November 25 shared first-sign-in PIN
+The deployed Hosting commit is available in the [live release record](https://lv-zion-duties.web.app/release.json). For backend versions, use the [Functions drift reports](https://github.com/lovelaceaml-hub/worship-duty-app/actions/workflows/functions-drift.yml). The dated notes below describe earlier releases.
 
-Anthony chose one shared setup PIN. New accounts and accounts returned to setup
-by an authorized reset use it at sign-in, then require a personal PIN. Existing
-accounts that already use a personal PIN keep it. The app never shows the
-shared value. Configure MEMBER_SETUP_PIN in Firebase Secret Manager before
-release and make it known privately to the responsible leaders.
+## Released 2026-12-15: full review (PR #91)
 
-Individually issued recovery codes were a draft and were never deployed.
-Before releasing, coordinate the existing accounts that still use a published
-shared value. Those accounts need an authorized return to setup and stale
-session revocation. Release only verifyMemberPin, changeMemberPin,
-resetMemberPin, renameMember and updateRoleConfiguration, plus Hosting.
+Live: app release r1797369438888 (commit 9c84197), every Function released
+from GitHub (backend run 49648580066), rules unchanged.
 
+- Fixed: Little lost the cursor while typing; signing out or starting View as
+  within the Undo window of a declined request or a note marked done made it
+  fail (sign-out now sends it first, waiting at most 4 seconds); the swap
+  picker stayed open after a session ended; leftovers between members on a
+  shared device; backup download; CSV cells starting with = + - @; a
+  dateless setlist; Fill from search.
+- My Duty's past days are quiet by size and grey, no longer faded (they
+  failed the 4.5:1 contrast check).
+- Cleanup: duplicate helpers and unused exports in Functions and the app;
+  222 dead or overridden stylesheet lines (computed styles of 67 screens,
+  light and dark, compared before and after).
+- Tests: 8 stale browser tests updated. Full suites passed locally (unit 172,
+  Functions 254, rules 122, browser 258) and on GitHub.
+- Main after this: 7f9fcd4 and the docs-only follow-ups; nothing of the
+  app or Functions is waiting to be released.
+- Still open on GitHub, from before this review and left alone: PRs #45,
+  #60, #66, #67, #68, #71, and about 50 old branches.
+- Left as is: the spreadsheet import pre-check allows 240 rows while the
+  server caps 120 assignments (the server's message is the one shown).
+
+## Released 2026-12-15: backend release from GitHub works
+
+- The "Firebase backend release (Functions and rules)" workflow on GitHub now deploys. The deploy account `gh-backend-deploy` was given `roles/secretmanager.viewer` on the three Functions secrets (`SONG_INGEST_TOKEN`, `MEMBER_SETUP_PIN`, `WORSHIP_DUTY_OPENAI_API_KEY`) and the custom role `firestoreDatabaseMetadataReader` for reading the Firestore database. Its first successful run deployed `plannerAssistant` (run 49453881963).
+- [PR #81](https://github.com/lovelaceaml-hub/worship-duty-app/pull/81) (5d81c49, on `main`) adds a step to that workflow that stops early and names the exact command if the deploy account cannot see the Functions secrets.
+- The Mac commands in the README stay as a fallback. The earlier notes saying the backend could not be released from GitHub are history.
+
+## Released 2026-12-13: song slider, Songs, My Duty and Fill
+
+App only, live as release `r1797193891176`, commit `f077ac7` ([PR #90](https://github.com/lovelaceaml-hub/worship-duty-app/pull/90)), built 2026-12-13. No Functions or rules change. In plain words, one line per pull request:
+
+- [PR #83](https://github.com/lovelaceaml-hub/worship-duty-app/pull/83): bump stops on the song slider. While a finger or the mouse drags it, the thumb catches on 1, 101, 201, 301, 401 and Appendix, the mark darkens, and phones that allow web vibration (Android, not iPhone) give a small tick. Arrow keys still move one song at a time.
+- [PR #84](https://github.com/lovelaceaml-hub/worship-duty-app/pull/84): Songs are on Home only, and the Library page is gone. Every song shows its length, a filter narrows the list to one category, and Glory and Thanks songs can be cleared. Little's cards each have an x, and there is Clear all.
+- [PR #85](https://github.com/lovelaceaml-hub/worship-duty-app/pull/85): on Home, preparation songs are reordered by dragging a grip (the up and down arrows are gone), chosen songs are bold gold instead of glowing, the step line is gone, and the times-sung circle is smaller.
+- [PR #86](https://github.com/lovelaceaml-hub/worship-duty-app/pull/86): Glory, Thanks and Choir songs show as rows, tapping a song no longer jumps the screen, and History has count-up numbers, a chart of songs sung each month and a sortable song table.
+- [PR #87](https://github.com/lovelaceaml-hub/worship-duty-app/pull/87): My Duty's highlighted card moves on 15 minutes after its service starts, and the page shows the whole month, with served duties as slim grey rows.
+- [PR #88](https://github.com/lovelaceaml-hub/worship-duty-app/pull/88): the next duty is highlighted only from 24 hours before its service, today's date box says Today, and a service day with no duty says so. Each card also got a day label (Today, Tomorrow or the date), which PR #89 removed.
+- [PR #89](https://github.com/lovelaceaml-hub/worship-duty-app/pull/89): the day label above each duty card is taken out again. The highlight, the Today box and the no-duty note stay.
+- [PR #90](https://github.com/lovelaceaml-hub/worship-duty-app/pull/90): Fill gaps lists the department's free people under an empty duty, so one tap assigns one. Assign shows only when nobody is listed.
+
+## Released 2026-12-12: gliding song slider
+
+App only ([PR #82](https://github.com/lovelaceaml-hub/worship-duty-app/pull/82), 94b17eb, release r1797096692836). The slider over the Pick list now moves one song at a time, and the list glides along with the thumb (`app/presider/glide.js`) instead of jumping by 100 songs. The 100s and Appendix marks sit under the song where each starts. Scrolling the list moves the thumb to match. Under Reduce Motion the list moves at once.
+
+## Released 2026-12-12: round 8
+
+App only. The page background has no color wash, and the chosen time on the Schedule is plain ink instead of the service's color.
+
+## Released 2026-12-12: round 7 phone feedback
+
+App only (no Functions or rules change). Anthony's calls from his phone review:
+
+- My Duty: more space under the header; the card arrow steps your department, then every duty, then closed; the sliders button, the calendar and + buttons and the "Set your availability" line are gone; date boxes and cards are flat; song tags are gone and a small music note sits after the duty name (grey = not planned, blue = planned, opens the Presider tab). Can't make it stays only on devices without touch (swipe left on phones).
+- No screen flash: entry animations run only when the page opens, and looping effects keep their place across redraws.
+- Schedule: crossed-out days and times have no color; duty rows fit inside the box.
+- Presider: wider margins, labels on one line, smaller "Used for" tag.
+- Header: settings only in the side menu; page title centered.
+- Little: waits for the chat history before showing anything, then shows notices; no suggestion buttons.
+- Bottom bar: no grey pill, the active icon turns black. The sheep button has no disc, depth by shadow.
+
+## Released 2026-12-12: December redesign pass
+
+Merged to main ([PR #76](https://github.com/lovelaceaml-hub/worship-duty-app/pull/76), 0a087ac) after a full suite run on GitHub (run 48958993237). Released 2026-12-12: all 44 Functions and the rules from the Mac (`scripts/deploy-functions.mjs`, then the pinned rules command), then the app through "Firebase release" (run 48962854400, release r1797071047587). "Firebase backend release" could not run: its account `gh-backend-deploy` lacks `secretmanager.secrets.get`, and the Firebase CLI checks every secret in the codebase even for a subset of functions. Granting it `roles/secretmanager.viewer` would let the server release from GitHub. Includes the tab-flash fix, the five motion pieces, and Anthony's first round of phone feedback (2026-12-12): no section label, day card date or section bar follows under the header; My Duty is a timeline like Manage's; one What's new card with a Learn more page (`app/ui/welcome.js`, `app/screens/whats-new-page.js`) replaces the three-card welcome; a swipe right from the left third of any screen opens the menu (`app/ui/gestures.js`); the month calendar is about a third shorter; pastel accents (`app/lib/pastel.js`, `styles/ux-pastel.css`): a color per service time and per member, with the member's own pick in Settings kept on their device only.
+
+Second round (2026-12-12): My Duty cards are one line, joined to their date by a branch line; calendar dots sit to the right of the day number and the service count under the month is gone; a swipe right on a service page goes back; a Tasks button (`app/screens/tasks.js`: Needs you, Waiting on your leader, Updates, Notices, History) replaces search in the header, and search shows on the Tasks page; Recent activity moved out of Little Assistant into Tasks; the page title shows at the top of each tab; the bottom bar is plain; no color dots by names; only the member's own duty row is tinted, in its service's color.
+
+Third round (2026-12-12): the Songs library is one line per song with no boxes or dividers (`styles/ux-songs.css`); the Pick step shows the whole song list under the search, and its slots hang off the step line instead of sitting in a box of pill buttons; Upcoming as presider has no box; an expanded duty card no longer runs off the right edge when a song title is long. Lyrics: `data/accompaniment-lyrics.json` (Anthony's file from his Drive, Church/New Songs/Lyrics) builds `assets/lyrics/search.json` with `node scripts/lyrics.mjs`; only the Presider's Pick search uses it, loaded on the first search (`app/presider/lyrics.js`).
+
+Fifth round (2026-12-12): My Duty is one timeline of every service date in range (dates with no duty for the member are light, with the worship name); spacing by day (Sat to Tue wider, Tue to Sat medium, same day close, feasts colored and widest, prayer and preaching weeks lighter and close); the next duty starts open with a soft glow; cards are time, a thin line, the duty (no "No songs yet"); a round + (Service details) and a round note (Presider) sit centered in an opened card; members see their own name instead of You, on a fainter tint; songs show a small circle with times sung, colored by how recently (red 10 days, yellow 31, grey older, empty never), and in the Pick list it opens who sang it and when.
+
+Sixth round (2026-12-12): see-through frosted glass boxes over a soft pastel wash (`styles/ux-glass.css`); the Pick list sits in a frosted scroll box, inset from the edge, with a slider that jumps by 100 songs and to the Appendix; the next duty glows, shines and sparkles, this week's dates float and the cards arrive one after another; Little on the opening What's new card pops in, hops, tilts, says Hi with sparkles; on Tasks a swipe right goes back to where it was opened from; the Schedule's day title and time take the service's color. All motion stops under Reduce Motion, and the glass turns solid under Reduce Transparency.
+
+Release fixes (2026-12-12, from the full suite): Pick results carry their action in screen-reader text instead of a label that hid the song name; Manage's request queue wraps at large text sizes instead of widening the page.
+
+Fourth round (2026-12-12): one title per screen, the small one in the top bar, always (big titles kept for screen readers only; Manage's bar shows the page name); My Duty joins this week to later this month with a dotted line instead of a "Later in" label; duty cards are the time in a grey pill, the duty, then the chevron, with no colored dots; the member's own row is a soft tint with no side bar; the sheep button is colored only for something new since Little was last opened (`markAlertsSeen` in `app/services/alerts.js`); Little's header uses the same 3D sheep picture as the button and topics sheet again (the drawn SVG sheep from the motion pass is gone from there).
+
+## Released 2026-11-18: Create a member from department search
+
+- [Live Worship Duty](https://lv-zion-duties.web.app) serves release
+  `r1794991662667` from commit `08e685a`. In Manage → Departments →
+  Add a member, a leader can create a new member when their search finds
+  no exact match. The app shows a temporary six-digit PIN and opens the new
+  profile so the leader can choose duties and enable scheduling.
+- Deployed `createDepartmentMember`, `searchDepartmentCandidates`,
+  `renameMember`, `syncSheetNow` and `scheduledSheetSync` by name, then
+  Hosting. The Sheet importer and name correction now preserve additions
+  to the member list made during those operations.
+- Focused checks passed for member creation, sign-in, name correction,
+  Sheet import and both browser search paths. The live release stamp and
+  files match the build, the new callable requires sign-in, and the live
+  calendar feed still answers. Browser checks used made-up members.
+- The release commit is on local branch `in-app-member-creation`. The
+  configured GitHub repository is public.
 
 Updated 2026-11-11 (the review's suggestions built and released).
 
@@ -140,10 +225,11 @@ Previously updated 2026-11-06 (leader added, release verified).
   `gh-backend-deploy` gets 403 reading the Firestore database. Granting it
   read access to the database (for example Cloud Datastore Viewer) needs
   Anthony's approval; until then deploy functions and rules from the Mac.
+  (Resolved 2026-12-15, see the top of this file.)
 
 Previously updated 2026-11-04.
 
-## Since the last release
+## Status recorded on 2026-11-04
 
 - [PR #47](https://github.com/lovelaceaml-hub/worship-duty-app/pull/47)
   (the calendar groups services by date once per screen, item 8 of the
@@ -237,7 +323,7 @@ Previously updated 2026-11-04.
 - October 2026 choir songs are entered for all 19 Sabbath Day and Third Day
   services, in the app and the Sheet.
 
-## Still to do
+## Follow-ups recorded on 2026-11-04
 
 - Watch the functions logs for a few hours after a deploy: reminders hourly,
   the Sheet check every 10 minutes, song counting every 30 minutes. The errors

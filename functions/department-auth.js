@@ -591,18 +591,12 @@ function profilePath(department, memberUid) {
 
 module.exports = {
   PROFILE_MUTABLE_FIELDS,
-  PROFILE_METADATA_FIELDS,
-  PROFILE_IDENTITY_FIELDS,
   PROFILE_ALLOWED_FIELDS,
-  ASSIGNMENT_INPUT_FIELDS,
   profileIdentity,
-  profileIdentityMatches,
-  profileIdentityImmutable,
   actorUid,
   isAuthenticated,
   isCurrentRoleVersion,
   isAdministrator,
-  isMemberActor,
   managesDepartment,
   authorizeProfileRead,
   authorizeProfileCreate,

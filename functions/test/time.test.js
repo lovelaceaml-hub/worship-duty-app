@@ -5,7 +5,7 @@
    hour off). */
 const assert = require('node:assert/strict');
 const test = require('node:test');
-const { pacificTime, startClock, serviceStart, hasStarted } = require('../time.js');
+const { pacificTime, startClock, serviceStart, hasStarted, longDate } = require('../time.js');
 
 test('a Pacific time is the right instant, also on the Sundays the clocks change', () => {
   const at = (date, time) => new Date(pacificTime(date, time)).toISOString();
@@ -30,4 +30,16 @@ test('a service has started from its start minute on', () => {
   assert.equal(hasStarted(service, start - 60000), false);
   assert.equal(hasStarted(service, start), true);
   assert.equal(hasStarted({ service: 'Morning' }, start), false, 'no date, not started');
+});
+
+test('notification dates describe the scheduled day in any system time zone', () => {
+  const before = process.env.TZ;
+  try {
+    process.env.TZ = 'Pacific/Auckland';
+    assert.equal(longDate('2026-07-01'), 'Wednesday, July 1');
+    assert.equal(longDate(''), 'Invalid Date');
+  } finally {
+    if (before === undefined) delete process.env.TZ;
+    else process.env.TZ = before;
+  }
 });

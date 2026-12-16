@@ -1,0 +1,990 @@
+import { html, plural } from '../../html.js';
+import { defineActions } from '../../actions.js';
+import { call, problem } from '../../firebase.js';
+import { canonical, data, feature, session, ui } from '../../store.js';
+import { goTo, mayLeave, render as redraw } from '../../render.js';
+import { DEPARTMENTS, departmentOf, dutyName } from '../../config/duties.js';
+import { monthName, shortDate, todayISO } from '../../lib/dates.js';
+import { byStart, isUpcoming, serviceId } from '../../lib/services.js';
+import { fillDuties } from '../../lib/fill.js';
+import { whyNot } from '../../lib/availability.js';
+import { isManualOnly } from '../../lib/manual-only.js';
+import { reasonNote } from '../../lib/reasons.js';
+import { canEditDuty, canEditSongsFor, managedDepartments } from '../../services/access.js';
+import { refreshRosters, roster } from '../../services/rosters.js';
+import { viewingAs } from '../../services/view-as.js';
+import { propose, proposalCount, savingName, waitingScope } from '../../services/planner.js';
+import { atService } from './plan-cell.js';
+import { draftEmptyDuties, selectDraftScope } from './plan-fill.js';
+import { currentScope, departmentsShown, serviceById } from './scope.js';
+import { googleSheetFromUrl, SpreadsheetImportError } from '../../services/spreadsheet.js';
+import { attachmentPanel, bindAttachmentEvents, createAttachmentActions, xlsxPicker } from './plan-assistant-attachments.js';
+import { prepareSongImportReview } from '../../presider/import-review.js';
+import { draftOnly } from '../../preview.js';
+import { sendRequest } from '../../services/requests.js';
+import { sendFeedback } from '../../services/feedback.js';
+import { openRequestFor } from '../../lib/requests.js';
+import { SHEEP as SHEEPS, littleAlerts, alertKey, clearAlerts, followAlert, markAlertsSeen } from '../../services/alerts.js';
+import { shownDepartment } from '../schedule/index.js';
+import { setLittle, talkFor } from '../../ui/little.js';
+import { revealWords } from '../../ui/motion.js';
+import { countdownOn, countdownFill, onCountdown } from '../../ui/countdown.js';
+
+const SHEEP = SHEEPS.none;
+const TAGLINE = 'Always here to lend a little help.';
+
+const dialog = () => document.getElementById('schedule-assistant-dialog');
+const footerCopy = draftOnly
+  ? 'Draft preview · Changes last until reload'
+  : 'Suggestions stay in review until you add them to the schedule.';
+const emptyState = scope => ({ scope, busy: '', error: '', announcement: '', question: '', xlsxChoice: null, messages: [], loaded: false, ready: false, topics: false });
+let state = null;
+let previous = null;
+
+const arrow = html`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M5 12h13m-5-5 5 5-5 5" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+/* The chevron on suggestion rows, and the header's menu, close and send icons. */
+const chevron = html`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="m9 6 6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const menuIcon = html`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M4 8h16M4 16h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`;
+const closeIcon = html`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>`;
+const upIcon = html`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M12 19V5m-6 6 6-6 6 6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+
+const editable = () => departmentsShown().flatMap(item => item.duties).filter(canEditDuty);
+const editableIn = department => (department === 'All' ? DEPARTMENTS : DEPARTMENTS.filter(item => item.name === department))
+  .flatMap(item => item.duties).filter(canEditDuty);
+/* Every signed-in member can ask. Leaders also plan and import for the
+   departments they manage; everyone else asks in their own view ('Mine'),
+   which the server answers within what that member may see and do. */
+export function planAssistantAvailable() {
+  return session.status === 'verified' && !viewingAs();
+}
+const leading = () => managedDepartments().length > 0 && editable().length > 0;
+const scopeLabel = department => department === 'All' ? 'All departments' : department === 'Mine' ? 'Your schedule' : department;
+
+function descriptor() {
+  const waiting = waitingScope();
+  const current = currentScope();
+  const allowed = managedDepartments();
+  const month = ui.tab === 'schedule' && ui.schedule.month ? ui.schedule.month : current.month;
+  const uid = session.user?.uid;
+  if (!leading()) return { ...current, department: 'Mine', month: month || todayISO().slice(0, 7), uid };
+  const filtered = shownDepartment();
+  const department = allowed.includes(filtered) ? filtered
+    : allowed.includes(current.department) ? current.department : (allowed[0] || '');
+  return { ...(waiting || { ...current, department, month }), uid };
+}
+function active(snapshot) {
+  if (!snapshot || state !== snapshot || !dialog()?.open || !planAssistantAvailable()) return false;
+  const scope = descriptor();
+  return scope.uid === snapshot.scope.uid && scope.month === snapshot.scope.month && scope.department === snapshot.scope.department;
+}
+
+export function syncPlanAssistant(inApp) {
+  if (!inApp || !planAssistantAvailable() || previous?.scope.uid !== session.user?.uid) previous = null;
+  if (dialog()?.open && (!inApp || !active(state))) close(false);
+}
+
+/* On a phone the keyboard shrinks the visible area but not the layout, so
+   fit the sheet to what is visible while the keyboard is up. */
+function fitToViewport() {
+  const sheet = dialog();
+  const view = window.visualViewport;
+  if (!sheet?.open || !view) return;
+  const hidden = window.innerHeight - view.height - view.offsetTop;
+  const keyboard = hidden > 80 && matchMedia('(max-width: 640px)').matches;
+  sheet.classList.toggle('assistant-keyboard', keyboard);
+  if (keyboard) {
+    sheet.style.setProperty('--assistant-top', Math.max(8, view.offsetTop + 8) + 'px');
+    sheet.style.setProperty('--assistant-bottom', Math.max(8, hidden + 8) + 'px');
+  }
+  sheet.scrollTop = 0;
+}
+function watchViewport(on) {
+  const view = window.visualViewport;
+  if (!view) return;
+  view[on ? 'addEventListener' : 'removeEventListener']('resize', fitToViewport);
+  view[on ? 'addEventListener' : 'removeEventListener']('scroll', fitToViewport);
+}
+
+function close(refocus = true) {
+  const sheet = dialog();
+  watchViewport(false);
+  sheet?.classList.remove('assistant-keyboard');
+  previous = refocus && state ? { ...state, pending: '', busy: '', error: '' } : null;
+  state = null;
+  setLittle('idle');
+  if (sheet?.open) sheet.close();
+  if (sheet) {
+    sheet.classList.remove('assistant-drop');
+    for (const part of sheet.querySelectorAll('[data-assistant-content]')) part.replaceChildren();
+  }
+  if (refocus) document.querySelector('.feedback-button')?.focus({ preventScroll: true });
+}
+
+export function openPlanAssistant() {
+  const sheet = dialog();
+  if (!planAssistantAvailable() || !sheet || sheet.open) return;
+  const scope = descriptor();
+  const saved = previous?.scope;
+  state = saved && scope.uid === saved.uid && scope.month === saved.month && scope.department === saved.department
+    ? previous : emptyState(scope);
+  previous = null;
+  // What is waiting shows as Little's messages after what was said before this opening.
+  state.noticedAt = Date.now();
+  paint();
+  if (!state.loaded) loadHistory(state);
+  sheet.querySelector('[data-assistant-footer]').textContent = state.scope.department === 'Mine' && !draftOnly
+    ? 'Little asks before it sends or saves anything.' : footerCopy;
+  sheet.showModal();
+  markAlertsSeen();
+  watchViewport(true);
+  fitToViewport();
+  sheet.onscroll = () => { if (sheet.scrollTop) sheet.scrollTop = 0; };
+  bindAttachmentEvents(sheet, { ready, importFiles });
+  sheet.onclick = event => {
+    // Picking a topic or an earlier chat closes the topics sheet; the
+    // action itself then runs as usual.
+    if (state?.topics && event.target.closest('.assistant-topics [data-act]:not([data-act="assistant-topics"])')) setTopics(false);
+    if (!event.target.closest('.assistant-attachments, .assistant-add')) setAttachments(false);
+  };
+  sheet.onfocusout = event => {
+    if (event.relatedTarget && !event.relatedTarget.closest('.assistant-attachments, .assistant-add')) setAttachments(false);
+  };
+  sheet.onkeydown = event => {
+    if (event.key === 'Escape' && state?.topics) {
+      event.preventDefault();
+      setTopics(false, true);
+      return;
+    }
+    if (event.key === 'Escape' && !sheet.querySelector('.assistant-attachments').hidden) {
+      event.preventDefault();
+      setAttachments(false, true);
+      return;
+    }
+    if (event.target.id === 'assistant-question' && event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
+      event.preventDefault();
+      if (ready()) event.target.form.requestSubmit();
+    }
+  };
+  if (matchMedia('(pointer: fine)').matches) sheet.querySelector('#assistant-question').focus({ preventScroll: true });
+  sheet.oncancel = event => {
+    event.preventDefault();
+    close();
+  };
+}
+
+/* The last three days of this member's conversation, kept on the server. */
+async function loadHistory(snapshot) {
+  snapshot.loaded = true;
+  try {
+    const result = await call('plannerAssistant', { kind: 'history' });
+    if (active(snapshot) && Array.isArray(result.turns)) {
+      const earlier = result.turns.map(turn => ({ question: turn.question || '', answer: turn.answer || '', at: turn.at, result: null }));
+      const shownAt = new Set(snapshot.messages.map(message => message.at));
+      snapshot.messages = earlier.filter(message => !shownAt.has(message.at)).concat(snapshot.messages);
+    }
+  } catch (_error) {
+    // Older messages are a convenience; the assistant still works without them.
+  }
+  // Until the earlier chat arrives, the opening shows only what is waiting,
+  // so it never shows a greeting and then jumps to the chat.
+  snapshot.ready = true;
+  if (active(snapshot)) paint();
+}
+
+function setAttachments(open, refocus = false) {
+  const panel = dialog()?.querySelector('.assistant-attachments');
+  if (!panel || panel.hidden === !open) return;
+  panel.hidden = !open;
+  const trigger = dialog().querySelector('.assistant-add');
+  trigger.setAttribute('aria-expanded', String(open));
+  if (open) panel.querySelector('input').focus({ preventScroll: true });
+  else if (refocus) trigger.focus();
+}
+
+function askPanel() {
+  const disabled = state.busy ? ' disabled' : '';
+  return html`<div class="assistant-dock">
+    <div class="assistant-composer">
+      <button class="assistant-add" type="button" data-act="assistant-attachments" aria-label="Add attachment" aria-controls="assistant-attachments" aria-expanded="false"${disabled}${state.scope.department === 'Mine' ? ' hidden' : ''}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+      ${attachmentPanel()}
+      <form class="assistant-entry" data-act="assistant-ask" autocomplete="off">
+        <textarea id="assistant-question" name="question" aria-label="Ask Little Assistant" data-input="assistant-edit" rows="1" maxlength="500" placeholder="Ask Little Assistant" autocomplete="off" autocapitalize="sentences" enterkeyhint="send" inputmode="text"${disabled}>${state.question}</textarea>
+        <button class="assistant-send" aria-label="Send message" type="submit"${state.busy || !state.question.trim() ? ' disabled' : ''}>${upIcon}</button>
+      </form>
+    </div>
+  </div>`;
+}
+
+function inlineAnswer(text) {
+  return text.split(/(\*\*[^*\n]+\*\*)/g).map(part =>
+    part.startsWith('**') && part.endsWith('**') ? html`<strong>${part.slice(2, -2)}</strong>` : part);
+}
+
+function answerMarkup(answer) {
+  const lines = String(answer || '').split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+  const schedule = lines.map(line => /^[-•*]?\s*(\d{4}-\d{2}-\d{2})\s+(.+?)\s+[—–-]\s+(.+)$/.exec(line));
+  if (schedule.length && schedule.every(Boolean)) {
+    return html`<ul class="assistant-schedule">${schedule.map(([, date, service, duty]) => html`
+      <li><time datetime="${date}">${shortDate(date)}</time><span><strong>${duty}</strong><small>${service}</small></span></li>`)}</ul>`;
+  }
+  const blocks = [];
+  for (const line of lines) {
+    const bullet = /^[-*•]\s+(.+)$/.exec(line);
+    if (!bullet) blocks.push(line);
+    else if (Array.isArray(blocks.at(-1))) blocks.at(-1).push(bullet[1]);
+    else blocks.push([bullet[1]]);
+  }
+  return blocks.map(block => Array.isArray(block)
+    ? html`<ul>${block.map(item => html`<li>${inlineAnswer(item)}</li>`)}</ul>`
+    : html`<p>${inlineAnswer(block)}</p>`);
+}
+
+const presidesSoon = () => data.services.some(service => isUpcoming(service) && service.assignments?.Presider === session.member?.memberName);
+
+function shortcuts() {
+  const mine = state.scope.department === 'Mine';
+  return html`<div class="assistant-starters" role="group" aria-label="Suggested questions">
+        <button type="button" data-act="assistant-mine">When am I serving? ${chevron}</button>
+        ${mine ? (presidesSoon() ? html`<button type="button" data-act="assistant-starter" data-question="Help me pick songs for my next Presider duty.">Help me pick songs ${chevron}</button>` : '')
+          : html`<button type="button" data-act="assistant-gaps">Show gaps ${chevron}</button>
+        ${proposalCount() ? html`<button type="button" data-act="assistant-existing">Review current draft ${chevron}</button>`
+          : html`<button type="button" data-act="assistant-draft">Draft empty duties ${chevron}</button>`}`}
+        ${feature('changeRequests') ? html`<button type="button" data-act="assistant-starter" data-question="I need a change to one of my duties.">Request a change ${chevron}</button>` : ''}
+        ${draftOnly ? '' : html`<button type="button" data-act="assistant-starter" data-question="I want to report a problem or make a suggestion about the app.">Report a problem or suggestion ${chevron}</button>`}
+        ${mine ? html`<button type="button" data-act="assistant-starter" data-question="What can you help me with?">What can you do? ${chevron}</button>` : ''}
+      </div>`;
+}
+
+/* L2: what is waiting for this member (services/alerts.js), as Little's own
+   messages: the sheep, then a bubble per item with its colour dot, its words
+   and a button to where it is handled. They rise one after another. With
+   several, the selected item's button fills left to right and then the next
+   one is selected (ui/countdown.js); a tap or swipe there stops it. */
+let littleAt = 0;
+function noticed() {
+  const alerts = littleAlerts();
+  if (!alerts.length) return '';
+  const plays = alerts.length > 1 && countdownOn('little-items');
+  const on = littleAt % alerts.length;
+  return html`<section class="assistant-noticed" aria-label="Little noticed">
+      <ul class="little-items"${plays ? html` data-countdown="little-items"` : ''}>${alerts.map((alert, at) => html`<li class="little-note" data-alert="${alert.kind}" style="animation-delay:${at * 60}ms">
+        <img class="little-avatar" src="${SHEEP}" alt="" width="28" height="28">
+        <div class="little-bubble"><span class="sr-only">Little: </span>
+          <span class="little-dot" aria-hidden="true"></span>
+          <span class="little-text"><small>${alert.label}</small>${alert.text}</span>
+          <button type="button" class="${at === on ? 'little-go is-on' : 'little-go'}" data-act="little-follow" data-target="${alert.target}" aria-label="${alert.action}: ${alert.text}">${at === on && plays ? countdownFill() : ''}${alert.action}</button>
+          ${viewingAs() ? '' : html`<button type="button" class="little-clear" data-act="little-clear" data-key="${alertKey(alert)}" aria-label="Clear: ${alert.text}"><span aria-hidden="true">&times;</span></button>`}
+        </div></li>`)}</ul>
+      ${alerts.length > 1 && !viewingAs() ? html`<div class="little-clear-all"><button type="button" class="link" data-act="little-clear">Clear all</button></div>` : ''}</section>`;
+}
+
+/* The countdown moves the selection to the next item in place, so the chat
+   around it is not drawn again. */
+onCountdown('little-items', set => {
+  const buttons = Array.from(set.querySelectorAll('.little-go'));
+  if (buttons.length < 2) return;
+  const was = Math.max(0, buttons.findIndex(button => button.classList.contains('is-on')));
+  littleAt = (was + 1) % buttons.length;
+  buttons[was].classList.remove('is-on');
+  buttons[was].querySelector('.countdown-fill')?.remove();
+  buttons[littleAt].classList.add('is-on');
+  buttons[littleAt].insertAdjacentHTML('afterbegin', String(countdownFill()));
+});
+
+function conversation() {
+  if (!state.messages.length && !state.busy) {
+    // Round 7 (Anthony, 2026-12-12): the notifications first, and no
+    // suggested questions here (Little's own suggestions come in its answers).
+    const notes = noticed();
+    if (!notes && !state.ready) return [];
+    return [html`<section class="assistant-welcome">
+      ${notes}
+      ${notes ? '' : html`<p class="assistant-intro" aria-hidden="true">Hi, ${session.member?.memberName}. I’m Little.</p>
+      <h3 class="assistant-hello" aria-label="Hi, ${session.member?.memberName}. I’m Little. What can I help with?">${'What can I help with?'.split(' ').map((word, at) => html`<span class="wf" aria-hidden="true" style="--d:${at * 30}ms">${word}</span> `)}</h3>`}
+      </section>`];
+  }
+  const messages = state.messages.map((message, index) => html`<div class="assistant-message" data-turn="${index}">
+      ${message.question ? html`<p class="assistant-question"><span class="sr-only">You: </span>${message.question}</p>` : ''}
+      ${message.answer || message.result ? html`<div class="assistant-answer" tabindex="-1"><span class="sr-only">Little: </span>${answerMarkup(message.answer)}
+        ${message.result ? results(message.result, index) : ''}
+      </div>` : ''}
+      ${message.at ? html`<time class="assistant-time" datetime="${new Date(message.at).toISOString()}">${when(message.at)}</time>` : ''}
+    </div>`);
+  const notes = noticed();
+  if (notes) {
+    const after = state.messages.findIndex(message => message.at > state.noticedAt);
+    messages.splice(after === -1 ? messages.length : after, 0, notes);
+  }
+  if (state.busy && state.pending) messages.push(html`<div class="assistant-message"><p class="assistant-question">${state.pending}</p><span class="assistant-seen" aria-hidden="true">Seen</span></div>`);
+  return messages;
+}
+
+/* "12:24 PM" today, "Tue 12:24 PM" this week, "Dec 2, 12:24 PM" before that. */
+function when(at) {
+  const date = new Date(at);
+  const time = date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  const days = (new Date().setHours(0, 0, 0, 0) - new Date(at).setHours(0, 0, 0, 0)) / 86_400_000;
+  if (days < 1) return time;
+  if (days < 7) return date.toLocaleDateString('en-US', { weekday: 'short' }) + ' ' + time;
+  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ', ' + time;
+}
+
+/* Yes and No under an action that waits for the member. */
+function confirmButtons(result, index) {
+  if (result.settled) return '';
+  return html`<div class="assistant-confirm" role="group" aria-label="Confirm this action">
+    <button type="button" class="assistant-yes" data-act="assistant-confirm" data-choice="yes" data-index="${index}">Yes</button>
+    <button type="button" class="assistant-no" data-act="assistant-confirm" data-choice="no" data-index="${index}">No</button>
+  </div>`;
+}
+const waitsForMember = result => !!result && !result.settled &&
+  (result.kind === 'confirm' || (result.kind === 'songs' && result.confirm && mayAddSongs(result)));
+
+function draftAction(action, index, label) {
+  return proposalCount()
+    ? html`<button class="assistant-primary" type="button" data-act="assistant-existing">Open current draft ${arrow}</button>`
+    : action === 'stage'
+      ? html`<button class="assistant-primary" type="button" data-act="assistant-stage" data-index="${index}">${label} ${arrow}</button>`
+      : html`<button class="assistant-primary" type="button" data-act="assistant-review" data-index="${index}">${label} ${arrow}</button>`;
+}
+
+const importReason = code => ({
+  'outside-month': 'Outside the selected month',
+  'service-unmatched': 'Service could not be matched',
+  'duty-unmatched': 'Duty could not be matched',
+  'member-unmatched': 'Name did not match one roster member',
+  'ambiguous-member': 'Name could match more than one roster member',
+  'ambiguous-service': 'Date matches more than one service',
+  'ambiguous-duty': 'Duty could match more than one role',
+  'needs-review': 'Needs a leader review',
+  'unknown-month': 'Could not read the service date',
+  'date-unreadable': 'Could not read the service date',
+  'past-service': 'Service has already passed',
+  'not-in-scope': 'Duty is outside the selected department',
+  'member-unreadable': 'Could not read the member name',
+  'already-assigned': 'Already assigned to this person',
+  'already-filled': 'This duty is already filled by someone else',
+  'pending-save': 'Another change to this duty is still saving',
+  'duplicate-conflict': 'More than one source row claims this duty',
+  'target-unavailable': 'Member is unavailable at this time',
+  'target-ineligible': 'Member is not eligible for this duty',
+  'target-not-schedulable': 'Member is not set to be scheduled',
+  'target-inactive': 'Member is inactive in this department',
+  'already-serving': 'Member has a conflicting duty at this service',
+  'no-profile': 'Member is not on this department roster',
+  'invalid-target-profile': 'Member profile needs correction',
+  'manual-assignment-only': 'This duty needs a leader to assign it manually',
+  'no-unique-roster-match': 'Name needs a unique roster match',
+  'additional source rows need review': 'Additional rows need review',
+  permission: 'You cannot edit this duty',
+  'no unique roster match': 'Name did not match one roster member',
+  'already assigned or saving': 'This duty is already filled',
+  'outside this plan': 'Outside the selected month or department',
+  'manual assignment only': 'This duty needs a leader to assign it manually'
+}[code] || reasonNote(code) || String(code || 'Needs a leader review'));
+const songMatchLabel = status => ({ matched: 'Exact catalog match', mismatch: 'Possible catalog match', ambiguous: 'Multiple catalog matches', unresolved: 'No catalog match' }[status] || 'Needs review');
+
+function importRowLabel(row) {
+  const source = row.source || row;
+  return {
+    date: source.date || row.sourceDate || '',
+    service: source.service || row.sourceService || '',
+    duty: source.duty || row.sourceDuty || row.duty || 'Duty unclear',
+    person: source.memberName || row.sourceName || row.memberName || 'Name unclear'
+  };
+}
+
+function importDetails(result) {
+  const rows = result.skippedDetails || [];
+  if (!rows.length) return '';
+  const limit = 120;
+  return html`<details class="assistant-skipped">
+    <summary>See ${rows.length} source row${rows.length === 1 ? '' : 's'} not added</summary>
+    <ol class="assistant-rows">${rows.slice(0, limit).map(row => {
+      const source = importRowLabel(row);
+      return html`<li>
+        <span><strong>${source.duty}</strong><small>${[source.date, source.service].filter(Boolean).join(' · ')}</small></span>
+        <b>${source.person}</b>
+        <small class="assistant-row-reason">${row.status === 'already-assigned' ? 'Already assigned to this person' : importReason(row.reason)}</small>
+      </li>`;
+    })}</ol>
+    ${rows.length > limit ? html`<p class="assistant-skips">Showing first ${limit} rows.</p>` : ''}
+  </details>`;
+}
+
+function songGroups(items = []) {
+  const groups = new Map();
+  for (const item of items) {
+    const key = [item.date, item.service].join('|');
+    if (!groups.has(key)) groups.set(key, { date: item.date, service: item.service, items: [] });
+    groups.get(key).items.push(item);
+  }
+  return Array.from(groups.values());
+}
+
+function results(result, index) {
+  if (result.kind === 'import') {
+    const { rows = [], skipped = 0, reasons = new Map() } = result;
+    const songs = result.items || result.songs || [];
+    const reasonPairs = reasons instanceof Map ? Array.from(reasons) : Array.isArray(reasons) ? reasons : [];
+    const reasonSummary = reasonPairs.map(([why, count]) => importReason(why) + ' · ' + count).join('  ');
+    return html`<section class="assistant-result" aria-label="Import review">
+      <div><h3 class="assistant-matches" tabindex="-1">${result.documentType === 'songs' ? songs.length ? plural(songs.length, 'song row found', 'song rows found') : 'No song rows recognized' : result.documentType === 'unknown' ? 'Schedule rows could not be read' : rows.length ? plural(rows.length, 'assignment ready', 'assignments ready') : 'No assignments ready'}</h3>
+        <p class="assistant-import-scope">${monthName(state.scope.month)} · ${scopeLabel(state.scope.department)}</p></div>
+      ${result.documentNote ? html`<p class="assistant-skips">${result.documentNote}</p>` : ''}
+      ${songs.length ? html`<section class="assistant-song-review" aria-label="Songs found in the schedule">
+        <h4>${plural(songs.length, 'song found', 'songs found')}</h4>
+        <p class="assistant-skips">Read from the source schedule. Each review checks titles against the song catalog.</p>
+        ${songGroups(songs).map((group, groupIndex) => {
+          const review = result.songReviews?.[groupIndex];
+          return html`<div class="assistant-song-group">
+          <strong>${[group.date, group.service].filter(Boolean).join(' · ')}</strong>
+          <ol class="assistant-rows">${(review?.rows || group.items).slice(0, 20).map(song => html`<li>
+            <span><strong>${review ? song.sourceTitle || 'Title not recognized' : song.songTitle || 'Title not recognized'}</strong>
+              <small>${review && song.sourceNumber ? 'Source no. ' + song.sourceNumber : ''}</small></span>
+            <b>${review ? songMatchLabel(song.status) : song.songNumber ? 'No. ' + song.songNumber : ''}</b>
+            ${review && song.reason ? html`<small class="assistant-row-reason">${song.reason}</small>` : ''}
+            ${review && song.songTitle ? html`<small class="assistant-catalog-match">Catalog ${song.songNumber} · ${song.songTitle}</small>` : ''}
+          </li>`)}</ol>
+          ${!review ? html`<button class="assistant-primary" type="button" data-act="assistant-song-review" data-index="${index}" data-group="${groupIndex}">Check against song catalog</button>` : ''}
+        </div>`;
+        })}</section>` : ''}
+      ${result.documentType === 'songs' && !songs.length ? html`<p class="assistant-skips">This looks like a song schedule. The image did not yield song rows that can be reviewed yet.</p>` : ''}
+      ${result.notice ? html`<p class="assistant-skips">${result.notice}</p>` : ''}
+      ${skipped ? html`<p class="assistant-skips">${plural(skipped, 'source row not added', 'source rows not added')}${reasonSummary ? ' · ' + reasonSummary : ''}</p>` : ''}
+      ${rows.length ? html`<ol class="assistant-rows" aria-label="Assignments ready for review">${rows.map(row => {
+        const source = importRowLabel(row);
+        return html`<li><span><strong>${dutyName(row.duty)}</strong><small>${row.when || [source.date, source.service].filter(Boolean).join(' · ')}</small></span><b>${row.memberName}</b></li>`;
+      })}</ol>` : ''}
+      ${importDetails(result)}
+      ${rows.length ? draftAction('stage', index, 'Review in month plan') : ''}
+    </section>`;
+  }
+  if (result.kind === 'songs') return suggestedSongs(result, index);
+  if (result.kind === 'confirm') return confirmButtons(result, index);
+  if (result.kind !== 'draft') return '';
+  const when = [result.date ? shortDate(result.date) : '', result.service].filter(Boolean).join(' ') || 'this month';
+  const filter = result.duty ? dutyName(result.duty) + ' · ' : '';
+  return draftAction('review', index, 'Review draft · ' + filter + when);
+}
+
+const songLength = seconds => Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+const suggestionService = result => result.serviceId ? serviceById(result.serviceId) : null;
+const mayAddSongs = result => {
+  const service = suggestionService(result);
+  return !!service && isUpcoming(service) && canEditSongsFor(service);
+};
+
+function suggestedSongs(result, index) {
+  const songs = result.songs || [];
+  const total = songs.reduce((sum, song) => sum + (Number(song.durationSec) || 0), 0);
+  return html`<section class="assistant-result" aria-label="Suggested songs">
+    <ol class="assistant-rows">${songs.map(song => html`<li><span><strong>${song.number} ${song.title}</strong><small>${song.category}</small></span>
+      <b>${song.durationSec ? songLength(song.durationSec) : ''}</b></li>`)}</ol>
+    ${total ? html`<p class="assistant-skips">${plural(songs.length, 'song')} · about ${songLength(total)} in all</p>` : ''}
+    ${result.confirm && mayAddSongs(result) ? confirmButtons(result, index) : ''}
+  </section>`;
+}
+
+// Keep existing bubbles mounted so an open source row or a reader’s place
+// survives progress updates and later replies.
+const bubbleMarkup = new WeakMap();
+function updateConversation(thread) {
+  const messages = conversation();
+  messages.forEach((message, index) => {
+    const markup = String(message);
+    const existing = thread.children[index];
+    if (existing && bubbleMarkup.get(existing) === markup) return;
+    if (existing) existing.outerHTML = markup;
+    else thread.insertAdjacentHTML('beforeend', markup);
+    const bubble = thread.children[index];
+    bubbleMarkup.set(bubble, markup);
+    // A reply that just arrived appears word by word; history never does.
+    const said = bubble.dataset.turn === undefined ? null : state.messages[Number(bubble.dataset.turn)];
+    if (said && fresh.has(said) && said.answer) {
+      fresh.delete(said);
+      revealWords(bubble.querySelector('.assistant-answer'), { skip: '.assistant-result' });
+    }
+  });
+  while (thread.children.length > messages.length) thread.lastElementChild.remove();
+}
+
+/* The topics sheet (Dot style): the starters as topics, and this member's
+   earlier chats from the last three days. Older chats stay on the server,
+   where a question that refers back searches them. */
+function topicsSlot(sheet) {
+  let slot = sheet.querySelector('.assistant-topics-slot');
+  if (!slot) {
+    slot = document.createElement('div');
+    slot.className = 'assistant-topics-slot';
+    slot.dataset.assistantContent = '';
+    sheet.querySelector('.assistant-header').after(slot);
+  }
+  return slot;
+}
+function topicsPanel() {
+  const earlier = state.messages.map((message, index) => ({ ...message, index })).filter(message => message.question && message.at).reverse().slice(0, 20);
+  return html`<section class="assistant-topics" id="assistant-topics" aria-label="Topics and earlier chats"${state.topics ? '' : ' hidden'}>
+    <div class="assistant-topics-head">
+      <button class="assistant-round" type="button" data-act="assistant-topics" aria-label="Close topics">${closeIcon}</button>
+      <div class="assistant-topics-who"><img src="${SHEEP}" alt="" width="60" height="60"><strong>Little Assistant</strong>
+        <small>${monthName(state.scope.month)} · ${scopeLabel(state.scope.department)}</small></div>
+      <span class="assistant-topics-gap"></span>
+    </div>
+    <div class="assistant-topics-body">
+      <h3 class="assistant-topics-label">Topics</h3>
+      ${shortcuts()}
+      <h3 class="assistant-topics-label">Earlier chats</h3>
+      ${earlier.length ? html`<ul class="assistant-chats">${earlier.map(message => html`<li><button type="button" data-act="assistant-jump" data-index="${message.index}">
+          <span>${message.question}</span><time datetime="${new Date(message.at).toISOString()}">${when(message.at)}</time></button></li>`)}</ul>`
+        : html`<p class="assistant-topics-note">No chats in the last three days.</p>`}
+      <p class="assistant-topics-note">Ask about an older chat, such as “what did we talk about last month?”, and Little looks back for it.</p>
+    </div>
+  </section>`;
+}
+function setTopics(open, refocus = false) {
+  if (!state || state.topics === open) return;
+  state.topics = open;
+  const sheet = dialog();
+  const panel = sheet?.querySelector('.assistant-topics');
+  if (!panel) return;
+  panel.hidden = !open;
+  sheet.querySelector('.assistant-menu')?.setAttribute('aria-expanded', String(open));
+  if (open) panel.querySelector('button')?.focus({ preventScroll: true });
+  else if (refocus) sheet.querySelector('.assistant-menu')?.focus({ preventScroll: true });
+}
+
+/* Put markup into one part of the chat, only when it changed, so a paint
+   that changes nothing there keeps the control in use. A control that had
+   focus (the question box, a header button) gets it back, caret included.
+   Closing the chat empties the parts, so an empty part is always filled. */
+const slotMarkup = new WeakMap();
+function fillSlot(el, markup) {
+  if (!el || (slotMarkup.get(el) === markup && (el.firstChild || !markup))) return;
+  const active = el.contains(document.activeElement) ? document.activeElement : null;
+  const key = active && (active.id ? '#' + CSS.escape(active.id) : active.dataset.act ? '[data-act=' + CSS.escape(active.dataset.act) + ']' : '');
+  const caret = active && typeof active.selectionStart === 'number' ? [active.selectionStart, active.selectionEnd] : null;
+  el.innerHTML = markup;
+  slotMarkup.set(el, markup);
+  const twin = key && el.querySelector(key);
+  if (!twin || twin.disabled) return;
+  twin.focus({ preventScroll: true });
+  if (caret) twin.setSelectionRange(...caret);
+}
+
+function paint() {
+  const sheet = dialog();
+  if (!sheet || !state) return;
+  const scope = state.scope;
+  const liveStatus = document.getElementById('assistant-live-status');
+  if (liveStatus) {
+    const announcement = state.error || state.busy || state.announcement || '';
+    if (liveStatus.textContent !== announcement) liveStatus.textContent = announcement;
+    if (!state.busy) state.announcement = '';
+  }
+  fillSlot(sheet.querySelector('.assistant-header'), String(html`
+      <button class="assistant-round assistant-menu" type="button" data-act="assistant-topics" aria-label="Topics and earlier chats" aria-controls="assistant-topics" aria-expanded="${!!state.topics}">${menuIcon}</button>
+      <div class="assistant-identity">
+        <span class="assistant-sheep little-live" data-act="assistant-topics"><img class="little-sheep-img" src="${SHEEP}" alt="" width="58" height="58"></span>
+        <div class="assistant-name"><h2 id="schedule-assistant-title">Little Assistant</h2>
+          <p class="assistant-tagline">${TAGLINE}</p>
+          <p class="assistant-status" aria-hidden="true">${state.busy ? 'Little is on it!' : ''}</p></div>
+        <p class="assistant-scope">${monthName(scope.month)} <span aria-hidden="true">·</span> ${scopeLabel(scope.department)}</p></div>
+      <button class="assistant-round assistant-dismiss" aria-label="Close assistant" type="button" data-act="assistant-close">${closeIcon}</button>
+    `));
+  fillSlot(topicsSlot(sheet), String(topicsPanel()));
+  sheet.querySelector('.assistant-header').toggleAttribute('data-busy', !!state.busy);
+  // Little thinks while an answer is on its way (ui/little.js).
+  setLittle(state.busy ? 'thinking' : document.activeElement?.closest?.('.assistant-composer-slot') ? 'listening' : 'idle');
+  updateConversation(sheet.querySelector('.assistant-thread'));
+  fillSlot(sheet.querySelector('.assistant-import-tools'), String(xlsxPicker(state.xlsxChoice)));
+  fillSlot(sheet.querySelector('.assistant-feedback'), String(state.busy ? html`<p class="assistant-progress assistant-typing"><img src="${SHEEP}" alt="" width="22" height="22"><i></i><i></i><i></i><span class="sr-only">${state.busy}</span></p>` :
+        state.error ? html`<p class="assistant-error" tabindex="-1">${state.error}
+        ${state.error === draftWarning && proposalCount() ? html`<button class="assistant-primary" data-act="assistant-existing">Open current draft ${arrow}</button>` : ''}</p>` : ''));
+  fillSlot(sheet.querySelector('.assistant-composer-slot'), String(askPanel()));
+  if (state.error) sheet.querySelector('.assistant-error')?.focus({ preventScroll: true });
+  const chat = sheet.querySelector('.assistant-chat');
+  if (chat) {
+    // Scroll only the conversation: scrollIntoView would also scroll the
+    // sheet itself and push its header out of view.
+    const answer = chat.querySelector('.assistant-message:last-child .assistant-answer');
+    if (chat.querySelector('.assistant-welcome .assistant-noticed')) chat.scrollTop = 0;
+    else if (answer && !state.busy && !state.error) {
+      chat.scrollTop += answer.getBoundingClientRect().top - chat.getBoundingClientRect().top - 12;
+    } else chat.scrollTop = chat.scrollHeight;
+  }
+  sheet.scrollTop = 0;
+}
+
+const ready = () => active(state) && !state.busy;
+const canStage = () => !proposalCount() && !ui.plan.filling && !ui.plan.busy;
+const draftWarning = 'A month-plan draft is already open.';
+/* Whether a new draft must wait; if so, says why in the sheet. */
+function stageBlocked() {
+  if (canStage()) return false;
+  state.error = proposalCount() ? draftWarning : 'The month plan is busy. Try again in a moment.';
+  paint();
+  return true;
+}
+function explain(error) {
+  if (error instanceof SpreadsheetImportError) return error.message;
+  const reason = error?.details?.reason || '';
+  if (reason === 'assistant-unavailable') {
+    return 'AI is temporarily unavailable. You can still check gaps, draft empty duties, or import a sheet range.';
+  }
+  if (reason === 'assistant-limit' || reason === 'assistant-key-missing' || reason.startsWith('assistant-openai-')) return error.message;
+  if (!error?.code) return 'Could not read that file. Try a CSV or a supported Excel workbook.';
+  return problem(error, 'The assistant did not finish. Try again.');
+}
+
+/* Replies given while the sheet is open; only these reveal word by word. */
+const fresh = new WeakSet();
+function finish(question, answer, result = null, at = Date.now()) {
+  const message = { question, answer, result, at };
+  fresh.add(message);
+  state.messages.push(message);
+}
+
+/* An outcome line from the assistant, also kept in the server's copy. */
+function note(text) {
+  finish('', text, null);
+  call('plannerAssistant', { kind: 'note', text }).catch(() => {});
+}
+
+/* What Yes does for each kind of action. Each checks again here, since the
+   schedule may have changed since the assistant answered. */
+async function perform(result) {
+  if (result.kind === 'songs') {
+    if (!mayAddSongs(result) || !mayLeave('songs')) return { text: 'The songs were not added. You can add them in the Presider tab.' };
+    return { text: 'Adding ' + plural(result.songs.length, 'song') + ' to the ' + shortDate(result.date) + ' ' + result.service +
+      ' song list. Review them, then press Confirm songs.', then: () => {
+      close(false);
+      goTo('songs', { asked: true, service: result.serviceId, songs: result.songs.map(song => song.id) });
+    } };
+  }
+  const action = result.action || {};
+  if (action.type === 'changeRequest') {
+    const service = data.services.find(item => serviceId(item) === action.serviceId);
+    const label = dutyName(action.duty) + ', ' + (service ? shortDate(service.date) + ' ' + service.service : 'that service');
+    if (!feature('changeRequests')) return { text: 'Change requests are turned off right now, so nothing was sent. Please speak with your leader.' };
+    if (!service || !isUpcoming(service) || canonical(service.assignments?.[action.duty]) !== canonical(ui.me)) {
+      return { text: 'You are no longer on ' + label + ', so no request was sent.' };
+    }
+    if (openRequestFor(data.requests, data.services, action.serviceId, action.duty, ui.me)) return { text: 'You already have a request waiting for ' + label + '.' };
+    if (draftOnly) return { text: 'This is a draft preview, so the request was not sent.' };
+    return await sendRequest(service, action.duty, action.note)
+      ? { text: 'Sent. Your leader will see your request for ' + label + '. You can follow it on the Schedule, in My Duty.' }
+      : { text: 'The request for ' + label + ' was not sent. Check your connection and tap Yes again.', retry: true };
+  }
+  if (action.type === 'feedback') {
+    if (draftOnly) return { text: 'This is a draft preview, so nothing was sent.' };
+    try {
+      await sendFeedback(action.feedbackKind, action.text);
+      return { text: 'Sent to the app administrators. Thank you. You will get a notification when it is marked done, if your alerts are on.' };
+    } catch (error) {
+      return { text: (error?.code ? 'That did not send.' : error.message) + ' Tap Yes to try again.', retry: true };
+    }
+  }
+  return { text: 'I could not do that.' };
+}
+
+async function request(kind, payload, pending, source = '') {
+  const snapshot = state;
+  // A topic picked from the menu closes it, so the answer is in view.
+  setTopics(false);
+  snapshot.error = '';
+  snapshot.pending = source || snapshot.question;
+  snapshot.busy = pending;
+  paint();
+  try {
+    const { month, department } = snapshot.scope;
+    const input = await payload();
+    if (!active(snapshot)) return;
+    const result = await call('plannerAssistant', { kind, month, department, ...input });
+    if (!active(snapshot)) return;
+    if (kind === 'question') {
+      finish(snapshot.question, result.answer, result, result.at);
+      talkFor(result.answer);
+      snapshot.announcement = 'Little replied.';
+      snapshot.question = '';
+    } else {
+      const rosterDepartments = Array.from(new Set((result.rows || []).map(row => departmentOf(row.duty)?.name)
+        .filter(name => name && (snapshot.scope.department === 'All' || snapshot.scope.department === name))));
+      if (rosterDepartments.length) {
+        snapshot.busy = 'Checking the department rosters…';
+        paint();
+        await refreshRosters(rosterDepartments);
+      }
+      if (active(snapshot)) {
+        const reviewed = checkedImports(result);
+        finish(source, '', reviewed);
+        snapshot.announcement = reviewed.items?.length
+          ? plural(reviewed.items.length, 'song row found', 'song rows found')
+          : [plural(reviewed.rows.length, 'assignment ready', 'assignments ready'), reviewed.skipped ? plural(reviewed.skipped, 'source row not added', 'source rows not added') : ''].filter(Boolean).join('. ');
+        if (result.documentType === 'songs' && !reviewed.items?.length) snapshot.announcement = 'No song rows were recognized.';
+        if (source === 'Pasted sheet range') snapshot.table = '';
+        if (kind === 'sheetUrl') {
+          snapshot.table = '';
+          if (googleSheetFromUrl(snapshot.question)) snapshot.question = '';
+        }
+      }
+    }
+  } catch (error) {
+    if (active(snapshot)) snapshot.error = explain(error);
+  } finally {
+    if (active(snapshot)) {
+      snapshot.busy = '';
+      paint();
+      const feedback = dialog().querySelector('.assistant-feedback');
+      if (kind !== 'question' && !snapshot.error) {
+        dialog().querySelector('.assistant-message:last-child .assistant-matches')?.focus({ preventScroll: true });
+      } else if (kind === 'question' && !snapshot.error) {
+        dialog().querySelector('.assistant-message:last-child .assistant-answer')?.focus({ preventScroll: true });
+      }
+      else if (feedback?.textContent.trim()) {
+        const chat = dialog().querySelector('.assistant-chat');
+        if (chat) chat.scrollTop = chat.scrollHeight;
+      }
+    }
+  }
+}
+
+function localGaps() {
+  const scope = state.scope;
+  const duties = editableIn(scope.department);
+  const typical = fillDuties(data.services, todayISO());
+  const upcoming = data.services.filter(service => service.date.startsWith(scope.month) && isUpcoming(service)).sort(byStart);
+  const gaps = upcoming.map(service => ({
+    service, duties: typical(service).filter(duty => duties.includes(duty) && !service.assignments?.[duty])
+  })).filter(entry => entry.duties.length);
+  const count = gaps.reduce((sum, entry) => sum + entry.duties.length, 0);
+  if (!upcoming.length) return { answer: 'There are no upcoming services this month.' };
+  if (!count) return { answer: 'The usual duties are filled for all ' + plural(upcoming.length, 'upcoming service') + '.' };
+  const examples = gaps.slice(0, 3).map(({ service, duties }) =>
+    '• ' + shortDate(service.date) + ' ' + service.service + ' · ' + duties.slice(0, 2).map(dutyName).join(', ') +
+      (duties.length > 2 ? ' +' + (duties.length - 2) : '')).join('\n');
+  return { answer: plural(count, 'open duty', 'open duties') + ' across ' + plural(gaps.length, 'service') + '.\n' + examples, result: { kind: 'draft' } };
+}
+
+function checkedImports(result, previousReasons) {
+  const rows = [];
+  const skippedDetails = [...(result.skippedDetails || [])];
+  const listedSkipped = skippedDetails.length;
+  let localSkipped = 0;
+  const checked = new Map();
+  const initialReasons = new Map(previousReasons || result.reasons || []);
+  const initialReasonCount = Array.from(initialReasons.values()).reduce((sum, count) => sum + (Number(count) || 0), 0);
+  const reasons = new Map(initialReasons);
+  const skip = reason => reasons.set(reason, (reasons.get(reason) || 0) + 1);
+  const addIssue = (entry, reason, status = 'skipped') => {
+    localSkipped++;
+    skip(reason);
+    skippedDetails.push({ ...(entry.source || entry), source: entry.source || entry, status, reason });
+  };
+  for (const entry of result.rows || []) {
+    const { serviceId, duty, memberName } = entry;
+    const service = serviceById(serviceId);
+    const department = departmentOf(duty)?.name;
+    if (!service) { addIssue(entry, 'service-unmatched', 'needs-review'); continue; }
+    if (!isUpcoming(service)) { addIssue(entry, 'not-upcoming'); continue; }
+    if (!service.date.startsWith(state.scope.month)) { addIssue(entry, 'outside-month'); continue; }
+    if (!department || (state.scope.department !== 'All' && state.scope.department !== department)) { addIssue(entry, 'not-in-scope'); continue; }
+    if (!canEditDuty(duty)) { addIssue(entry, 'permission'); continue; }
+    if (!atService(service, duty)) { addIssue(entry, 'duty-unmatched', 'needs-review'); continue; }
+    const assignments = checked.get(serviceId) || { ...service.assignments };
+    if (savingName(service, duty) !== null) {
+      addIssue(entry, 'pending-save', 'pending');
+      continue;
+    }
+    if (assignments[duty]) {
+      const samePerson = canonical(assignments[duty]) === canonical(memberName);
+      addIssue(entry, samePerson ? 'already-assigned' : 'already-filled', samePerson ? 'already-assigned' : 'skipped');
+      continue;
+    }
+    const members = roster(department).filter(profile => canonical(profile.memberName) === canonical(memberName));
+    const profile = members.length === 1 ? members[0] : null;
+    const reason = whyNot(profile, service, duty, assignments);
+    if (reason || isManualOnly(duty, profile?.memberName)) {
+      const reasonCode = !profile ? 'member-unmatched' : reason || 'manual-assignment-only';
+      addIssue(entry, reasonCode, 'needs-review');
+      continue;
+    }
+    checked.set(serviceId, assignments);
+    assignments[duty] = profile.memberName;
+    rows.push({ ...entry, source: entry.source || { date: service.date, service: service.service, duty, memberName }, serviceId, duty, memberName: profile.memberName, memberUid: profile.memberUid, when: shortDate(service.date) + ' ' + service.service, status: 'ready' });
+  }
+  const reportedSkipped = Math.max(Number(result.skipped) || 0, listedSkipped, initialReasonCount);
+  const reportedRows = Math.max(listedSkipped, initialReasonCount);
+  if (reportedSkipped > reportedRows) reasons.set('additional source rows need review', reportedSkipped - reportedRows);
+  const skipped = reportedSkipped + localSkipped;
+  return { ...result, kind: 'import', rows, skipped, reasons, skippedDetails };
+}
+
+function formValue(form, name) { return String(new FormData(form).get(name) || '').trim(); }
+
+const mayOpenMonthPlan = () => ui.tab === 'manage' || mayLeave('manage');
+
+function showMonthPlan() {
+  ui.manage = 'services';
+  ui.departmentView = null;
+  if (ui.tab === 'manage') redraw();
+  else goTo('manage', { asked: true });
+}
+
+function setMonthPlanScope() {
+  ui.plan.month = state.scope.month;
+  ui.manageDepartment = state.scope.department;
+}
+
+function startDraft(selection) {
+  if (stageBlocked() || !mayOpenMonthPlan()) return;
+  setMonthPlanScope();
+  close(false);
+  showMonthPlan();
+  return draftEmptyDuties(selection);
+}
+
+function askQuestion(question) {
+  // The server keeps the conversation, so only the new question is sent.
+  state.question = question;
+  return request('question', async () => ({ question }), 'Thinking…');
+}
+
+/* A Google Sheets link reads that schedule: a promise, or null when the
+   text is no link (an unusable Sheets link says so and gives undefined). */
+function readSheetLink(text) {
+  const sheet = googleSheetFromUrl(text);
+  if (sheet) return request('sheetUrl', async () => sheet, 'Reading the linked schedule…', 'Google Sheets link');
+  if (!/docs\.google\.com\/spreadsheets/i.test(text)) return null;
+  state.error = 'Paste a Google Sheets link ending in /edit or /view.';
+  paint();
+}
+
+function sendMessage(question) {
+  const link = readSheetLink(question);
+  return link === null ? askQuestion(question) : link;
+}
+
+const selected = el => state.messages[Number(el.dataset.index)]?.result;
+
+const { importFiles, cancelWorkbook, importWorksheet } = createAttachmentActions({
+  ready, active, getState: () => state, paint, request, explain, formValue
+});
+
+defineActions({
+  // A waiting item closes the chat and goes to where it is handled.
+  'little-follow': el => { close(false); followAlert(el.dataset.target); },
+  // Clear one of Little's cards, or all of them (services/alerts.js).
+  'little-clear': el => {
+    clearAlerts(el.dataset.key || null);
+    littleAt = 0;
+    paint();
+    // Focus stays in the chat: the next card's clear button, else the question box.
+    dialog()?.querySelector('.little-clear, #assistant-question')?.focus({ preventScroll: true });
+  },
+  'assistant-file': { allowed: () => ready() && state.scope.department !== 'Mine', run: input => importFiles(input.files) },
+  'assistant-xlsx-cancel': { allowed: () => ready() && !!state.xlsxChoice, run: cancelWorkbook },
+  'assistant-xlsx-import': { allowed: () => ready() && !!state.xlsxChoice, run: importWorksheet },
+  'assistant-attachments': { allowed: ready, run: el => setAttachments(el.getAttribute('aria-expanded') === 'false') },
+  'assistant-existing': { allowed: () => ready() && proposalCount() > 0, run: () => {
+    if (!mayOpenMonthPlan()) return;
+    selectDraftScope();
+    ui.plan.scrollTo = 'proposal';
+    close(false);
+    showMonthPlan();
+  } },
+  'assistant-close': () => close(),
+  'assistant-topics': { allowed: () => active(state), run: () => setTopics(!state.topics, true) },
+  'assistant-jump': { allowed: () => active(state), run: el => {
+    const message = dialog().querySelector('.assistant-message[data-turn="' + Number(el.dataset.index) + '"]');
+    const chat = dialog().querySelector('.assistant-chat');
+    if (!message || !chat) return;
+    chat.scrollTop += message.getBoundingClientRect().top - chat.getBoundingClientRect().top - 12;
+    message.querySelector('.assistant-question')?.setAttribute('tabindex', '-1');
+    message.querySelector('.assistant-question')?.focus({ preventScroll: true });
+  } },
+  'assistant-edit': { allowed: ready, run: el => { state.question = el.value; el.form.querySelector('.assistant-send').disabled = !el.value.trim(); } },
+  'assistant-ask': { allowed: ready, run: form => {
+    const question = formValue(form, 'question');
+    if (!question) { form.elements.question.focus(); return; }
+    return sendMessage(question);
+  } },
+  'assistant-mine': { allowed: ready, run: () => askQuestion('When am I serving?') },
+  'assistant-starter': { allowed: el => ready() && !!el.dataset.question, run: el => askQuestion(el.dataset.question) },
+  'assistant-gaps': { allowed: ready, run: () => {
+    state.question = dialog().querySelector('#assistant-question').value;
+    state.error = '';
+    const gaps = localGaps();
+    finish('Show gaps', gaps.answer, gaps.result);
+    paint();
+    dialog().querySelector('.assistant-message:last-child .assistant-answer')?.focus({ preventScroll: true });
+  } },
+  'assistant-draft': { allowed: ready, run: () => startDraft() },
+  'assistant-confirm': { allowed: el => ready() && waitsForMember(selected(el)), run: async el => {
+    const result = selected(el);
+    const snapshot = state;
+    if (el.dataset.choice !== 'yes') {
+      result.settled = 'no';
+      note('Okay, I did not do that.');
+      paint();
+      return;
+    }
+    result.settled = 'yes';
+    snapshot.busy = 'Working on it…';
+    paint();
+    let outcome;
+    try { outcome = await perform(result); }
+    finally { snapshot.busy = ''; }
+    if (outcome.retry) result.settled = '';
+    if (state === snapshot) {
+      note(outcome.text);
+      paint();
+    }
+    outcome.then?.();
+  } },
+  'assistant-review': { allowed: el => ready() && selected(el)?.kind === 'draft', run: el => startDraft(selected(el)) },
+  'assistant-song-review': { allowed: el => ready() && !!(selected(el)?.items || selected(el)?.songs)?.length, run: async el => {
+    const result = selected(el);
+    const groupIndex = Number(el.dataset.group);
+    const groups = songGroups(result.items || result.songs);
+    const group = groups[groupIndex];
+    if (!group) return;
+    const snapshot = state;
+    snapshot.busy = 'Checking song titles against the catalog…';
+    snapshot.error = '';
+    paint();
+    try {
+      const prepared = await prepareSongImportReview(group.items);
+      if (!active(snapshot)) return;
+      if (!prepared.ok) snapshot.error = prepared.reason;
+      else result.songReviews = { ...result.songReviews, [groupIndex]: prepared.review };
+    } catch (_error) {
+      if (active(snapshot)) snapshot.error = 'Could not check the song catalog. Try again when you are online.';
+    } finally {
+      if (active(snapshot)) {
+        snapshot.busy = '';
+        paint();
+      }
+    }
+  } },
+  'assistant-stage': { allowed: el => ready() && selected(el)?.kind === 'import', run: el => {
+    if (stageBlocked()) return;
+    const existing = selected(el);
+    const latest = checkedImports({ ...existing, rows: existing.rows }, existing.reasons);
+    if (latest.rows.length !== existing.rows.length || latest.rows.some((row, index) => row.memberUid !== existing.rows[index].memberUid)) {
+      state.messages[Number(el.dataset.index)].result = latest;
+      state.error = 'The schedule changed. Check the updated rows before continuing.';
+      paint();
+      return;
+    }
+    if (!latest.rows.length || !mayOpenMonthPlan()) return;
+    const { month, department } = state.scope;
+    setMonthPlanScope();
+    propose({ proposals: latest.rows, unfilled: [] }, { month, department }, 'import');
+    ui.plan.scrollTo = 'proposal';
+    close(false);
+    showMonthPlan();
+    const summary = document.querySelector('.plan-actions');
+    if (summary) { summary.tabIndex = -1; summary.focus({ preventScroll: true }); }
+  } }
+});

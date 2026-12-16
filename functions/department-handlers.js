@@ -14,7 +14,7 @@ const authz = require('./department-auth.js');
 const permissions = require('./permissions.js');
 const { currentRevision, nextRevision, assertFresh } = require('./revision.js');
 const { refusal, decisionRefusal, DEFAULT_REASONS } = require('./refusals.js');
-const { canonicalName } = require('./names.js');
+const { canonicalName, canonicalAssignments } = require('./names.js');
 const { loadNameMap } = require('./app-docs.js');
 const { hasStarted } = require('./time.js');
 const replacements = require('./replacements.js');
@@ -190,13 +190,6 @@ function withHandOver(schedule, duty, update, holder, canonical) {
   const flag = ((schedule && schedule.needsReplacement) || {})[duty];
   if (!flag || canonical(flag.memberName) === holder) return update;
   return { ...update, needsReplacement: { [duty]: FieldValue.delete() } };
-}
-
-/* A service's assignments with every name in its current spelling. */
-function canonicalAssignments(assignments, nameMap) {
-  const out = {};
-  Object.keys(assignments || {}).forEach(duty => { out[duty] = canonicalName(assignments[duty], nameMap); });
-  return out;
 }
 
 /* The account a member uid signs in as. A name fix keeps the uid on the
@@ -512,7 +505,7 @@ function createDepartmentHandlers(options = {}) {
       const result = authz.authorizeAssignment(actor, verifiedAssignment, profile);
       rejectDecision(result);
       const targetName = String(profile.memberName || profile.member || '');
-      const held = permissions.blockingDuties(canonicalAssignments(assignments, nameMap), canonical(targetName), result.assignment.duty, okPairs);
+      const held = permissions.blockingDuties(canonicalAssignments(assignments, name => canonicalName(name, nameMap)), canonical(targetName), result.assignment.duty, okPairs);
       if (held.length) {
         throw errorWithCode('failed-precondition', 'The member is already serving in this service.', { reason: 'already-serving', duties: held });
       }
@@ -793,7 +786,7 @@ function createDepartmentHandlers(options = {}) {
           const decision = authz.authorizeAssignment(actor, assignment, profile);
           if (!decision.allowed) { skipped.push({ ...where, reason: decision.reason }); continue; }
           name = String(profile.memberName || profile.member || '');
-          const held = permissions.blockingDuties(canonicalAssignments(service.assignments, nameMap), canonical(name), change.duty, okPairs);
+          const held = permissions.blockingDuties(canonicalAssignments(service.assignments, name => canonicalName(name, nameMap)), canonical(name), change.duty, okPairs);
           if (held.length) {
             skipped.push({ ...where, reason: 'already-serving', duties: held });
             continue;

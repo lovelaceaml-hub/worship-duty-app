@@ -6,7 +6,7 @@ const TIME_ZONE = 'America/Los_Angeles';
 
 function pad(n) { return (n < 10 ? '0' : '') + n; }
 
-export function toISO(date) {
+function toISO(date) {
   return date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate());
 }
 
@@ -18,10 +18,28 @@ export function addDays(iso, days) {
   return toISO(date);
 }
 
+/* Whole days from `from` to `to` ('YYYY-MM-DD' each): 1 for the day after.
+   Noon UTC keeps it exact across daylight saving time. */
+export function daysBetween(from, to) {
+  return Math.round((Date.parse(to + 'T12:00:00Z') - Date.parse(from + 'T12:00:00Z')) / 864e5);
+}
+
+/* 0 for Sunday through 6 for Saturday. Noon UTC keeps the day the same on
+   every device, whatever its time zone. */
+export function dayOfWeek(iso) { return new Date(iso + 'T12:00:00Z').getUTCDay(); }
+
+/* The Sunday that starts the week of `iso`. */
+export function weekOf(iso) { return addDays(iso, -dayOfWeek(iso)); }
+
 export function addMonths(month, count) {
   const date = new Date(month + '-01T12:00:00');
   date.setMonth(date.getMonth() + count);
   return toISO(date).slice(0, 7);
+}
+
+/* How many months `to` ('YYYY-MM') is after `from`: -1, 0, 2… */
+export function monthsBetween(from, to) {
+  return (Number(to.slice(0, 4)) - Number(from.slice(0, 4))) * 12 + Number(to.slice(5, 7)) - Number(from.slice(5, 7));
 }
 
 function dateOf(iso) { return new Date(iso + 'T12:00:00'); }
@@ -96,7 +114,7 @@ export function wallTime(iso, time) {
 /* Short relative time for song history: "today", "3 weeks ago". */
 export function daysSince(iso, today = todayISO()) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(iso || '')) return Infinity;
-  return Math.round((dateOf(today) - dateOf(iso)) / 86400000);
+  return daysBetween(iso, today);
 }
 /* Days from today until `iso`: 0 today, 1 tomorrow. */
 export function daysUntil(iso, today = todayISO()) {

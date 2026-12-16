@@ -1,3 +1,4 @@
+import { draftOnly } from '../../preview.js';
 /* What Manage is looking at: the department being managed ('All' for
    administrators, or one department), the services a leader of it looks
    after, and the month the planner shows. Every Manage section reads these
@@ -50,7 +51,7 @@ export const currentScope = () => ({ department: managedDepartment(), month: pla
 /* "Usher Sisters, July 2026" */
 export const scopeName = scope => (scope.department === 'All' ? 'all departments' : scope.department) + ', ' + monthName(scope.month);
 
-const saveFirst = () => notice('Save or discard the ' + plural(proposalCount(), 'filled duty', 'filled duties') + ' waiting in ' + scopeName(waitingScope()) + ' first.', true);
+const saveFirst = () => notice((draftOnly ? 'Discard the ' : 'Save or discard the ') + plural(proposalCount(), 'filled duty', 'filled duties') + ' waiting in ' + scopeName(waitingScope()) + ' first.', true);
 
 /* Whether the planner may move to `next` ({ department, month }, either one)
    now. While Fill's proposals wait somewhere else, it says where and stays. */

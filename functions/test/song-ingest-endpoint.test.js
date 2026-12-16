@@ -61,3 +61,10 @@ test('get says whether the document exists; patch replaces the named fields and 
     assert.equal((await call({ op: 'patch', collection: 'setlists', id: 'x', fields })).status, 400);
   }
 });
+
+test('the request limit counts UTF-8 bytes before reading or writing a document', async () => {
+  const { call, docs } = harness();
+  const response = await call({ op: 'patch', collection: 'songStats', id: '12', fields: { note: '🙂'.repeat(70_000) } });
+  assert.deepEqual(response, { status: 413, body: { error: 'too-large' } });
+  assert.deepEqual(docs, {});
+});

@@ -1,27 +1,18 @@
 /* Manage, Features: switches that apply to every member, the site passcode,
-   and who hears about new change requests. Switches that lock people out,
-   stop requests or start writing into the church's Google Sheet ask first. */
+   and who hears about new change requests. A switch changes at once, with
+   Undo in the toast (ui/undo.js). */
 import { html } from '../../html.js';
 import { defineActions } from '../../actions.js';
 import { data, feature, readText, writeText } from '../../store.js';
 import { render as redraw } from '../../render.js';
 import { notice } from '../../ui/banners.js';
 import { memberOptions } from '../../ui/components.js';
-import { FEATURES } from '../../config/features.js';
+import { FEATURES, featureOn } from '../../config/features.js';
 import { byTitle } from '../../lib/names.js';
 import { sha256 } from '../../services/session.js';
 import { saveSettings, sheet } from '../../services/data-tools.js';
 import { isAdmin } from '../../services/access.js';
-
-/* What a switch does to everyone, asked before it happens. */
-const ASK = {
-  siteLock: { off: 'Turn off the site passcode? Anyone with the app\'s address can then open it on a new device.' },
-  changeRequests: { off: 'Turn off change requests? Members can no longer ask for a change in the app. Requests already sent stay.' },
-  sheetWrite: {
-    on: 'Start writing duty changes into the Google Sheet? From now on every change made in the app goes into the Sheet\'s Entry grid within seconds.',
-    off: 'Stop writing duty changes into the Google Sheet? The Sheet becomes the main copy again, and its import puts its names back.'
-  }
-};
+import { withUndo } from '../../ui/undo.js';
 
 export function render() {
   return html`
@@ -46,6 +37,8 @@ export function render() {
     </section>`;
 }
 
+const featureOnIn = (features, id) => featureOn({ features: features || {} }, id);
+
 defineActions({
   feature: {
     allowed: () => isAdmin(),
@@ -57,9 +50,11 @@ defineActions({
         redraw();
         return;
       }
-      const question = (ASK[id] || {})[on ? 'on' : 'off'];
-      if (question && !confirm(question)) { redraw(); return; }
-      saveSettings({ features: Object.assign({}, data.settings.features, { [id]: on }) });
+      const before = data.settings.features;
+      const label = (FEATURES.find(item => item.id === id) || { label: id }).label;
+      withUndo(label + (on ? ' turned on' : ' turned off'),
+        () => saveSettings({ features: Object.assign({}, before, { [id]: on }) }),
+        () => saveSettings({ features: Object.assign({}, data.settings.features, { [id]: featureOnIn(before, id) }) }));
     }
   },
   'site-passcode': {

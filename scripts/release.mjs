@@ -4,6 +4,8 @@
      node scripts/release.mjs live                    the live app, https://lv-zion-duties.web.app
      node scripts/release.mjs live --maintenance      the live app showing "being updated"
    Previews use the real database: whatever you change there is real.
+   Preview releases build with WDS_DRAFT_ONLY=1; live releases build with
+   WDS_DRAFT_ONLY=0 so writes are enabled and preview-only copy is removed.
    Firebase runs scripts/build.mjs first (firebase.json predeploy).
    WDS_FIREBASE_TOOLS pins the Firebase CLI (GitHub uses firebase-tools@15).
    GitHub's release workflows check the exact command this builds
@@ -11,6 +13,7 @@
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { hostingPaths } from './hosting-files.mjs';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
@@ -37,7 +40,7 @@ if (!/^firebase-tools(@(latest|\d+(\.\d+){0,2}))?$/.test(firebaseTools)) fail('W
 const git = gitArgs => spawnSync('git', gitArgs, { cwd: repo, encoding: 'utf8' }).stdout.trim();
 console.log('Releasing ' + git(['rev-parse', '--abbrev-ref', 'HEAD']) + ' at ' + git(['rev-parse', '--short', 'HEAD']) + ' to ' +
   (target === 'live' ? 'the live site' : 'preview channel ' + previewChannel) + (maintenance ? ' (maintenance screen on)' : '') + '.');
-if (git(['status', '--porcelain', '--', 'index.html', 'app', 'styles', 'sw.js', 'song-lib.js', 'song-seed.js', 'permissions-data.js', 'permissions.js'])) {
+if (git(['status', '--porcelain', '--', ...hostingPaths])) {
   console.log('Note: some app files have changes that are not committed; they are included.');
 }
 console.log('Deploying Hosting only. No functions, rules or schedule records are deployed.');
@@ -48,6 +51,9 @@ const releaseArgs = target === 'live' ? ['deploy', '--only', 'hosting'] : ['host
 const result = spawnSync(command, [...firebase, ...releaseArgs, '--config', path.join(repo, 'firebase.json'), '--project', 'lv-zion-duties'], {
   cwd: repo,
   stdio: 'inherit',
-  env: Object.assign({ npm_config_cache: '/tmp/npm-cache' }, process.env, { WDS_MAINTENANCE: maintenance ? '1' : '0' })
+  env: Object.assign({ npm_config_cache: '/tmp/npm-cache' }, process.env, {
+    WDS_MAINTENANCE: maintenance ? '1' : '0',
+    WDS_DRAFT_ONLY: target === 'preview' ? '1' : '0'
+  })
 });
 process.exit(result.status === null ? 1 : result.status);

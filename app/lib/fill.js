@@ -62,10 +62,10 @@ import { canAdd, isPrayer, isUsher, prayerOf } from './conflicts.js';
 import { recentLoad } from './workload.js';
 import { ALL_DUTIES, departmentOf } from '../config/duties.js';
 import { isManualOnly } from './manual-only.js';
+import { addDays } from './dates.js';
 
 /* How far back Usual looks for a department's habits. */
 const HABIT_DAYS = 60;
-const DAY_MS = 864e5;
 const kindOf = service => (service.worship || '') + '|' + (service.service || '');
 const departmentName = duty => (departmentOf(duty) || { name: duty }).name;
 
@@ -130,10 +130,6 @@ function tally(ordered, history, mode) {
   const days = new Set(ordered.map(service => service.date));
   const end = startsAt(ordered[ordered.length - 1]);
 
-  // What everyone already does: duties per month, names per day, and each
-  // line's latest turn per name, from the services being filled and every
-  // other known service around them. Each service's picks are added once
-  // the service is settled.
   const monthCount = {}, dayNames = {}, lastTurn = {}, departmentMonth = {}, habitMonth = {};
   const note = (service, duty, name, assignments) => {
     const monthKey = service.date.slice(0, 7);
@@ -167,7 +163,7 @@ function tally(ordered, history, mode) {
   // service being filled. Counts per duty at a kind of service, per duty,
   // per kind of service in a department, and per department.
   const habitTo = ordered[0].date;
-  const habitFrom = new Date(Date.parse(habitTo + 'T12:00:00Z') - HABIT_DAYS * DAY_MS).toISOString().slice(0, 10);
+  const habitFrom = addDays(habitTo, -HABIT_DAYS);
   const habits = {};
   const count = (key, name) => { const row = habits[key] || (habits[key] = {}); row[name] = (row[name] || 0) + 1; };
   if (mode === 'pattern') {
@@ -385,7 +381,7 @@ export function fill(services, duties, rosterFor, stats, { mode = 'auto', histor
    A kind of service with no history gets every duty it has. Thanks Prayer
    and Closing Prayer only where the service has them. */
 export function fillDuties(services, today) {
-  const yearAgo = new Date(Date.parse(today + 'T12:00:00Z') - 365 * 864e5).toISOString().slice(0, 10);
+  const yearAgo = addDays(today, -365);
   const used = {};
   services.forEach(service => {
     if (service.date >= today || service.date < yearAgo) return;

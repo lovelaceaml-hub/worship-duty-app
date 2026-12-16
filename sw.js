@@ -9,7 +9,9 @@
    deleted only after that. */
 const RELEASE = 'DEV';
 const CACHE = 'wds-' + RELEASE;
-const SHELL = new URL('./', self.location).href;
+const PREFETCH_LIMIT = 6;
+const SCOPE = new URL('./', self.location);
+const SHELL = SCOPE.href;
 
 /* Addresses this release's files name: "styles/base.css?v=r1",
    "./store.js?v=r1", "../presider/index.js?v=r1". Those starting with ./ or
@@ -30,18 +32,34 @@ async function storeRelease() {
   const queue = [SHELL].concat(['manifest.json', 'icon.svg'].map(file => new URL(file, SHELL).href));
   const seen = new Set(queue);
   while (queue.length) {
-    const url = queue.shift();
-    const response = await fetch(url, { cache: 'no-cache' }).catch(() => null);
-    // All of the release or nothing: a partial copy must never take over.
-    if (!response || !response.ok) throw new Error('A file of the release did not load: ' + url);
-    if (/\.(js|css)\?|\/$|\.html$/.test(url)) {
-      const text = await response.clone().text();
-      const named = stampedIn(text, url);
-      // A deploy between this worker and its page serves the next release's page.
-      if (url === SHELL && !named.size) throw new Error('The app page belongs to another release.');
-      named.forEach(next => { if (!seen.has(next)) { seen.add(next); queue.push(next); } });
-    }
-    await cache.put(url, response);
+    const batch = queue.splice(0, PREFETCH_LIMIT);
+    const results = await Promise.allSettled(batch.map(async url => {
+      const response = await fetch(url, { cache: 'no-cache' }).catch(() => null);
+      // All of the release or nothing: a partial copy must never take over.
+      if (!response || !response.ok) throw new Error('A file of the release did not load: ' + url);
+      let named = new Set();
+      if (/\.(js|css)\?|\/$|\.html$/.test(url)) {
+        const text = await response.clone().text();
+        named = stampedIn(text, url);
+        // A deploy between this worker and its page serves the next release's page.
+        if (url === SHELL && !named.size) throw new Error('The app page belongs to another release.');
+      }
+      await cache.put(url, response);
+      return named;
+    }));
+    const failure = results.find(result => result.status === 'rejected');
+    if (failure) throw failure.reason;
+    results.forEach(result => result.value.forEach(next => {
+      if (!seen.has(next)) { seen.add(next); queue.push(next); }
+    }));
+  }
+
+  // Hosting can serve a new deploy's files even at old stamped addresses.
+  // Check again after copying so a deploy during install cannot activate a
+  // cache containing files from different releases.
+  const marker = await fetch(new URL('release.json', SCOPE), { cache: 'no-store' });
+  if (!marker.ok || (await marker.json())?.release !== RELEASE) {
+    throw new Error('The release changed while its files were being stored.');
   }
 }
 
@@ -57,7 +75,7 @@ self.addEventListener('install', event => {
 
 self.addEventListener('activate', event => event.waitUntil((async () => {
   const names = await caches.keys();
-  await Promise.all(names.filter(name => name !== CACHE).map(name => caches.delete(name)));
+  await Promise.all(names.filter(name => name.startsWith('wds-') && name !== CACHE).map(name => caches.delete(name)));
   await self.clients.claim();
 })()));
 
@@ -76,6 +94,8 @@ try {
   firebase.messaging().onBackgroundMessage(payload => {
     const data = (payload && payload.data) || {};
     self.registration.showNotification(data.title || 'Worship duty update', { body: data.body || '', icon: 'icon.svg' });
+    // The app icon's number: the count the server sends, else a plain mark until the app opens.
+    if (self.navigator.setAppBadge) (data.badge != null && data.badge !== '' ? self.navigator.setAppBadge(Number(data.badge) || 0) : self.navigator.setAppBadge()).catch(() => {});
   });
 } catch (_error) {
   // Offline: the cached app still opens.
@@ -89,25 +109,16 @@ self.addEventListener('notificationclick', event => {
 
 async function fromCache(request) {
   const cache = await caches.open(CACHE);
-  const hit = await cache.match(request);
-  if (hit) return hit;
-  const response = await fetch(request);
-  if (response && response.ok) cache.put(request, response.clone()).catch(() => {});
-  return response;
+  return await cache.match(request) || fetch(request);
 }
 
-/* The network first, then this release's copy. Any address of the app's
-   page (with ?today= or a #link) opens the stored page offline. */
-async function fromNetwork(request) {
+/* A navigation uses the freshest page online and the complete release's
+   shell offline. Query strings do not need their own cached pages. */
+async function appPage(request) {
   try {
-    const response = await fetch(request);
-    if (response && response.ok) {
-      const copy = response.clone();
-      caches.open(CACHE).then(cache => cache.put(request, copy)).catch(() => {});
-    }
-    return response;
+    return await fetch(request);
   } catch (error) {
-    const hit = await caches.match(request) || (request.mode === 'navigate' && await caches.match(SHELL));
+    const hit = await (await caches.open(CACHE)).match(SHELL);
     if (hit) return hit;
     throw error;
   }
@@ -117,6 +128,11 @@ self.addEventListener('fetch', event => {
   const request = event.request;
   if (RELEASE === 'DEV' || request.method !== 'GET') return;
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin) return; // Firebase and the CDN handle their own
-  event.respondWith(url.searchParams.get('v') === RELEASE ? fromCache(request) : fromNetwork(request));
+  if (!url.href.startsWith(SHELL)) return;
+  const file = url.pathname.slice(SCOPE.pathname.length);
+  if (request.mode === 'navigate' && (file === '' || file === 'index.html')) {
+    event.respondWith(appPage(request));
+  } else if (url.search === '?v=' + RELEASE || file === 'manifest.json' || file === 'icon.svg') {
+    event.respondWith(fromCache(request));
+  }
 });

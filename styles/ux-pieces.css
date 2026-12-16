@@ -1,0 +1,311 @@
+/* Presentation pieces (app/ui/pieces.js, app/screens/serving.js,
+   app/ui/little.js): the shimmer empty card, callouts, numbered steps,
+   "On this page", the stats strip, the serving heatmap and insights, and
+   Little's idle, listening, talking and cheer.
+   Minimal ink on white with outlined cards; colour only for meaning (and
+   the soft gradient of an empty card that invites an action). Only
+   transform, opacity, clip-path, background-position and stroke-dash
+   animate. Reduce Motion: everything stays still, apart from Little's blink
+   and talking mouth, which are tiny. Tokens come from motion.css with plain
+   fallbacks. */
+
+/* ---- 9. the shimmer empty card ---- */
+html[data-appearance="prism"] .shimmer-card {
+  position: relative; isolation: isolate; display: grid; justify-items: center; gap: 8px;
+  margin: 0 0 16px; padding: 28px 20px; overflow: hidden;
+  border: 1px solid color-mix(in srgb, #8fa6ff 22%, var(--line)); border-radius: 24px; text-align: center;
+  background:
+    radial-gradient(50% 100% at 50% 0%, rgb(255 255 255 / .9), transparent 70%) 0 0 / 200% 100%,
+    linear-gradient(135deg, #e9f0ff 0%, #f1ecff 45%, #fbf1fb 70%, #eef6ff 100%);
+  animation: piece-sheen 9s ease-in-out infinite alternate;
+}
+html[data-appearance="prism"] .shimmer-card::after {
+  content: ""; position: absolute; inset: 0; z-index: -1; opacity: .35; pointer-events: none; mix-blend-mode: multiply;
+  background-image: radial-gradient(rgb(120 130 170 / .35) .6px, transparent .7px); background-size: 4px 4px;
+}
+html[data-appearance="prism"] .shimmer-icon { display: inline-grid; width: 30px; height: 30px; color: color-mix(in srgb, var(--ink) 62%, transparent); }
+html[data-appearance="prism"] .shimmer-icon svg { width: 100%; height: 100%; }
+html[data-appearance="prism"] .shimmer-title { margin: 4px 0 0; color: color-mix(in srgb, var(--ink) 72%, transparent); font-size: 15px; font-weight: 600; line-height: 1.35; text-wrap: balance; }
+html[data-appearance="prism"] .shimmer-body { max-width: 34ch; margin: 0; color: var(--muted); font-size: 14px; line-height: 1.5; text-wrap: pretty; }
+html[data-appearance="prism"] .shimmer-actions { display: grid; gap: 8px; width: 100%; max-width: 320px; margin-top: 8px; }
+html[data-appearance="prism"] .shimmer-action { min-height: 44px; padding: 0 20px; border: 0; border-radius: 999px; background: var(--ink); color: var(--surface); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+@keyframes piece-sheen { from { background-position: 0% 0, 0 0; } to { background-position: 100% 0, 0 0; } }
+@media (prefers-color-scheme: dark) {
+  html[data-appearance="prism"] .shimmer-card {
+    border-color: color-mix(in srgb, #8fa6ff 18%, var(--line));
+    background: radial-gradient(50% 100% at 50% 0%, rgb(255 255 255 / .07), transparent 70%) 0 0 / 200% 100%,
+      linear-gradient(135deg, #1b2030 0%, #211c30 45%, #271d2a 70%, #1a2230 100%);
+  }
+  html[data-appearance="prism"] .shimmer-card::after { mix-blend-mode: normal; background-image: radial-gradient(rgb(255 255 255 / .25) .6px, transparent .7px); opacity: .2; }
+}
+
+/* Line icons that draw themselves (paths carry pathLength 1). */
+.draw :is(path, circle, rect), .num-check path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: piece-draw var(--draw-dur, .6s) cubic-bezier(.65, 0, .35, 1) var(--draw-delay, .1s) forwards; }
+.draw :is(path, circle, rect):nth-child(2) { --draw-delay: .18s; }
+.draw :is(path, circle, rect):nth-child(3) { --draw-delay: .26s; }
+@keyframes piece-draw { to { stroke-dashoffset: 0; } }
+
+/* ---- 15. callouts ---- */
+html[data-appearance="prism"] .callout {
+  display: flex; gap: 12px; align-items: flex-start; margin: 12px 0; padding: 14px 16px;
+  border: 1px solid color-mix(in srgb, var(--ink) 13%, transparent); border-radius: 14px;
+  background: color-mix(in srgb, var(--ink) 2.4%, transparent); color: var(--muted); font-size: 13.5px; line-height: 1.5;
+}
+html[data-appearance="prism"] .callout-icon { flex: none; width: 16px; height: 16px; margin-top: 2px; color: var(--muted); }
+html[data-appearance="prism"] .callout[data-intent="warn"] .callout-icon { color: var(--warn); }
+html[data-appearance="prism"] .callout[data-intent="done"] .callout-icon { color: var(--ok); }
+html[data-appearance="prism"] .callout-text { min-width: 0; }
+
+/* The app's existing note boxes take the same calm look. A warning keeps
+   the grey box; its icon carries the colour. */
+html[data-appearance="prism"] .card-note:not(.plan-asked),
+html[data-appearance="prism"] .manage-section .card-note:not(.plan-asked) {
+  position: relative; padding: 14px 16px 14px 42px;
+  border: 1px solid color-mix(in srgb, var(--ink) 13%, transparent); border-radius: 14px;
+  background: color-mix(in srgb, var(--ink) 2.4%, transparent); color: var(--muted); font-size: 13.5px; line-height: 1.5;
+}
+html[data-appearance="prism"] .card-note:not(.plan-asked)::before,
+html[data-appearance="prism"] .manage-section .card-note:not(.plan-asked)::before {
+  content: ""; position: absolute; top: 16px; left: 16px; width: 16px; height: 16px; background: var(--muted);
+  -webkit-mask: var(--callout-mask) center / contain no-repeat; mask: var(--callout-mask) center / contain no-repeat;
+  --callout-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 11v5M12 7.8h.01'/%3E%3C/svg%3E");
+}
+html[data-appearance="prism"] .card-note.is-warning:not(.plan-asked),
+html[data-appearance="prism"] .manage-section .card-note.is-warning:not(.plan-asked) { border-color: color-mix(in srgb, var(--ink) 13%, transparent); background: color-mix(in srgb, var(--ink) 2.4%, transparent); color: var(--ink); }
+html[data-appearance="prism"] .card-note.is-warning:not(.plan-asked)::before,
+html[data-appearance="prism"] .manage-section .card-note.is-warning:not(.plan-asked)::before {
+  background: var(--warn);
+  --callout-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4l9 16H3z'/%3E%3Cpath d='M12 10v4.5M12 17.3h.01'/%3E%3C/svg%3E");
+}
+
+/* ---- 13. numbered steps on a line ---- */
+html[data-appearance="prism"] .num-steps { position: relative; margin: 0 0 16px; padding: 0 0 0 36px; list-style: none; }
+html[data-appearance="prism"] .num-step { position: relative; padding: 0 0 22px; }
+html[data-appearance="prism"] .num-step:last-child { padding-bottom: 0; }
+html[data-appearance="prism"] .num-step:not(:last-child)::before,
+html[data-appearance="prism"] .num-step.is-done:not(:last-child)::after { content: ""; position: absolute; top: 28px; bottom: 4px; left: -24.5px; width: 1px; background: var(--line); }
+html[data-appearance="prism"] .num-step.is-done:not(:last-child)::after { background: var(--ink); transform-origin: top; }
+html[data-appearance="prism"] .num-badge {
+  position: absolute; top: 0; left: -36px; z-index: 1; display: grid; place-items: center; width: 24px; height: 24px; box-sizing: border-box;
+  border: 1px solid color-mix(in srgb, var(--ink) 12%, transparent); border-radius: 7px; background: var(--surface);
+  color: color-mix(in srgb, var(--ink) 61%, transparent); font-size: 13px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums;
+}
+html[data-appearance="prism"] .num-step.is-current .num-badge { border-color: var(--ink); color: var(--ink); }
+html[data-appearance="prism"] .num-step.is-upcoming .num-badge { color: var(--muted); }
+html[data-appearance="prism"] .num-step.is-done .num-badge { border-color: var(--ink); background: var(--ink); color: transparent; }
+html[data-appearance="prism"] .num-check { position: absolute; inset: 3px; width: 16px; height: 16px; fill: none; stroke: var(--surface); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+html[data-appearance="prism"] .num-check path { stroke-dashoffset: 0; animation: none; }
+html[data-appearance="prism"] .num-title { margin: 0; color: var(--ink); font-size: 16px; font-weight: 600; line-height: 24px; }
+html[data-appearance="prism"] .num-step.is-upcoming .num-title { color: var(--muted); }
+html[data-appearance="prism"] .num-text { margin-top: 4px; color: var(--muted); font-size: 14px; line-height: 1.6; }
+html[data-appearance="prism"] .num-text > p { margin: 0; }
+html[data-appearance="prism"] .num-step.is-current .num-text { color: inherit; }
+html[data-appearance="prism"] .num-step.is-current .guide-panel { margin-top: 10px; }
+html[data-appearance="prism"] :is(.guide-done, .guide-ahead) { margin: 0; color: var(--muted); font-size: 14px; }
+/* A step just opened: the line above it fills and the check draws in. */
+html[data-appearance="prism"] .guide.is-entering .num-step.is-done:not(:last-child)::after { animation: piece-fill .5s cubic-bezier(.16, 1, .3, 1) both; }
+html[data-appearance="prism"] .guide.is-entering .num-check path { stroke-dashoffset: 1; animation: piece-draw .45s cubic-bezier(.32, .72, 0, 1) .12s forwards; }
+@keyframes piece-fill { from { transform: scaleY(0); } }
+
+/* The Help how-tos. */
+html[data-appearance="prism"] .help-howto { margin: 28px 0 0; }
+html[data-appearance="prism"] .help-howto .num-steps { margin-top: 14px; }
+html[data-appearance="prism"] .help-section-title { margin: 32px 0 0; color: var(--ink); font-size: 20px; font-weight: 600; outline: none; }
+
+/* ---- 14. On this page ---- */
+.otp-layout { container-type: inline-size; }
+.otp-grid { position: relative; }
+/* Headings land below the header and the phone's section bar. */
+.otp-main :is(h2, h3, p)[id] { scroll-margin-top: 108px; }
+.otp-end { display: block; height: 1px; }
+/* 60px: the compact header's bottom edge, which is all there is once the
+   bar shows. */
+/* On a phone the bar does not follow the page (Anthony, 2026-12-12); the
+   rail shows only beside the page on a wider screen. */
+html[data-appearance="prism"] .otp { display: none; }
+/* On a phone: a slim bar under the header naming the section being read.
+   It fades and rises 6px in once the first section's heading has gone under
+   the header, and out again at the top. */
+html[data-appearance="prism"] .otp-pill {
+  position: absolute; top: 0; right: 0; left: 0; display: flex; align-items: center; gap: 6px; width: 100%; height: 36px; margin: 0; box-sizing: border-box; padding: 0 4px;
+  border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: var(--glass-bg); color: var(--ink);
+  font: inherit; font-size: 13px; text-align: left; white-space: nowrap; cursor: pointer;
+  -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+  opacity: 0; visibility: hidden; transform: translateY(-6px);
+  transition: opacity var(--dur-quick) var(--ease-standard), transform var(--dur-quick) var(--ease-standard), visibility 0s var(--dur-quick);
+}
+html[data-appearance="prism"] .otp[data-past] .otp-pill,
+html[data-appearance="prism"] .otp[data-open] .otp-pill { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+/* The bar's name stays "On this page · <section>" for a screen reader. */
+html[data-appearance="prism"] .otp-pill :is(.otp-kicker, .otp-dot) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+html[data-appearance="prism"] .otp-current { overflow: hidden; flex: 0 1 auto; min-width: 0; font-weight: 600; text-overflow: ellipsis; }
+html[data-appearance="prism"] .otp-chevron { flex: none; width: 16px; height: 16px; color: var(--muted); transition: transform var(--dur-quick) var(--ease-standard); }
+html[data-appearance="prism"] .otp[data-open] .otp-chevron { transform: rotate(180deg); }
+/* The compact list of sections; the one being read is in ink. */
+html[data-appearance="prism"] .otp-panel {
+  position: absolute; top: 42px; right: 0; left: 0; display: none; width: min(300px, 100%); max-height: min(60vh, 420px); overflow-y: auto; margin: 0; box-sizing: border-box; padding: 10px 14px 8px;
+  border: 1px solid var(--line); border-radius: 14px; background: var(--surface); box-shadow: 0 12px 36px rgba(0, 0, 0, .1);
+  transform-origin: top left;
+}
+html[data-appearance="prism"] .otp[data-open] .otp-panel { display: block; animation: dialog-in var(--dur-quick) var(--ease-standard) both; }
+html[data-appearance="prism"] .otp-pill + .otp-panel .otp-title { display: none; }
+html[data-appearance="prism"] .otp-panel .otp-item { padding-bottom: 4px; }
+html[data-appearance="prism"] .otp-panel .otp-top { margin-top: 6px; padding-top: 8px; }
+html[data-appearance="prism"] .otp-title { margin: 0 0 10px; color: var(--muted); font-size: 13px; font-weight: 500; }
+html[data-appearance="prism"] .otp-list { position: relative; margin: 0; padding: 0 0 0 14px; list-style: none; }
+html[data-appearance="prism"] .otp-item { position: relative; padding: 0 0 8px calc(var(--depth, 0) * 12px); }
+html[data-appearance="prism"] .otp-track { position: absolute; top: 0; bottom: 0; left: calc(-14px + var(--depth, 0) * 12px); width: 2px; background: color-mix(in srgb, var(--ink) 10%, transparent); }
+html[data-appearance="prism"] .otp-item:has(.otp-bend) .otp-track { bottom: 12px; }
+html[data-appearance="prism"] .otp-item:has(.otp-bend) + .otp-item .otp-track { top: 4px; }
+html[data-appearance="prism"] .otp-bend { position: absolute; bottom: -4px; fill: none; stroke: color-mix(in srgb, var(--ink) 10%, transparent); stroke-width: 2; }
+html[data-appearance="prism"] .otp-link { display: block; width: 100%; min-height: 0; margin: 0; padding: 2px 0; border: 0; background: none; color: var(--muted); font: inherit; font-size: 14px; line-height: 1.45; text-align: left; cursor: pointer; transition: color .15s ease; }
+html[data-appearance="prism"] .otp-link[aria-current="true"] { color: var(--ink); }
+html[data-appearance="prism"] .otp-bar { position: absolute; top: 0; left: 0; width: 2px; height: 1px; border-radius: 1px; background: var(--ink); transform-origin: 0 0; transition: transform .25s ease-out; pointer-events: none; }
+html[data-appearance="prism"] .otp.is-settled .otp-bar { transition-duration: .25s; }
+html[data-appearance="prism"] .otp-top { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 0; margin: 10px 0 0; padding: 12px 0 2px; border: 0; border-top: 1px solid var(--line); background: none; color: var(--muted); font: inherit; font-size: 14px; cursor: pointer; }
+html[data-appearance="prism"] .otp-top .ic { width: 14px; height: 14px; }
+/* A page wide enough keeps the rail on the right. */
+@container (min-width: 880px) {
+  .otp-grid { display: grid; grid-template-columns: minmax(0, 1fr) 220px; gap: 40px; align-items: start; }
+  html[data-appearance="prism"] .otp { display: block; position: sticky; z-index: 30; order: 2; top: 96px; height: auto; }
+  html[data-appearance="prism"] .otp-pill { display: none; }
+  html[data-appearance="prism"] .otp-panel { position: relative; inset: auto; display: block; width: auto; max-height: none; overflow: visible; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; animation: none; }
+  html[data-appearance="prism"] .otp-pill + .otp-panel .otp-title { display: block; }
+  html[data-appearance="prism"] .otp-panel .otp-item { padding-bottom: 8px; }
+  html[data-appearance="prism"] .otp-panel .otp-top { margin-top: 10px; padding-top: 12px; }
+  .otp-main :is(h2, h3, p)[id] { scroll-margin-top: 64px; }
+}
+
+/* ---- 11. the stats strip ---- */
+html[data-appearance="prism"] .stats-strip {
+  display: grid; grid-auto-columns: minmax(66px, 1fr); grid-auto-flow: column; margin: 0 0 28px; overflow-x: auto;
+  border: 1px solid var(--line); border-radius: 14px; background: var(--surface); scroll-snap-type: x mandatory; scrollbar-width: none;
+}
+html[data-appearance="prism"] .stat { display: flex; flex-direction: column-reverse; align-items: center; justify-content: flex-end; gap: 3px; padding: 11px 4px 10px; text-align: center; scroll-snap-align: start; }
+html[data-appearance="prism"] .stat + .stat { border-left: 1px solid var(--line); }
+html[data-appearance="prism"] .stat-value { margin: 0; color: var(--ink); font-size: 15px; font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }
+html[data-appearance="prism"] .stat-unit { margin-left: 2px; color: var(--muted); font-size: 11px; font-weight: 500; }
+html[data-appearance="prism"] .stat-label { color: var(--muted); font-size: 11px; line-height: 1.25; text-wrap: balance; }
+
+/* ---- 10 to 12. Your serving ---- */
+html[data-appearance="prism"] .serving { padding-bottom: 32px; }
+html[data-appearance="prism"] .serving-who { display: grid; justify-items: center; gap: 2px; margin: 4px 0 22px; text-align: center; }
+html[data-appearance="prism"] .serving-initials { display: grid; place-items: center; width: 64px; height: 64px; margin-bottom: 8px; border: 1px solid var(--line); border-radius: 50%; background: var(--surface); color: var(--ink); font-size: 22px; font-weight: 600; letter-spacing: .02em; }
+html[data-appearance="prism"] .serving-name { margin: 0; color: var(--ink); font-size: 18px; font-weight: 600; }
+html[data-appearance="prism"] .serving-line { margin: 0; color: var(--muted); font-size: 13px; }
+html[data-appearance="prism"] .serving-section { margin: 0 0 28px; }
+html[data-appearance="prism"] .serving-heading { margin: 0 0 12px; color: var(--ink); font-size: 15px; font-weight: 600; }
+html[data-appearance="prism"] .heatmap { position: relative; }
+html[data-appearance="prism"] .hm-scroll { margin: 0 -2px; padding: 2px; overflow-x: auto; scrollbar-width: none; outline-offset: 2px; }
+html[data-appearance="prism"] .hm-scroll::-webkit-scrollbar { display: none; }
+html[data-appearance="prism"] .hm-scroll > * { min-width: 600px; }
+html[data-appearance="prism"] .hm-svg { display: block; width: 100%; height: auto; overflow: visible; color: var(--ink); }
+html[data-appearance="prism"] .hm-cell { fill: var(--pill); transform-box: fill-box; transform-origin: center; }
+html[data-appearance="prism"] .hm-cell.l1 { fill: color-mix(in srgb, var(--ink) 35%, var(--pill)); }
+html[data-appearance="prism"] .hm-cell.l2 { fill: color-mix(in srgb, var(--ink) 60%, var(--pill)); }
+html[data-appearance="prism"] .hm-cell.l3 { fill: color-mix(in srgb, var(--ink) 85%, var(--pill)); }
+html[data-appearance="prism"] .hm-cell.l4 { fill: var(--ink); }
+html[data-appearance="prism"] .hm-cell.is-asked { fill: none; stroke: var(--ink); stroke-width: 1.5; }
+html[data-appearance="prism"] .hm-cell.is-swapped { fill: url(#hm-half); stroke: var(--ink); stroke-width: 1.2; }
+html[data-appearance="prism"] .hm-cell.is-future { opacity: .45; }
+html[data-appearance="prism"] .hm-cell[data-tip] { cursor: pointer; }
+html[data-appearance="prism"] .heatmap .hm-cell { animation: piece-cell .4s cubic-bezier(.16, 1, .3, 1) var(--d, 0ms) both; }
+html[data-appearance="prism"] .heatmap.is-settled .hm-cell { animation: none; }
+@keyframes piece-cell { from { opacity: 0; transform: scale(.86); } }
+html[data-appearance="prism"] .hm-months { position: relative; height: 14px; margin-top: 6px; color: var(--muted); font-size: 10px; line-height: 14px; }
+html[data-appearance="prism"] .hm-months span { position: absolute; top: 0; }
+html[data-appearance="prism"] .hm-tip { position: absolute; z-index: 2; width: max-content; max-width: calc(100% - 16px); margin: 0; padding: 5px 10px; border-radius: 999px; background: var(--ink); color: var(--surface); font-size: 12px; line-height: 1.35; pointer-events: none; animation: piece-tip .14s ease both; }
+@keyframes piece-tip { from { opacity: 0; transform: translateY(-2px); } }
+html[data-appearance="prism"] .hm-key { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 10px 0 0; padding: 0; color: var(--muted); font-size: 11px; list-style: none; }
+html[data-appearance="prism"] .hm-key li { display: flex; align-items: center; gap: 6px; }
+html[data-appearance="prism"] .hm-swatch { width: 9px; height: 9px; box-sizing: border-box; border-radius: 50%; background: var(--pill); }
+html[data-appearance="prism"] .hm-swatch.l1 { background: color-mix(in srgb, var(--ink) 35%, var(--pill)); }
+html[data-appearance="prism"] .hm-swatch.l3 { background: color-mix(in srgb, var(--ink) 85%, var(--pill)); }
+html[data-appearance="prism"] .hm-swatch.is-asked { border: 1.5px solid var(--ink); background: none; }
+html[data-appearance="prism"] .hm-swatch.is-swapped { border: 1.2px solid var(--ink); background: linear-gradient(90deg, var(--ink) 50%, transparent 50%); }
+html[data-appearance="prism"] .insights { margin: 0; }
+html[data-appearance="prism"] .insight { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; font-size: 13px; }
+html[data-appearance="prism"] .insight + .insight { border-top: 1px solid var(--line); }
+html[data-appearance="prism"] .insight dt { color: var(--muted); }
+html[data-appearance="prism"] .insight dd { margin: 0; color: var(--ink); text-align: right; }
+html[data-appearance="prism"] .serving-empty { margin-top: 8px; }
+html[data-appearance="prism"] .side-serving { margin-top: 10px; }
+
+/* ---- 16. Little ---- */
+/* A blink on every open-eyed sheep, and the talking mouth hidden until
+   Little answers. */
+.sheep-art .sheep-eye { transform-box: fill-box; transform-origin: center; animation: little-blink 4.8s infinite; }
+.sheep-art .sheep-eye + .sheep-eye { animation-delay: .03s; }
+.sheep-talk { display: none; }
+html[data-little="talking"] .little-live .sheep-talk { display: inline; }
+html[data-little="talking"] .little-live .sheep-mouth-rest { display: none; }
+.sheep-talk-open { animation: little-talk .28s steps(1) infinite; }
+.sheep-talk-small { animation: little-talk .28s steps(1) -.14s infinite; }
+@keyframes little-blink { 0%, 94%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.1); } }
+@keyframes little-talk { 50% { opacity: 0; } }
+
+/* The assistant header's sheep: floats on three loops that never line up. */
+html[data-appearance] .assistant-sheep.little-live { display: inline-grid; place-items: center; animation: little-float-x 7s ease-in-out -1.3s infinite; }
+.little-live .sheep-art { animation: little-float-y 12.8s ease-in-out -4.1s infinite; }
+.little-live .sheep-svg { animation: little-float-r 9s ease-in-out -2.6s infinite; }
+.little-live [data-sheep] .sheep-head { animation: none; transition: rotate .3s cubic-bezier(.34, 1.36, .64, 1); }
+html:not([data-little="thinking"]) .little-live .sheep-fx { display: none; }
+html[data-little="listening"] .little-live .sheep-head { rotate: 6deg; }
+html[data-little="talking"] .little-live [data-sheep] .sheep-head { animation: little-nod .56s ease-in-out infinite alternate; }
+html[data-little="thinking"] .little-live .sheep-svg { animation: little-think 2.4s ease-in-out infinite alternate; }
+html[data-little="cheer"] .little-live .sheep-art { animation: little-hop .6s cubic-bezier(.34, 1.36, .64, 1) 2; }
+
+/* The round sheep button keeps its float, colour, ring and drag; a wrapper
+   follows Little. The old sideways drift moved margin-left: a translate
+   loop on the wrapper does it now. */
+html[data-appearance] .feedback-button.assistant-launch[data-alert="none"] .assistant-launch-sheep { animation: launch-float 4.6s ease-in-out infinite; }
+.assistant-launch .little-motion { position: relative; display: inline-grid; place-items: center; transform-origin: 50% 80%; animation: little-float-x 8.4s ease-in-out -2.1s infinite; transition: rotate .3s cubic-bezier(.34, 1.36, .64, 1); }
+html[data-little="listening"] .assistant-launch .little-motion { rotate: 6deg; }
+html[data-little="thinking"] .assistant-launch .little-motion { animation: little-think 2.4s ease-in-out infinite alternate; }
+html[data-little="talking"] .assistant-launch .little-motion { animation: little-nod .28s ease-in-out infinite alternate; }
+html[data-little="cheer"] .assistant-launch .little-motion { animation: little-hop .6s cubic-bezier(.34, 1.36, .64, 1) 2; }
+.little-dots { position: absolute; top: 2px; right: 0; width: 22px; height: 14px; pointer-events: none; }
+.little-dots i { position: absolute; bottom: 0; width: 5px; height: 5px; border-radius: 50%; background: var(--ink, #111113); opacity: 0; }
+.little-dots i:nth-child(1) { left: 0; }
+.little-dots i:nth-child(2) { left: 8px; bottom: 4px; }
+.little-dots i:nth-child(3) { left: 16px; bottom: 8px; }
+html[data-little="cheer"] .little-dots i { animation: little-dot .7s cubic-bezier(.16, 1, .3, 1) both; }
+html[data-little="cheer"] .little-dots i:nth-child(2) { animation-delay: 60ms; }
+html[data-little="cheer"] .little-dots i:nth-child(3) { animation-delay: 120ms; }
+
+@keyframes little-float-x { 0%, 100% { translate: 0 0; } 25% { translate: 1.5px 0; } 75% { translate: -1.5px 0; } }
+@keyframes little-float-y { 0%, 100% { translate: 0 0; } 25% { translate: 0 -3px; } 75% { translate: 0 3px; } }
+@keyframes little-float-r { 0%, 100% { rotate: 0deg; } 25% { rotate: 1.5deg; } 75% { rotate: -1.5deg; } }
+@keyframes little-think { from { translate: 0 1%; rotate: -.65deg; } to { translate: 0 -1.4%; rotate: .65deg; } }
+@keyframes little-nod { from { translate: 0 0; } to { translate: 0 -1.5px; } }
+@keyframes little-hop { 0%, 100% { translate: 0 0; scale: 1 1; } 30% { translate: 0 -8px; scale: .96 1.06; } 60% { translate: 0 0; scale: 1.06 .94; } }
+@keyframes little-dot { 0% { opacity: 0; transform: scale(0); } 40% { opacity: 1; transform: scale(1.2); } 100% { opacity: 0; transform: translateY(-6px) scale(1); } }
+
+/* ---- Reduce Motion: still, apart from the blink and the talking mouth ---- */
+@media (prefers-reduced-motion: reduce) {
+  html[data-appearance="prism"] .shimmer-card,
+  html[data-appearance="prism"] .heatmap .hm-cell,
+  html[data-appearance="prism"] .hm-tip,
+  html[data-appearance="prism"] .guide.is-entering .num-step.is-done:not(:last-child)::after,
+  html[data-appearance="prism"] .otp[data-open] .otp-panel,
+  .little-live, .little-live .sheep-art, .little-live .sheep-svg, html[data-appearance] .assistant-sheep.little-live,
+  .little-live [data-sheep] .sheep-head, .assistant-launch .little-motion,
+  html[data-little] .little-live .sheep-svg, html[data-little] .little-live .sheep-art, html[data-little] .assistant-launch .little-motion,
+  html[data-little="talking"] .little-live [data-sheep] .sheep-head { animation: none !important; }
+  .draw :is(path, circle, rect), html[data-appearance="prism"] .guide.is-entering .num-check path { stroke-dashoffset: 0; animation: none; }
+  html[data-appearance="prism"] :is(.otp-pill, .otp-bar, .otp-link, .otp-chevron), .little-live [data-sheep] .sheep-head, .assistant-launch .little-motion { transition: none; }
+  html[data-little="listening"] :is(.little-live .sheep-head, .assistant-launch .little-motion) { rotate: none; }
+  .little-dots { display: none; }
+  .sheep-art .sheep-svg .sheep-eye { animation: little-blink 4.8s infinite !important; }
+  .sheep-art .sheep-svg .sheep-talk-open { animation: little-talk .28s steps(1) infinite !important; }
+  .sheep-art .sheep-svg .sheep-talk-small { animation: little-talk .28s steps(1) -.14s infinite !important; }
+}
+
+/* The header sheep is Little's own picture (Anthony, 2026-12-12: the same
+   sheep as the round button and the topics sheet, not the drawn one). */
+.little-live .little-sheep-img { display: block; width: 58px; height: 58px; animation: little-float-y 12.8s ease-in-out -4.1s infinite; transition: rotate .3s cubic-bezier(.34, 1.36, .64, 1); }
+html[data-little="listening"] .little-live .little-sheep-img { rotate: 6deg; }
+html[data-little="talking"] .little-live .little-sheep-img { animation: little-nod .56s ease-in-out infinite alternate; }
+html[data-little="thinking"] .little-live .little-sheep-img { animation: little-think 2.4s ease-in-out infinite alternate; }
+html[data-little="cheer"] .little-live .little-sheep-img { animation: little-hop .6s cubic-bezier(.34, 1.36, .64, 1) 2; }
+@media (prefers-reduced-motion: reduce) { .little-live .little-sheep-img { animation: none !important; rotate: none !important; } }

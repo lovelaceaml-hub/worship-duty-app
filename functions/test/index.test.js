@@ -34,9 +34,9 @@ function loadExports() {
 
 test('exports exactly the functions the app and the public site use', () => {
   assert.deepEqual(Object.keys(loadExports()).sort(), [
-    'acceptDepartmentInvitation', 'addServiceYear', 'assignDepartmentDuty', 'changeMemberPin', 'checkSheet',
-    'createDepartmentInvitation', 'createDepartmentProfile', 'dutyReminders', 'ics', 'listDepartmentRoster',
-    'onFeedbackDone', 'onRequestCreated', 'onRequestResolved', 'onScheduleWrite', 'overrideDepartmentAssignment', 'publicSchedule',
+    'acceptDepartmentInvitation', 'addServiceYear', 'answerCoverAsk', 'askToCover', 'assignDepartmentDuty', 'cancelCoverAsk', 'changeMemberPin', 'checkSheet', 'coverAskTimeouts',
+    'createDepartmentInvitation', 'createDepartmentMember', 'createDepartmentProfile', 'dutyReminders', 'ics', 'listDepartmentRoster', 'listSwapPartners',
+    'onFeedbackDone', 'onRequestCreated', 'onRequestResolved', 'onScheduleWrite', 'overrideDepartmentAssignment', 'plannerAssistant', 'publicSchedule',
     'renameMember', 'resetMemberPin', 'resolveDutyAttention', 'revokeDepartmentInvitation', 'saveDepartmentAssignments',
     'saveMemberAvailability', 'scheduledSheetSync', 'searchDepartmentCandidates', 'servingMembers', 'setDutyDefault', 'setManualOnly', 'setOkPair', 'songHistoryRecorder', 'songIngest',
     'syncSheetNow', 'unassignDepartmentDuty', 'updateDepartmentProfile', 'updateMemberAvailability',
@@ -53,6 +53,36 @@ test('keeps member PIN material out of the logs', () => {
 
 const signedIn = (name, extra = {}) => ({ uid: 'member:' + name, token: Object.assign({ memberId: name, memberName: name, roleVersion: 1 }, extra) });
 const account = (name, roles) => ({ memberName: name, active: true, roleVersion: 1, roles, departments: [], mustChangePin: false });
+
+test('planner assistant accepts only exact production Hosting and approved preview origins', async () => {
+  const origins = [
+    'https://lv-zion-duties.web.app',
+    'https://lv-zion-duties.firebaseapp.com',
+    'https://lv-zion-duties--codex-worship-duty-l-0edb28-l1bsijon.web.app'
+  ];
+  const { functions } = loadIndex({ 'accounts/B. Anthony': account('B. Anthony', ['admin']) });
+  const invoke = origin => functions.plannerAssistant.run({
+    auth: signedIn('B. Anthony'),
+    rawRequest: { headers: { origin } },
+    // Invalid kind exits before AI or schedule work. Reaching this validation
+    // proves the request passed the exact-origin gate.
+    data: { month: '2026-08', department: 'All', kind: 'not-a-supported-kind' }
+  });
+
+  for (const origin of origins) {
+    await assert.rejects(invoke(origin), error =>
+      error.code === 'invalid-argument' && error.details.reason === 'assistant-scope', origin);
+  }
+  for (const origin of [
+    'https://attacker.example',
+    'https://lv-zion-duties.web.app.attacker.example',
+    'http://lv-zion-duties.web.app',
+    'https://lv-zion-duties--codex-worship-duty-l-0edb28-l1bsijon.web.app.attacker.example'
+  ]) {
+    await assert.rejects(invoke(origin), error =>
+      error.code === 'permission-denied' && error.details.reason === 'not-allowed', origin);
+  }
+});
 
 test('role changes need a leader manager and are recorded', async () => {
   const docs = { 'accounts/B. Anthony': account('B. Anthony', ['admin']), 'accounts/S. Leah': account('S. Leah', []) };

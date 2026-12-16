@@ -1,0 +1,86 @@
+/* Phone gestures (app/ui/gestures.js); the shared-element transitions of
+   app/ui/transitions.js are styled in motion.css. Motion is transform and opacity only; under Reduce
+   Motion the screen swaps at once and nothing springs or bounces. */
+
+/* ---- view transitions ----
+   Named in one place: styles/motion.css (the header and tabs stay, the
+   screen fades and rises on a tab change, slides 24px on a push, and the
+   card grows into the page's header). */
+
+/* ---- phone gestures ---- */
+
+@media (max-width: 640px) {
+  /* The app's pull to refresh replaces the browser's. */
+  html, body { overscroll-behavior-y: contain; }
+  /* Rows swipe sideways; the page still scrolls up and down through them. */
+  #view [data-swipe-actions] { touch-action: pan-y pinch-zoom; }
+}
+
+/* Swipe actions: the row's content slides left and the buttons come in
+   from the right edge, clipped to the row. */
+[data-swipe-state] { position: relative; overflow: hidden; }
+[data-swipe-state] > * { transform: translateX(var(--swipe-x, 0)); }
+[data-swipe-state="snap"] > * { transition: transform .45s cubic-bezier(.34, 1.36, .64, 1); }
+.swipe-actions { position: absolute; top: 0; bottom: 0; left: 100%; display: flex; width: var(--swipe-w, 72px); }
+.swipe-actions button {
+  flex: 0 0 72px; display: grid; place-items: center; min-height: 0; margin: 0; padding: 0 6px;
+  border: 0; border-radius: 0; background: #e2413b; color: #fff; /* the row's own corners round it */
+  font: inherit; font-size: 0.75rem; font-weight: 600; line-height: 1.15; text-align: center;
+}
+.swipe-actions button + button { margin-left: 4px; }
+
+/* Edge back: a small round chevron follows the finger in from the left. */
+.edge-back {
+  position: fixed; z-index: 60; top: 50%; left: -40px; display: grid; place-items: center;
+  width: 36px; height: 36px; margin-top: -18px; border: 1px solid var(--line, #e7e7ea); border-radius: 50%;
+  background: var(--surface, #fff); color: var(--muted, #6e6e73); opacity: 0; pointer-events: none;
+  transform: translateX(var(--edge-x, 0px));
+  transition: opacity .2s ease, transform .3s cubic-bezier(.16, 1, .3, 1);
+}
+.edge-back svg { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.edge-back[data-state="pull"], .edge-back[data-state="ready"] { opacity: 1; transition: opacity .2s ease; }
+.edge-back[data-state="ready"] { color: var(--ink, #111113); border-color: var(--ink, #111113); }
+
+/* Pull to refresh: the white sheep comes down with the finger inside a
+   52px ring that fills as it comes (--p, 0 to 1, openai.com's progress
+   ring). Full, the ring turns ink and the sheep pops on a spring. While the
+   app checks, the ring spins and the sheep bobs, with "Little is on it!"
+   shimmering under it; done, the ring draws a tick, then all settles up. */
+.pull-sheep {
+  position: fixed; z-index: 75; top: calc(env(safe-area-inset-top, 0px) - 40px); left: 50%;
+  display: grid; justify-items: center; gap: 6px; width: 160px; margin-left: -80px; pointer-events: none; opacity: 0;
+  transform: translateY(var(--pull, 0px));
+}
+.pull-ring { position: relative; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: var(--surface, #fff); box-shadow: 0 6px 18px rgba(0, 0, 0, .10); }
+.pull-ring svg { position: absolute; inset: 0; width: 52px; height: 52px; fill: none; stroke-linecap: round; }
+.pull-ring .pull-arc { transform: rotate(-90deg); }
+.pull-ring .pull-track { stroke: var(--line, #e7e7ea); stroke-width: 2.5; }
+.pull-ring .pull-fill { stroke: var(--muted, #6e6e73); stroke-width: 2.5; stroke-dasharray: 1; stroke-dashoffset: calc(1 - var(--p, 0)); transition: stroke .2s; }
+.pull-ring .pull-tick { stroke: var(--ink, #111113); stroke-width: 2.4; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; }
+.pull-sheep img { display: block; width: 36px; height: 36px; transition: transform .38s var(--ease-spring, cubic-bezier(.34, 1.36, .64, 1)), opacity .2s; }
+.pull-label { color: var(--muted, #6e6e73); font-size: 0.75rem; font-weight: 600; opacity: 0; transition: opacity .2s; }
+.pull-sheep:is([data-state="pull"], [data-state="ready"], [data-state="refreshing"], [data-state="done"]) { opacity: 1; }
+.pull-sheep[data-state="ready"] .pull-fill { stroke: var(--ink, #111113); }
+.pull-sheep[data-state="ready"] img { transform: scale(1.08); }
+.pull-sheep[data-state="refreshing"] { transition: transform .35s var(--ease-spring, cubic-bezier(.34, 1.36, .64, 1)); }
+.pull-sheep[data-state="refreshing"] .pull-fill { stroke: var(--ink, #111113); stroke-dashoffset: .75; transition: none; }
+.pull-sheep[data-state="refreshing"] .pull-arc { animation: pull-spin .9s linear infinite; }
+.pull-sheep[data-state="refreshing"] img { animation: sheep-bounce .7s var(--ease-rise, cubic-bezier(.16, 1, .3, 1)) infinite; }
+.pull-sheep:is([data-state="refreshing"], [data-state="done"]) .pull-label { opacity: 1; }
+.pull-sheep[data-state="done"] .pull-fill { stroke: var(--ink, #111113); stroke-dashoffset: 0; }
+.pull-sheep[data-state="done"] img { opacity: 0; }
+.pull-sheep[data-state="done"] .pull-tick { opacity: 1; animation: draw .4s var(--ease-draw, ease) forwards; }
+.pull-sheep[data-state="settle"] { opacity: 0; transition: transform .45s var(--ease-rise, cubic-bezier(.16, 1, .3, 1)), opacity .3s ease .1s; }
+@keyframes pull-spin { from { transform: rotate(-90deg); } to { transform: rotate(270deg); } }
+@keyframes sheep-bounce {
+  0%, 100% { transform: translateY(0) scale(1); }
+  35% { transform: translateY(-6px) scale(1.04, .97); }
+  60% { transform: translateY(0) scale(1.06, .94); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-swipe-state] > *, .edge-back, .pull-sheep, .pull-sheep img { transition: none !important; }
+  .pull-sheep[data-state="refreshing"] :is(img, .pull-arc) { animation: none; }
+  .pull-sheep[data-state="ready"] img { transform: none; }
+  .pull-sheep[data-state="done"] .pull-tick { stroke-dashoffset: 0; }
+}

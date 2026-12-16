@@ -9,7 +9,6 @@ import { ui, session, readJSON } from '../store.js';
 import { renderSoon } from '../render.js';
 import { DEPARTMENTS } from '../config/duties.js';
 import { normalizeProfile, normalizeAvailability } from '../lib/availability.js';
-import { serviceId } from '../lib/services.js';
 
 const FRESH_MS = 2 * 60 * 1000;   // a roster older than this is read again
 const RETRY_MS = 20 * 1000;       // a roster that did not load is tried again after this

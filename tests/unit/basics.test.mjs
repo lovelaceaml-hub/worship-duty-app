@@ -51,9 +51,8 @@ test('stored names follow the server: app/nameMap, else the built-in spelling, u
   assert.equal(canonicalName(null, null), '');
 });
 
-// The server's canonicalName arrives with the server package's changes.
 const server = require('../../functions/names.js');
-test('the app and the server give every stored name the same spelling', { skip: !server.canonicalName && 'functions/names.js has no canonicalName yet' }, () => {
+test('the app and the server give every stored name the same spelling', () => {
   const maps = [
     {},
     { 'S. Monica S': 'S. Monica Salinas' },

@@ -140,10 +140,7 @@ function authorizationCandidate(before, next) {
 }
 
 module.exports = {
-  PROFILE_PATCH_FIELDS,
   PROFILE_DECISION_FIELDS,
-  PROFILE_DECISION_SOURCES,
-  PROFILE_DECISION_AUTHORITIES,
   patchFromRequest,
   fieldAttributionFor,
   profileWithPatch,

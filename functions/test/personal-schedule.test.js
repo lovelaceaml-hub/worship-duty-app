@@ -1,0 +1,73 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { answerPersonalSchedule } = require('../personal-schedule');
+
+const services = [
+  { date: '2026-12-12', service: 'Morning', time: '09:00', assignments: { 'Usher #1': 'B. Davidson', 'Usher #2': 'B. Anthony' } },
+  { date: '2026-12-12', service: 'Afternoon', time: '14:30', assignments: { 'Opening Prayer': 'B. Anthony' } },
+  { date: '2026-12-15', service: 'Evening', time: '19:00', assignments: { Presider: 'B. Anthony' } },
+  { date: '2026-12-19', service: 'Morning', time: '09:00', assignments: { 'Closing Prayer': 'B. Anthony' } }
+];
+
+function answer(question, additions = {}) {
+  return answerPersonalSchedule({ question, context: {
+    memberName: 'B. Anthony', today: '2026-12-08', month: '2026-12', services, ...additions
+  } });
+}
+
+test('this Saturday answer uses only the signed-in member assignments at exact services', () => {
+  assert.deepEqual(answer('When am I serving this Saturday?'), {
+    kind: 'answer', answer: 'You have 2 upcoming duties on Saturday, December 12:\n' +
+      '- Usher #2 · Morning Service, Saturday, December 12 at 9:00 AM\n' +
+      '- Opening Prayer · Afternoon Service, Saturday, December 12 at 2:30 PM'
+  });
+});
+
+test('today and tomorrow return grounded no-assignment answers when the member has no duties', () => {
+  assert.match(answer('What are my duties today?').answer, /don’t see any upcoming assignments for you on Tuesday, December 8/);
+  assert.match(answer('Am I assigned tomorrow?').answer, /don’t see any upcoming assignments for you on Wednesday, December 9/);
+});
+
+test('next service and selected month list the signed-in member exact upcoming assignments', () => {
+  const next = answer('When is my next service?');
+  assert.match(next.answer, /Usher #2 at Morning Service on Saturday, December 12/);
+  assert.doesNotMatch(next.answer, /Usher #1|B\. Davidson|Opening Prayer/);
+  const month = answer('Show me my schedule this month.');
+  assert.match(month.answer, /4 upcoming duties in the selected month/);
+  assert.doesNotMatch(month.answer, /B\. Davidson/);
+});
+
+test('at the next service checks that exact service, not a later service the member serves', () => {
+  const context = { memberName: 'B. Anthony', today: '2026-12-08', month: '2026-12', services: [
+    { date: '2026-12-12', service: 'Morning', time: '09:00', assignments: { Presider: 'B. Davidson' } },
+    { date: '2026-12-12', service: 'Afternoon', time: '14:30', assignments: { 'Usher #2': 'B. Anthony' } }
+  ] };
+  assert.match(answerPersonalSchedule({ question: 'Am I assigned at the next service?', context }).answer,
+    /You have no assignment at the next service, Morning Service on Saturday, December 12/);
+});
+
+test('unrelated questions and questions about other people fall through to the model', () => {
+  assert.equal(answerPersonalSchedule({ question: 'Who am I serving with this Saturday?', context: {
+    memberName: 'B. Anthony', today: '2026-12-08', month: '2026-12', services
+  } }), null);
+  assert.equal(answerPersonalSchedule({ question: 'Who is serving this Saturday?', context: {
+    memberName: 'B. Anthony', today: '2026-12-08', month: '2026-12', services
+  } }), null);
+  assert.equal(answerPersonalSchedule({ question: 'Can you draft my department’s service?', context: {
+    memberName: 'B. Anthony', today: '2026-12-08', month: '2026-12', services
+  } }), null);
+  assert.equal(answerPersonalSchedule({ question: 'Am I available this Friday?', context: {
+    memberName: 'B. Anthony', today: '2026-12-08', month: '2026-12', services
+  } }), null);
+  assert.equal(answerPersonalSchedule({ question: 'When am I serving next month?', context: {
+    memberName: 'B. Anthony', today: '2026-12-08', month: '2026-12', services
+  } }), null);
+});
+
+test('explicit personal dates outside the selected month explain the scope', () => {
+  assert.deepEqual(answer('When am I serving today?', { month: '2026-11', services: [] }), {
+    kind: 'answer', answer: 'That date is outside the selected November 2026 plan. Select that month to check your assignments.'
+  });
+});

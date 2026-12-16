@@ -12,9 +12,9 @@
 import { html, raw, esc } from '../html.js';
 import { ui, onMemberChange } from '../store.js';
 import { replaceMarkup } from './replace.js';
+import { showToast, clearToasts } from './toast.js';
 
 const MAX_BANNERS = 3;
-const TOASTS = 3;
 let count = 0, painted = null;
 
 export function notice(text, alert = false) {
@@ -72,28 +72,11 @@ document.addEventListener('click', event => {
   if (button) dismiss(button.dataset.bannerClose);
 });
 
-/* ---- toasts ---- */
+/* ---- toasts: one system, in toast.js ---- */
 
-function toast(text) {
-  const region = document.getElementById('toasts');
-  if (!region) return;
-  if (Array.from(region.children).some(item => item.textContent === text)) return;
-  const item = document.createElement('div');
-  item.className = 'toast';
-  item.textContent = text;
-  region.appendChild(item);
-  while (region.children.length > TOASTS) region.firstElementChild.remove();
-  // Long enough to read: about 4 seconds, more for a long message, and it
-  // waits while the pointer rests on it. A tap closes it.
-  let left = Math.min(10000, Math.max(4000, text.length * 60)), started = Date.now();
-  let timer = setTimeout(() => item.remove(), left);
-  item.addEventListener('mouseenter', () => { clearTimeout(timer); left -= Date.now() - started; });
-  item.addEventListener('mouseleave', () => { started = Date.now(); timer = setTimeout(() => item.remove(), Math.max(1500, left)); });
-  item.addEventListener('click', () => item.remove());
-}
+function toast(text) { showToast(text); } // a confirmation gets the drawn Lottie check (toast.js)
 
 onMemberChange(() => {
-  const region = document.getElementById('toasts');
-  if (region) region.textContent = '';
+  clearToasts();
   paintBanners();
 });

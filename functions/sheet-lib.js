@@ -45,12 +45,8 @@ function svcId(svc) {
   return svc.date + '_' + String(svc.service || '').toLowerCase().replace(/[^a-z0-9]+/g, '-');
 }
 
-function dutyCategory(duty) {
-  return CATEGORIES.find(c => c.duties.indexOf(duty) !== -1) || CATEGORIES[0];
-}
-
 /* Minimal RFC-4180-ish CSV parser (ported from app.js parseCSV). */
-function parseCSV(text) {
+function parseCSV(text, separator = ',') {
   const rows = [];
   let row = [];
   let field = '';
@@ -67,7 +63,7 @@ function parseCSV(text) {
       }
     } else if (c === '"') {
       inQuotes = true;
-    } else if (c === ',') {
+    } else if (c === separator) {
       row.push(field); field = '';
     } else if (c === '\n' || c === '\r') {
       if (c === '\r' && s[i + 1] === '\n') i++;
@@ -350,6 +346,6 @@ function planMerge(sheetServices, existingById, { patchTime = true, canonical = 
 
 module.exports = {
   CATEGORIES, DEFAULT_SHEET_URL,
-  parseCSV, parseSheetDate, inferYearISO, worshipWeekday, parseSheetTime,
-  sheetRowsToServices, planMerge, svcId, dutyCategory
+  parseCSV, parseSheetDate, inferYearISO, parseSheetTime,
+  sheetRowsToServices, planMerge, svcId
 };
