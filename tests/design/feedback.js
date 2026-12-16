@@ -188,11 +188,11 @@ $('#aim').onclick=e=>{
   const x=(e.clientX-r.left)/r.width, y=(e.clientY-r.top)/r.height;
   const node=frame.contentDocument.elementFromPoint(x*frame.clientWidth,y*frame.clientHeight);
   if (!node) return;
-  const item=node.closest('button,select,input,textarea,a,summary,[aria-label],label,h1,h2,h3,p') || node;
-  const label=item.getAttribute('aria-label') || item.title ||
-    (item.matches('input,textarea,select') ? item.name : item.innerText) || item.dataset.act;
+  const item=node.closest('button,select,input,textarea,a,summary,[aria-label],label,h1,h2,h3,p');
+  const label=item?.getAttribute('aria-label') || item?.title ||
+    (item?.matches('input,textarea,select') ? item.name : item?.innerText) || item?.dataset.act;
   const where=`${Math.round(x*100)}% across, ${Math.round(y*100)}% down`;
-  markPoint((label || item.localName).replace(/\s+/g,' ').trim().slice(0,65)+' ('+where+')',item);
+  markPoint((label || item?.localName || 'Page area').replace(/\s+/g,' ').trim().slice(0,65)+' ('+where+')',item);
   aim(false);
   $('#comment').scrollIntoView({block:'nearest'});
 };

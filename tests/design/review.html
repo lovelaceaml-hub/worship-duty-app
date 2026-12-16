@@ -390,6 +390,13 @@ $('#theme').onchange = $('#type').onchange = () => {display(); rememberPage();};
 $('#role').onchange = $('#scenario').onchange = $('#reset').onclick = () => {undo=null; navigate($('#screen').value);};
 $('#screen').onchange = () => visit($('#screen').value);
 window.addEventListener('resize',size);
+// Mobile WebKit may resize the viewport and the containing flex row in different frames.
+let lastLaneWidth;
+new ResizeObserver(([entry]) => {
+  if (lastLaneWidth === entry.contentRect.width) return;
+  lastLaneWidth = entry.contentRect.width;
+  size();
+}).observe($('.lane'));
 /*FEEDBACK_SCRIPT*/
 </script>
 </body>

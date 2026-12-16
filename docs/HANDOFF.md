@@ -2,6 +2,10 @@
 
 The deployed Hosting commit is available in the [live release record](https://lv-zion-duties.web.app/release.json). For backend versions, use the [Functions drift reports](https://github.com/lovelaceaml-hub/worship-duty-app/actions/workflows/functions-drift.yml). The dated notes below describe earlier releases.
 
+## December 16, 2026 page review
+
+The [page-by-page reviewer](reviews/2026-12-15-design-review.md#review-one-page-at-a-time) runs on the separate fictional phone channel. It saves decisions in the reviewer's browser. Use the copied review to identify the pages to revise. Page approvals are design feedback only. Keep the proposal off production pending explicit release approval.
+
 ## December 15, 2026 layout proposal, awaiting review
 
 The [interactive design review](reviews/2026-12-15-design-review.md)
