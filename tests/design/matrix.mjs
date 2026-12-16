@@ -139,6 +139,10 @@ try {
           if(found.length) {console.log('AXE',key,theme,JSON.stringify(found).slice(0,500)); failures.push(key+' '+theme+' axe');}
         }
       }
+      if(key==='home'){
+        await measure(page,320,16,'light');
+        await page.screenshot({path:folder+'/home.png'});
+      }
       if(['services','requests','request','listings','history','profile','feedback','settings','little'].includes(key)) await page.screenshot({path:folder+'/'+key+'.png'});
     }
     console.log('SCREEN',key,[...issues.keys()].filter(id=>id.startsWith(key+' ')).join(', '));

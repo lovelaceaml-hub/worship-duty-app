@@ -78,7 +78,10 @@
   :root[data-appearance="prism"] .feedback-button.assistant-launch { width: 44px; height: 44px; }
   :root[data-appearance="prism"] .feedback-button.assistant-launch .little-motion { width: 44px; height: 44px; }
 }
-:root[data-appearance="prism"] #view .manage-home-head .manage-new { min-height: 52px; padding-inline: 12px; }
+:root[data-appearance="prism"] #view .manage-home-head .manage-new { min-height: 52px; padding-inline: 8px; }
+@media (max-width: 640px) {
+  :root[data-appearance="prism"] #view .manage-home-head .manage-new { font-size: .8125rem; }
+}
 :root[data-appearance="prism"] .header-view[data-count]::after {
   content: attr(data-count); position: absolute; top: 0; right: 0; min-width: 16px; border-radius: 12px;
   background: var(--ink); color: var(--canvas); font: 600 .75rem/1.4 system-ui;
