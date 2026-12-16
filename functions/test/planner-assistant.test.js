@@ -442,7 +442,7 @@ test('follows only the bounded public Google Sheets CSV redirect and preserves l
   const { publicSheetRows } = require('../planner-assistant');
   const id = '1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms';
   const calls = [];
-  const fakeFetch = async (url, options) => {
+  const fakeFetch = async url => {
     calls.push(String(url));
     if (calls.length === 1) return { status: 307, ok: false, headers: { get: name => name === 'location'
       ? 'https://doc-08-4o-sheets.googleusercontent.com/export.csv' : null } };

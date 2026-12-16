@@ -12,12 +12,12 @@ Song planning now checks the current assignment. A Sheet deletion that
 matches more than one row waits for reconciliation. Moving a service does
 not move its separate requests or song lists.
 
-The [cloud tests](https://github.com/lovelaceaml-hub/worship-duty-app/actions/workflows/tests.yml?query=branch%3Acodex%2Fduty-integrity-review)
-found a narrow-screen overflow in Manage. The follow-up changes wrap long
-approval labels. Firebase Hosting declined the automatic preview at
-the channel limit. Existing previews and production were left untouched.
-See the [read-only Functions comparison](https://github.com/lovelaceaml-hub/worship-duty-app/actions/runs/49688670921)
-and the [release instructions](../README.md#release) for this shared project.
+The [full suite on GitHub](https://github.com/lovelaceaml-hub/worship-duty-app/actions/runs/49691105474)
+passed all 849 tests after fixes for long approval labels and a race in the
+notification test. The first Hosting preview reached the channel limit.
+The [initial Functions comparison](https://github.com/lovelaceaml-hub/worship-duty-app/actions/runs/49688670921)
+matched all 44 managed Functions. Follow the [release instructions](../README.md#release)
+to publish the named Functions, then rules, then Hosting.
 
 ## Released 2026-12-15: full review (PR #91)
 
