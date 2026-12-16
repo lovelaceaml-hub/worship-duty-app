@@ -32,8 +32,16 @@ const before=page.frameLocator('#old iframe');
 async function geometry(sizes,split=false) {
   for(const [width,height] of sizes) {
     await page.setViewportSize({width,height});
-    await page.waitForFunction(w=>innerWidth===w,width);
-    await page.waitForTimeout(90);
+    // Wait for resize delivery on both the viewport and the transformed pane.
+    await page.waitForFunction(({width,split})=>{
+      if(innerWidth!==width) return false;
+      if(!split || width>1140) return true;
+      const lane=document.querySelector('.lane');
+      const target=(lane.clientWidth-parseFloat(getComputedStyle(lane).gap))/2;
+      const actual=document.querySelector('#new .stage').getBoundingClientRect().width;
+      return Math.abs(actual-Math.min(target,innerHeight<=570 && width>=610 ? 390*.86 : 390))<=1;
+    },{width,split});
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
     const result=await page.evaluate(split=>{
       const errors=[];
       if(document.documentElement.scrollWidth>innerWidth+1) errors.push('page overflow');
@@ -46,7 +54,9 @@ async function geometry(sizes,split=false) {
       }
       if (split) {
         const [a,b]=visible('.stage').map(e=>e.getBoundingClientRect());
-        if (!b || a.right>b.left || b.right>innerWidth || a.width<120) errors.push('comparison');
+        if (!b || a.right>b.left || b.right>innerWidth || a.width<120) errors.push('comparison '+[a.width,b?.right,innerWidth]);
+        const picker=document.querySelector('#screen').getBoundingClientRect();
+        if (picker.width && picker.height<44) errors.push('short picker');
         const rect=document.querySelector('#approve').getBoundingClientRect();
         if (rect.bottom>innerHeight+1) errors.push('hidden approval');
       }
@@ -90,13 +100,19 @@ try {
   assert.equal(await before.locator('html').evaluate(e=>e.style.fontSize),'16px');
   assert.equal(await after.locator('.request-answer .primary').first().evaluate(e=>getComputedStyle(e).borderRadius),'4px');
   await click('#pick');
-  await click('#aim');
-  assert.match(await text('#point'),/% across/);
-  const note='Align the buttons <b>here</b> & remove extra space.';
+  const target=await after.locator('.request-answer .primary').first().evaluate(el=>{
+    const r=el.getBoundingClientRect();
+    return {x:(r.x+r.width/2)/innerWidth,y:(r.y+r.height/2)/innerHeight};
+  });
+  const overlay=await page.locator('#aim').boundingBox();
+  await page.locator('#aim').click({position:{x:target.x*overlay.width,y:target.y*overlay.height}});
+  assert.match(await text('#point'),/Approve.*% across/);
+  const note='Use the same height for both buttons.';
   await page.fill('#comment',note);
   await geometry([[320,640],[667,375],[1280,900],[375,812]]);
   await noCritical();
   await shot('adjust');
+  await page.fill('#comment',note+' <b>test</b>');
   await click('#save'); await ready('services');
   assert.equal(await after.locator('html').evaluate(e=>e.style.fontSize),'16px');
   await click('#next'); await ready('editor');
@@ -123,7 +139,7 @@ try {
   await click('#checklist button'); await ready('requests');
   assert.equal(await after.locator('html').evaluate(e=>e.style.fontSize),'18px');
   await click('#adjust');
-  assert.equal(await page.inputValue('#comment'),note);
+  assert.equal(await page.inputValue('#comment'),note+' <b>test</b>');
   await click('#defaults');await click('#cancel');
   assert.equal(await after.locator('html').evaluate(e=>e.style.fontSize),'18px');
   await click('#reopen');assert.equal(await text('#done'),'1/35');

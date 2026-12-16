@@ -4,9 +4,19 @@
 
 The comparison uses the code from [Hosting release 97891d1](https://github.com/lovelaceaml-hub/worship-duty-app/commit/97891d1) for Before and the redesigned application for After. Both run against the same fictional July 2026 schedule. Production at [lv-zion-duties.web.app](https://lv-zion-duties.web.app) remains on its existing release. The separate LV Zion App is outside this change.
 
-## How to try it
+## Review one page at a time
 
-Open `Worship-Duty-Design.html` in a browser. No server or member credentials are needed. The initial comparison shows **Manage → Requests** at 390 × 796. On a small screen, switch between **Before** and **After**. The caption shows the actual CSS viewport and the scale used to fit the preview on the display.
+Open the [fictional phone comparison](https://lv-zion-duties--phone-review-63c532ab-ocs3wllh.web.app/) or rebuild the single HTML file below. The first page is **Manage → Requests**. Turn a phone sideways for a wider comparison. Choose **After** to try the redesign at full width. In **Options** you can change the sample role, data and display.
+
+1. **Approve & next** marks the named page as approved and opens the next unreviewed example. The arrows skip without deciding. Approval applies to the named starting page in the viewer, even if you explore further inside the example. An Approve button inside a sample acts on that fictional request only.
+2. **Adjust** opens a preview of the proposed design. Try spacing, text and button corners, or just type a note. The settings illustrate a direction on common elements and may have little effect on specialized controls. To reference one detail, choose **Point to an item**, tap it in the preview and describe the change. **Save & next** marks the page for revision. **Cancel** discards unsaved edits.
+3. **Undo** reverses the last decision. To revise an older decision, select it from **Review**, then use **Edit**, **Adjust** or **Reopen**. Reopening clears that decision and its adjustments. Resetting a sample leaves the checklist alone.
+4. **Review** shows approved, remaining and revision counts across all 35 starting pages. Filter or jump to a page, or use **Continue** for the first remaining page. A restricted sample role may show fewer pages. Opening a missing example from the checklist restores compatible fictional settings.
+5. **Copy review** produces a text summary to paste into the chat. **Share** uses the device share sheet where available. Each request includes the page, environment, visual preferences and any selected item or note. Use fictional details only.
+
+Decisions and the last opened page are stored in the current browser for this preview origin and pair of builds. Saved edits apply to that page in After only. There is no account sync or automatic submission. Copy the review before switching devices, clearing storage, closing a private session, or letting the temporary Hosting channel expire. A new pair of app builds starts a new review. A page decision never authorizes a release.
+
+## How to try the examples
 
 1. In **Requests**, choose a replacement in either pane. Switch views and approve. The same sample request should disappear in both. Use **Reset** to restore it. Try **Long names** and **Crowded**.
 2. In **Department duties**, use Search or Fill gaps, open Filters and choose a criterion. Inspect the count and clear the filter. Check the 640/641 and 899/900 transitions. Choose **Service editor** to open the July 11 example directly.
@@ -18,7 +28,7 @@ Open `Worship-Duty-Design.html` in a browser. No server or member credentials ar
 
 Changing the review screen, role, records or pressing Reset creates fresh samples. Width, theme, text size, target overlay and comparison mode leave both panes mounted. Matching actions, form edits and submissions are replayed by the controls' semantic attributes. Scrolling stays independent. New controls such as the position picker, version-specific menus, file selection and service deletion can diverge. Reset or reselect a screen to realign the panes. Each screen description refers to the starting example.
 
-The offline tool bundles the application's fake SDK, a fixed clock, local artwork, motion files and sample accounts. Storage and clipboard writes stay in memory. The comparison disables release checks, external navigation, calendar launches and network access. Simulated saves exercise browser behavior. They cannot verify a real Sheet write, notification, attachment upload or sign-in. The design branch is excluded from the Firebase Hosting preview workflow because ordinary branch channels connect to real records.
+The offline tool bundles the application's fake SDK, a fixed clock, local artwork, motion files and sample accounts. Inside the two sample apps, storage and clipboard writes stay in memory. Only the review controls outside those panes store decisions or let you copy or share a report. The comparison disables release checks, external navigation, calendar launches and network access. Simulated saves exercise browser behavior. They cannot verify a real Sheet write, notification, attachment upload or sign-in. The design branch is excluded from the Firebase Hosting preview workflow because ordinary branch channels connect to real records.
 
 ## Controls and layout guidelines
 
@@ -164,13 +174,14 @@ npm install --prefix "$D/tools" --no-fund --no-audit esbuild@0.27.4
 NODE_PATH="$D/tools/node_modules" node tests/design/build.mjs "$D/before" "$D/Worship-Duty-Design.html"
 ```
 
-Use [the design workflow](../../.github/workflows/design-review.yml) for the three full browser jobs. Each job installs the corresponding Playwright browser, builds the offline comparison, then runs the following command with the matching engine name.
+Use [the design workflow](../../.github/workflows/design-review.yml) for the three full browser jobs. Each job installs the corresponding Playwright browser, builds the offline comparison, then runs the following commands with the matching engine name. The first test exercises the reviewer, including mobile controls, blocked storage and clipboard fallback. The second exercises the embedded application.
 
 ```bash
+node tests/design/feedback.test.mjs "$D/Worship-Duty-Design.html" chromium "$D/results/chromium"
 node tests/design/matrix.mjs "$D/Worship-Duty-Design.html" chromium "$D/results/chromium"
 ```
 
-The workflow retains measurements and screenshots for seven days. The review package includes the HTML comparison, design report, source patch, combined measurements and 30 screenshots organized by browser. Each sample records the route, width, theme, root size in pixels, scenario, and separate Before and After measurements. The screen catalog, per-screen notes, viewport sizing and sample setup are in [review.html](../../tests/design/review.html) and [fixture.js](../../tests/design/fixture.js). The builder and comparison are outside the Hosting file list.
+The workflow retains measurements and screenshots for seven days. The review package includes the HTML comparison, design report, source patch, combined measurements and 30 screenshots organized by browser. Each sample records the route, width, theme, root size in pixels, scenario, and separate Before and After measurements. The screen catalog, per-screen notes, viewport sizing and sample setup are in [review.html](../../tests/design/review.html) and [fixture.js](../../tests/design/fixture.js). The builder and comparison are outside the production Hosting file list. The phone channel serves only the self-contained comparison file, with no live build or backend changes.
 
 ### Boundaries and release checklist
 
