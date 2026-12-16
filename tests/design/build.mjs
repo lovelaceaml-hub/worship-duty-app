@@ -9,7 +9,7 @@ const { build } = createRequire(import.meta.url)('esbuild');
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.resolve(here, '../..');
 const read = file => fs.readFileSync(path.join(here, file), 'utf8');
-const [before, output] = process.argv.slice(2);
+const [before, output, syncConfig] = process.argv.slice(2);
 if (!before || !output) throw Error('Supply a baseline folder and an output HTML file');
 const escape = value => JSON.stringify(value).replaceAll('<', '\\u003c');
 
@@ -57,10 +57,42 @@ const payload = {
 // Scope approvals to these app versions, independently of viewer-only updates.
 const serialized = escape(payload);
 const revision = createHash('sha256').update(serialized).digest('hex').slice(0, 12);
-const viewer = read('review.html')
+let viewer = read('review.html')
   .replace('/*FEEDBACK_STYLES*/', () => read('feedback.css'))
   .replace('<!--FEEDBACK-->', () => read('feedback.html'))
   .replace('/*FEEDBACK_SCRIPT*/', () => read('feedback.js').replace('__REVISION__', revision))
   .replace('/*BUNDLES*/', () => serialized);
+if (syncConfig) {
+  // The optional published reviewer has its own test project and one allowed host.
+  const config = JSON.parse(fs.readFileSync(syncConfig,'utf8'));
+  if (config.projectId!=='lv-zion-duties-test' ||
+      config.databaseURL!=='https://lv-zion-duties-test-default-rtdb.firebaseio.com' ||
+      config.authDomain!=='lv-zion-duties-test.firebaseapp.com' ||
+      !/^lv-zion-duties--phone-review-[a-z0-9-]+\.web\.app$/.test(config.domain) ||
+      !/^Design-Review-[A-Za-z0-9]+$/.test(config.tenantId) ||
+      Object.keys(config).some(k=>!['appId','apiKey','projectId','databaseURL','authDomain','domain','tenantId'].includes(k)))
+    throw Error('Only the isolated design reviewer may use sync');
+  const sync = await build({entryPoints:[path.join(here,'cloud.mjs')],bundle:true,write:false,
+    minify:true,platform:'browser',format:'iife',globalName:'ReviewCloud'});
+  viewer = viewer.replace("connect-src 'none'", 'connect-src https://identitytoolkit.googleapis.com https://securetoken.googleapis.com wss://*.firebaseio.com')
+    .replace('</style>', () => read('cloud.css')+'\n</style>')
+    .replace('<!--SYNC_STATUS-->', '<button id="cloud" aria-haspopup="dialog" aria-live="polite">Sync</button>')
+    .replace('<!--SYNC_DETAILS-->', '<button id="cloud-details" aria-haspopup="dialog">Sign in to save to Firebase</button>')
+    .replace('</main>', () => '</main>\n'+read('cloud.html'))
+    .replace('/*SYNC_MODULE*/', () => sync.outputFiles[0].text)
+    .replace('/*START_SYNC*/', () => `cloud=ReviewCloud.start(${escape(config)}, {
+      revision, prefix, keys, read, write, title, details, current,
+      get:key=>decisions.get(key),
+      apply(key,row) {
+        if(row) decisions.set(key,row);
+        else decisions.delete(key);
+        write(key,row);
+        if(undo?.key===key) undo=null;
+        updateReview();
+        if(!editing) previewEdits();
+        if($('#review').open) renderList();
+      }
+    });`);
+}
 fs.writeFileSync(output, viewer);
 console.log('Wrote', output);
