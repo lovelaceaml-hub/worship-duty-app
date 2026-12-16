@@ -78,7 +78,14 @@ test('Manage keeps one visible title, wraps the controls and separates both name
   assert.ok(scope.x + scope.width < create.x && Math.abs(scope.y - create.y) <= 1 && create.height >= 44);
   await page.setViewportSize({ width: 320, height: 720 });
   await page.evaluate(() => { document.documentElement.style.fontSize = '20px'; });
-  await fits(page, '.manage-home-head, .manage-switch button, .manage-new');
+  await fits(page, '.manage-home-head, .manage-switch button, .manage-new, .manage-queue-card');
+  // Different platform fonts can put the suggested member on a second line.
+  const give = page.locator('.manage-queue-card [data-act="request-give"]').first();
+  await give.evaluate(button => { button.textContent = 'Approve and give to S. ' + 'VeryLongSurname'.repeat(3); });
+  await page.evaluate(() => { document.documentElement.style.fontSize = '22px'; });
+  await fits(page, '.manage-grid-name, .manage-queue-card, .request-answer, .request-answer .button-row, [data-act="request-give"]');
+  const bounds = await give.boundingBox();
+  assert.ok(bounds.x >= 0 && bounds.x + bounds.width <= 320 && bounds.height > 44);
   await section(page, 'manage-section', 'data');
   await checkTitle(page, 'Data');
   const from = await page.getByRole('combobox', { name: 'Current name' }).boundingBox();
