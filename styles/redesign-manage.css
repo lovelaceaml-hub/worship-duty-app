@@ -98,7 +98,7 @@ html[data-appearance="prism"] .plan-time { margin-left: auto; color: var(--faint
 html[data-appearance="prism"] .plan-day .plan-praying { margin: -4px 0 0; color: var(--muted); font-size: 0.7812rem; }
 html[data-appearance="prism"] .plan-day.is-past .plan-service { opacity: .6; }
 html[data-appearance="prism"] .plan-box { overflow: hidden; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
-html[data-appearance="prism"] .plan-lines { width: 100%; border-collapse: collapse; }
+html[data-appearance="prism"] .plan-lines { width: 100%; table-layout: fixed; border-collapse: collapse; }
 html[data-appearance="prism"] .plan-lines tr + tr > :is(th, td) { border-top: 1px solid var(--hairline); }
 html[data-appearance="prism"] .plan-lines :is(th, td) { border-top: 0; vertical-align: middle; }
 html[data-appearance="prism"] .plan-lines th[scope="row"] { width: auto; padding: 0; font-weight: 400; }
@@ -111,7 +111,8 @@ html[data-appearance="prism"] .plan-row:hover { background: var(--m-soft); }
 
 /* The member: a plain bold name on the right (the list opens over it), or a
    dashed Empty pill. The cell's own colors give way to a quiet row. */
-html[data-appearance="prism"] .plan-lines td.plan-cell { width: 1%; padding: 0 12px 0 0; background: none; box-shadow: none; outline: 0; text-align: right; white-space: nowrap; }
+html[data-appearance="prism"] .plan-lines td.plan-cell { width: 49%; padding: 0 12px 0 0; background: none; box-shadow: none; outline: 0; text-align: right; white-space: normal; }
+html[data-appearance="prism"] .plan-lines :is(.plan-name, .plan-pick, .plan-value, .plan-toggle span) { max-width: 100%; min-width: 0; overflow-wrap: anywhere; white-space: normal; }
 html[data-appearance="prism"] :is(.plan-lines, .plan-table) .plan-pick,
 html[data-appearance="prism"] :is(.plan-lines, .plan-table) .plan-name { display: inline-flex; align-items: center; gap: 6px; position: relative; border-radius: 8px; }
 html[data-appearance="prism"] :is(.plan-lines, .plan-table) .plan-value { display: inline-block; min-height: 0; padding: 0; color: var(--ink); font-size: 0.875rem; font-style: normal; font-weight: 600; }
@@ -119,7 +120,7 @@ html[data-appearance="prism"] .plan-lines .plan-value { font-size: 0.9375rem; li
 html[data-appearance="prism"] :is(.plan-lines, .plan-table) .plan-pick .plan-value::after { content: none; }
 html[data-appearance="prism"] .plan-table .plan-name .plan-value { color: var(--muted); }
 html[data-appearance="prism"] :is(.plan-lines, .plan-table) .plan-pick { min-height: 36px; padding: 0 2px; }
-html[data-appearance="prism"] .plan-lines .plan-pick { min-height: 32px; }
+html[data-appearance="prism"] .plan-lines .plan-pick { min-height: var(--action-size); }
 html[data-appearance="prism"] :is(.plan-lines, .plan-table) .plan-pick:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
 html[data-appearance="prism"] :is(.plan-lines, .plan-table) .plan-cell:is(.is-empty, .is-unusual) .plan-value { padding: var(--s-1) 10px; border: 1px dashed var(--m-dash); border-radius: var(--r-pill); color: var(--faint); font-size: 0.7812rem; font-weight: 400; }
 html[data-appearance="prism"] :is(.plan-lines, .plan-table) .plan-cell.is-proposed .plan-value { color: var(--m-dot-proposed); }
@@ -234,9 +235,9 @@ html[data-appearance="prism"] .manage-feature:is(:hover, :focus-within) .manage-
 
 html[data-appearance="prism"] .department-list-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 4px 0 8px; }
 html[data-appearance="prism"] .department-list-head .section-heading { margin: 0; color: var(--ink); font-size: 1.0625rem; font-weight: 600; letter-spacing: -.01em; }
-html[data-appearance="prism"] .department-sort { position: relative; display: inline-flex; }
+html[data-appearance="prism"] .department-sort { position: relative; display: inline-flex; max-width: 100%; }
 html[data-appearance="prism"] .department-sort select { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; padding: 0; border: 0; opacity: 0; cursor: pointer; }
-html[data-appearance="prism"] .department-sort > span[aria-hidden] { display: inline-flex; align-items: center; min-height: 34px; padding: 0 12px; border-radius: var(--r-1); background: var(--pill); color: var(--ink); font-size: 0.8125rem; font-weight: 500; white-space: nowrap; }
+html[data-appearance="prism"] .department-sort > span[aria-hidden] { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: var(--r-1); background: var(--pill); color: var(--ink); font-size: 0.8125rem; font-weight: 500; overflow-wrap: anywhere; }
 html[data-appearance="prism"] .department-sort:focus-within > span[aria-hidden] { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 html[data-appearance="prism"] .department-list { display: flex; flex-direction: column; padding: 0; border: 0; background: none; box-shadow: none; }
@@ -367,4 +368,20 @@ html[data-appearance="prism"] .manage-row-chevron { flex: none; color: var(--fai
 }
 @media (max-width: 640px) {
   /* The chips stay on one line and scroll sideways, as on the board. */
+}
+
+/* Scheduling decisions and account tools remain separate at every width. */
+html[data-appearance="prism"] .feature-groups { display: grid; gap: 12px; margin-block: 12px; }
+html[data-appearance="prism"] .feature-groups .card { margin: 0; padding: 12px 16px; min-width: 0; }
+html[data-appearance="prism"] .feature-groups .switch-row { padding-block: 10px; }
+html[data-appearance="prism"] #view .inline-form[data-act="department-search"] { grid-template-columns: minmax(0,1fr) auto; }
+html[data-appearance="prism"] #view .inline-form[data-act="department-search"] :is(input,button) { min-height: 48px; }
+html[data-appearance="prism"] #view .invite .button-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 6rem),1fr)); gap: 8px; }
+html[data-appearance="prism"] #view .plan-detail .card-note [data-ok="true"] { display: block; min-height: var(--action-size); margin-top: 8px; overflow-wrap: anywhere; }
+html[data-appearance="prism"] #view .plan-detail .card-note [data-act="ok-pair"] { text-align: left; white-space: normal; }
+html[data-appearance="prism"] #view .department-list-head { flex-wrap: wrap; }
+html[data-appearance="prism"] #view .plan-actions .button-row { max-width: 26rem; }
+@media (min-width: 960px) {
+  html[data-appearance="prism"] #view .manage-section[data-section="features"] { max-width: 60rem; }
+  html[data-appearance="prism"] .feature-groups { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }

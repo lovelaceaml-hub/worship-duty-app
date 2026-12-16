@@ -86,7 +86,7 @@ function header() {
 }
 
 function sections() {
-  return html`<nav class="planner-sections edge-fade" aria-label="Presider sections" data-subnav>
+  return html`<nav class="planner-sections" aria-label="Presider sections" data-subnav>
     ${SECTIONS.map(section => html`<button type="button" class="${view.section === section ? 'is-active' : ''}" data-act="song-section"
       data-section="${section}"${view.section === section ? html` aria-current="page"` : ''}>${SECTION_NAMES[section]}</button>`)}
   </nav>`;

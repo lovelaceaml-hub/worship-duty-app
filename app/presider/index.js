@@ -115,6 +115,19 @@ function wireSwipe(element) {
   wired.add(element);
   // A drop on the grip of a preparation song saves the new order
   // (moveSong checks that this person may change the list).
+  element.addEventListener('keydown', event => {
+    if (event.key !== 'Escape') return;
+    const options = event.target.closest('.svc-options[open]');
+    if (!options) return;
+    event.preventDefault();
+    event.stopPropagation();
+    options.open = false;
+    options.querySelector('summary').focus();
+  });
+  element.addEventListener('click', event => {
+    const active = element.querySelector('.svc-options[open]');
+    if (active && !active.contains(event.target)) active.open = false;
+  });
   wireReorder(element, (id, from, to) => { moveSong(id, from, to); draw(); });
   let start = null;
   element.addEventListener('touchstart', event => {

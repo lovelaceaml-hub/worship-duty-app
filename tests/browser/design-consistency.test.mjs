@@ -169,3 +169,58 @@ test('a save stays in view across the desktop tabs and the phone header', async 
   await page.evaluate(() => { window.finishSave(); return window.saved; });
   await page.locator('.save-marker[data-state="saved"]').waitFor();
 });
+
+test('a narrow request keeps its decisions together and preserves the selected replacement', async t => {
+  const page = await open(t, { viewport: {width: 320, height: 700} });
+  await tab(page, 'manage');
+  await section(page, 'manage-section', 'requests');
+  const card = page.locator('.card.request').first();
+  await card.locator('[data-change="request-choice"] option[value="member:S. Esther"]').waitFor({state:'attached'});
+  await card.locator('select').selectOption('member:S. Esther');
+  await card.getByRole('button', { name: 'Approve and give to S. Esther' }).waitFor();
+  assert.equal(await card.locator('.action-pair .primary').innerText(), 'Approve');
+  for (const type of [16, 24, 32]) {
+    await page.evaluate(size => { document.documentElement.style.fontSize = size + 'px'; }, type);
+    for (const pair of ['.action-pair', '.cover-buttons']) {
+      const [a,b] = await card.locator(pair+' button').evaluateAll(items => items.map(button => {
+        const r=button.getBoundingClientRect();
+        return {top:r.top,height:r.height,radius:getComputedStyle(button).borderRadius,left:r.left,right:r.right};
+      }));
+      assert.deepEqual([a.top,a.height,a.radius], [b.top,b.height,b.radius]);
+      assert.ok(a.height>=44 && a.right < b.left && b.right<=320);
+    }
+    assert.equal(await card.locator('select').inputValue(), 'member:S. Esther');
+    assert.ok(await card.locator('[data-act="planning-open"]').isVisible());
+  }
+});
+
+test('a song can be moved without dragging and the service actions are keyboard accessible', async t => {
+  const page = await open(t);
+  await tab(page, 'songs');
+  const grips = page.locator('.guide-prep .guide-grip');
+  const titles = page.locator('.guide-prep .guide-song');
+  await grips.first().waitFor();
+  const start = await titles.allInnerTexts();
+  await grips.first().click();
+  const dialog = page.getByRole('dialog', {name:'Move song'});
+  await dialog.locator('select').selectOption({index:1});
+  await dialog.getByRole('button', {name:'Move'}).click();
+  await dialog.waitFor({state:'detached'});
+  assert.deepEqual(await titles.allInnerTexts(), [start[1],start[0],...start.slice(2)]);
+  await section(page, 'song-section', 'services');
+  const menu = page.locator('.svc-options').first();
+  await menu.locator('summary').press('Enter');
+  await menu.getByRole('button', {name:'Delete'}).waitFor();
+  await menu.locator('summary').press('Escape');
+  assert.ok(!(await menu.getByRole('button', {name:'Delete'}).isVisible()));
+  assert.equal(await menu.locator('summary').evaluate(el=>document.activeElement===el), true);
+});
+
+test('Features exposes every configured switch exactly once', async t => {
+  const page = await open(t);
+  await tab(page, 'manage');
+  await section(page, 'manage-section', 'features');
+  const keys = await page.evaluate(async () => (await import('/app/config/features.js')).FEATURES.map(item=>item.id));
+  const shown = await page.locator('.feature-groups [data-change="feature"]').evaluateAll(nodes=>nodes.map(node=>node.dataset.id));
+  assert.deepEqual(shown.sort(),keys.sort());
+});

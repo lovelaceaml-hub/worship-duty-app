@@ -118,8 +118,8 @@ function doubleDutyNotes(service) {
     ? html`<p class="card-note">${nameOf(conflict.name)} has ${conflict.duties.map(dutyName).join(' and ')} (marked OK).
         <button type="button" class="link" data-act="double-duty" data-service="${serviceId(service)}" data-name="${conflict.name}" data-ok="false">Show the warning again</button></p>`
     : html`<p class="card-note is-warning">${nameOf(conflict.name)} has ${conflict.duties.map(dutyName).join(' and ')} in this service.
-        <button type="button" class="link" data-act="double-duty" data-service="${serviceId(service)}" data-name="${conflict.name}" data-ok="true">Mark OK</button>
-        ${canBeOkPair(...conflict.duties) && canSetOkPair(conflict.duties) ? html` · <button type="button" class="link" data-act="ok-pair" data-duties="${conflict.duties.join('|')}" data-ok="true">Always OK for anyone with these two</button>` : ''}</p>`);
+        <button type="button" class="ghost" data-act="double-duty" data-service="${serviceId(service)}" data-name="${conflict.name}" data-ok="true">Allow once</button>
+        ${canBeOkPair(...conflict.duties) && canSetOkPair(conflict.duties) ? html`<button type="button" class="link" data-act="ok-pair" data-duties="${conflict.duties.join('|')}" data-ok="true">Always allow this pair for everyone</button>` : ''}</p>`);
 }
 
 export function details(service, context) {

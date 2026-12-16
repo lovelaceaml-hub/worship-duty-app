@@ -61,13 +61,13 @@ function searchPanel(department) {
     ${search?.canCreate ? html`<button type="button" class="ghost" data-act="department-create-member"
       data-department="${department}"${search.adding ? ' disabled' : ''}>${search.adding ? 'Adding…' : 'Create member: ' + search.query}</button>` : ''}
     <h3 class="card-subtitle">Invite link</h3>
-    <p class="hint">Send a link instead. Whoever opens it and signs in joins ${department}. A link works for 7 days and only once. Then choose the duties they can take in their profile.</p>
+    <p class="hint">One person can join ${department} with this link within 7 days. Set their duties in their profile.</p>
     ${activeInvites(department).map(invite => html`<div class="invite">
       <input type="text" readonly value="${inviteLink(invite.token)}" aria-label="Invite link" data-no-swipe>
       <div class="button-row">
         <button type="button" class="ghost small" data-act="invite-copy" data-token="${invite.token}">Copy</button>
         ${navigator.share ? html`<button type="button" class="ghost small" data-act="invite-share" data-token="${invite.token}" data-department="${department}">Share</button>` : ''}
-        <button type="button" class="link danger" data-act="invite-cancel" data-token="${invite.token}" data-department="${department}">Cancel link</button>
+        <button type="button" class="ghost danger" data-act="invite-cancel" data-token="${invite.token}" data-department="${department}">Cancel link</button>
       </div>
       <p class="hint small">Works until ${shortDate(new Date(invite.expiresAt).toLocaleDateString('en-CA'))}.</p>
     </div>`)}
@@ -212,7 +212,7 @@ function memberProfile(department, uid) {
     ${lastChange(profile)}
     ${canEdit || reset ? html`<div class="button-row profile-actions">
       ${canEdit ? html`<button type="button" class="ghost small" data-act="department-status" data-status="${inactive ? 'active' : 'inactive'}"${saving ? ' disabled' : ''}>${inactive ? 'Make active' : 'Make inactive'}</button>` : ''}
-      ${reset ? html`<button type="button" class="ghost small" data-act="department-reset-pin" data-name="${profile.memberName}">Reset PIN</button>` : ''}
+      ${reset ? html`<button type="button" class="ghost danger" data-act="department-reset-pin" data-name="${profile.memberName}">Reset PIN</button>` : ''}
     </div>` : ''}
     ${waiting ? html`<p class="card-note is-warning">${nameOf(profile.memberName)} cannot be scheduled yet: ${waiting === 'No duties chosen' ? 'choose the duties they can take' : 'turn on Can be scheduled'}, then save.</p>` : ''}
     <section class="card">

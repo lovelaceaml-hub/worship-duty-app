@@ -65,7 +65,7 @@
       for (let i = 2; i <= 70; i++) docs['feedback/note-' + i] = { ...docs['feedback/note-1'], createdAt: Date.now() - i * 60000, message: 'Sample ' + i + ' · Can we see next week’s changes together?' };
     }
     if (scenario === 'long') {
-      const replace = value => JSON.parse(JSON.stringify(value).replaceAll('S. Esther', 'S. Esther Alexandra Montgomery-MacAllister').replaceAll('S. Naomi', 'S. Naomi Rosalie de la Cruz'));
+      const replace = value => JSON.parse(JSON.stringify(value).replaceAll('S. Esther', 'S. Esther-Alexandra-Montgomery MacAllister').replaceAll('S. Naomi', 'S. Naomi-Rosalie-Catherine de la Cruz'));
       window.__fixture.docs = replace(docs);
       window.__fixture.accounts = replace(window.__fixture.accounts);
       window.SONG_SEED.songs[0].title = 'A Long Song Title for a Congregation Singing Together on Sabbath Morning';

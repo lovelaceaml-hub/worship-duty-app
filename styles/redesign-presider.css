@@ -15,19 +15,17 @@
 :root[data-appearance="prism"] #song-root .card-subtitle .icon-tile { width: 36px; height: 36px; border-radius: var(--r-1); }
 :root[data-appearance="prism"] #song-root .card-subtitle .icon-tile svg { width: 18px; height: 18px; }
 
-/* Home / Library / Services / History: a grey pill with a white active
+/* Home / Services / History: a grey pill with a white active
    segment, like the Schedule's Week / Month. */
-:root[data-appearance="prism"] #song-root .planner-sections { display: flex; gap: 4px; width: fit-content; max-width: 100%; margin: 0 0 18px; padding: 4px; overflow-x: auto; border: 0; border-radius: 22px; background: var(--pill); scrollbar-width: none; }
-:root[data-appearance="prism"] #song-root .planner-sections button { flex: none; min-width: 0; min-height: 36px; padding: 0 16px; border: 0; border-radius: 18px; background: transparent; color: var(--muted); font-size: 0.8125rem; font-weight: 600; box-shadow: none; transition: background-color .2s, color .2s, box-shadow .2s; }
+:root[data-appearance="prism"] #song-root .planner-sections { display: grid; grid-template-columns: 1fr 1.25fr 1fr; gap: 4px; width: 100%; max-width: 32rem; margin: 0 0 12px; padding: 4px; border: 0; border-radius: 22px; background: var(--pill); scrollbar-width: none; }
+:root[data-appearance="prism"] #song-root .planner-sections button { min-width: 0; min-height: var(--action-size); padding: 4px; white-space: normal; overflow-wrap: anywhere; border: 0; border-radius: 18px; background: transparent; color: var(--muted); font-size: 0.8125rem; font-weight: 600; box-shadow: none; transition: background-color .2s, color .2s, box-shadow .2s; }
 :root[data-appearance="prism"] #song-root .planner-sections button:hover { background: transparent; color: var(--ink); }
 :root[data-appearance="prism"] #song-root .planner-sections button.is-active { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(0, 0, 0, .08); }
 /* On a phone the Presider keeps its own switch under the title instead of
    the shared scrolling row under the header. */
 @media (max-width: 640px) {
   :root[data-appearance="prism"][data-subnav="on"]:has(#song-root) .subnav-top { display: none; }
-  :root[data-appearance="prism"][data-subnav="on"] #view #song-root [data-subnav] { display: flex; }
-  :root[data-appearance="prism"] #song-root .planner-sections { width: 100%; }
-  :root[data-appearance="prism"] #song-root .planner-sections button { flex: 1 0 auto; }
+  :root[data-appearance="prism"][data-subnav="on"] #view #song-root [data-subnav] { display: grid; }
 }
 
 /* ---- cards ---- */
@@ -44,8 +42,8 @@
 :root[data-appearance="prism"] #song-root .song-state.is-none { color: var(--warn); }
 :root[data-appearance="prism"] #song-root .song-state.is-picked, :root[data-appearance="prism"] #song-root .song-state.is-changed { color: var(--ink); }
 :root[data-appearance="prism"] #song-root .svc-roles { gap: 6px; margin: 0 0 14px; }
-:root[data-appearance="prism"] #song-root .svc-role { justify-content: space-between; font-size: 0.875rem; }
-:root[data-appearance="prism"] #song-root .svc-role span { flex: none; }
+:root[data-appearance="prism"] #song-root .svc-role { display: grid; grid-template-columns: minmax(0,2fr) minmax(0,3fr); justify-content: space-between; font-size: 0.875rem; }
+:root[data-appearance="prism"] #song-root .svc-role :is(span,strong) { min-width: 0; overflow-wrap: anywhere; }
 :root[data-appearance="prism"] #song-root .svc-role strong { color: var(--ink); font-weight: 500; text-align: right; }
 :root[data-appearance="prism"] #song-root .svc-role .is-empty { color: var(--muted); }
 

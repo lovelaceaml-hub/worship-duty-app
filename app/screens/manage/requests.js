@@ -110,7 +110,7 @@ function openCard(request, stats) {
   if (!service) return goneCard(request, working);
   return html`<article class="card request">
     <div class="request-head">
-      <div><h3 class="card-subtitle">${dutyName(request.duty)}</h3>
+      <div><h2 class="card-subtitle">${dutyName(request.duty)}</h2>
         <p class="hint">${nameOf(request.name)} · ${shortDate(request.date)} · ${request.service}</p>
         <small class="sr-only">${request.worship} · Pending · asked ${shortStamp(request.createdAt)}</small></div>
       <button type="button" class="tool-button" title="Open service" aria-label="Open service" data-act="planning-open" data-service="${request.svcId}">${icon('open')}</button>

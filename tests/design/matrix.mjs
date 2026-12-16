@@ -4,7 +4,7 @@ import { chromium, webkit, firefox } from 'playwright';
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import assert from 'node:assert/strict';
-import { axe } from '../browser/a11y-screens.mjs';
+import { AXE } from '../browser/a11y-screens.mjs';
 
 const [file, engine='chromium', folder='results'] = process.argv.slice(2);
 mkdirSync(folder, {recursive:true});
@@ -35,7 +35,7 @@ async function measure(page, width, type, theme) {
     const next = () => new Promise(resolve=>requestAnimationFrame(resolve));
     await next(); await next();
     // At 900px the list and table swap on the next frame.
-    if ([899,900,390].includes(width)) await new Promise(resolve=>setTimeout(resolve,80));
+    if ([320,640,641,899,900,390].includes(width)) await new Promise(resolve=>setTimeout(resolve,110));
     return versions.map(frame=>{
       const d = frame.contentDocument, w=frame.contentWindow;
       const root = d.querySelector('dialog[open]') || d;
@@ -61,14 +61,18 @@ async function measure(page, width, type, theme) {
           w.getComputedStyle(el).overflowY==='hidden') defects.add('height '+name(el));
       }
       for (const group of all('.action-pair,.reason-chips,.cover-buttons,.svc-actions,.plan-tools,.request-answer .button-row,.svc-chips,.pastel-swatches,.hist-presets')) {
-        const items = Array.from([...group.children]).filter(el=>el.offsetWidth && el.matches('button,summary,details') && el.checkVisibility({visibilityProperty:true}));
+        const items = [...group.children].filter(el=>el.offsetWidth && el.matches('button,summary,details') && el.checkVisibility({visibilityProperty:true}));
         if (items.length<2) continue;
-        const rows = new Map();
+        // Centered 44px tools next to a two-line label share the same
+        // row even though their top edges differ. Test vertical overlap.
+        const rows = [];
         for(const child of items) {
-          const r=rect(child), top=Math.round(r.top);
-          rows.set(top,(rows.get(top)||0)+1);
+          const r=rect(child);
+          const row=rows.find(item=>Math.min(item.bottom,r.bottom)>Math.max(item.top,r.top)+1);
+          if (row) row.count++;
+          else rows.push({top:r.top,bottom:r.bottom,count:1});
         }
-        if (items.length>2 && rows.size>1 && [...rows.values()].at(-1)===1) defects.add('orphan '+name(group));
+        if (items.length>2 && rows.length>1 && rows.at(-1).count===1) defects.add('orphan '+name(group));
         if (group.matches('.action-pair,.reason-chips,.cover-buttons,.pastel-swatches,.request-answer .button-row,.svc-chips')) {
           const styles = new Set(items.map(el=>Math.round(rect(el).height)+'/'+w.getComputedStyle(el).borderRadius));
           if (styles.size>1) defects.add('mismatch '+name(group));
@@ -108,7 +112,7 @@ const local=process.env.DESIGN_SMOKE;
 try {
   await page.goto(pathToFileURL(file).href);
   await ready();
-  const screens=await page.evaluate(()=>Object.keys(screens));
+  const screens = await page.evaluate(()=>Object.keys(screens));
   const sizes=await page.evaluate(()=>widths);
   for (const key of screens) {
     if (key!=='requests') await change(key,'B. Adam','normal');
@@ -123,7 +127,13 @@ try {
         for(const theme of ['light','dark']){
           await capture(key,390,16,theme);
           const frame=page.frames().at(-1);
-          const found=(await axe(frame)).filter(x=>['critical','serious'].includes(x.impact));
+          if (!await frame.evaluate(()=>!!window.axe)) await frame.addScriptTag({path:AXE});
+          // The comparison is self-contained and cannot fetch page assets.
+          // Reduced motion is on. Avoid waiting on long-running UI timers.
+          const found=await frame.evaluate(async()=>{
+            const result=await window.axe.run(document,{preload:false,resultTypes:['violations']});
+            return result.violations.filter(x=>['critical','serious'].includes(x.impact)).map(x=>[x.id,x.nodes.slice(0,3).map(n=>[n.target,n.failureSummary])]);
+          });
           if(found.length) {console.log('AXE',key,theme,JSON.stringify(found).slice(0,500)); failures.push(key+' '+theme+' axe');}
         }
       }
@@ -145,6 +155,9 @@ try {
     await page.locator('[data-mode="after"]').click();
     assert.equal(await right.locator('[data-change="request-choice"]').inputValue(),'__open');
     await right.locator('.request-answer button[type="submit"]').click();
+    // Firefox suspends animation frames in display:none iframes. Reveal
+    // both after saving in single-pane mode, then check the two outcomes.
+    await page.locator('[data-mode="both"]').click();
     await right.waitForFunction(()=>!document.querySelector('.card.request'));
     await left.waitForFunction(()=>!document.querySelector('.card.request'));
   }
