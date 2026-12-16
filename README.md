@@ -159,7 +159,20 @@ misses any shipped dependency. The release guard runs against clean source
 fixtures. A checkout containing local Functions configuration still fails
 the real release guard by design.
 
-Run `npm run screenshots -- --out /tmp/shots` to save every screen.
+To compare the same fake records on a phone and a desktop, run both
+walkthroughs. Each covers 39 screen states including Tasks, Help, View as
+and Your serving.
+
+```bash
+npm run screenshots -- --out /tmp/shots/light
+npm run screenshots -- --out /tmp/shots/dark --dark
+```
+
+Use `--viewport phone` or `--viewport desktop` to limit the device size.
+Use `--only tasks` to save just the matching screenshots. For a stamped
+build, add `--root dist`. The harness serves the files with fake Firebase.
+The [layout tests](tests/browser/design-consistency.test.mjs) also check
+narrow screens, enlarged text, keyboard focus and the tablet breakpoint.
 
 GitHub runs `check` and `build` on every push to `main` and every pull request.
 Dependabot pull requests also get focused dependency compatibility checks.

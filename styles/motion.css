@@ -351,6 +351,7 @@ html[data-hidden] *, html[data-hidden] *::before, html[data-hidden] *::after { a
 @media (prefers-reduced-motion: reduce) {
   html, *, *::before, *::after { scroll-behavior: auto !important; }
   .countdown-fill { display: none !important; }
+  input[role="switch"], input[role="switch"]::after { transition-duration: 0s !important; }
   *, *::before, *::after {
     animation-name: none !important;
     transition-property: opacity, color, background-color, border-color, outline-color, box-shadow, fill, stroke !important;

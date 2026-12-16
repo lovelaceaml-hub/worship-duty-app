@@ -243,7 +243,7 @@ html[data-appearance="prism"] input[type=time],
 html[data-appearance="prism"] input[type=url],
 html[data-appearance="prism"] select,
 html[data-appearance="prism"] textarea { font-weight: 500; }
-html[data-appearance="prism"] input:focus,
+html[data-appearance="prism"] input:where(:not([role="switch"])):focus,
 html[data-appearance="prism"] select:focus,
 html[data-appearance="prism"] textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent); }
 html[data-appearance="prism"] select.is-flagged { border-color: var(--warn); background: var(--warn-soft); box-shadow: none; }
@@ -252,7 +252,6 @@ html[data-appearance="prism"] .field { color: var(--muted); font-size: 0.7812rem
 html[data-appearance="prism"] .check { color: var(--ink); }
 html[data-appearance="prism"] .check input { accent-color: var(--accent-fill); }
 html[data-appearance="prism"] .switch-row { border-top-color: var(--hairline); }
-html[data-appearance="prism"] input[role="switch"] { background: var(--switch-off); }
 html[data-appearance="prism"] .picker { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; margin: 0 0 20px; padding: 16px 22px; border-radius: 14px; background: var(--accent-soft); color: var(--ink); font-size: 0.9062rem; font-weight: 700; }
 html[data-appearance="prism"] .picker select { flex: 1 1 240px; max-width: 420px; border-color: color-mix(in srgb, var(--accent) 20%, var(--line)); }
 html[data-appearance="prism"] .help summary { padding: 10px 0; color: var(--accent); line-height: 1.25; }
@@ -413,7 +412,7 @@ html[data-appearance="prism"] #song-root .bar { height: 8px; border: 1px solid v
   html[data-appearance="prism"][data-subnav="on"] .header { margin-bottom: 0; }
   html[data-appearance="prism"] .subnav-top button { flex: 1 0 auto; min-height: 42px; padding: 9px 14px; border: 0; border-radius: 10px; background: none; color: var(--muted); font-size: 0.8438rem; font-weight: 650; }
   html[data-appearance="prism"] .subnav-top button.is-active { background: var(--accent-fill); color: var(--on-accent); }
-  html[data-appearance="prism"] .screen-title { font-size: clamp(26px, 7vw, 30px); line-height: 1.15; }
+  html[data-appearance="prism"] .screen-title { font-size: clamp(1.625rem, 7vw, 1.875rem); line-height: 1.15; }
   html[data-appearance="prism"] .picker { padding: 14px 16px; }
   html[data-appearance="prism"] .picker select { max-width: none; }
   html[data-appearance="prism"] .gate { margin-top: 24px; padding: 28px 20px 24px; }

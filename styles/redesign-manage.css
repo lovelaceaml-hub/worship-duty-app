@@ -291,19 +291,23 @@ html[data-appearance="prism"] .manage-section .card-note .link { max-width: 100%
 
 html[data-appearance="prism"] .manage-home-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 4px 0 var(--s-4); }
 html[data-appearance="prism"] .manage-home-head .manage-title { flex: 1; margin: 0; color: var(--ink); font-size: 1.875rem; font-weight: 650; letter-spacing: -.03em; line-height: 1.15; }
-html[data-appearance="prism"] .manage-home-head .manage-new { order: 2; min-height: 38px; padding: 0 16px; border-radius: var(--r-pill); font-size: 0.875rem; font-weight: 600; white-space: nowrap; }
+html[data-appearance="prism"] .manage-home-head .manage-new { min-height: 52px; padding: 0 16px; border-radius: var(--r-pill); font-size: 0.875rem; font-weight: 600; white-space: nowrap; }
 /* On a phone, + New service is a light outlined chip, not an ink pill. */
 @media (max-width: 640px) {
-  html[data-appearance="prism"] .manage-home-head .manage-new { min-height: 34px; padding: 0 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); box-shadow: none; font-size: 0.8125rem; }
+  html[data-appearance="prism"] .manage-home-head { gap: var(--s-2); }
+  html[data-appearance="prism"] .manage-home-head .manage-new { padding: 0 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); box-shadow: none; font-size: 0.8125rem; }
   html[data-appearance="prism"] .manage-home-head .manage-new[aria-expanded="true"] { background: var(--pill); }
 }
-html[data-appearance="prism"] .manage-switch { order: 1; display: inline-flex; gap: 2px; padding: var(--s-1); border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--surface); }
-html[data-appearance="prism"] .manage-switch button { min-height: 32px; padding: 0 14px; border: 0; border-radius: var(--r-pill); background: transparent; color: var(--ink); font-size: 0.8438rem; font-weight: 500; }
+html[data-appearance="prism"] .manage-switch { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--surface); }
+html[data-appearance="prism"] .manage-switch button { min-width: 44px; min-height: 44px; padding: 0 14px; border: 0; border-radius: var(--r-pill); background: transparent; color: var(--ink); font-size: 0.8438rem; font-weight: 500; }
 html[data-appearance="prism"] .manage-switch button[aria-pressed="true"] { background: var(--pill); font-weight: 600; }
-@media (max-width: 640px) {
-  /* On a phone the switch has its own line under the title. */
-  html[data-appearance="prism"] .manage-switch { order: 3; }
+@media (max-width: 767px) {
+  html[data-appearance="prism"] .manage-home-head { justify-content: space-between; }
+  html[data-appearance="prism"] .manage-switch button { padding: 0 10px; }
 }
+
+/* Give both names room to remain readable as the type size increases. */
+html[data-appearance="prism"] [data-act="member-rename"] > :is(input, select) { flex-basis: 15rem; }
 html[data-appearance="prism"] .manage-add { margin: 0 0 var(--s-4); }
 html[data-appearance="prism"] .manage-add .add-service { display: flex; flex-wrap: wrap; gap: 8px; }
 html[data-appearance="prism"] .manage-none { margin: 8px 0 20px; }
@@ -313,11 +317,9 @@ html[data-appearance="prism"] .manage-none { margin: 8px 0 20px; }
 html[data-appearance="prism"] .manage-bar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; min-height: 46px; margin: 0 0 10px; }
 html[data-appearance="prism"] .manage-back { display: grid; place-items: center; width: 44px; min-width: 44px; height: 44px; min-height: 44px; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: var(--surface); color: var(--ink); justify-self: start; }
 html[data-appearance="prism"] .manage-back:hover { background: var(--m-soft); }
-html[data-appearance="prism"] .manage-bar-title { overflow: hidden; color: var(--ink); font-size: 1rem; font-weight: 600; letter-spacing: -.01em; text-overflow: ellipsis; white-space: nowrap; }
+html[data-appearance="prism"] .manage-bar-title { margin: 0; min-width: 0; overflow: hidden; color: var(--ink); font-size: 1rem; font-weight: 600; letter-spacing: -.01em; text-overflow: ellipsis; white-space: nowrap; }
 html[data-appearance="prism"] .manage-bar-action { display: flex; justify-content: flex-end; }
 html[data-appearance="prism"] .manage-bar-action .fill-button { min-height: 40px; padding: 0 16px; border-radius: var(--r-pill); font-size: 0.875rem; font-weight: 600; white-space: nowrap; }
-html[data-appearance="prism"] .manage-page-title { margin: 0 0 2px; color: var(--ink); font-size: 1.75rem; font-weight: 700; letter-spacing: -.03em; line-height: 1.15; }
-html[data-appearance="prism"] .manage-page:not([data-page="services"]) .manage-page-title { margin-bottom: 16px; }
 
 /* The summary under the title, with small month arrows at its end. */
 html[data-appearance="prism"] .manage-section .plan-toolbar { display: flex; align-items: center; gap: 8px; margin: 0 0 14px; }

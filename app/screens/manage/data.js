@@ -119,7 +119,7 @@ function renameCard() {
     <form class="inline-form" data-act="member-rename">
       <select name="from" aria-label="Current name" required><option value="">Current name</option>
         ${names.map(name => html`<option value="${name}">${name}${untitled(name) ? ' (no title)' : ''}</option>`)}</select>
-      <input type="text" name="to" maxlength="80" placeholder="Correct name, e.g. S. Bridgette" aria-label="Correct name" required>
+      <input type="text" name="to" maxlength="80" placeholder="Correct name" aria-label="Correct name" required>
       <button type="submit" class="primary"${sheet.renaming ? ' disabled' : ''}>${sheet.renaming ? 'Saving…' : 'Fix name'}</button>
     </form>
   </section>`;
