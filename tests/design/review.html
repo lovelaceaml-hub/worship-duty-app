@@ -332,7 +332,8 @@ function markup(i, screen) {
   const config = { screen, role:$('#role').value, scenario:$('#scenario').value, assets:data.assets };
   const script = code => '<script>'+code.replace(/<\/script/gi,'<\\/script')+'<\/script>';
   const scripts = [ 'window.demo='+JSON.stringify(config), data.init, setup, 'window.seedPreview()', data.player, app ].map(script).join('');
-  return shell.replace('</head>', '<style id="sample-theme"></style><style id="bounds"></style></head>').replace('</body>',()=>scripts+'</body>');
+  const offline = '<meta http-equiv="Content-Security-Policy" content="connect-src \'none\'">';
+  return shell.replace('<head>', '<head>'+offline).replace('</head>', '<style id="sample-theme"></style><style id="bounds"></style></head>').replace('</body>',()=>scripts+'</body>');
 }
 async function navigate(key) {
   const token = ++generation;
@@ -397,6 +398,7 @@ new ResizeObserver(([entry]) => {
   lastLaneWidth = entry.contentRect.width;
   size();
 }).observe($('.lane'));
+/*SYNC_MODULE*/
 /*FEEDBACK_SCRIPT*/
 </script>
 </body>

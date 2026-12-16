@@ -1,4 +1,4 @@
-// Exercise the reviewer on an isolated origin (or on the dedicated offline channel).
+// Exercise the comparison with sample data. Mock mail delivery for the sync variant.
 import {chromium, firefox, webkit} from 'playwright';
 import assert from 'node:assert/strict';
 import {mkdirSync} from 'node:fs';
@@ -6,7 +6,8 @@ import {AXE} from '../browser/a11y-screens.mjs';
 
 const [file, engine='chromium', dir] = process.argv.slice(2);
 const deployed = /^https:\/\/lv-zion-duties--phone-review-[\w-]+\.web\.app\/$/.test(file);
-const url = deployed ? file : 'https://review.test/';
+const syncTest = process.argv.includes('--sync');
+const url = deployed ? file : syncTest ? 'https://lv-zion-duties--phone-review-fixture.web.app/' : 'https://review.test/';
 const browser = await ({chromium,firefox,webkit})[engine].launch(
   engine==='chromium' && process.env.WDS_CHROMIUM ? {executablePath:process.env.WDS_CHROMIUM} : {});
 const page=await browser.newPage({viewport:{width:375,height:812},hasTouch:engine!=='firefox',
@@ -80,6 +81,25 @@ try {
   await ready('requests');
   assert.deepEqual(await page.locator('iframe').evaluateAll(fs=>fs.map(f=>f.contentWindow.WD_FAKE)),[true,true]);
   assert.equal(await text('#done'),'0/35');
+  if (deployed || syncTest) {
+    await click('#cloud');
+    await noCritical();
+    await shot('sync');
+    await page.fill('#cloud-email','reviewer@example.com');
+    let signIn;
+    await page.route('https://identitytoolkit.googleapis.com/**',route=>{
+      if(route.request().url().includes('/accounts:sendOobCode?')) signIn=route.request().postDataJSON();
+      return route.fulfill({json:{email:'reviewer@example.com'},headers:{'access-control-allow-origin':'*'}});
+    });
+    await click('#cloud-submit');
+    await page.waitForFunction(()=>document.querySelector('#cloud-message').textContent.includes('inbox'));
+    assert.equal(signIn.requestType,'EMAIL_SIGNIN');
+    assert.equal(signIn.continueUrl,url);
+    assert.match(signIn.tenantId,/^Design-Review-/);
+    assert.ok(signIn.canHandleCodeInApp);
+    await click('#cloud-close');
+    assert.equal(await text('#cloud'),'Sync');
+  }
   const sizes=[[320,568],[360,720],[390,844],[568,320],[610,375],[667,375],[844,390],[1024,768],[1141,768],[1280,900],[375,812]];
   await geometry(sizes,true);
   await noCritical();

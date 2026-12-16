@@ -13,7 +13,7 @@ const hasOption = (id, value) => [...$('#'+id).options].some(o => o.value === va
 const active = () => [...$('#screen').options].filter(o=>!o.hidden).map(o=>o.value);
 const pending = key => !decisions.has(key);
 const state = key => decisions.get(key)?.kind || 'pending';
-let editing = false, undo = null, pointing = '', selectedElement;
+let cloud, editing = false, undo = null, pointing = '', selectedElement;
 
 function storageWarning() {
   for (const warning of document.querySelectorAll('.storage-warning')) warning.hidden = false;
@@ -109,6 +109,7 @@ function record(key,row) {
   if (row) decisions.set(key,row);
   else decisions.delete(key);
   write(key,row);
+  cloud?.changed(key,row);
   updateReview();
   previewEdits();
 }
@@ -206,6 +207,7 @@ function setEdits(row={}) {
 }
 function editMode(on) {
   editing=on;
+  cloud?.editing(on);
   document.body.classList.toggle('editing',on);
   $('#editor').hidden=!on;
   $('#edit-title').textContent='Adjust · '+title(current());
@@ -310,6 +312,7 @@ $('#share').onclick=async()=>{
 };
 window.addEventListener('storage',e=>{
   if(e.key && !e.key.startsWith(prefix)) return;
+  if(cloud?.storage(e.key)) return;
   for (const key of keys) if (!e.key || e.key===prefix+key) {
     loadDecision(key);
     if (undo?.key===key) undo=null;
@@ -322,3 +325,4 @@ for(const key of keys) loadDecision(key);
 const lastPage=read('last');
 if (keys.includes(lastPage?.key)) restoreContext(lastPage);
 navigate(keys.includes(lastPage?.key) ? lastPage.key : 'requests');
+/*START_SYNC*/
