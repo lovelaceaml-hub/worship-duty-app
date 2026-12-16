@@ -173,6 +173,11 @@ build, add `--root dist`. The harness serves the files with fake Firebase.
 The [layout tests](tests/browser/design-consistency.test.mjs) also check
 narrow screens, enlarged text, keyboard focus and the tablet breakpoint.
 
+The [compact layout review](docs/reviews/2026-12-15-design-review.md)
+covers reusable controls, the screen inventory, test results and steps
+to build the offline before-and-after comparison. Use that comparison
+for design review. The standard Hosting preview uses real member records.
+
 GitHub runs `check` and `build` on every push to `main` and every pull request.
 Dependabot pull requests also get focused dependency compatibility checks.
 The four full test suites run when **Tests** is started by hand with
