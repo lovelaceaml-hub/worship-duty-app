@@ -79,8 +79,11 @@ test('Manage keeps one visible title, wraps the controls and separates both name
   await page.setViewportSize({ width: 320, height: 653 });
   const change = await page.locator('.manage-queue-card [data-act="request-give"]').first().boundingBox();
   const nav = await page.locator('nav.tabs').boundingBox();
-  const areas = await page.locator('#banners, .header, .manage-home-head, .manage-stat, .manage-queue-card.is-request, .manage-switch, .manage-new, nav.tabs').evaluateAll(els=>els.map(el=>[el.className,el.getBoundingClientRect().top,el.offsetHeight]));
-  assert.ok(change.y + change.height <= nav.y, 'the first suggested decision stays above navigation '+JSON.stringify([change,areas]));
+  const notice = page.locator('.preview-notice');
+  assert.match(await notice.innerText(), /Sample data only/);
+  const areas = await page.locator('.preview-notice, .manage-home-head, .manage-queue-card.is-request, nav.tabs')
+    .evaluateAll(els => els.map(el => [el.className, el.getBoundingClientRect().top, el.offsetHeight]));
+  assert.ok(change.y + change.height + 8 <= nav.y, 'the first suggested decision stays above navigation '+JSON.stringify([change,areas]));
   const narrowScope = await page.locator('.manage-switch').boundingBox();
   const narrowNew = await page.locator('.manage-new').boundingBox();
   assert.ok(narrowScope.x + narrowScope.width < narrowNew.x && Math.abs(narrowScope.y - narrowNew.y) <= 1);
@@ -253,6 +256,6 @@ test('Manage keeps the decision row stable with reduced transparency and a diffe
   const changed = await actions.boundingBox();
   assert.ok(Math.abs(start.y - changed.y) <= 1 && start.height === changed.height);
   const nav = await page.locator('nav.tabs').boundingBox();
-  assert.ok(changed.y + changed.height <= nav.y,JSON.stringify({changed,nav}));
+  assert.ok(changed.y + changed.height + 8 <= nav.y, JSON.stringify({changed,nav}));
   assert.equal(await card.evaluate(el=>getComputedStyle(el).backdropFilter),'none');
 });
