@@ -58,6 +58,15 @@ async function open() {
 const turnOn = page => page.evaluate(() => import('/app/services/notifications.js').then(module => module.turnOn()));
 const pushCalls = page => page.evaluate(() => window.__pushCalls);
 
+// The page notification and Messaging registration run independently. Keep
+// the SDK ordering assertion, but wait for the actual notification callback.
+async function expectAlerts(page, count, messaging) {
+  await page.waitForFunction(n => window.__pushCalls.filter(call => call === 'notification').length >= n, count);
+  const calls = await pushCalls(page);
+  assert.equal(calls.filter(call => call === 'notification').length, count);
+  assert.deepEqual(calls.filter(call => call !== 'notification'), messaging);
+}
+
 test('ordinary startup and sign-in never request the optional Messaging SDK', async () => {
   const { context, page, errors } = await open();
   let requests = 0;
@@ -78,7 +87,7 @@ test('enabling push loads Messaging once and reopening refreshes the saved token
   await signIn(page, 'S. Naomi');
   await turnOn(page);
   assert.equal(requests(), 1);
-  assert.deepEqual(await pushCalls(page), ['notification', 'supported', 'initialize', 'getToken']);
+  await expectAlerts(page, 1, ['supported', 'initialize', 'getToken']);
   assert.equal(await page.evaluate(() => window.__fake.get('tokens/test-push-token').name), 'S. Naomi');
   await page.evaluate(() => {
     window.__fake.set('tokens/test-push-token', { name: 'S. Naomi', lastSeenAt: 1 });
@@ -117,7 +126,7 @@ test('unsupported browsers keep local alerts and do not register a push token', 
   await page.evaluate(() => { window.__pushSupported = false; });
   await turnOn(page);
   await page.locator('#banners', { hasText: 'Alerts show while the app is open' }).waitFor();
-  assert.deepEqual(await pushCalls(page), ['notification', 'supported']);
+  await expectAlerts(page, 1, ['supported']);
   assert.equal(await page.evaluate(() => localStorage.getItem('wds-fcm-token')), null);
   assert.deepEqual(errors, []);
   await context.close();
@@ -131,12 +140,20 @@ test('a Messaging failure is reported and enabling push again retries it', async
   await turnOn(page);
   await page.locator('#banners', { hasText: 'Alerts show while the app is open' }).waitFor();
   assert.equal(await page.evaluate(() => localStorage.getItem('wds-fcm-token')), null);
-  await page.evaluate(() => { window.__pushFailure = false; });
+  await expectAlerts(page, 1, ['supported']);
+  await page.evaluate(() => {
+    window.__pushFailure = false;
+    // Reproduce a service-worker lookup finishing after the token is saved.
+    const late = Promise.withResolvers();
+    navigator.serviceWorker.getRegistration = () => late.promise;
+    window.__releaseRegistration = late.resolve;
+  });
   await turnOn(page);
   assert.equal(await page.evaluate(() => window.__fake.get('tokens/test-push-token').name), 'S. Naomi');
-  const calls = await pushCalls(page);
-  assert.equal(calls.filter(call => call === 'notification').length, 2);
-  assert.deepEqual(calls.filter(call => call !== 'notification'), ['supported', 'supported', 'initialize', 'getToken']);
+  const messaging = ['supported', 'supported', 'initialize', 'getToken'];
+  await expectAlerts(page, 1, messaging);
+  await page.evaluate(() => window.__releaseRegistration());
+  await expectAlerts(page, 2, messaging);
   assert.deepEqual(errors, []);
   await context.close();
 });

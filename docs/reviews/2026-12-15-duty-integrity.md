@@ -67,6 +67,8 @@ The suites ran locally in batches. The browser suites ran again during the desig
 
 The [first GitHub run](https://github.com/lovelaceaml-hub/worship-duty-app/actions/runs/49688230831) passed 848 of 849 tests. At 320 pixels with enlarged text, the suggested member’s name made the whole approval card too wide. A wider local font reproduced the problem. The card now wraps long names, department cards can use one column, and the summary tiles share space according to their labels. The test keeps its original viewport check and also verifies a long unbroken name and the member count label.
 
+The [second run](https://github.com/lovelaceaml-hub/worship-duty-app/actions/runs/49689535554) passed all 849 tests. A [follow-up run](https://github.com/lovelaceaml-hub/worship-duty-app/actions/runs/49689972640) with the final summary tile adjustment exposed a race in the notification test. Registration can finish before the local notification callback. The revised test holds the service worker lookup open until the token is stored, then checks the exact number of alerts and the order of Messaging calls.
+
 The offline comparison includes an additional Manage example with 22-pixel text in a wider font. At a 320-pixel viewport the original page measured 372 pixels across and the new one measured 320 in both themes. See the [branch test runs](https://github.com/lovelaceaml-hub/worship-duty-app/actions/workflows/tests.yml?query=branch%3Acodex%2Fduty-integrity-review) for cloud results. The Hosting preview has a separate workflow.
 
 ## Hosting preview
