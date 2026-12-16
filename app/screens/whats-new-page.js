@@ -5,6 +5,7 @@ import { html } from '../html.js';
 import { defineActions } from '../actions.js';
 import { goTo } from '../render.js';
 import { openPlanAssistant, planAssistantAvailable } from './manage/plan-assistant.js';
+import { requestAction, requestPath } from '../lib/requests.js';
 import { setMenu } from '../ui/header.js';
 
 const SECTIONS = [
@@ -22,8 +23,8 @@ const SECTIONS = [
   { color: 'sky', title: 'Swipe to open the menu',
     text: 'Swipe right from the left edge to open the menu. Find your availability, Help and Settings there.',
     action: ['menu', 'Open the menu'] },
-  { color: 'rose', title: 'Can\'t make it, in one tap',
-    text: 'Open a duty and choose Can\'t make it or Swap, or swipe the duty card to the left. You stay on the duty until your leader answers.' },
+  { color: 'rose', title: 'Ask for a change',
+    text: requestPath + ' Choose “' + requestAction + '” to ask your leader for a change. You stay assigned until your leader answers.' },
   { color: 'sage', title: 'A smaller calendar',
     text: 'The Schedule\'s month calendar takes less room, so the day you pick shows sooner.' }
 ];

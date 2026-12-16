@@ -2,22 +2,24 @@
 
 The deployed Hosting commit is available in the [live release record](https://lv-zion-duties.web.app/release.json). For backend versions, use the [Functions drift reports](https://github.com/lovelaceaml-hub/worship-duty-app/actions/workflows/functions-drift.yml). The dated notes below describe earlier releases.
 
-## December 15, 2026 review branch
+## December 15, 2026 production release, PR #94
 
-Branch `codex/duty-integrity-review` starts from `59ff9f3`. See the
-[review and verification report](reviews/2026-12-15-duty-integrity.md)
-for the 849 tests, design checks and remaining integration boundaries.
-The branch includes matching browser, Functions and Firestore changes.
-Song planning now checks the current assignment. A Sheet deletion that
-matches more than one row waits for reconciliation. Moving a service does
-not move its separate requests or song lists.
+[Worship Duty](https://lv-zion-duties.web.app) is running release `r1797385126769`
+from [`5c613fe`](https://github.com/lovelaceaml-hub/worship-duty-app/pull/94).
+The app is writable. The [Hosting release](https://github.com/lovelaceaml-hub/worship-duty-app/actions/runs/49694471865)
+passed the calendar check, and 191 of 191 live files matched the release build.
 
-The [full suite on GitHub](https://github.com/lovelaceaml-hub/worship-duty-app/actions/runs/49691105474)
-passed all 849 tests after fixes for long approval labels and a race in the
-notification test. The first Hosting preview reached the channel limit.
-The [initial Functions comparison](https://github.com/lovelaceaml-hub/worship-duty-app/actions/runs/49688670921)
-matched all 44 managed Functions. Follow the [release instructions](../README.md#release)
-to publish the named Functions, then rules, then Hosting.
+The [backend release](https://github.com/lovelaceaml-hub/worship-duty-app/actions/runs/49694080981)
+updated all 44 named Functions and Firestore rules before Hosting.
+[All 44 deployed sources matched](https://github.com/lovelaceaml-hub/worship-duty-app/actions/runs/49694476908).
+The live default Firestore rules matched the release file byte for byte.
+The two Functions managed elsewhere were excluded.
+
+See the [review, test results and cleanup](reviews/2026-12-15-duty-integrity.md)
+for coverage and limitations. Song planning now checks the current assignment.
+A Sheet deletion that matches multiple rows waits for reconciliation.
+Moving a service leaves separate requests and song lists on the original ID.
+Use the [release steps](../README.md#release) for future changes.
 
 ## Released 2026-12-15: full review (PR #91)
 
