@@ -139,5 +139,5 @@ html[data-appearance="prism"]:has(#view [data-subpage]) { --label-top: 0px; }
 
 /* Icons from the one set (ui/icons.js) that keep their old, smaller size. */
 html[data-appearance] :is(.ic.row-chevron, .ic.plan-chevron) { width: 14px; height: 14px; }
-html[data-appearance] :is(.ic.duty-chevron, .ic.help-chevron, .ic.manage-row-chevron, .back-link .ic) { width: 16px; height: 16px; }
+html[data-appearance] :is(.ic.duty-chevron, .ic.help-chevron, .ic.manage-row-chevron) { width: 16px; height: 16px; }
 html[data-appearance] :is(.avail-save .ic, .view-as-search .ic) { width: 18px; height: 18px; }

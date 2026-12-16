@@ -8,7 +8,7 @@ html[data-appearance="prism"] {
   --m-dash: #c4c4ca;
   --m-dot-asked: #e0a210;
   --m-dot-look: #d93025;
-  --m-dot-proposed: #3b7de3;
+  --m-dot-proposed: #255fae;
   --m-dot-assigned: #9a9aa0;
   --m-dot-empty: #c4c4ca;
   --m-dot-paired: #3faa4a;
@@ -18,6 +18,7 @@ html[data-appearance="prism"] {
 @media (prefers-color-scheme: dark) {
   html[data-appearance="prism"] {
     --m-tile: #232327;
+    --m-dot-proposed: #8bbaff;
     --m-dash: #4a4a52;
     --m-dot-empty: #55555c;
     --m-dot-assigned: #8a8a92;
@@ -384,4 +385,11 @@ html[data-appearance="prism"] #view .plan-actions .button-row { max-width: 26rem
 @media (min-width: 960px) {
   html[data-appearance="prism"] #view .manage-section[data-section="features"] { max-width: 60rem; }
   html[data-appearance="prism"] .feature-groups { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+
+@media (min-width: 768px) {
+  html[data-appearance="prism"] #view .manage-section[data-section="departments"] { max-width: 56rem; margin-inline: auto; }
+  html[data-appearance="prism"] #view .profile-actions { max-width: 26rem; }
+  html[data-appearance="prism"] #view .data-tools form[data-act="member-rename"] button { grid-column: 1 / -1; }
+  html[data-appearance="prism"] #view .data-tools form[data-act="year-add"] { grid-template-columns: minmax(0, 1fr); }
 }

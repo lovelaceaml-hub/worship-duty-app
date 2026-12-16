@@ -6,7 +6,7 @@
    dragged it lifts; let go, it springs to the nearer side (a damped spring
    that overshoots about 1.5%, so it never crosses the screen edge). */
 html[data-appearance="prism"] .feedback-button.assistant-launch {
-  z-index: 61; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+  z-index: 72; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
   transition: scale .2s cubic-bezier(.16,1,.3,1);
 }
 html[data-appearance="prism"] .feedback-button.assistant-launch::before { transition: box-shadow .2s; }

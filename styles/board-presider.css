@@ -90,6 +90,7 @@ html[data-appearance="prism"] #song-root .svc-toggle {
 html[data-appearance="prism"] #song-root .svc-toggle[aria-expanded="true"] .ic { transform: rotate(180deg); }
 html[data-appearance="prism"] #song-root .svc-actions { display: flex; align-items: stretch; gap: 8px; }
 html[data-appearance="prism"] #song-root .svc-actions > :is(.ghost, .primary) { flex: 1; padding-inline: 8px; }
+html[data-appearance="prism"] #song-root .svc-actions .primary.svc-main { flex-grow: 1.35; }
 html[data-appearance="prism"] #song-root .svc-options { margin: 0; }
 html[data-appearance="prism"] #song-root .svc-options[open] { width: 100%; }
 html[data-appearance="prism"] #song-root .svc-actions:has(details[open]) { flex-wrap: wrap; }

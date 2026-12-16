@@ -99,7 +99,7 @@ function yearCard() {
     <h3 class="card-subtitle" id="data-year">A year of services</h3>
     <details><summary>Which dates are added?</summary><p class="hint">Adds every Saturday service (Morning, Afternoon, Evening) and every Tuesday evening from December 1 through the next December${feature('sheetWrite') ? ', with a row for each in the Sheet' : ''}. Services already there are kept. This runs by itself every November 1; then add that year's feast services by hand.</p></details>
     <form class="inline-form" data-act="year-add">
-      <select name="year" aria-label="Year">${[year, year + 1].map(value => html`<option value="${value}">December ${value} to December ${value + 1}</option>`)}</select>
+      <select name="year" aria-label="Year">${[year, year + 1].map(value => html`<option value="${value}">Dec ${value} to Dec ${value + 1}</option>`)}</select>
       <button type="submit" class="ghost"${sheet.addingYear ? ' disabled' : ''}>${sheet.addingYear ? 'Adding…' : 'Add the services'}</button>
     </form>
   </section>`;

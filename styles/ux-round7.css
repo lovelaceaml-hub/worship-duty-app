@@ -85,7 +85,7 @@ html[data-appearance="prism"] #view .sch-daycard .sch-time[aria-pressed="true"] 
    the search, and the preparation songs show their total time ---- */
 :root[data-appearance="prism"] #song-root .guide-search-row { display: flex; align-items: center; gap: 8px; margin: 10px 0 4px; }
 :root[data-appearance="prism"] #song-root .guide-search-row input.guide-search { flex: 1; min-width: 0; margin: 0; }
-:root[data-appearance="prism"] #song-root .guide-filter { display: grid; place-items: center; flex: none; width: 40px; min-width: 40px; height: 40px; min-height: 40px; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: var(--surface); color: var(--muted); cursor: pointer; }
+:root[data-appearance="prism"] #song-root .guide-filter { display: grid; place-items: center; flex: none; width: 44px; min-width: 44px; height: 44px; min-height: 44px; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: var(--surface); color: var(--muted); cursor: pointer; }
 :root[data-appearance="prism"] #song-root .guide-filter svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 :root[data-appearance="prism"] #song-root .guide-filter[aria-expanded="true"] { border-color: var(--ink); color: var(--ink); }
 :root[data-appearance="prism"] #song-root .guide-filter.is-on { border-color: var(--accent); background: var(--accent-fill); color: var(--on-accent); }

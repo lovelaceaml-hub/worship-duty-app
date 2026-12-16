@@ -159,7 +159,10 @@ try {
     // both after saving in single-pane mode, then check the two outcomes.
     await page.locator('[data-mode="both"]').click();
     await right.waitForFunction(()=>!document.querySelector('.card.request'));
-    await left.waitForFunction(()=>!document.querySelector('.card.request'));
+    await left.waitForFunction(()=>!document.querySelector('.card.request'),undefined,{timeout:5000,polling:100}).catch(async error=>{
+      console.log('Mirrored submission',await left.evaluate(()=>[document.querySelector('.request-answer select')?.value,window.__fakeCalls?.map(item=>item.name),document.querySelector('.request-answer button[type=submit]')?.disabled]));
+      throw error;
+    });
   }
 } finally {
   const findings=Object.fromEntries([...issues].map(([key,seen])=>[key,[...seen]]));

@@ -268,6 +268,20 @@ function pair(frame, peer) {
   function mirror(e) {
     if (d.replaying || !peer.contentDocument) return;
     const click = e.type === 'click';
+    if (e.type === 'submit') {
+      // Mirror the validated form, including submissions from the keyboard.
+      // A button in a hidden frame cannot reliably trigger native submission.
+      const form = e.target;
+      if (!form.dataset.act) return;
+      const match = 'form[data-act="' + CSS.escape(form.dataset.act) + '"]';
+      const index = [...d.querySelectorAll(match)].indexOf(form);
+      const other = peer.contentDocument.querySelectorAll(match)[index];
+      if (!other || other.querySelector('button[type="submit"]:disabled')) return;
+      peer.contentDocument.replaying = true;
+      try { other.dispatchEvent(new peer.contentWindow.Event('submit', {bubbles:true,cancelable:true})); }
+      finally { peer.contentDocument.replaying = false; }
+      return;
+    }
     const el = e.target.closest(click ? 'button,[data-tab],summary,a[href]' : 'input,textarea,select');
     if (!el) return;
     if (e.type === 'input' && /checkbox|radio|file/.test(el.type)) return;
@@ -279,7 +293,7 @@ function pair(frame, peer) {
     const other = peer.contentDocument.querySelectorAll(root+selector)[index];
     if (!other || other.disabled || other.type === 'file') return;
     if (click) {
-      if (!e.isTrusted) return;
+      if (!e.isTrusted || (el.type === 'submit' && scope)) return;
       if (!el.dataset.act && !scope && other.textContent.trim() !== el.textContent.trim()) return;
       if (el.dataset.act === 'song-delete' || el.dataset.act === 'service-delete') return;
       other.click();
@@ -292,7 +306,7 @@ function pair(frame, peer) {
       } finally { peer.contentDocument.replaying = false; }
     }
   }
-  for (const type of ['click','input','change']) d.addEventListener(type, mirror, true);
+  for (const type of ['click','input','change','submit']) d.addEventListener(type, mirror, true);
   d.addEventListener('keydown', e => {
     if (e.key === 'Escape' && e.isTrusted) {
       const peerDoc = peer.contentDocument;

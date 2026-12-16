@@ -462,8 +462,9 @@ function monthChart(all) {
     <div class="hist-months" data-sweep="months:${total}:${months[0]}" role="group" aria-label="Songs sung in the last ${MONTHS} months">${months.map((key, index) => {
       const count = byMonth[key].length;
       return html`<button type="button" class="hist-month${key === picked ? ' is-picked' : ''}" data-act="song-history-month" data-month="${key}" aria-pressed="${key === picked}"
-        aria-label="${monthName(key, true)}: ${plural(count, 'song')} sung" style="--h: ${(count / most).toFixed(3)}; --i: ${index}">
-        <span class="hist-month-value" aria-hidden="true">${count}</span><span class="hist-month-bar" aria-hidden="true"></span><span class="hist-month-name" aria-hidden="true">${monthName(key).charAt(0)}</span></button>`;
+        aria-label="${count} ${monthName(key).charAt(0)} · ${monthName(key, true)}, ${plural(count, 'song')} sung" style="--h: ${(count / most).toFixed(3)}; --i: ${index}">
+        <span class="hist-month-value" aria-hidden="true">${count}</span>
+        <span class="hist-month-bar" aria-hidden="true"></span><span class="hist-month-name" aria-hidden="true">${monthName(key).charAt(0)}</span></button>`;
     })}</div>
     <div class="hist-readout" aria-live="polite">
       <p class="hist-readout-head"><strong>${monthName(picked, true)}</strong><span>${plural(items.length, 'song')} sung · ${plural(services, 'service')}</span></p>
