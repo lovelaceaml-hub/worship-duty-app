@@ -1,0 +1,44 @@
+<section id="decisions" aria-label="Review the proposed page">
+  <div class="review-inner">
+    <div class="review-meta">
+      <span id="page-label"></span>
+      <button id="reopen" hidden>Reopen</button>
+      <span id="receipt" role="status"></span><button id="undo" hidden>Undo</button>
+    </div>
+    <div class="review-actions">
+      <button id="prev" title="Previous page" aria-label="Previous page"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button>
+      <button id="adjust"><svg viewBox="0 0 24 24"><path d="M3 7h8m6 0h4M3 17h4m6 0h8"/><circle cx="14" cy="7" r="3"/><circle cx="10" cy="17" r="3"/></svg><span>Adjust</span></button>
+      <button id="approve" class="solid"></button>
+      <button id="next" title="Next page without approving" aria-label="Next page without approving"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
+    </div>
+    <p class="storage-warning" hidden>Saving is unavailable. Copy your review before closing.</p>
+  </div>
+</section>
+<section id="editor" aria-labelledby="edit-title" hidden>
+  <div class="split"><h2 id="edit-title" tabindex="-1"></h2><button id="defaults">Reset edits</button></div>
+  <div class="edit-controls">
+    <label>Spacing<select id="spacing"><option value="">Default</option><option value="tight">Tighter</option><option value="loose">Roomier</option></select></label>
+    <label>Text<select id="font"><option value="">Default</option><option value="small">Smaller</option><option value="large">Larger</option></select></label>
+    <label>Buttons<select id="corners"><option value="">Default</option><option value="soft">Rounded</option><option value="square">Square</option></select></label>
+  </div>
+  <div class="split pin-row"><button id="pick" aria-pressed="false">Point to an item</button><span id="point" role="status"></span><button id="unpin" aria-label="Remove selected item" hidden>Remove</button></div>
+  <textarea id="comment" aria-label="Requested changes for this page" rows="2" maxlength="1800" placeholder="What would you change?"></textarea>
+  <div class="edit-actions"><button id="cancel">Cancel</button><button id="save" class="solid">Save &amp; next</button></div>
+</section>
+<dialog id="review" aria-labelledby="review-title">
+  <div class="review-sheet">
+    <div class="split"><h2 id="review-title">Your review</h2><button id="close-review" autofocus>Close</button></div>
+    <div class="totals" id="totals"></div>
+    <div class="split"><label for="filter">Show pages</label>
+      <select id="filter"><option value="all">All pages</option><option value="pending">To review</option><option value="change">Changes</option><option value="approved">Approved</option></select>
+    </div>
+    <div id="checklist" tabindex="0" role="region" aria-label="Review by page"></div>
+    <div class="handoff">
+      <p class="storage-warning" hidden>Saving is unavailable. Copy your review before closing.</p>
+      <p id="local-only">Saved in this browser only. Copy your review and paste it into the chat.</p>
+      <p id="copy-result" role="status"></p>
+      <textarea id="manual-copy" readonly hidden aria-label="Review to copy" rows="4"></textarea>
+      <div class="sheet-actions"><button id="continue">Continue</button><button id="share" hidden>Share</button><button id="copy" class="solid">Copy review</button></div>
+    </div>
+  </div>
+</dialog>
