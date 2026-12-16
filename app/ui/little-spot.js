@@ -1,5 +1,5 @@
-/* Where Little's sheep floats. By default it sits at the bottom right, just
-   above the bottom bar on a phone. It can be dragged anywhere: on release it
+/* Little has a reserved phone tab slot and uses free space beside the
+   desktop header tools when available. It can be dragged anywhere: on release it
    springs to the nearer side and keeps its height. The spot is kept on this
    device as a side and a fraction of the free height (0 at the top, 1 at the
    bottom), so turning the phone or resizing the window keeps it sensible.
@@ -124,6 +124,15 @@ export function floatSheep(button, { onTap, onMenu, onMove }) {
       const first = tabs.querySelector('.tab:not([hidden])');
       const slot = (first || tabs).getBoundingClientRect();
       to.y = slot.top + (slot.height - button.offsetHeight) / 2;
+    } else if (!spot && shown(tabs) && getComputedStyle(tabs).position === 'sticky') {
+      // Only use the header slot when the actual tab and tool boxes fit.
+      const tools = document.querySelector('.header-tools')?.getBoundingClientRect();
+      const nav = tabs.getBoundingClientRect();
+      const x = tools && tools.left - button.offsetWidth - 12;
+      if (x && x > nav.right + 8 && tools.height && tools.top >= 0) {
+        to.x = x;
+        to.y = Math.max(0, tools.top + (tools.height - button.offsetHeight) / 2);
+      }
     }
     button.classList.toggle('is-docked', docked);
     if (point && Math.abs(point.x - to.x) < 0.5 && Math.abs(point.y - to.y) < 0.5 && button.classList.contains('is-floating')) return;

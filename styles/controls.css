@@ -75,7 +75,7 @@
    reserved space, outside the scrolling list and sticky decision bar. */
 @media (max-width: 640px) {
   :root[data-appearance="prism"] body:has(.assistant-launch.is-docked:not([hidden])) nav.tabs { padding-right: calc(68px + env(safe-area-inset-right)); }
-  :root[data-appearance="prism"] .feedback-button.assistant-launch { width: 44px; height: 44px; z-index: 72; }
+  :root[data-appearance="prism"] .feedback-button.assistant-launch { width: 44px; height: 44px; }
   :root[data-appearance="prism"] .feedback-button.assistant-launch .little-motion { width: 44px; height: 44px; }
 }
 :root[data-appearance="prism"] #view .manage-home-head .manage-new { min-height: 52px; padding-inline: 12px; }

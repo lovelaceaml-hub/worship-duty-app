@@ -77,12 +77,15 @@ const departmentTitle = () => managedDepartment() === 'All' ? 'All departments' 
 function pageHead(page) {
   const [id, title, module, kind] = page;
   const target = backOf(page);
+  const profile = id === 'departments' && ui.departmentView?.department === managedDepartment();
+  const up = profile ? html`<button type="button" class="manage-back" data-act="department-member-back"
+    aria-label="Back to ${departmentTitle()} members">${icon('chevron-left')}</button>` : back(target);
   const small = id === 'services' || kind === 'tool' ? 'Manage' : departmentTitle();
   const big = id === 'services' ? departmentTitle() : title;
   const action = module.action ? module.action() : '';
   // data-subpage: on phones the app header steps aside for this bar.
   return html`<div class="manage-bar" data-subpage>
-      ${back(target)}
+      ${up}
       <h1 class="manage-bar-title manage-page-title" data-vt="${id === 'services' ? 'department-' + managedDepartment() : ''}">${big || small}</h1>
       <span class="manage-bar-action">${action}</span>
     </div>`;
