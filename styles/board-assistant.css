@@ -40,13 +40,19 @@ html[data-appearance="prism"] .little-bubble { display: grid; grid-template-colu
 html[data-appearance="prism"] .little-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ring); }
 html[data-appearance="prism"] .little-text { font-size: 0.9375rem; line-height: 1.4; }
 html[data-appearance="prism"] .little-text small { display: block; color: var(--as-muted); font-size: 0.75rem; font-weight: 500; line-height: 1.3; }
-html[data-appearance="prism"] .little-go { min-height: 40px; padding: 0 14px; border: 1px solid var(--as-line); border-radius: 20px; background: var(--as-bg); color: var(--as-ink); font-size: 0.875rem; font-weight: 600; white-space: nowrap; transition: transform .15s; }
+html[data-appearance="prism"] .little-go { min-height: var(--action-size); padding: 4px 12px; border: 1px solid var(--as-line); border-radius: 20px; background: var(--as-bg); color: var(--as-ink); font-size: 0.875rem; font-weight: 600; white-space: nowrap; transition: transform .15s; }
 html[data-appearance="prism"] .little-go.is-on { border-color: transparent; background: var(--as-primary); color: var(--as-on-primary); }
 html[data-appearance="prism"] .little-go:active { transform: scale(.96); }
 /* Clearing a card (Anthony, 2026-12-12): a quiet round x after its button,
    and "Clear all" under several. The bubble keeps its own grid when a
    member viewing as someone else gets no x. */
-html[data-appearance="prism"] .little-clear { display: grid; place-items: center; width: 32px; height: 32px; margin-left: -4px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--as-muted); font-size: 1.25rem; line-height: 1; transition: background-color .15s, color .15s; }
+html[data-appearance="prism"] .little-clear { display: grid; place-items: center; width: 44px; height: 44px; margin: 0; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--as-muted); font-size: 1.25rem; line-height: 1; transition: background-color .15s, color .15s; }
+@media (max-width: 480px) {
+  html[data-appearance="prism"] .little-bubble { grid-template-columns: 8px minmax(0,1fr) 44px; padding: 8px 8px 8px 12px; gap: 4px 8px; }
+  html[data-appearance="prism"] .little-clear { grid-area: 1 / 3; align-self: start; }
+  html[data-appearance="prism"] .little-go { grid-area: 2 / 2 / 3 / -1; white-space: normal; overflow-wrap: anywhere; }
+  html[data-appearance="prism"] .little-text { overflow-wrap: anywhere; }
+}
 html[data-appearance="prism"] .little-clear:hover, html[data-appearance="prism"] .little-clear:focus-visible { background: var(--as-bg); color: var(--as-ink); }
 html[data-appearance="prism"] .little-clear-all { display: flex; justify-content: flex-end; padding: 2px 4px 0 36px; }
 html[data-appearance="prism"] .little-clear-all .link { min-height: 32px; color: var(--as-muted); font-size: 0.8125rem; font-weight: 600; }

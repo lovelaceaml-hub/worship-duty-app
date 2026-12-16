@@ -118,12 +118,10 @@
 :root[data-appearance="prism"] #view .sch-card-title { overflow-wrap: anywhere; }
 :root[data-appearance="prism"] #view .sch-card-head { flex-wrap: wrap; }
 :root[data-appearance="prism"] #view .sch-card-head .sch-card-title { flex-basis: 6rem; }
-:root[data-appearance="prism"] #view .sch-cell { min-height: max(40px, 1.65rem); }
+:root[data-appearance="prism"] #view .sch-cell { min-height: max(44px, 1.65rem); justify-content: center; }
 :root[data-appearance="prism"] #view .avail-day { font-variant-numeric: tabular-nums; letter-spacing: -.035em; }
 :root[data-appearance="prism"] #song-root :is(.guide-title-row,.guide-row,.guide-pager,.svc-menu) { flex-wrap: wrap; gap: 4px 8px; }
 :root[data-appearance="prism"] #song-root :is(.guide-when,.guide-status,.guide-song,.guide-slot-text,.svc-menu > button,.planner-title) { min-width: 0; max-width: 100%; overflow-wrap: anywhere; white-space: normal; }
-:root[data-appearance="prism"] #song-root .planner-sections { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); width: 100%; max-width: 32rem; gap: 4px; }
-:root[data-appearance="prism"] #song-root .planner-sections button { min-width: 0; padding-inline: 4px; min-height: 44px; white-space: normal; overflow-wrap: anywhere; }
 :root[data-appearance="prism"] #song-root .svc-options:not([open]) .svc-menu { display: none; }
 :root[data-appearance="prism"] #song-root .svc-options { flex: none; }
 :root[data-appearance="prism"] #song-root .svc-actions { align-items: center; }

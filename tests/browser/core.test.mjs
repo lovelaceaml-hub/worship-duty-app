@@ -500,11 +500,13 @@ test('a deleted service leaves the Schedule at the next update', async () => {
 
 /* ---- the shell's design ---- */
 
-test('on a phone, the round assistant button floats above the tabs, the account menu has no feedback form or Appearance, and no tab is lit in Availability', async () => {
+test('on a phone, the round assistant button sits beside the tabs, the account menu has no feedback form or Appearance, and no tab is lit in Availability', async () => {
   const { context, page, errors } = await as('S. Naomi');
   const button = await page.locator('.feedback-button').boundingBox();
   const bar = await page.locator('nav.tabs').boundingBox();
-  assert.ok(button && button.y + button.height <= bar.y, 'the assistant button floats above the bar without covering a tab');
+  const last = await page.locator('nav.tabs .tab:visible').last().boundingBox();
+  assert.ok(button.width >= 44 && button.y >= bar.y && button.y + button.height <= bar.y + bar.height);
+  assert.ok(last.x + last.width <= button.x, 'the assistant has its own space beside the tabs');
   await page.locator('.header [data-act="open-side-menu"]').click();
   await page.locator('[data-slot="menu"] [data-view="availability"]').waitFor();
   assert.equal(await page.locator('[data-slot="menu"] [data-act="feedback-open"]').count(), 0);

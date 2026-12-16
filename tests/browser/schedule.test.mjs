@@ -96,7 +96,7 @@ test('the month arrows change the month on My Duty and on the Schedule', async t
     assert.equal(await arrows.count(), 2);
     for (const arrow of await arrows.all()) {
       const box = await arrow.boundingBox();
-      assert.ok(box.width >= 36 && box.width <= 40 && Math.abs(box.width - box.height) < 1, 'round, 36 to 40px: ' + JSON.stringify(box));
+      assert.ok(box.width === 44 && box.height === 44, 'round, 44px: ' + JSON.stringify(box));
       const look = await arrow.evaluate(el => { const css = getComputedStyle(el); return [css.borderTopWidth, css.borderRadius, css.backgroundColor]; });
       assert.equal(look[0], '1px', 'thin outline');
       assert.equal(look[2], 'rgba(0, 0, 0, 0)', 'no fill');
@@ -186,11 +186,11 @@ test('the Schedule shows the month calendar and the chosen day\'s card', async t
   assert.equal(await page.locator('#view .sch-cell.is-outside').first().innerText(), '28', 'June\'s last days, grey');
   assert.equal(await page.locator('#view .sch-cell[aria-pressed="true"]').getAttribute('data-date'), TODAY, 'the next service\'s day');
   const saturday = page.locator('#view .sch-cell[data-date="2026-07-11"]');
-  // Compact: a short ink bar instead of a "You" badge, cells about 28px tall, dots to the right of the number and at least 40px wide, no sideways scroll.
+  // Compact: a short ink bar instead of a "You" badge, 44px touch rows, dots to the right of the number and at least 40px wide, no sideways scroll.
   assert.equal(await saturday.locator('.sch-you').innerText(), '');
   await page.setViewportSize({ width: 375, height: 812 });
   const box = await saturday.boundingBox();
-  assert.ok(box.height >= 26 && box.height <= 30, 'cell height ' + box.height);
+  assert.ok(box.height === 44, 'cell height ' + box.height);
   assert.ok(box.width >= 40, 'cell width ' + box.width);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, 'no sideways scroll');
   assert.equal(await saturday.locator('.sch-dots i').count(), 3, 'a dot per service');
