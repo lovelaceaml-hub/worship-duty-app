@@ -1,6 +1,8 @@
 # LV Zion Worship Duty review, December 15, 2026
 
-**[PR #94](https://github.com/lovelaceaml-hub/worship-duty-app/pull/94) shipped as [release `r1797385126769`](#production-verification).** All 849 tests passed locally and on GitHub before the final unused code cleanup. The work started on the review branch `codex/duty-integrity-review`. The functional changes are in `1fb3b5c`, the design pass in `5aea97d` and the save and scheduling fixes in `c82c751`. The follow-up layout changes cover the Linux browser findings below. The base is `59ff9f3` on main. During the review, production Hosting, Functions, Firestore rules, the Sheet and member records were unchanged.
+**[Worship Duty](https://lv-zion-duties.web.app) shipped as `r1797385739444` from `97891d1`.** [PR #94](https://github.com/lovelaceaml-hub/worship-duty-app/pull/94) delivered the refactor, design changes, Functions and Firestore rules. [PR #95](https://github.com/lovelaceaml-hub/worship-duty-app/pull/95) aligned Help and What's new with the phone and computer controls.
+
+The review started from `59ff9f3` on main. The full test run passed 849 of 849 tests before the last unused code cleanup. See [production verification](#production-verification) for the focused reruns and live comparisons.
 
 ## What was checked
 
@@ -85,11 +87,18 @@ The offline comparison includes an additional Manage example with 22-pixel text 
 | [Hosting release](https://github.com/lovelaceaml-hub/worship-duty-app/actions/runs/49694471865) | The [release marker](https://lv-zion-duties.web.app/release.json) showed `r1797385126769` at `5c613fe` with maintenance and draft mode off. The calendar returned HTTP 200 and `text/calendar`. |
 | Static assets | Rebuilt the merged tree with the production release stamp. All 191 static files matched the public site byte for byte. The marker was unchanged before and after comparison. |
 
+### Follow-up checks and Hosting update
+
+- [Cleanup regression checks](https://github.com/lovelaceaml-hub/worship-duty-app/actions/runs/49694683810) passed 57 Functions and offline tests plus 117 browser tests on the PR #94 release code.
+- In My Duty, the request button is exposed by swiping left on a phone or opening a card on a computer. The illustration uses the action name shown in My Duty. The FAQ, numbered steps and What's new explain both paths. The instructions also name the Review songs step.
+- The [first check](https://github.com/lovelaceaml-hub/worship-duty-app/actions/runs/49695424699) caught an ambiguous test selector. The [rerun](https://github.com/lovelaceaml-hub/worship-duty-app/actions/runs/49695681780) passed all 47 browser and four offline tests after matching the exact heading. Both focused runs used temporary runner configuration. Their app and test files matched the respective releases. These counts overlap the 849 tests above. The visual comparison captures the design review before the final Help and What’s new wording changed.
+- The [main build](https://github.com/lovelaceaml-hub/worship-duty-app/actions/runs/49695903556) and [Hosting deployment](https://github.com/lovelaceaml-hub/worship-duty-app/actions/runs/49695951603) passed at `97891d1`. Release `r1797385739444` was writable, the calendar returned HTTP 200 and all 191 static files matched the rebuilt tree. No Functions or rules changed after `5c613fe`.
+
 ## Preview and branch cleanup
 
-The [initial preview](https://github.com/lovelaceaml-hub/worship-duty-app/actions/runs/49688229983) hit the 50-channel limit. Removing 49 obsolete previews freed space for the [successful review preview](https://github.com/lovelaceaml-hub/worship-duty-app/actions/runs/49693762680). The preview attached to the open PR #71 was retained. The review preview was retired after merge.
+The [initial preview](https://github.com/lovelaceaml-hub/worship-duty-app/actions/runs/49688229983) hit the 50-channel limit. Removing 49 obsolete previews freed space for the [successful review preview](https://github.com/lovelaceaml-hub/worship-duty-app/actions/runs/49693762680). The preview attached to the open PR #71 was retained. All temporary previews and branches created for this review and its follow-up checks were retired. At the final check, only live and the open PR #71 preview remained.
 
-A verified Git bundle preserved the original branch tips before cleanup. Of 48 old remote branches retired, 13 had been merged directly or by PR, 29 were part of the December redesign in PR #76, two matched merged trees and four were closed, superseded proposals. The six branches with open PRs and the separate sync source were retained.
+A verified Git bundle preserved the original branch tips before cleanup. Of 48 old remote branches retired, 13 had been merged directly or by PR, 29 were part of the December redesign in PR #76, two matched merged trees and four were closed, superseded proposals. The six branches with open PRs and the separate sync source were retained. Local cleanup archived 94 obsolete branch names and removed 27 clean worktrees. Uncommitted work and its shared dependencies were preserved.
 
 For future cleanups, match each branch to the output of `bash .github/scripts/deploy-guard.sh channel "$branch"`. Check the site, current preview release, open PRs, exact branch tip and merged tree before removal. A squash merge can hide ancestry. Preserve active work, `live` and `design-gallery-review`. For this shared Firebase project, scope every Hosting command to site and project `lv-zion-duties`.
 
