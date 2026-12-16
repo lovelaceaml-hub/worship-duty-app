@@ -611,9 +611,18 @@ test('a song editor with no Presider duty sees a clear empty Home, and history d
   const strip = page.locator('#song-root .stats-strip');
   for (const [px, expectedRows] of [[16,1],[32,5]]) {
     await page.evaluate(px => { document.documentElement.style.fontSize = px + 'px'; }, px);
+    // A viewport resize can replace the planner in the next frame. Wait
+    // for the new container query and measure screen coordinates, since
+    // offsetTop can be relative to different containing blocks.
+    await page.waitForFunction(({px, flow}) => {
+      const strip = document.querySelector('#song-root .stats-strip');
+      return innerWidth === 390 && parseFloat(getComputedStyle(document.documentElement).fontSize) === px &&
+        strip && getComputedStyle(strip).gridAutoFlow === flow;
+    }, {px, flow:expectedRows === 1 ? 'column' : 'row'}, {timeout:5000});
     const measures = await strip.evaluate(el => {
       const cells = [...el.querySelectorAll('.stat')];
-      return [cells.length, new Set(cells.map(c => c.offsetTop)).size, el.scrollWidth > el.clientWidth];
+      const rows = new Set(cells.map(c => Math.round(c.getBoundingClientRect().top)));
+      return [cells.length, rows.size, el.scrollWidth > el.clientWidth];
     });
     assert.deepEqual(measures, [5,expectedRows,false], 'no stranded or scrolling statistics at ' + px + 'px');
   }
