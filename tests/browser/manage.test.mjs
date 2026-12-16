@@ -1002,12 +1002,10 @@ test('on a phone Manage home is a summary: numbers, what needs the leader, the d
   const { context, page, errors } = await as('B. Adam');
   await tab(page, 'manage');
   assert.equal(await page.locator('#view .manage-feature').count(), 0, 'the featured card is for wider screens');
-  const lede = await page.locator('#view .manage-lede').innerText();
-  assert.match(lede, /^(\d+ open items need|One open item needs) you this week\.$/);
+  assert.equal(await page.locator('#view .manage-lede').count(), 0, 'only the tile reports the open count');
   assert.deepEqual(await page.locator('#view .manage-stat span').allInnerTexts(), ['Services left', 'Members', 'Open this week']);
-  // The lede and the tile count the same items.
   const open = await page.locator('#view .manage-stat strong').nth(2).innerText();
-  assert.equal(lede.startsWith('One ') ? '1' : lede.split(' ')[0], open);
+  assert.ok(Number(open) > 0, 'the weekly summary includes the pending request');
   const queue = await page.locator('#view .manage-queue').boundingBox();
   const grid = await page.locator('#view .manage-grid').boundingBox();
   const tools = await page.locator('#view .manage-tools').boundingBox();
