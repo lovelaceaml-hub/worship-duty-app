@@ -173,10 +173,12 @@ build, add `--root dist`. The harness serves the files with fake Firebase.
 The [layout tests](tests/browser/design-consistency.test.mjs) also check
 narrow screens, enlarged text, keyboard focus and the tablet breakpoint.
 
-GitHub runs `check` and `build` on every push to `main` and every pull request.
+GitHub runs `check`, `build` and the fast tests (`npm test` and
+`npm run test:functions`) on every push to `main` and every pull request.
 Dependabot pull requests also get focused dependency compatibility checks.
-The four full test suites run when **Tests** is started by hand with
-`full_suite_approved` ticked, which needs Anthony's approval for that run.
+The two slow suites (rules on the emulator, browser flows) run when **Tests**
+is started by hand with `full_suite_approved` ticked, which needs Anthony's
+approval for that run.
 The run summary reports which checks ran.
 
 ## Release
@@ -192,9 +194,10 @@ rules) each have their own button; the Mac commands below stay as a fallback.
   for the branch mapping and checks to protect active work.
 - To go live, run **Firebase release** on `main`
   (https://github.com/lovelaceaml-hub/worship-duty-app/actions/workflows/firebase-release.yml).
-  It runs the module check first, and the unit and browser tests too when
-  `full_suite_approved` is ticked (the Functions and emulator rules tests
-  belong to the backend release, under the same tick), publishes, then checks
+  It runs the module check and the fast tests (unit, rules and Cloud Functions)
+  first, every time, and the browser tests too when `full_suite_approved` is
+  ticked (the emulator rules tests belong to the backend release, under the
+  same tick), publishes, then checks
   that the calendar feed still answers. Tick "maintenance" to show the "being updated" screen, and
   release again without it to end it.
 - `.github/scripts/deploy-guard.sh` lets these workflows run only the pinned
@@ -207,9 +210,9 @@ rules) each have their own button; the Mac commands below stay as a fallback.
   rules)** on `main`, only when Anthony says to release. `functions` is
   `NONE`, `ALL`, or names separated by commas (only names in
   `.github/functions-pinned.txt`); tick `rules` for `firestore.rules`; type
-  `RELEASE` in `confirm`. It runs `npm run check` first (and `npm test`,
-  `npm run test:functions` and the rules emulator tests when
-  `full_suite_approved` is ticked), then deploys
+  `RELEASE` in `confirm`. It runs `npm run check`, `npm test` and
+  `npm run test:functions` first, every time (and the rules emulator tests
+  when `full_suite_approved` is ticked), then deploys
   through `scripts/deploy-functions.mjs` behind the npx guard. There is no key:
   Google (Workload Identity Federation) gives a short-lived token only to that
   workflow file, started by hand, on `main`. A run with `functions=NONE` and
