@@ -1,6 +1,7 @@
 // Offline design review. This tool lives outside the Hosting allowlist.
 // Usage: node tests/design/build.mjs /path/to/baseline /path/to/comparison.html
 import fs from 'node:fs';
+import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
@@ -53,5 +54,13 @@ const payload = {
   init: read('fixture.js'), player: read('../../vendor/lottie_light.min.js'), assets,
   license: read('../../vendor/lottie-web-LICENSE.md')
 };
-fs.writeFileSync(output, read('review.html').replace('/*BUNDLES*/', () => escape(payload)));
+// Scope approvals to these app versions, independently of viewer-only updates.
+const serialized = escape(payload);
+const revision = createHash('sha256').update(serialized).digest('hex').slice(0, 12);
+const viewer = read('review.html')
+  .replace('/*FEEDBACK_STYLES*/', () => read('feedback.css'))
+  .replace('<!--FEEDBACK-->', () => read('feedback.html'))
+  .replace('/*FEEDBACK_SCRIPT*/', () => read('feedback.js').replace('__REVISION__', revision))
+  .replace('/*BUNDLES*/', () => serialized);
+fs.writeFileSync(output, viewer);
 console.log('Wrote', output);

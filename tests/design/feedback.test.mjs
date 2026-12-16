@@ -1,0 +1,152 @@
+// Exercise the reviewer on an isolated origin (or on the dedicated offline channel).
+import {chromium, firefox, webkit} from 'playwright';
+import assert from 'node:assert/strict';
+import {mkdirSync} from 'node:fs';
+import {AXE} from '../browser/a11y-screens.mjs';
+
+const [file, engine='chromium', dir] = process.argv.slice(2);
+const deployed = /^https:\/\/lv-zion-duties--phone-review-[\w-]+\.web\.app\/$/.test(file);
+const url = deployed ? file : 'https://review.test/';
+const browser = await ({chromium,firefox,webkit})[engine].launch(
+  engine==='chromium' && process.env.WDS_CHROMIUM ? {executablePath:process.env.WDS_CHROMIUM} : {});
+const page=await browser.newPage({viewport:{width:375,height:812},hasTouch:engine!=='firefox',
+  isMobile:engine!=='firefox', reducedMotion:'reduce', serviceWorkers:'block',timezoneId:'America/Los_Angeles'});
+page.setDefaultTimeout(12000);
+const errors=[];
+page.on('pageerror', e=>errors.push(e.message));
+await page.route('**/*', route=>{
+  if (route.request().url()===url) return deployed ? route.continue() : route.fulfill({path:file,contentType:'text/html'});
+  errors.push('Unexpected request for '+route.request().resourceType());
+  return route.abort();
+});
+const ready = key=>page.waitForFunction(k=>document.body.dataset.ready===k,key);
+const click = selector=>engine==='firefox' ? page.locator(selector).click() : page.locator(selector).tap();
+const text = selector=>page.locator(selector).innerText();
+const shot = async name=>{
+  if (!dir || engine!=='chromium') return;
+  mkdirSync(dir,{recursive:true});
+  await page.screenshot({path:dir+'/review-'+name+'.png'});
+};
+const after=page.frameLocator('#new iframe');
+const before=page.frameLocator('#old iframe');
+async function geometry(sizes,split=false) {
+  for(const [width,height] of sizes) {
+    await page.setViewportSize({width,height});
+    await page.waitForFunction(w=>innerWidth===w,width);
+    await page.waitForTimeout(90);
+    const result=await page.evaluate(split=>{
+      const errors=[];
+      if(document.documentElement.scrollWidth>innerWidth+1) errors.push('page overflow');
+      const area=document.querySelector('dialog[open]') || document;
+      const visible=sel=>[...area.querySelectorAll(sel)].filter(x=>x.offsetWidth>0);
+      for (const b of visible('button,textarea,select')) {
+        const r=b.getBoundingClientRect();
+        if(r.left < -1 || r.right>innerWidth+1 || (b.matches('button') && b.scrollWidth>b.clientWidth+2))
+          errors.push('clipped '+(b.id||b.textContent));
+      }
+      if (split) {
+        const [a,b]=visible('.stage').map(e=>e.getBoundingClientRect());
+        if (!b || a.right>b.left || b.right>innerWidth || a.width<120) errors.push('comparison');
+        const rect=document.querySelector('#approve').getBoundingClientRect();
+        if (rect.bottom>innerHeight+1) errors.push('hidden approval');
+      }
+      return errors;
+    },split);
+    assert.deepEqual(result,[],width+'px '+result.join(', '));
+    if (split && [375,1280].includes(width)) await shot(width);
+  }
+}
+const noCritical=async()=>{
+  if(engine!=='chromium')return;
+  if(!await page.evaluate(()=>!!window.axe)) await page.addScriptTag({path:AXE});
+  const findings=await page.evaluate(async()=>{
+    const r=await window.axe.run(document,{iframes:false,preload:false,resultTypes:['violations']});
+    return r.violations.filter(v=>['serious','critical'].includes(v.impact)).map(v=>[v.id,v.nodes.map(n=>n.target)]);
+  });
+  assert.deepEqual(findings,[]);
+};
+try {
+  await page.goto(url);
+  await ready('requests');
+  assert.deepEqual(await page.locator('iframe').evaluateAll(fs=>fs.map(f=>f.contentWindow.WD_FAKE)),[true,true]);
+  assert.equal(await text('#done'),'0/35');
+  const sizes=[[320,568],[360,720],[390,844],[568,320],[610,375],[667,375],[844,390],[1024,768],[1141,768],[1280,900],[375,812]];
+  await geometry(sizes,true);
+  await noCritical();
+  await click('[data-mode="before"]');
+  await click('#approve');
+  assert.equal(await text('#done'),'0/35','No blind approval of Before');
+  await click('[data-mode="both"]');
+  await click('#approve'); await ready('services');
+  assert.equal(await text('#done'),'1/35');
+  assert.match(await text('#receipt'),/Requests/);
+  await click('#undo');await ready('requests');
+  assert.equal(await text('#done'),'0/35');
+  await click('#adjust');
+  await page.selectOption('#spacing','tight');
+  await page.selectOption('#font','large');
+  await page.selectOption('#corners','square');
+  assert.equal(await after.locator('html').evaluate(e=>e.style.fontSize),'18px');
+  assert.equal(await before.locator('html').evaluate(e=>e.style.fontSize),'16px');
+  assert.equal(await after.locator('.request-answer .primary').first().evaluate(e=>getComputedStyle(e).borderRadius),'4px');
+  await click('#pick');
+  await click('#aim');
+  assert.match(await text('#point'),/% across/);
+  const note='Align the buttons <b>here</b> & remove extra space.';
+  await page.fill('#comment',note);
+  await geometry([[320,640],[667,375],[1280,900],[375,812]]);
+  await noCritical();
+  await shot('adjust');
+  await click('#save'); await ready('services');
+  assert.equal(await after.locator('html').evaluate(e=>e.style.fontSize),'16px');
+  await click('#next'); await ready('editor');
+  assert.equal(await text('#done'),'1/35');
+  await click('#approve');await ready('fill');
+  await page.reload();await ready('fill');
+  assert.equal(await text('#done'),'2/35');
+  await click('#progress');
+  await geometry([[320,600],[667,375],[375,812]]);
+  await noCritical();
+  await shot('checklist');
+  await page.selectOption('#filter','change');
+  assert.equal(await page.locator('#checklist button').count(),1);
+  assert.ok((await text('#checklist')).includes(note));
+  assert.equal(await page.locator('#checklist b').count(),0);
+  // No OS clipboard writes, shares or live records even when verifying the channel.
+  await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async s=>{window.copied=s;}}}));
+  await click('#copy');
+  const report=await page.evaluate(()=>window.copied);
+  for(const word of [note,'Spacing','Item','Phone','Approved (1)','To review (33)','Service editor']) assert.ok(report.includes(word),word);
+  await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{value:undefined}));
+  await click('#copy');
+  assert.equal(await page.locator('#manual-copy').inputValue(),report);
+  await click('#checklist button'); await ready('requests');
+  assert.equal(await after.locator('html').evaluate(e=>e.style.fontSize),'18px');
+  await click('#adjust');
+  assert.equal(await page.inputValue('#comment'),note);
+  await click('#defaults');await click('#cancel');
+  assert.equal(await after.locator('html').evaluate(e=>e.style.fontSize),'18px');
+  await click('#reopen');assert.equal(await text('#done'),'1/35');
+  await click('#undo');await ready('requests');
+  assert.equal(await text('#done'),'2/35');
+  await click('#extras');await page.selectOption('#role','S. Leah');await ready('my');
+  await page.selectOption('#theme','dark');await click('#extras');await click('#progress');await noCritical();
+  await click('#continue');await ready('services');
+  assert.equal(await page.inputValue('#role'),'B. Adam');
+  assert.equal(await text('#done'),'2/35');
+  // A completed queue must stop at the review, with no extra approvals.
+  await page.evaluate(()=>{
+    for(const key of keys) if(key!==current() && pending(key)) record(key,{kind:'approved',...context()});
+  });
+  await click('#approve');
+  await page.locator('#review[open]').waitFor();
+  assert.equal(await text('#done'),'35/35');
+  assert.equal(await page.locator('#continue').isVisible(),false);
+  await page.addInitScript(()=>Object.defineProperty(window,'localStorage',{get(){throw Error('Storage disabled');},configurable:true}));
+  await page.reload();await ready('requests');
+  await click('#approve');await ready('services');
+  assert.equal(await text('#done'),'1/35');
+  assert.ok(await page.locator('#decisions .storage-warning').isVisible());
+  assert.deepEqual(errors,[]);
+  console.log(engine,'review decisions, adjustments, resume, copy, role changes, completion, offline isolation and storage fallback passed');
+} finally { await browser.close(); }
