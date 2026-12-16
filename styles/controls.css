@@ -1,0 +1,72 @@
+/* Shared dimensions belong to the control. Groups own layout and may
+   grow for large text. Never clip a consequential action to fit a line. */
+:root[data-appearance="prism"] :is(#view, dialog) :is(button.primary, button.ghost, .duty-pill) {
+  min-width: 0; max-width: 100%; min-height: var(--action-size); height: auto;
+  border-radius: var(--r-pill); padding: 8px 16px;
+  font-size: var(--action-text); line-height: 1.25; text-align: center;
+  white-space: normal; overflow-wrap: anywhere;
+}
+:root[data-appearance="prism"] form > button.primary[type="submit"] { min-height: var(--submit-size); }
+:root[data-appearance="prism"] :is(#view,dialog) button.ghost.danger { color: var(--danger); border-color: var(--line); }
+:root[data-appearance="prism"] :is(#view, dialog) .action-pair,
+:root[data-appearance="prism"] :is(#view, dialog) .button-row:has(> button:first-child + button:last-child):not(.sticky-actions) {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; gap: var(--s-2);
+}
+:root[data-appearance="prism"] .action-pair button:only-child { grid-column: 2; }
+:root[data-appearance="prism"] :is(#view,dialog) .action-pair > button { margin: 0; padding-inline: 8px; }
+:root[data-appearance="prism"] #view .tool-button {
+  position: relative; flex: none; align-self: center; display: inline-grid; place-items: center;
+  width: var(--action-size); height: var(--action-size); min-height: var(--action-size);
+  border: 0; border-radius: 50%; padding: 0; color: var(--ink); cursor: pointer; list-style: none;
+  background: radial-gradient(circle closest-side, var(--pill) 81%, transparent 83%);
+}
+:root[data-appearance="prism"] #view .tool-button:is(:hover, [aria-expanded="true"], details[open] > summary) {
+  background: var(--pill-hover);
+}
+.tool-button::-webkit-details-marker { display: none; }
+:root[data-appearance="prism"] #view .tool-button .ic { width: 20px; height: 20px; }
+:root[data-appearance="prism"] :is(button, summary, a, input, select, textarea):focus-visible {
+  outline: 2px solid var(--focus, currentColor); outline-offset: 2px;
+}
+:root[data-appearance="prism"] :is(button, summary, input, select, textarea, a) { scroll-margin-block: 88px 152px; }
+:root[data-appearance="prism"] .song-position { width: min(24rem, 92vw); padding: 20px; }
+.song-position label { display: grid; gap: 8px; margin-bottom: 16px; overflow-wrap: anywhere; }
+.song-position select { min-height: var(--action-size); }
+:root[data-appearance="prism"] #view :is(.inline-form, .exception-form) {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 8px; align-items: end;
+}
+:root[data-appearance="prism"] #view :is(.inline-form, .exception-form) > :is(select,input,button,label) {
+  width: 100%; min-width: 0; max-width: 100%; min-height: var(--action-size); margin: 0;
+}
+:root[data-appearance="prism"] #view .exception-form { grid-template-columns: repeat(2,minmax(0,1fr)); }
+:root[data-appearance="prism"] #view .exception-form select { padding-inline: 8px 24px; }
+:root[data-appearance="prism"] #view .data-tools { display: grid; gap: 12px; align-items: start; }
+:root[data-appearance="prism"] #view .data-tools .card { display: grid; gap: 8px; margin: 0; padding: 16px; min-width: 0; }
+:root[data-appearance="prism"] #view .data-tools .card > * { margin: 0; min-width: 0; }
+:root[data-appearance="prism"] #view .data-tools summary { cursor: pointer; padding: 12px 0; }
+:root[data-appearance="prism"] #song-root .hist-select { display: none; }
+@media (max-width: 640px) {
+  :root[data-appearance="prism"] #song-root .hist-select { display: flex; align-items: center; gap: 8px; margin-block: 8px; }
+  :root[data-appearance="prism"] #song-root .hist-select select { min-width: 0; flex: 1; }
+  :root[data-appearance="prism"] #song-root :is(.hist-presets, .hist-table thead) { display: none; }
+  :root[data-appearance="prism"] #song-root :is(.hist-table, .hist-table tbody) { display: block; }
+  :root[data-appearance="prism"] #song-root .hist-table tbody tr {
+    display: grid; grid-template-columns: auto 1fr auto; gap: 4px 8px; border-top: 1px solid var(--line); padding: 8px 0;
+  }
+  :root[data-appearance="prism"] #song-root .hist-table tr td { border: none; padding: 0; }
+  :root[data-appearance="prism"] #song-root .hist-table td.title { grid-column: 2 / -1; }
+  :root[data-appearance="prism"] #song-root .hist-table td.times { grid-column: 2; display: flex; align-items: center; gap: 4px; }
+  :root[data-appearance="prism"] #song-root .hist-table td.time { white-space: normal; }
+}
+@media (max-width: 374px) {
+  :root[data-appearance="prism"] #view .exception-form { grid-template-columns: minmax(0,1fr); }
+}
+@media (min-width: 900px) {
+  :root[data-appearance="prism"] #view :is(.settings-groups, .availability, .duty-groups, .manage-section:is([data-section="requests"],[data-section="feedback"],[data-section="features"],[data-section="leaders"])) {
+    max-width: 46rem; margin-inline: auto;
+  }
+  :root[data-appearance="prism"] #view .data-tools { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  :root[data-appearance="prism"] #view .data-tools > section:first-child { grid-column: 1 / -1; grid-template-columns: 1fr auto; align-items: center; }
+  :root[data-appearance="prism"] #view .exception-form { grid-template-columns: repeat(4,minmax(0,1fr)); }
+}

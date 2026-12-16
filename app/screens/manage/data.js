@@ -10,7 +10,6 @@ import { isAdmin, canManageAnyDepartment } from '../../services/access.js';
 import { downloadBackup, importSheetNow, lastSheetImport, sheet, checkSheet, addServiceYear, renameMember, saveSettings } from '../../services/data-tools.js';
 import { todayISO, shortStamp } from '../../lib/dates.js';
 import { dutyName } from '../../config/duties.js';
-import { railLayout } from '../../ui/pieces.js';
 
 const when = at => shortStamp(at, { time: true });
 // Import now and Check the Sheet: administrators and department leaders.
@@ -98,7 +97,7 @@ function yearCard() {
   const year = Number(todayISO().slice(0, 4));
   return html`<section class="card">
     <h3 class="card-subtitle" id="data-year">A year of services</h3>
-    <p class="hint">Adds every Saturday service (Morning, Afternoon, Evening) and every Tuesday evening from December 1 through the next December${feature('sheetWrite') ? ', with a row for each in the Sheet' : ''}. Services already there are kept. This runs by itself every November 1; then add that year's feast services by hand.</p>
+    <details><summary>Which dates are added?</summary><p class="hint">Adds every Saturday service (Morning, Afternoon, Evening) and every Tuesday evening from December 1 through the next December${feature('sheetWrite') ? ', with a row for each in the Sheet' : ''}. Services already there are kept. This runs by itself every November 1; then add that year's feast services by hand.</p></details>
     <form class="inline-form" data-act="year-add">
       <select name="year" aria-label="Year">${[year, year + 1].map(value => html`<option value="${value}">December ${value} to December ${value + 1}</option>`)}</select>
       <button type="submit" class="ghost"${sheet.addingYear ? ' disabled' : ''}>${sheet.addingYear ? 'Adding…' : 'Add the services'}</button>
@@ -129,21 +128,16 @@ export function render() {
   if (!isAdmin()) return html`
     ${importCard()}
     ${leaderCheckCard()}`;
-  // A long page: "On this page" leads to each card (ui/pieces.js).
-  return railLayout([
-    { id: 'data-rename', label: 'Fix a name' }, { id: 'data-import', label: 'Sheet import' },
-    { id: 'data-write', label: 'Writing to the Sheet' }, { id: 'data-year', label: 'A year of services' },
-    { id: 'data-backup', label: 'Backup' }
-  ], html`
-    ${renameCard()}
+  return html`<div class="data-tools">
+    <section class="card">
+      <h3 class="card-subtitle" id="data-backup">Backup</h3>
+      <button type="button" class="ghost" data-act="backup-download">Download backup</button>
+    </section>
     ${importCard()}
     ${writeCard()}
     ${yearCard()}
-    <section class="card">
-      <h3 class="card-subtitle" id="data-backup">Backup</h3>
-      <p class="hint">Download the whole schedule as a file to keep somewhere safe.</p>
-      <button type="button" class="ghost" data-act="backup-download">Download backup</button>
-    </section>`);
+    ${renameCard()}
+  </div>`;
 }
 
 defineActions({

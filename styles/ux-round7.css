@@ -80,12 +80,6 @@ html[data-appearance="prism"] #view .sch-daycard .sch-time[aria-pressed="true"] 
 :root[data-appearance="prism"] #song-root .guide-results { padding-inline: 12px !important; }
 :root[data-appearance="prism"] #song-root .guide-result .title { min-width: 0; }
 
-/* ---- Can't make it: a swipe left on a phone (gestures.js, 640px and under), a button elsewhere ---- */
-@media (pointer: coarse) and (max-width: 640px) {
-  html[data-appearance="prism"] #view .duty-row-actions .duty-ask { display: none; }
-  html[data-appearance="prism"] #view .duty-row-actions:not(:has(> :not(.duty-ask))) { display: none; }
-}
-
 /* ---- Songs on Home only (Anthony, 2026-12-12): every song shows its length,
    a chosen song glows instead of carrying a tag, a filter button sits before
    the search, and the preparation songs show their total time ---- */
@@ -111,7 +105,7 @@ html[data-appearance="prism"] #view .sch-daycard .sch-time[aria-pressed="true"] 
 :root[data-appearance="prism"] #song-root .guide-prep-total { color: var(--muted); font-size: 0.875rem; font-variant-numeric: tabular-nums; }
 :root[data-appearance="prism"] #song-root .guide-prep li { grid-template-columns: 34px minmax(0, 1fr) auto auto; }
 :root[data-appearance="prism"] #song-root .guide-prep.can-reorder li { grid-template-columns: 28px 34px minmax(0, 1fr) auto auto; }
-:root[data-appearance="prism"] #song-root .guide-prep .guide-song { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:root[data-appearance="prism"] #song-root .guide-prep .guide-song { white-space: normal; overflow-wrap: anywhere; }
 /* Drag to reorder (presider/reorder.js): a grip at the left of each song. */
 :root[data-appearance="prism"] #song-root .guide-grip {
   display: grid; place-items: center; width: 28px; min-width: 28px; height: 36px; min-height: 36px; padding: 0; border: 0; border-radius: 8px;
@@ -132,7 +126,7 @@ html[data-appearance="prism"] #view .sch-daycard .sch-time[aria-pressed="true"] 
 /* The times-sung circle, smaller (Anthony, 2026-12-12); a tappable one keeps
    a bigger invisible target around it. */
 :root[data-appearance="prism"] #song-root button.age-dot { position: relative; }
-:root[data-appearance="prism"] #song-root button.age-dot::after { content: ""; position: absolute; inset: -10px; }
+:root[data-appearance="prism"] #song-root button.age-dot::after { content: none; }
 :root[data-appearance="prism"] #song-root .guide-slot:has(> .guide-slot-clear) { grid-template-columns: minmax(0, 1fr) auto auto; }
 :root[data-appearance="prism"] #song-root .guide-slot-clear { flex: none; width: 32px; min-width: 32px; height: 32px; min-height: 32px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--muted); }
 
@@ -212,7 +206,7 @@ html[data-appearance="prism"] #view .duty-timeline .duty-item.is-past .duty-item
 :root[data-appearance="prism"] #song-root .hist-top { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
 :root[data-appearance="prism"] #song-root .hist-top li { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 8px; align-items: center; min-height: 26px; font-size: 0.8438rem; }
 :root[data-appearance="prism"] #song-root .hist-top .num, :root[data-appearance="prism"] #song-root .hist-top .times { color: var(--muted); font-variant-numeric: tabular-nums; }
-:root[data-appearance="prism"] #song-root .hist-top .title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:root[data-appearance="prism"] #song-root .hist-top .title { white-space: normal; overflow-wrap: anywhere; }
 
 /* By category: each a bar to tap. */
 :root[data-appearance="prism"] #song-root .hist-cats { display: grid; gap: 2px; }
@@ -241,7 +235,7 @@ html[data-appearance="prism"] #view .duty-timeline .duty-item.is-past .duty-item
 :root[data-appearance="prism"] #song-root .hist-arrow { display: inline-block; min-width: 1ch; }
 :root[data-appearance="prism"] #song-root .hist-table td { padding: 6px 0; border-top: 1px solid var(--hairline); vertical-align: middle; }
 :root[data-appearance="prism"] #song-root .hist-table td.num { color: var(--muted); font-size: 0.75rem; font-weight: 600; font-variant-numeric: tabular-nums; }
-:root[data-appearance="prism"] #song-root .hist-table td.title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:root[data-appearance="prism"] #song-root .hist-table td.title { white-space: normal; overflow-wrap: anywhere; }
 :root[data-appearance="prism"] #song-root .hist-table td.title .dot { display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; vertical-align: middle; }
 :root[data-appearance="prism"] #song-root .hist-table td.times { position: relative; padding-left: 4px; font-variant-numeric: tabular-nums; }
 :root[data-appearance="prism"] #song-root .hist-spark { display: block; width: calc(var(--w) * 38px); max-width: 38px; height: 4px; margin-bottom: 3px; border-radius: 2px; background: var(--accent); opacity: .7; }
@@ -265,7 +259,7 @@ html[data-appearance="prism"] #view .duty-timeline .duty-item.is-past .duty-item
    room above the search and below the slider (Anthony, 2026-12-13) ---- */
 :root[data-appearance="prism"] #song-root .age-dot { width: 14px; height: 14px; min-width: 14px; min-height: 14px; font-size: 0.5rem; line-height: 1; }
 :root[data-appearance="prism"] #song-root .guide-hit { padding-right: 0; }
-:root[data-appearance="prism"] #song-root .guide-hit > .age-dot { justify-self: end; margin-right: 2px; }
+:root[data-appearance="prism"] #song-root .guide-hit > button.age-dot { justify-self: end; box-sizing: border-box; width: 44px; height: 44px; padding: 0; border: 10px solid transparent; background-clip: padding-box; font-size: .6875rem; }
 :root[data-appearance="prism"] #song-root .guide-search-row { margin-top: 18px; }
 :root[data-appearance="prism"] #song-root .guide-jump { margin-bottom: 18px; }
 

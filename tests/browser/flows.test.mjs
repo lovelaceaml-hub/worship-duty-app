@@ -150,7 +150,7 @@ test('a leader approves a request and gives the duty to someone else in one step
   const name = await choice.textContent();
   assert.equal(await card.locator('button[type="submit"]').isDisabled(), true, 'nothing chosen yet');
   await card.locator('select[name="uid"]').selectOption(uid);
-  await card.locator('button[type="submit"]', { hasText: 'Approve and give to ' + name }).click();
+  await card.getByRole('button', { name: 'Approve and give to ' + name }).click();
   await banner(page, 'Approved. ' + name + ' has ');
 
   const request = (await fakeDocs(page, 'requests/')).find(item => item.name === 'S. Leah');
@@ -445,7 +445,7 @@ test('the song planner shows how often songs were sung, adds a song and confirms
   await card.locator('.order-head', { hasText: 'Preparation Songs' }).waitFor();
   await card.locator('.order-head', { hasText: 'Glory Song' }).waitFor();
   assert.equal(await card.locator('.order-head', { hasText: 'Thanks Song' }).count(), 0, 'no Thanks song was chosen');
-  await card.locator('[data-act="song-toggle-songs"]', { hasText: 'Hide songs' }).click();
+  await card.locator('[data-act="song-toggle-songs"][aria-expanded="true"]' ).click();
   await card.locator('.order').waitFor({ state: 'detached' });
 
   await tab(page, 'my');

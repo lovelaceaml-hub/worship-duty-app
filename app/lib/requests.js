@@ -9,7 +9,7 @@ import { serviceId, isUpcoming } from './services.js';
 
 // Keep Help, What's new and both ways to open the request form in sync.
 export const requestAction = "Can't make it";
-export const requestPath = 'On a phone, swipe left on your duty. On a computer, open the duty card.';
+export const requestPath = 'Open the duty card or, on a phone, swipe left on your duty.';
 
 export function requestService(request, services) {
   return services.find(service => serviceId(service) === request.svcId) || null;
