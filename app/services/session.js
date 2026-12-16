@@ -181,7 +181,7 @@ export async function signIn(name, pin) {
   renderSoon();
 }
 
-export async function changePin(first, second) {
+export async function changePin(first, second, current) {
   if (!/^\d{4,6}$/.test(first)) { ui.signIn.error = 'Use 4 to 6 digits for your new PIN.'; renderSoon(); return; }
   if (first !== second) { ui.signIn.error = 'The two PINs do not match.'; renderSoon(); return; }
   const member = session.member;
@@ -189,7 +189,7 @@ export async function changePin(first, second) {
   ui.signIn = { member: member.memberName, busy: true, error: '' };
   renderSoon();
   try {
-    const result = await call('changeMemberPin', { memberId: member.memberId, newPin: first });
+    const result = await call('changeMemberPin', { memberId: member.memberId, newPin: first, currentPin: current || undefined });
     // A PIN change ends every session the member had, so this device signs
     // in again with the token the change returns: other devices are signed
     // out and this one stays in. A first PIN change with no token signs in

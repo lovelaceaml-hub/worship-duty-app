@@ -219,8 +219,9 @@ export async function searchMembers(department, query, page = 1) {
 
 export async function resetPin(name) {
   try {
-    await call('resetMemberPin', { memberId: name });
-    notice(nameOf(name) + ' can now sign in with the shared setup PIN and choose a personal PIN.');
+    const result = await call('resetMemberPin', { memberId: name });
+    if (!/^\d{6}$/.test(result?.temporaryPin || '')) throw new Error('The new PIN did not come back.');
+    notice('Give ' + nameOf(name) + ' this one-time PIN privately: ' + result.temporaryPin + '. They choose their own PIN when they sign in.');
   } catch (error) {
     notice('The PIN was not reset: ' + problem(error), true);
   }

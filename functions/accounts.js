@@ -17,6 +17,9 @@ const PERMISSION_CONFIG = permissions.DEFAULT_PERMISSION_CONFIG;
 const LOCK_AFTER_ATTEMPTS = 5;
 const LOCK_MS = 15 * 60 * 1000;
 const MAX_DEVICES = 8;
+// Tries of the shared setup PIN, across every account, per window.
+const SETUP_TRIES = 30;
+const SETUP_WINDOW_MS = 60 * 60 * 1000;
 
 function currentCredential(data, expected) {
   return data.active !== false &&
@@ -228,6 +231,22 @@ function createAccounts({ db, auth, logger, setupPin, now = () => Date.now() }) 
             failedLoginAttempts: attempts,
             loginLockedUntil: attempts >= LOCK_AFTER_ATTEMPTS ? at + LOCK_MS : 0
           }, { merge: true });
+        });
+      },
+      /* One try of the shared setup PIN, on any account. Per-name locks
+         alone let a guesser spread tries over every member who has not
+         chosen a PIN yet. */
+      async beginSetupAttempt() {
+        const reference = db.collection('authThrottle').doc('setupPin');
+        await db.runTransaction(async transaction => {
+          const snapshot = await transaction.get(reference);
+          const data = snapshot.exists ? snapshot.data() || {} : {};
+          const at = now();
+          const since = Number(data.since || 0);
+          const fresh = at - since >= SETUP_WINDOW_MS;
+          const count = fresh ? 1 : Number(data.count || 0) + 1;
+          if (count > SETUP_TRIES) throw refusal('resource-exhausted', 'locked', 'Too many attempts. Try again later.');
+          transaction.set(reference, { since: fresh ? at : since, count });
         });
       },
       async clearFailedAttempts(id) {
