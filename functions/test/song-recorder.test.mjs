@@ -65,3 +65,41 @@ test('a list made with "Plan another date" before lists said so is counted too, 
   assert.equal(status('2026-10-02_evening'), 'planned');
   assert.equal(status('2026-10-02_afternoon'), 'planned');
 });
+
+test('two overlapping recorder runs count the list once and report one actual commit', async () => {
+  const id = '2026-10-03_morning';
+  const db = memoryDb({
+    ['schedule/' + id]: { date: '2026-10-03', service: 'Morning', time: '10:00' },
+    ['setlists/' + id]: list(id, { songs: ['001', '001'] })
+  });
+  const { recordSongHistory } = createWorkflowHandlers({ db, now: () => NOW, logger: { info() {}, error: assert.fail } });
+  const results = await Promise.all([recordSongHistory(), recordSongHistory()]);
+  assert.equal(results.reduce((n, r) => n + r.recorded, 0), 1);
+  assert.equal(results.reduce((n, r) => n + r.skipped, 0), 1);
+  assert.equal(db.store.get('songStats/001').timesSung, 1);
+});
+
+test('recording rechecks the service and list inside the same transaction after schedule changes', async () => {
+  const id = '2026-10-03_morning';
+  for (const change of ['canceled', 'later', 'deleted', 'unconfirmed', 'draft', 'wrong-date']) {
+    const db = memoryDb({
+      ['schedule/' + id]: { date: '2026-10-03', service: 'Morning', time: '10:00' },
+      ['setlists/' + id]: list(id)
+    });
+    const run = db.runTransaction;
+    db.runTransaction = work => {
+      const service = db.store.get('schedule/' + id);
+      const songs = db.store.get('setlists/' + id);
+      if (change === 'canceled') service.status = 'cancelled';
+      if (change === 'later') service.time = '13:00';
+      if (change === 'deleted') db.store.delete('schedule/' + id);
+      if (change === 'unconfirmed') songs.confirmedAt = 0;
+      if (change === 'draft') songs.status = 'draft';
+      if (change === 'wrong-date') songs.date = '2026-10-02';
+      return run(work);
+    };
+    const { recordSongHistory } = createWorkflowHandlers({ db, now: () => NOW, logger: { info() {}, error: assert.fail } });
+    assert.deepEqual(await recordSongHistory(), { recorded: 0, skipped: 1 }, change);
+    assert.equal(db.store.has('songStats/001'), false, change);
+  }
+});

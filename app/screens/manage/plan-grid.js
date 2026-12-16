@@ -231,7 +231,7 @@ export function statCards(stats) {
 export function askedNotes(services, context) {
   const ids = new Set(services.map(serviceId));
   const shown = departmentsShown().flatMap(department => department.duties);
-  return Object.entries(context.asked || {}).filter(([key, request]) => ids.has(request.svcId) && shown.includes(request.duty))
+  return Object.entries(context.asked || {}).filter(([, request]) => ids.has(request.svcId) && shown.includes(request.duty))
     .map(([key, request]) => html`<button type="button" class="card-note plan-asked" data-act="plan-asked" data-key="${key}">${nameOf(request.name)} asked off ${dutyName(request.duty)} on ${monthShort(request.date)} ${dayOfMonth(request.date)}. Open the duty to answer.</button>`);
 }
 

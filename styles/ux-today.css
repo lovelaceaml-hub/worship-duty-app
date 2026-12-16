@@ -24,9 +24,8 @@ html[data-appearance] .wn-more { display: inline-flex; align-items: center; just
 .wn-more .ic { width: 16px; height: 16px; }
 
 /* ---- the page ---- */
-.wn-page { display: flex; flex-direction: column; gap: 12px; padding-bottom: 24px; }
 .wn-lede { margin: 0 0 4px; color: var(--muted); font-size: 0.9375rem; }
-.wn-section { display: grid; grid-template-columns: 6px minmax(0, 1fr); gap: 14px; padding: 16px 16px 16px 14px; border-radius: 20px; background: var(--surface); border: 1px solid var(--line); }
+.wn-section { display: grid; grid-template-columns: 6px minmax(0, 1fr); gap: 14px; padding: 16px 16px 16px 14px; border-radius: var(--r-card); background: var(--surface); border: 1px solid var(--line); }
 .wn-mark { border-radius: 3px; background: var(--pc-dot); }
 .wn-body > * { margin: 0; }
 .wn-heading { font-size: 1.0625rem; font-weight: 650; color: var(--ink); }

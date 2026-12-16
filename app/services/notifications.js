@@ -7,7 +7,7 @@
    the server can reach the phone by push, it sends them instead, so they are
    not shown twice. */
 import { fb, ensureMessaging } from '../firebase.js';
-import { data, loaded, session, ui, feature, canonical, readJSON, writeJSON, readText, writeText, onMyDuties } from '../store.js';
+import { data, loaded, session, ui, feature, memberSignal, canonical, readJSON, writeJSON, readText, writeText, onMyDuties } from '../store.js';
 import { endSession } from './session.js';
 import { renderSoon } from '../render.js';
 import { notice, banner, dismiss } from '../ui/banners.js';
@@ -32,28 +32,34 @@ function describe(duty, service) {
 }
 
 async function showNotification(title, body) {
-  if (!notificationsOn()) return;
+  if (!notificationsOn() || viewingAs()) return;
+  const signal = memberSignal();
   try {
     const registration = await navigator.serviceWorker.getRegistration();
-    if (registration) { registration.showNotification(title, { body, icon: 'icon.svg' }); return; }
+    if (signal.aborted || !notificationsOn()) return;
+    if (registration) { await registration.showNotification(title, { body, icon: 'icon.svg' }); return; }
   } catch (_error) { /* fall back to a page notification */ }
+  if (signal.aborted || !notificationsOn()) return;
   try { new Notification(title, { body }); } catch (_error) { /* not supported */ }
 }
 
 export function recentUpdates() {
+  if (viewingAs()) return [];
   const updates = readJSON('wds-alerts-' + ui.me, []);
   return Array.isArray(updates) ? updates : [];
 }
 export function lastDutyVisit() { return Number(readText('wds-duty-visit-' + ui.me, '0')) || 0; }
 export function recordDutyVisit(through) {
-  if (ui.me && through > lastDutyVisit()) writeText('wds-duty-visit-' + ui.me, String(through));
+  if (ui.me && !viewingAs() && through > lastDutyVisit()) writeText('wds-duty-visit-' + ui.me, String(through));
 }
 export function clearRecentUpdates() {
+  if (viewingAs()) return;
   writeText('wds-alerts-' + ui.me, null);
   writeText('wds-unread-' + ui.me, '0');
 }
-export function hasNewDuties() { return Number(readText('wds-unread-' + ui.me, '0')) > 0; }
+export function hasNewDuties() { return !viewingAs() && Number(readText('wds-unread-' + ui.me, '0')) > 0; }
 export function markDutiesSeen() {
+  if (viewingAs()) return;
   writeText('wds-unread-' + ui.me, '0');
   dismiss('duties');
 }
@@ -117,7 +123,7 @@ function checkNewDuties() {
 }
 
 export function checkReminders() {
-  if (!ui.me || !feature('reminders')) return;
+  if (!ui.me || viewingAs() || !feature('reminders')) return;
   const now = pacificNow().wall;
   const reminded = readJSON('wds-reminded', {});
   // Week-old entries go first, so the list shrinks on days with no reminder too.
@@ -163,7 +169,11 @@ export function afterDutySettings() { checkNewDuties(); }
 /* ---- phone push (Firebase Cloud Messaging) ---- */
 
 export async function turnOn() {
+  if (viewingAs()) return;
+  const signal = memberSignal(), generation = pushGeneration;
+  const current = () => !signal.aborted && generation === pushGeneration;
   const permission = await Notification.requestPermission();
+  if (!current()) return;
   if (permission !== 'granted') {
     notice('Notifications are blocked for this site. Allow them in your browser settings, then try again.', true);
     renderSoon();
@@ -171,7 +181,7 @@ export async function turnOn() {
   }
   writeText('wds-notify', '1');
   showNotification('Notifications are on', 'You will hear about new duties and get reminders.');
-  if (!await registerPush()) {
+  if (!await registerPush() && current()) {
     notice('Alerts show while the app is open. This device could not be set up to get them while the app is closed.', true);
   }
   renderSoon();
@@ -188,9 +198,10 @@ export async function turnOff() {
    removed after a delivery problem comes back while the token still works. */
 async function registerPush() {
   try {
-    if (!window.FCM_VAPID_KEY || !notificationsOn() || !ui.me) return false;
+    if (!window.FCM_VAPID_KEY || !notificationsOn() || !ui.me || viewingAs()) return false;
+    const signal = memberSignal();
     const name = ui.me, uid = fb.auth.currentUser?.uid, generation = pushGeneration;
-    const stillCurrent = () => generation === pushGeneration && notificationsOn() && ui.me === name && fb.auth.currentUser?.uid === uid;
+    const stillCurrent = () => !signal.aborted && generation === pushGeneration && notificationsOn() && ui.me === name && fb.auth.currentUser?.uid === uid;
     if (!await ensureMessaging() || !stillCurrent()) return false;
     const registration = await navigator.serviceWorker.ready;
     if (!stillCurrent()) return false;
@@ -198,8 +209,10 @@ async function registerPush() {
     if (!token || !stillCurrent()) return false;
     const previous = readText('wds-fcm-token');
     if (previous && previous !== token) await fb.deleteDoc(fb.doc(fb.db, 'tokens', previous)).catch(() => {});
+    if (!stillCurrent()) return false;
     const now = Date.now();
     await fb.setDoc(fb.doc(fb.db, 'tokens', token), { name, updatedAt: now, lastSeenAt: now });
+    if (!stillCurrent()) return false;
     writeText('wds-fcm-token', token);
     return true;
   } catch (error) {
@@ -211,17 +224,27 @@ async function registerPush() {
 /* This device stops getting the member's alerts: on turning them off, and
    on sign-out (while the session can still delete the token). Failures are
    ignored. */
-export async function unregisterPush() {
-  pushGeneration++;
+export async function unregisterPush(timeoutMs = 4000) {
+  const generation = ++pushGeneration;
   const token = readText('wds-fcm-token');
+  // Start both cleanups while signed in. Offline Firestore writes and
+  // messaging initialization may wait indefinitely on a shared device.
+  const removeRecord = token && fb.db ? fb.deleteDoc(fb.doc(fb.db, 'tokens', token)) : null;
+  const stopMessaging = async () => {
+    if (token && !fb.messaging) await ensureMessaging();
+    if (generation === pushGeneration && fb.messaging && fb.deleteToken) await fb.deleteToken(fb.messaging);
+  };
+  let timer;
   try {
-    if (token && !fb.messaging) {
-      await ensureMessaging().catch(error => console.warn('Push messaging could not load for cleanup:', error));
-    }
-    if (fb.messaging && fb.deleteToken) await fb.deleteToken(fb.messaging).catch(() => {});
-    if (token && fb.db) await fb.deleteDoc(fb.doc(fb.db, 'tokens', token)).catch(() => {});
+    const cleanup = Promise.allSettled([removeRecord, stopMessaging()]);
+    const timeout = new Promise(resolve => { timer = setTimeout(resolve, timeoutMs); });
+    await Promise.race([cleanup, timeout]);
   } finally {
-    writeText('wds-fcm-token', null);
-    writeText('wds-fcm-name', null); // kept by earlier versions
+    clearTimeout(timer);
+    if (generation === pushGeneration) {
+      pushGeneration++;
+      writeText('wds-fcm-token', null);
+      writeText('wds-fcm-name', null); // kept by earlier versions
+    }
   }
 }

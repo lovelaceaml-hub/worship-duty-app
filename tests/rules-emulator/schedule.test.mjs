@@ -4,7 +4,7 @@
 import { after, before, beforeEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
-import { collection, deleteDoc, deleteField, doc, getDoc, getDocs, setDoc, updateDoc } from 'firebase/firestore';
+import { collection, deleteDoc, deleteField, doc, getDoc, getDocs, runTransaction, setDoc, updateDoc } from 'firebase/firestore';
 import { EVENING, OLD_SPELLING, SERVICES, SVC, startRules } from './harness.mjs';
 
 let h;
@@ -36,11 +36,25 @@ describe('administrators', () => {
     await assertSucceeds(setDoc(doc(h.as('B. Adam'), 'schedule', '2026-10-17_morning'), added));
   });
 
-  it('move a service: the whole record under the new id, then delete the old one', async () => {
-    const moved = Object.assign({}, SERVICES[SVC], { date: '2026-10-11', needsReplacement: { 'Usher Door': { memberName: 'S. Leah' } } });
-    await assertSucceeds(setDoc(doc(h.as('B. Adam'), 'schedule', '2026-10-11_morning'), moved));
-    await assertSucceeds(deleteDoc(service('B. Adam')));
-  });
+  for (const who of ['B. Adam', 'E. Joseph']) {
+    it('move is atomic for ' + (who === 'B. Adam' ? 'an administrator' : 'a department leader without move permission'), async () => {
+      const db = h.as(who);
+      const from = doc(db, 'schedule', SVC);
+      const to = doc(db, 'schedule', '2026-10-11_morning');
+      const move = runTransaction(db, async tx => {
+        assert.equal((await tx.get(to)).exists(), false);
+        const current = await tx.get(from);
+        tx.set(to, { ...current.data(), date: '2026-10-11' });
+        tx.delete(from);
+      });
+      const allowed = who === 'B. Adam';
+      await (allowed ? assertSucceeds(move) : assertFails(move));
+      assert.equal((await getDoc(from)).exists(), !allowed);
+      const moved = await getDoc(to);
+      assert.equal(moved.exists(), allowed);
+      if (allowed) assert.deepEqual(moved.data().assignments, SERVICES[SVC].assignments);
+    });
+  }
 
   it('change the time, worship, label and choir song one field at a time', async () => {
     await assertSucceeds(updateDoc(service('B. Adam'), { time: '10:00' }));

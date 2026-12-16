@@ -4,7 +4,7 @@
    swap-sheet.js; My Duties imports both from here. */
 import { html } from '../html.js';
 import { defineActions } from '../actions.js';
-import { data, feature, nameOf } from '../store.js';
+import { data, feature, nameOf, onMemberChange } from '../store.js';
 import { renderSoon } from '../render.js';
 import { incomingSwaps, sentSwaps, answerSwap, cancelSwap } from '../services/swaps.js';
 import { shortDate } from '../lib/dates.js';
@@ -14,6 +14,8 @@ import { swapButton } from './swap-sheet.js';
 export { swapButton };
 
 const busy = new Set(); // swap ids being answered or cancelled
+
+onMemberChange(() => busy.clear());
 
 const side = (duty, date, service) => html`<strong>${dutyName(duty)}</strong> · ${shortDate(date)} · ${service}`;
 
@@ -46,10 +48,8 @@ function sentRow(swap) {
 }
 
 /* The swaps for My Duties' top, or nothing. */
-export function swapInbox() {
+export function swapInbox(incoming = incomingSwaps(), sent = sentSwaps()) {
   if (!feature('swaps')) return '';
-  const incoming = incomingSwaps();
-  const sent = sentSwaps();
   return html`${incoming.map(incomingCard)}
     ${sent.length ? html`<section class="card swap-sent" aria-labelledby="swap-sent-title">
       <h3 id="swap-sent-title" class="card-subtitle">Your swaps</h3>

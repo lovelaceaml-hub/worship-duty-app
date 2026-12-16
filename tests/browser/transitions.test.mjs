@@ -5,7 +5,7 @@
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
-import { startServer, launch, unlock, signIn, tab, section, PHONE, TODAY, NOW } from './harness.mjs';
+import { startServer, launch, unlock, signIn, tab, PHONE, TODAY, NOW } from './harness.mjs';
 
 const SHOTS = process.env.WDS_SHOTS || '';
 let server, browser;

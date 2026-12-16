@@ -1,51 +1,33 @@
 'use strict';
 
-/**
- * Pure sheet-parsing logic for the scheduled server-side Sheet -> Firestore
- * sync. Ported line-for-line from app.js ("google sheet sync - pure parsers")
- * so the Cloud Function and the in-app sync agree on every edge case. If you
- * change the parsing rules in app.js, mirror the change here.
- */
+/* Pure parsing and merge planning for the server's Sheet import. */
+const { DEPARTMENT_DUTIES } = require('./permissions-data.js');
+const { serviceId, isCalendarDate } = require('./time.js');
 
-const CATEGORIES = [
-  { name: 'Worship',        duties: ['Presider', 'Sermon', 'Prayer of Thanks', 'Closing Prayer'] },
-  { name: 'Usher Sisters',  duties: ['Usher Door', 'Usher Front', 'Usher Back'] },
-  { name: 'Usher Brothers', duties: ['Usher #1', 'Usher #2', 'Lobby Security'] },
-  { name: 'Lobby',          duties: ['Lobby Desk #1', 'Lobby Desk #2'] },
-  { name: 'Translation',    duties: ['Translation #1', 'Translation #2'] },
-  { name: 'Media',          duties: ['Media Booth #1', 'Media Booth #2'] },
-  { name: 'Parking Lot',    duties: ['Parking #1', 'Parking #2', 'Parking #3', 'Parking #4', 'Parking #5'] },
-  { name: 'Offering',       duties: ['Offering #1', 'Offering #2', 'Offering #3', 'Offering #4', 'Offering #5', 'Offering #6'] },
-  { name: "Children's Teachers", duties: ['Small Sanctuary #1', 'Small Sanctuary #2', 'Main Sanctuary #1', 'Main Sanctuary #2'] }
-];
+const CATEGORIES = Object.entries(DEPARTMENT_DUTIES).map(([name, duties]) => ({ name, duties }));
 
 const DEFAULT_SHEET_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSi0PRu7yJ9wbRn612zWq7rpInps6vWBcU7O9uHCp9W18sOCCF2U2ALS5EOo8hWrTSYXAfGmqiKYkaF/pub?gid=453135143&single=true&output=csv';
 
 function pad(n) { return (n < 10 ? '0' : '') + n; }
 
-/* Validate a local calendar date without converting it through UTC. The sheet
-   carries month/day values without a year, so the year inference below must
-   never let JavaScript normalize February 30 into a different service date. */
-function isCalendarDate(year, month, day) {
-  if (!Number.isInteger(year) || !Number.isInteger(month) || !Number.isInteger(day)) return false;
-  const date = new Date(year, month, day, 12, 0, 0, 0);
-  return date.getFullYear() === year && date.getMonth() === month && date.getDate() === day;
+/* Test a month and day against each candidate year before constructing
+   local dates for the weekday and distance calculations. */
+function validParts(year, monthIndex, day) {
+  return Number.isInteger(monthIndex) && Number.isInteger(day) &&
+    isCalendarDate(year + '-' + pad(monthIndex + 1) + '-' + pad(day));
 }
 
 function isValidMonthDay(month, day) {
   // Use a leap year here so February 29 remains a valid sheet date. The
   // candidate year is checked separately by inferYearISO().
-  return isCalendarDate(2000, month, day);
+  return validParts(2000, month, day);
 }
 
-/* Same id scheme as the app's svcId() (app.js): date + '_' + service label
-   with every non-alphanumeric run collapsed to '-'. MUST match app.js exactly
-   or the browser and this function compute different doc ids for one service. */
 function svcId(svc) {
-  return svc.date + '_' + String(svc.service || '').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+  return serviceId(svc.date, svc.service);
 }
 
-/* Minimal RFC-4180-ish CSV parser (ported from app.js parseCSV). */
+/* CSV and tab-separated values, including quoted fields and line breaks. */
 function parseCSV(text, separator = ',') {
   const rows = [];
   let row = [];
@@ -146,7 +128,7 @@ function inferYearISO(month, day, today, weekday = null) {
   const nowT = base.getTime();
   let best = null, bestDiff = Infinity;
   [y0 - 1, y0, y0 + 1].forEach(y => {
-    if (!isCalendarDate(y, month, day)) return;
+    if (!validParts(y, month, day)) return;
     const d = new Date(y, month, day, 12, 0, 0);
     if (weekday != null && d.getDay() !== weekday) return;
     const diff = Math.abs(d.getTime() - nowT);
@@ -169,11 +151,16 @@ function parseSheetTime(raw) {
   return pad(h) + ':' + min;
 }
 
-/* Turn parsed CSV rows into service objects (ported from app.js). */
+/* Turn parsed CSV rows into service objects. */
 function sheetRowsToServices(rows, today) {
   const result = { services: [], members: [], warnings: [] };
   if (!rows || !rows.length) return result;
   const header = rows[0].map(h => String(h == null ? '' : h).trim().toLowerCase());
+  const duplicate = ['date', 'service', 'worship', 'time', 'duty', 'member'].find(name => header.indexOf(name) !== header.lastIndexOf(name));
+  if (duplicate) {
+    result.warnings.push('Sheet repeats the ' + duplicate + ' column. Keep only one.');
+    return result;
+  }
   const col = name => header.indexOf(name);
   const iDate = col('date'), iService = col('service'), iWorship = col('worship');
   const iTime = col('time'), iDuty = col('duty'), iMember = col('member');

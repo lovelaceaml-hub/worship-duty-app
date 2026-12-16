@@ -383,8 +383,8 @@ export function render({ tools = [] } = {}) {
   return html`
     <header class="manage-home-head">
       <h1 class="manage-title">Manage</h1>
-      ${adding ? html`<button type="button" class="primary manage-new" data-act="manage-new-service" aria-expanded="${!!ui.plan.adding}">+ New service</button>` : ''}
       ${switcher}
+      ${adding ? html`<button type="button" class="primary manage-new" data-act="manage-new-service" aria-expanded="${!!ui.plan.adding}">+ New service</button>` : ''}
     </header>
     ${adding ? addForm() : ''}
     ${isPhone() ? html`${phoneSummary({ items, slides: weekly ? week : items, when: weekly ? 'this week' : 'this month', names })}

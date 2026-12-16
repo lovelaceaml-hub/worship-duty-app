@@ -1,7 +1,8 @@
-const MAX_COMPRESSED_BYTES = 4 * 1024 * 1024;
+export const MAX_TABLE_CHARS = 60_000;
+export const MAX_COMPRESSED_BYTES = 4 * 1024 * 1024;
 const MAX_EXPANDED_BYTES = 12 * 1024 * 1024;
 const MAX_CELLS = 12000;
-const MAX_ROWS = 240;
+const MAX_POPULATED_ROWS = 240;
 const MAX_SHEET_ROWS = 500;
 const MAX_COLUMNS = 256;
 const MAX_MERGES = 1000;
@@ -189,7 +190,7 @@ function worksheetSource(worksheetText, shared, dateStyles, date1904) {
     const lastRow = Number(/\d+/.exec(finish)?.[0]);
     const firstColumn = colIndex(start);
     const lastColumn = colIndex(finish);
-    if (!firstRow || !lastRow || lastRow < firstRow || lastRow - firstRow > MAX_ROWS || firstRow > MAX_SHEET_ROWS || lastRow > MAX_SHEET_ROWS || firstColumn < 0 || lastColumn < firstColumn || lastColumn >= MAX_COLUMNS || (lastRow - firstRow + 1) * (lastColumn - firstColumn + 1) > MAX_CELLS) throw new SpreadsheetImportError('This worksheet has an oversized merged range.');
+    if (!firstRow || !lastRow || lastRow < firstRow || lastRow - firstRow > MAX_POPULATED_ROWS || firstRow > MAX_SHEET_ROWS || lastRow > MAX_SHEET_ROWS || firstColumn < 0 || lastColumn < firstColumn || lastColumn >= MAX_COLUMNS || (lastRow - firstRow + 1) * (lastColumn - firstColumn + 1) > MAX_CELLS) throw new SpreadsheetImportError('This worksheet has an oversized merged range.');
     const topRow = rows.find(row => row.number === firstRow);
     const value = topRow?.cells.get(firstColumn) || '';
     for (const row of rows) if (row.number > firstRow && row.number <= lastRow) {
@@ -199,8 +200,9 @@ function worksheetSource(worksheetText, shared, dateStyles, date1904) {
       }
     }
   }
-  const populatedRows = rows.filter(row => [...row.cells.values()].some(value => value !== ''));
-  if (populatedRows.length > MAX_ROWS) throw new SpreadsheetImportError('Choose a smaller Excel range with up to 120 assignments.');
+  const populatedRows = rows.filter(row => [...row.cells.values()].some(value => value.trim() !== ''));
+  if (!populatedRows.length) throw new SpreadsheetImportError('This worksheet is empty. Choose a tab with assignments or songs.');
+  if (populatedRows.length > MAX_POPULATED_ROWS) throw new SpreadsheetImportError('Select up to 240 populated rows including headings, with up to 120 assignments or song rows.');
   const maxColumn = Math.max(-1, ...populatedRows.flatMap(row => [...row.cells.keys()]));
   if (maxColumn >= MAX_COLUMNS) throw new SpreadsheetImportError('Choose a worksheet with no more than 256 columns.');
   if (rows.some(row => row.number > MAX_SHEET_ROWS)) throw new SpreadsheetImportError('Choose a smaller Excel worksheet with up to 500 populated rows.');
@@ -226,6 +228,7 @@ export async function parseXlsx(buffer, sheetName = '') {
   if (!sheetNames.length) throw new SpreadsheetImportError('This workbook has no visible worksheets.');
   if (sheetNames.length > 20) throw new SpreadsheetImportError('This workbook has more than 20 visible tabs. Save the schedule tab as its own workbook.');
   const visibleNames = new Set(sheetNames);
+  if (visibleNames.size !== sheetNames.length) throw new SpreadsheetImportError('This workbook has duplicate tab names. Give each worksheet a unique name.');
   if (sheetName && !visibleNames.has(sheetName)) throw new SpreadsheetImportError('Choose one of the visible worksheet tabs.');
   if (sheetNames.length > 1 && !sheetName) return { sheetNames };
   const selected = visibleSheets.find(item => item.getAttribute('name') === sheetName) || visibleSheets[0];
@@ -240,6 +243,6 @@ export async function parseXlsx(buffer, sheetName = '') {
   const dateStyles = dateStyleIds(entries.get('xl/styles.xml'));
   const date1904 = ['1', 'true'].includes(workbook.querySelector('workbookPr')?.getAttribute('date1904'));
   const source = worksheetSource(worksheetText, shared, dateStyles, date1904);
-  if (source.length > 60_000) throw new SpreadsheetImportError('This worksheet has too much data. Choose a smaller range.');
+  if (source.length > MAX_TABLE_CHARS) throw new SpreadsheetImportError('This worksheet has too much data. Choose a smaller range.');
   return { source, sheetName: selected.getAttribute('name') || 'Sheet1', sheetNames };
 }

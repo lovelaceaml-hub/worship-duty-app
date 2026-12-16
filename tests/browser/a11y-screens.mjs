@@ -25,7 +25,7 @@ export async function axe(page) {
   });
 }
 
-async function account(page, view) {
+export async function account(page, view) {
   await page.locator('[data-act="open-side-menu"]').click();
   await page.locator(`nav.side-menu [data-view="${view}"]`).click();
   await page.waitForTimeout(300);

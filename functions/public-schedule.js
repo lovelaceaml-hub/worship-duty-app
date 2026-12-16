@@ -1,13 +1,9 @@
 'use strict';
 
-const { startClock } = require('./time');
+const { startClock, isCalendarDate } = require('./time');
 
 function safeText(value, maximum) {
   return typeof value === 'string' ? value.trim().slice(0, maximum) : '';
-}
-
-function validDate(value) {
-  return /^\d{4}-\d{2}-\d{2}$/.test(value);
 }
 
 /**
@@ -16,8 +12,8 @@ function validDate(value) {
  * what the established Firebase Schedule tab already renders.
  */
 function publicScheduleService(service) {
-  const date = safeText(service?.date, 10);
-  if (!validDate(date)) return null;
+  const date = service?.date;
+  if (!isCalendarDate(date)) return null;
   // A time that cannot be read shows as the label's usual time, as in the app.
   const time = startClock(service);
 

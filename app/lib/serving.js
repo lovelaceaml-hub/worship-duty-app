@@ -84,7 +84,7 @@ export function servingStats({ member, services = [], requests = [], swaps = [],
   const duty = top(thisYear.map(item => dutyName(item.duty)));
   if (duty) insights.push({ label: 'Most served', value: duty[0] + ' · ' + percent(duty[1]) });
   const part = top(thisYear.map(item => partOfDay(item.service)));
-  if (part) insights.push({ label: 'Favourite time of day', value: part[0] + ' · ' + percent(part[1]) });
+  if (part) insights.push({ label: 'Usual time of day', value: part[0] + ' · ' + percent(part[1]) });
   const weekday = top(thisYear.map(item => WEEKDAYS[dayOfWeek(item.service.date)]));
   if (weekday && thisYear.length > 1) insights.push({ label: 'Usual day', value: weekday[0] });
   const month = top(thisYear.map(item => item.service.date.slice(5, 7)));

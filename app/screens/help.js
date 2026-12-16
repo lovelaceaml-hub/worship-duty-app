@@ -37,21 +37,20 @@ const dutiesArt = html`<div class="help-art" aria-hidden="true">
   </div>
 </div>`;
 
-/* 03: Little, floating. The legend lists only the ring colours the app
-   shows today (services/alerts.js). */
-const RINGS = [
-  ['Red', 'needs replacement', '#e2413b'],
-  ['Yellow', 'requests waiting', '#e0a210'],
-  ['Orange', 'you serve soon', '#f0862a'],
-  ['Blue', 'new duty', '#3b7de3'],
-  ['Purple', 'a duty changed', '#9558d8']
+/* Use the same illustrations as the alerts on the live schedule. */
+const COLORS = [
+  ['x', 'Red', 'replacement needed'],
+  ['warning', 'Yellow', 'items to review'],
+  ['bell', 'Orange', 'you serve soon'],
+  ['info', 'Blue', 'new duty'],
+  ['sync', 'Purple', 'duty changed'],
+  ['check', 'Green', 'change approved']
 ];
 const sheepArt = html`<div class="help-art" aria-hidden="true">
-  <span class="help-sheep-ring"></span>
-  <img class="help-sheep" src="${SHEEP.none}" alt="" width="46" height="46">
+  <img class="help-sheep" src="${SHEEP.warning}" alt="" width="46" height="46">
 </div>`;
-const ringLegend = html`<ul class="help-rings" aria-label="What the ring colours mean">
-  ${RINGS.map(([name, meaning, color]) => html`<li><span class="help-ring" style="--ring:${color}" aria-hidden="true"></span><span><b>${name}</b> ${meaning}</span></li>`)}
+const colorLegend = html`<ul class="help-colors" aria-label="What Little's colors mean">
+  ${COLORS.map(([kind, name, meaning]) => html`<li><img src="${SHEEP[kind]}" alt="" width="28" height="28"><span><b>${name}</b> ${meaning}</span></li>`)}
 </ul>`;
 
 /* 04: the song list, then Copy for Signal. */
@@ -67,14 +66,14 @@ const SLIDES = [
     body: 'The Schedule shows the month as a calendar. Tap a day, then a time, to see every duty. You show up as You, in bold. The sliders at the top switch to Week.' },
   { label: 'My Duty', title: 'Your duties', art: dutiesArt,
     body: "My Duty, the first tab, lists what you serve. If you can't make it, request a change. Your leader answers in the app." },
-  { label: 'Little the sheep', title: 'Little watches for you', art: sheepArt, extra: ringLegend,
-    body: 'The ring around the sheep tells you why it needs you. Tap it to see more.' },
+  { label: 'Little the sheep', title: 'Little watches for you', art: sheepArt, extra: colorLegend,
+    body: 'Little changes color when you have a new alert. Tap Little to read it.' },
   { label: 'Presider', title: 'Songs for your service', art: songsArt,
     body: 'When you preside, pick the songs, confirm them, then copy the list for Signal in one tap.' }
 ];
 
 const FAQS = [
-  ['How do I ask for a change?', 'On the Schedule, choose My Duty, tap the duty, then Can\'t make it. Your leader answers in the app.'],
+  ['How do I ask for a change?', 'Open My Duty, tap your duty, then choose Can\'t make it. Your leader answers in the app.'],
   ['Why is one name in bold?', 'Bold is you. In every service your name shows as You, so you can find yourself fast.'],
   ['Can I add duties to my calendar?', 'Yes. Go to Settings, then Add duties to my calendar. It works with Apple, Google and Outlook.']
 ];
@@ -169,15 +168,28 @@ export function render() {
   </div>`;
 }
 
-/* The carousel is as tall as the card shown, not the tallest card: the
-   viewport takes the shown card's height (and eases to the next one's). */
-export function fit() {
-  const root = document.querySelector('#view .help-carousel');
-  if (!root) return;
-  const slide = root.querySelectorAll('.help-slide')[at];
-  if (slide) root.querySelector('.help-viewport').style.height = slide.offsetHeight + 'px';
+/* Measure only the active card. Dynamic Type and a late font load can
+   change its height even when the window dimensions stay the same. */
+function sizeCard(slide) {
+  const viewport = slide.closest('.help-viewport');
+  if (viewport) viewport.style.height = slide.offsetHeight + 'px';
 }
-window.addEventListener('resize', fit);
+
+const sizes = typeof ResizeObserver === 'function' ? new ResizeObserver(entries => {
+  for (const { target } of entries) {
+    if (!target.isConnected) sizes.unobserve(target);
+    else if (!target.hasAttribute('inert')) sizeCard(target);
+  }
+}) : null;
+
+export function fit() {
+  sizes?.disconnect();
+  const slide = document.querySelector('#view .help-slide:not([inert])');
+  if (!slide) return;
+  sizeCard(slide);
+  sizes?.observe(slide);
+}
+if (!sizes) window.addEventListener('resize', fit);
 
 /* Show card `index` in place, so the track slides. */
 function show(index) {

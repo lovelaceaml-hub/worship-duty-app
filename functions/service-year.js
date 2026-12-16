@@ -5,6 +5,7 @@
    December 1 of `year` through December 31 of the next year. Feast days are
    added by hand; the app reminds administrators to do so. */
 
+const { serviceId } = require('./time.js');
 const { timeFor } = require('./entry-grid.js');
 
 const SATURDAY = 6, TUESDAY = 2;
@@ -12,10 +13,6 @@ const PATTERN = {
   [SATURDAY]: [['Morning', 'Sabbath Day'], ['Afternoon', 'Sabbath Day'], ['Evening', 'Sabbath Day']],
   [TUESDAY]: [['Evening', 'Third Day']]
 };
-
-function serviceId(date, label) {
-  return date + '_' + String(label).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
-}
 
 function serviceYear(year) {
   const services = [];

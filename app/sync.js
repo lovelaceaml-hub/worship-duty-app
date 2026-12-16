@@ -2,7 +2,7 @@
    and asks for a redraw. The schedule is also saved on the device so the
    next start-up can show it at once, and offline. */
 import { fb } from './firebase.js';
-import { data, loaded, canonicalizeNames, canonicalizeService, canonicalizeRosters, saveCache } from './store.js';
+import { data, session, loaded, canonicalizeNames, canonicalizeService, canonicalizeRosters, saveCache } from './store.js';
 import { renderSoon } from './render.js';
 import { notice } from './ui/banners.js';
 import { afterScheduleChange, afterDutySettings } from './services/notifications.js';
@@ -80,22 +80,28 @@ export function startSync() {
 /* Song lists from today on, for the song status on My Duties. Only signed-in
    members may read them, so this starts at sign-in (`on` true) and stops at
    sign-out; a listener that failed starts again at the next sign-in. */
-let stopSetlists = null;
+let setlistWatch = null;
 export function watchSetlists(on) {
-  if (!on || !fb.db) {
-    if (stopSetlists) stopSetlists();
-    stopSetlists = null;
-    data.setlists = {};
-    return;
-  }
-  if (stopSetlists) return;
-  stopSetlists = fb.onSnapshot(fb.query(fb.collection(fb.db, 'setlists'), fb.where('date', '>=', todayISO())), snapshot => {
-    const setlists = {};
-    snapshot.docs.forEach(doc => { setlists[doc.id] = doc.data(); });
-    data.setlists = setlists;
+  const uid = on && fb.db && session.user?.uid;
+  if (uid && setlistWatch?.uid === uid) return;
+  setlistWatch?.stop();
+  setlistWatch = null;
+  data.setlists = {};
+  if (!uid) return;
+
+  // View as retains the real sign-in and its read-only schedule. Only an
+  // actual change of sign-in should discard this subscription.
+  const watch = { uid };
+  setlistWatch = watch;
+  watch.stop = fb.onSnapshot(fb.query(fb.collection(fb.db, 'setlists'), fb.where('date', '>=', todayISO())), snapshot => {
+    if (setlistWatch !== watch) return;
+    data.setlists = Object.fromEntries(snapshot.docs.map(doc => [doc.id, doc.data()]));
     renderSoon();
   }, error => {
+    if (setlistWatch !== watch) return;
     console.warn('Setlist listener stopped:', error);
-    stopSetlists = null;
+    setlistWatch = null;
+    data.setlists = {};
+    renderSoon();
   });
 }

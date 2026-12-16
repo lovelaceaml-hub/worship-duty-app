@@ -2,7 +2,7 @@
    after confirming; administrators read them in Manage, Feedback. Stored in the
    feedback collection. */
 import { fb, write } from '../firebase.js';
-import { session, ui, nameOf, onMemberChange } from '../store.js';
+import { session, ui, nameOf, memberSignal, onMemberChange } from '../store.js';
 import { renderSoon } from '../render.js';
 import { notice } from '../ui/banners.js';
 
@@ -35,12 +35,15 @@ export async function sendFeedback(kind, message) {
 
 export async function loadFeedback(force = false) {
   if (feedback.state === 'loading' || (feedback.state === 'ready' && !force)) return;
+  const signal = memberSignal();
   feedback.state = 'loading';
   try {
     const snapshot = await fb.getDocs(fb.query(fb.collection(fb.db, 'feedback'), fb.orderBy('createdAt', 'desc'), fb.limit(100)));
+    if (signal.aborted) return;
     feedback.list = snapshot.docs.map(doc => Object.assign({}, doc.data(), { id: doc.id }));
     feedback.state = 'ready';
   } catch (_error) {
+    if (signal.aborted) return;
     feedback.list = null;
     feedback.state = 'error';
     feedback.error = 'The feedback did not load. Check your connection and try again.';

@@ -420,7 +420,6 @@ export function services() {
    Reduce Motion nothing moves. */
 const MONTHS = 12;
 const TABLE_ROWS = 15;
-const SORTS = { times: 'Times sung', last: 'Last sung', number: 'Number' };
 const PRESETS = [['times', 'asc', 'Sung least'], ['last', 'asc', 'Longest since'], ['times', 'desc', 'Most sung']];
 
 function monthKey(date) { return String(date || '').slice(0, 7); }

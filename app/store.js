@@ -90,10 +90,16 @@ export const ui = {
    with onMemberChange(). */
 const fresh = structuredClone(ui);
 const resets = [];
+// One lifetime per member view, including View as and returning to the
+// same account. An old asynchronous result must never own the new view.
+let lifetime = new AbortController();
+export const memberSignal = () => lifetime.signal;
 
 export function onMemberChange(reset) { resets.push(reset); }
 
 export function forgetMemberState() {
+  lifetime.abort();
+  lifetime = new AbortController();
   Object.keys(fresh).forEach(key => { ui[key] = structuredClone(fresh[key]); });
   resets.forEach(reset => {
     try { reset(); } catch (error) { console.warn('A reset failed:', error); }

@@ -10,12 +10,13 @@
 import { fb } from '../firebase.js';
 import { data, session, ui, forgetMemberState } from '../store.js';
 import { resetDepartments } from './rosters.js';
+import { watchCoverAsks } from './cover.js';
 import { watchRequests } from './requests.js';
 import { banner, dismiss } from '../ui/banners.js';
 
 /* Cloud Functions that only read, and so still answer while viewing. */
 const READS = ['listDepartmentRoster', 'searchDepartmentCandidates', 'checkSheet'];
-const WRITES = ['setDoc', 'updateDoc', 'deleteDoc', 'runTransaction', 'writeBatch'];
+const WRITES = ['setDoc', 'updateDoc', 'deleteDoc', 'runTransaction'];
 
 let held = null; // { real, saved } while viewing: the administrator, and fb's own functions
 
@@ -41,7 +42,7 @@ function memberFor(name, real) {
   const departments = admin ? [] : rules.departmentsForLeader(name, settings) || [];
   const songs = !!rules.canEditSongs(name, {}, settings);
   const role = admin ? 'admin' : departments.length ? 'departmentLeader' : songs ? 'songEditor' : 'member';
-  return { memberId: name, memberName: name, uid: real.uid, role, roles: [role], departments, admin, mustChangePin: false };
+  return { memberId: name, memberName: name, uid: real.uid, viewOnly: true, role, roles: [role], departments, admin, mustChangePin: false };
 }
 
 /* A plain-words name for a member's role, for the picker and the banner. */
@@ -80,6 +81,7 @@ export function startViewAs(name) {
   session.member = memberFor(name, real);
   ui.me = name;
   watchRequests();
+  watchCoverAsks();
   show();
   return true;
 }
@@ -94,6 +96,7 @@ export function stopViewAs() {
   session.member = real;
   ui.me = real.memberName;
   watchRequests();
+  watchCoverAsks();
 }
 
 /* The sign-in changed underneath (signed out, another member, a refreshed

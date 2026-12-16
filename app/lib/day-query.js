@@ -5,7 +5,7 @@
    day. A weekday is the next one from today (today included); a date
    without a year is this year's, or next year's once it is more than two
    months past. `words` is the text that named the day, for bold. */
-import { addDays } from './dates.js';
+import { addDays, isCalendarDate } from './dates.js';
 
 const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
 const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
@@ -27,8 +27,7 @@ function month(word) {
 
 function validDate(year, m, d) {
   const iso = year + '-' + pad(m + 1) + '-' + pad(d);
-  const date = new Date(iso + 'T12:00:00Z');
-  return date.getUTCMonth() === m && date.getUTCDate() === d ? iso : '';
+  return isCalendarDate(iso) ? iso : '';
 }
 
 /* This year's date, or next year's once this year's is over two months past. */

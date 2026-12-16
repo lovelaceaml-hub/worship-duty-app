@@ -129,17 +129,21 @@ export function loadRoster(department, force = false) {
   if (!force && have && age < FRESH_MS) return Promise.resolve(departments.rosters[department]);
   if (!force && !have && departments.errors[department] && age < RETRY_MS) return Promise.resolve([]);
   const before = have ? JSON.stringify(departments.rosters[department]) : '';
+  const current = () => departments.loading[department] === request;
   const request = call('listDepartmentRoster', { departmentId: department }).then(result => {
+    if (!current()) return [];
     if (!result || result.departmentId !== department || !Array.isArray(result.members)) throw new Error('The roster did not load.');
     departments.rosters[department] = result.members.map(profile => normalizeProfile(profile, department)).filter(Boolean)
       .sort((a, b) => a.memberName.localeCompare(b.memberName));
     departments.errors[department] = '';
     return departments.rosters[department];
   }).catch(error => {
+    if (!current()) return [];
     // A list already on screen stays while a newer copy cannot be read.
     if (!rosterLoaded(department)) departments.errors[department] = problem(error, 'The roster did not load.');
     return roster(department);
   }).finally(() => {
+    if (!current()) return;
     departments.loadedAt[department] = Date.now();
     delete departments.loading[department];
     if (!have || JSON.stringify(roster(department)) !== before) renderSoon();
@@ -168,7 +172,7 @@ export function loadOwnProfiles(force = false) {
   if (departments.ownError && !force) return Promise.resolve([]);
   const uid = session.user ? session.user.uid : '';
   departments.ownError = '';
-  departments.ownLoading = Promise.all(DEPARTMENTS.map(async department => {
+  const request = Promise.all(DEPARTMENTS.map(async department => {
     try {
       const snapshot = await fb.getDoc(fb.doc(fb.db, 'departments', department.name, 'members', uid));
       return snapshot.exists() ? normalizeProfile(snapshot.data(), department.name) : null;
@@ -177,16 +181,20 @@ export function loadOwnProfiles(force = false) {
       throw error;
     }
   })).then(profiles => {
+    if (departments.ownLoading !== request) return [];
     departments.own = profiles.filter(Boolean);
     return departments.own;
   }).catch(error => {
+    if (departments.ownLoading !== request) return [];
     departments.own = null;
     departments.ownError = problem(error, 'Your availability did not load. Check your connection, then try again.');
     return [];
   }).finally(() => {
+    if (departments.ownLoading !== request) return;
     departments.ownLoading = null;
     renderSoon();
   });
+  departments.ownLoading = request;
   renderSoon();
-  return departments.ownLoading;
+  return request;
 }

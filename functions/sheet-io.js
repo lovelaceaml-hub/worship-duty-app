@@ -27,11 +27,10 @@ const sheetSync = require('./sheet-sync.js');
 const permissions = require('./permissions.js');
 const { serviceYear } = require('./service-year.js');
 const { canonicalName, usableMemberName, memberNameKey } = require('./names.js');
-const { pacificDate, hasStarted } = require('./time.js');
+const { pacificDate, hasStarted, isCalendarDate, DAY_MS } = require('./time.js');
 const appDocs = require('./app-docs.js');
 const { refusal } = require('./refusals.js');
 
-const DAY_MS = 24 * 3600 * 1000;
 /* More filled duties than this, blank in the Sheet at once, wait for Import now. */
 const MAX_TIMED_CLEARS = 10;
 const KEEP_DELETIONS_DAYS = 400;
@@ -93,12 +92,30 @@ function createSheetIo({ db, logger, notifier, createSheets, accountEmail, now =
     });
   }
 
+  // A newer failure may have joined this service's queue while Sheets
+  // was responding. Acknowledge only the version we actually wrote.
+  async function clearWaiting(snapshot) {
+    try {
+      await snapshot.ref.delete({ lastUpdateTime: snapshot.updateTime });
+      return true;
+    } catch (error) {
+      if (error.code === 9 || error.code === 5) return false;
+      throw error;
+    }
+  }
+
+  function combinedFields(waiting, changed) {
+    if (!waiting) return changed;
+    if (!Array.isArray(waiting.fields) || !changed) return null;
+    return [...new Set([...waiting.fields, ...changed])];
+  }
+
   /* A change made in the app goes into the Sheet's grid. Writes that came
      from the Sheet itself (the import, a generated year) carry a new
      sheetSyncedAt and are not written back. */
   async function writeBack(serviceId, before, after, existed) {
     if (after && after.sheetSyncedAt && after.sheetSyncedAt !== (existed ? before.sheetSyncedAt : undefined)) return;
-    if (after && !/^\d{4}-\d{2}-\d{2}$/.test(String(after.date || ''))) return; // no date, no row
+    if (after && !isCalendarDate(after.date)) return; // no date, no row
     const changed = existed && after ? sheetFields(before, after) : null;
     if (changed && !changed.length) return;
     const settings = await loadSettings();
@@ -109,21 +126,25 @@ function createSheetIo({ db, logger, notifier, createSheets, accountEmail, now =
     const waiting = queued.exists ? queued.data() || {} : null;
     // The cells to write: this change's, and those of a write still waiting.
     // null is the whole row: a new service, or a write queued without them.
-    const fields = waiting ? (Array.isArray(waiting.fields) && changed ? Array.from(new Set(waiting.fields.concat(changed))) : null) : changed;
+    const fields = combinedFields(waiting, changed);
     try {
       const done = waiting && after
         ? await sheetSync.writeState(sheets, after, { today: today(), only: fields })
         : await sheetSync.writeService(sheets, existed ? before : null, after, { today: today() });
-      if (waiting) await queueRef.delete();
       await forgetImportState();
       if (after && /written|added/.test(String(done))) await rememberWritten(serviceId, after, done === 'row added' ? null : fields);
+      if (waiting) await clearWaiting(queued);
       logger.info('Sheet write', { service: serviceId, done });
       await noteSheetStatus(settings, null);
     } catch (error) {
       logger.error('Sheet write failed', { service: serviceId, error: message(error) });
-      await queueRef.set(Object.assign({ at: now(), message: message(error) },
-        after ? Object.assign({ deleted: false }, fields ? { fields } : {})
-          : { deleted: true, date: String(before.date || ''), service: String(before.service || '') }));
+      await db.runTransaction(async transaction => {
+        const current = (await transaction.get(queueRef)).data();
+        const pending = combinedFields(current, fields);
+        const item = after ? { deleted: false, ...(pending && { fields: pending }) }
+          : { deleted: true, date: String(before.date || ''), service: String(before.service || '') };
+        transaction.set(queueRef, { at: now(), message: message(error), ...item });
+      });
       await noteSheetStatus(settings, error);
     }
   }
@@ -143,7 +164,7 @@ function createSheetIo({ db, logger, notifier, createSheets, accountEmail, now =
           if (/written|added/.test(String(done))) await rememberWritten(document.id, service.data() || {}, done === 'row added' ? null : only);
         }
         else if (item.date && item.service) await sheetSync.writeService(sheets, { date: item.date, service: item.service }, null, { today: today() });
-        await document.ref.delete();
+        if (!await clearWaiting(document)) waiting.add(document.id);
         await forgetImportState();
       } catch (error) {
         waiting.add(document.id);
@@ -194,7 +215,7 @@ function createSheetIo({ db, logger, notifier, createSheets, accountEmail, now =
     parsed.services = parsed.services.filter(service => String(service.date || '') >= fromDate);
     parsed.members = Array.from(new Set(parsed.services.flatMap(service => Object.values(service.assignments || {})).filter(Boolean))).sort();
     const fingerprint = crypto.createHash('sha256')
-      .update(JSON.stringify({ fromDate, services: parsed.services, members: parsed.members, waiting: Array.from(waiting).sort() }))
+      .update(JSON.stringify({ fromDate, services: parsed.services, warnings: parsed.warnings, waiting: Array.from(waiting).sort() }))
       .digest('hex');
     if (!force && !waiting.size) {
       const state = await importStateRef().get();
@@ -209,7 +230,11 @@ function createSheetIo({ db, logger, notifier, createSheets, accountEmail, now =
       db.collection('deletedServices').get()
     ]);
     const existing = {};
-    existingSnap.forEach(document => { existing[document.id] = document.data() || {}; });
+    const versions = new Map();
+    existingSnap.forEach(document => {
+      existing[document.id] = document.data() || {};
+      versions.set(document.id, document.updateTime);
+    });
     const deleted = new Map(deletedSnap.docs.map(document => [document.id, document.data() || {}]));
     // A service waiting for a Sheet write keeps the app's state until then.
     const plan = sheetLib.planMerge(parsed.services.filter(service => !waiting.has(sheetLib.svcId(service))), existing, { patchTime: false, canonical });
@@ -247,14 +272,18 @@ function createSheetIo({ db, logger, notifier, createSheets, accountEmail, now =
     const membersData = membersSnap.exists ? membersSnap.data() || {} : {};
     const listed = new Set(appDocs.memberListOf(membersData).map(canonical));
     const newMembers = sheetMembers.filter(name => usableMemberName(name) && !listed.has(name));
-    const rosters = Object.assign({}, departmentsSnap.exists ? (departmentsSnap.data() || {}).map : {});
-    let rostersChanged = false;
-    parsed.services.forEach(service => Object.entries(service.assignments || {}).forEach(([duty, name]) => {
-      const department = permissions.departmentForDuty(duty);
-      if (!name || !department || !usableMemberName(name)) return;
-      const roster = rosters[department] || (rosters[department] = []);
-      if (!roster.some(item => canonical(item) === name)) { rosters[department] = roster.concat(name).sort(); rostersChanged = true; }
-    }));
+    const priorRosters = departmentsSnap.data()?.map || {};
+    const additions = new Map();
+    for (const service of parsed.services) {
+      for (const [duty, rawName] of Object.entries(service.assignments || {})) {
+        const name = canonical(rawName);
+        const department = permissions.departmentForDuty(duty);
+        if (!name || !department || !usableMemberName(name)) continue;
+        if ((priorRosters[department] || []).some(item => canonical(item) === name)) continue;
+        if (!additions.has(department)) additions.set(department, new Set());
+        additions.get(department).add(name);
+      }
+    }
 
     // New duties in services that have not started, for one alert per member
     // (alertPlanned). The writes carry an import mark, so no service sends
@@ -274,9 +303,9 @@ function createSheetIo({ db, logger, notifier, createSheets, accountEmail, now =
       });
     });
 
-    let failed = 0;
+    let failed = 0, addedMembers = 0;
     const failedIds = new Set();
-    if (plan.creates.length || plan.updates.length || newMembers.length || rostersChanged) {
+    if (plan.creates.length || plan.updates.length || newMembers.length || additions.size) {
       // BulkWriter splits a large import into batches under Firestore's limit.
       const writer = db.bulkWriter();
       const writes = [];
@@ -285,14 +314,28 @@ function createSheetIo({ db, logger, notifier, createSheets, accountEmail, now =
         failedIds.add(reference.id);
         logger.error('importSheet: a write failed', { path: reference.path, error: message(error) });
       }));
-      const queue = (reference, value, options) => track(reference, writer.set(reference, value, options));
-      const sheetSyncedAt = at; // these changes came from the Sheet, so none is written back
-      plan.creates.forEach(item => queue(db.collection('schedule').doc(item.id), Object.assign({}, item.svc, { sheetSyncedAt })));
-      plan.updates.forEach(item => queue(db.collection('schedule').doc(item.id), Object.assign({}, item.patch, { sheetSyncedAt }), { merge: true }));
+      // Import only against the snapshot we planned from. Another device
+      // can create, change or delete a service while we read the Sheet.
+      // On a conflict, skip that document and let the next sync replan.
+      const sheetSyncedAt = at;
+      for (const { id, svc } of plan.creates) {
+        const reference = db.collection('schedule').doc(id);
+        track(reference, writer.create(reference, { ...svc, sheetSyncedAt }));
+      }
+      for (const { id, patch } of plan.updates) {
+        const reference = db.collection('schedule').doc(id);
+        const fields = { ...patch, sheetSyncedAt };
+        // update replaces whole maps. Retain duties outside the import.
+        for (const key of ['assignments', 'sheetSeen']) {
+          if (patch[key]) fields[key] = { ...existing[id][key], ...patch[key] };
+        }
+        track(reference, writer.update(reference, fields, { lastUpdateTime: versions.get(id) }));
+      }
       if (newMembers.length) {
         const memberList = db.collection('app').doc('members');
         track(memberList, db.runTransaction(async transaction => {
           const current = appDocs.memberListOf((await transaction.get(memberList)).data());
+          const before = current.length;
           const known = new Set(current.map(name => memberNameKey(canonical(name))));
           for (const name of newMembers) {
             const key = memberNameKey(name);
@@ -300,10 +343,24 @@ function createSheetIo({ db, logger, notifier, createSheets, accountEmail, now =
             current.push(name);
             known.add(key);
           }
-          transaction.set(memberList, { list: current.sort() }, { merge: true });
+          if (current.length > before) transaction.set(memberList, { list: current.sort() }, { merge: true });
+          return current.length - before;
+        }).then(count => { addedMembers = count; }));
+      }
+      if (additions.size) {
+        const reference = db.collection('app').doc('departments');
+        track(reference, db.runTransaction(async transaction => {
+          const current = (await transaction.get(reference)).data()?.map || {};
+          const map = {};
+          for (const [department, names] of additions) {
+            const list = current[department] || [];
+            const known = new Set(list.map(canonical));
+            const missing = [...names].filter(name => !known.has(name));
+            if (missing.length) map[department] = list.concat(missing).sort();
+          }
+          if (Object.keys(map).length) transaction.set(reference, { map }, { merge: true });
         }));
       }
-      if (rostersChanged) queue(db.collection('app').doc('departments'), { map: rosters }, { merge: true });
       await writer.close();
       await Promise.all(writes);
     }
@@ -323,13 +380,14 @@ function createSheetIo({ db, logger, notifier, createSheets, accountEmail, now =
     await Promise.all(Array.from(deleted.entries()).filter(([, item]) => item.date && item.date < old)
       .map(([id]) => db.collection('deletedServices').doc(id).delete().catch(() => {})));
     const result = {
-      added: plan.creates.length, updated: plan.updates.length, newMembers: newMembers.length,
+      added: plan.creates.filter(item => !failedIds.has(item.id)).length,
+      updated: plan.updates.filter(item => !failedIds.has(item.id)).length, newMembers: addedMembers,
       waiting: waiting.size, failed, held, warnings: warnings.slice(0, 20)
     };
     // A failed write leaves the fingerprint as it was, so the next check imports again.
     if (!failed && !held) await importStateRef().set({ fingerprint, at });
     // Shown in Manage: when the app last brought in the Sheet.
-    await settingsRef().set({ sheetImport: { at, added: result.added, updated: result.updated, newMembers: result.newMembers, skipped: result.warnings.length, held } }, { merge: true });
+    await settingsRef().set({ sheetImport: { at, added: result.added, updated: result.updated, newMembers: result.newMembers, warnings: warnings.length, failed, held } }, { merge: true });
     logger.info('importSheet: done', result);
     return result;
   }
@@ -397,7 +455,7 @@ function createSheetIo({ db, logger, notifier, createSheets, accountEmail, now =
       const writer = db.bulkWriter();
       const sheetSyncedAt = now();
       let failed = 0;
-      const writes = missing.map(({ id, ...service }) => writer.set(db.collection('schedule').doc(id), Object.assign(service, { sheetSyncedAt }))
+      const writes = missing.map(({ id, ...service }) => writer.create(db.collection('schedule').doc(id), Object.assign(service, { sheetSyncedAt }))
         .catch(() => { failed += 1; }));
       await writer.close();
       await Promise.all(writes);

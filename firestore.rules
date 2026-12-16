@@ -461,15 +461,43 @@ service cloud.firestore {
 
     // ---- songs ----
 
-    // Signed-in members only: song planners read and write these from the
-    // song planner. The Signal song ingest does not sign in; it reads and
-    // writes them through the songIngest function, with its own token.
+    // Members can see lists and history. Only song editors and admins
+    // correct history. Signal and the automatic recorder use server writes.
     match /songStats/{songId} {
-      allow read, write: if member();
+      allow read: if member();
+      allow write: if member() && songEditorAccount(account());
+    }
+
+    // Use the actual assignment, including a renamed presider. A list's
+    // stored presider may be out of date. Only editors plan unscheduled dates.
+    function plansSongs(id) {
+      let path = /databases/$(database)/documents/schedule/$(id);
+      return member() && (songEditorAccount(account())
+        || (exists(path) && isMe(get(path).data.get('assignments', {}).get('Presider', ''))));
+    }
+
+    function newSongList(id) {
+      let item = request.resource.data;
+      let path = /databases/$(database)/documents/schedule/$(id);
+      return item.id == id && item.date is string
+        && item.date.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
+        && id.matches(item.date + '_.+')
+        && item.get('status', 'planned') in ['draft', 'planned']
+        && item.get('sungAt', null) == null && item.songs is list
+        && (!exists(path) || (item.date == get(path).data.date
+          && item.get('serviceLabel', get(path).data.get('service', '')) == get(path).data.get('service', '')
+          && item.get('noService', false) == false));
     }
 
     match /setlists/{setlistId} {
-      allow read, write: if member();
+      allow read: if member();
+      allow create: if plansSongs(setlistId) && newSongList(setlistId);
+      allow update: if plansSongs(setlistId)
+        && resource.data.get('status', '') != 'sung'
+        && request.resource.data.get('songs', []) is list
+        && changes().hasOnly(['songs', 'glorySong', 'thanksSong', 'notes', 'presider',
+          'confirmedBy', 'confirmedAt', 'updatedAt', 'updatedBy']);
+      allow delete: if plansSongs(setlistId) && resource.data.get('status', '') != 'sung';
     }
 
     // Everything else is server-only or unused: accounts (PIN hashes and

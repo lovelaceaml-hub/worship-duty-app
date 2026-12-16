@@ -10,6 +10,12 @@ function toISO(date) {
   return date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate());
 }
 
+export function isCalendarDate(iso) {
+  if (typeof iso !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return false;
+  const date = new Date(iso + 'T12:00:00Z');
+  return Number.isFinite(date.getTime()) && date.getUTCFullYear() >= 100 && date.toISOString().slice(0, 10) === iso;
+}
+
 export function todayISO() { return pacificNow().today; }
 
 export function addDays(iso, days) {
@@ -74,7 +80,7 @@ export const monthShort = formatter({ month: 'short' });
 
 /* "9:00 AM" */
 export function clockTime(time) {
-  if (!/^\d{1,2}:\d{2}$/.test(time || '')) return '';
+  if (typeof time !== 'string' || !/^([01]?\d|2[0-3]):[0-5]\d$/.test(time)) return '';
   const [hours, minutes] = time.split(':');
   const h = Number(hours);
   return (h % 12 || 12) + ':' + minutes + ' ' + (h >= 12 ? 'PM' : 'AM');
@@ -113,7 +119,7 @@ export function wallTime(iso, time) {
 
 /* Short relative time for song history: "today", "3 weeks ago". */
 export function daysSince(iso, today = todayISO()) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso || '')) return Infinity;
+  if (!isCalendarDate(iso)) return Infinity;
   return daysBetween(iso, today);
 }
 /* Days from today until `iso`: 0 today, 1 tomorrow. */
@@ -135,6 +141,6 @@ export function relativeDay(iso, today = todayISO()) {
    or changed), with the year ("Jul 6, 2026") or the time ("Jul 6, 3:05 PM")
    when asked for. */
 export function shortStamp(at, { year = false, time = false } = {}) {
-  const parts = Object.assign({ month: 'short', day: 'numeric' }, year ? { year: 'numeric' } : {}, time ? { hour: 'numeric', minute: '2-digit' } : {});
+  const parts = Object.assign({ timeZone: TIME_ZONE, month: 'short', day: 'numeric' }, year ? { year: 'numeric' } : {}, time ? { hour: 'numeric', minute: '2-digit' } : {});
   return new Date(at).toLocaleString('en-US', parts);
 }

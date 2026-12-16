@@ -59,3 +59,15 @@ test('a swap waits for the teammate, then the leader; past once its service star
 test('a swap id is the change request id of the same duty, marked as a swap', () => {
   assert.equal(swapId('2026-10-03_morning', 'Usher #1', 5), 'swap_2026-10-03_morning_usher-1_5');
 });
+
+test('a trade closes at the earlier service, including when the return service moved', () => {
+  const swap = { status: 'accepted', svcId: '2026-10-10_morning', date: next.date, service: next.service,
+    returnSvcId: '2026-10-03_morning', returnDate: sat.date, returnService: sat.service, returnDuty: 'Usher Door' };
+  const start = new Date('2026-10-03T10:00:00-07:00');
+  assert.equal(swapStatus(swap, [sat, next], new Date(start - 1)), 'accepted');
+  assert.equal(swapStatus(swap, [sat, next], start), 'past');
+  assert.equal(isWaiting(swap, [next], start), false);
+  assert.equal(isWaiting(swap, [{ ...sat, time: '11:00' }, next], start), true);
+  assert.equal(swapStatus({ ...swap, status: 'approved' }, [sat, next], start), 'approved');
+  assert.equal(isWaiting({ ...swap, returnDuty: '' }, [sat, next], start), true);
+});
