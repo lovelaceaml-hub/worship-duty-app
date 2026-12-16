@@ -14,6 +14,8 @@
    While offline, nothing is sent: a write waits for the browser's 'online'
    event, the same signal the header's Offline status follows. */
 
+import { memberSignal, onMemberChange } from '../store.js';
+
 const SHOWN_SAVED = 1600;
 const SHOWN_FAILED = 3200;
 let active = 0, waiting = 0, failedAt = 0, fade = 0;
@@ -21,34 +23,53 @@ let state = 'idle';
 
 const offline = () => typeof navigator !== 'undefined' && navigator.onLine === false;
 
-function untilOnline() {
+function untilOnline(signal) {
   return new Promise(resolve => {
-    if (!offline()) { resolve(); return; }
-    window.addEventListener('online', function back() { window.removeEventListener('online', back); resolve(); });
+    if (!offline() || signal.aborted) { resolve(); return; }
+    function finish() {
+      window.removeEventListener('online', finish);
+      signal.removeEventListener('abort', finish);
+      resolve();
+    }
+    window.addEventListener('online', finish);
+    signal.addEventListener('abort', finish, { once: true });
   });
 }
 
-/* Run one write (`start` returns its promise) and show its progress. */
+onMemberChange(() => {
+  clearTimeout(fade);
+  active = waiting = failedAt = 0;
+  state = 'idle';
+  if (typeof document !== 'undefined') {
+    document.querySelector('.save-marker')?.remove();
+    delete document.documentElement.dataset.saving;
+  }
+});
+
+/* A queued operation belongs to the member who started it. Never replay
+   it under a different sign-in or repaint a new member's save marker. */
 export async function saving(start) {
-  if (offline()) {
+  const signal = memberSignal();
+  while (offline()) {
     waiting += 1;
     paint();
-    await untilOnline();
+    await untilOnline(signal);
+    if (signal.aborted) throw Object.assign(new Error('Your sign-in changed. The change was not sent.'), { code: 'cancelled' });
     waiting -= 1;
   }
   active += 1;
   failedAt = 0;
   paint();
   try {
-    const result = await start();
-    active -= 1;
-    paint();
-    return result;
+    return await start();
   } catch (error) {
-    active -= 1;
-    failedAt = Date.now();
-    paint();
+    if (!signal.aborted) failedAt = Date.now();
     throw error;
+  } finally {
+    if (!signal.aborted) {
+      active -= 1;
+      paint();
+    }
   }
 }
 

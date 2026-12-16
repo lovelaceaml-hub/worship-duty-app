@@ -2,22 +2,40 @@
    a service's date, time, worship name or choir song, and marking a double
    duty as OK. Duty assignments go through services/departments.js. */
 import { fb, write, problem, call } from '../firebase.js';
-import { data } from '../store.js';
+import { data, memberSignal } from '../store.js';
 import { renderSoon } from '../render.js';
 import { notice } from '../ui/banners.js';
 import { serviceId } from '../lib/services.js';
 import { doubleDuties, okPairKey } from '../lib/conflicts.js';
-import { dutyName, departmentOf } from '../config/duties.js';
+import { dutyName, departmentOf, DUTY_DEFAULTS, dutyDefault } from '../config/duties.js';
 import { canManageDepartment } from './access.js';
-import { DUTY_DEFAULTS, dutyDefault } from '../config/duties.js';
 
-/* A whole service record, as a new document. The server's bookkeeping from
-   the old document (it came from the Sheet, what the Sheet said there, it
-   was saved by the planner) does not carry over, so the server writes the
-   new one to the Sheet, and a Sheet row on the new date is read afresh. */
-function save(service) {
-  const { sheetSyncedAt, sheetSeen, planBatch, ...record } = service;
-  return write(() => fb.setDoc(fb.doc(fb.db, 'schedule', serviceId(service)), record));
+/* The local schedule can be a cached copy. Check the destination on the
+   server, and move both documents in one transaction. A retry must carry
+   the most recent assignments, never the older copy on the screen. */
+function createService(service, oldId = '') {
+  const signal = memberSignal();
+  const { date, service: label } = service;
+  const id = serviceId(service);
+  return write(() => fb.runTransaction(fb.db, async transaction => {
+    const target = fb.doc(fb.db, 'schedule', id);
+    if ((await transaction.get(target)).exists()) {
+      throw Object.assign(new Error('There is already a ' + label + ' service on that date.'), { code: 'already-exists' });
+    }
+    if (signal.aborted) throw new Error('Sign-in changed.');
+    if (!oldId) {
+      transaction.set(target, service);
+      return;
+    }
+    const original = fb.doc(fb.db, 'schedule', oldId);
+    const snapshot = await transaction.get(original);
+    if (signal.aborted) throw new Error('Sign-in changed.');
+    if (!snapshot.exists()) throw Object.assign(new Error('This service was moved or deleted.'), { code: 'not-found' });
+    // The Sheet must treat this as a new row, independent of the old date.
+    const { sheetSyncedAt, sheetSeen, planBatch, ...record } = snapshot.data();
+    transaction.set(target, { ...record, date, service: label });
+    transaction.delete(original);
+  }));
 }
 
 /* Change only the given fields, so the rules see exactly what changed (a
@@ -39,7 +57,7 @@ export async function addService(fields) {
   data.services.push(service);
   renderSoon();
   try {
-    await save(service);
+    await createService(service);
     return service;
   } catch (error) {
     data.services = data.services.filter(item => item !== service);
@@ -52,26 +70,33 @@ export async function addService(fields) {
 /* Date and service label make up the service id, so changing either moves
    the record to a new id. */
 export async function updateService(service, field, value) {
-  const before = Object.assign({}, service);
+  const signal = memberSignal();
   const oldId = serviceId(service);
-  service[field] = value;
-  const newId = serviceId(service);
+  const next = { ...service, [field]: value };
+  const newId = serviceId(next);
   if (newId !== oldId && data.services.some(item => item !== service && serviceId(item) === newId)) {
-    Object.assign(service, before);
-    notice('There is already a ' + service.service + ' service on that date.', true);
+    notice('There is already a ' + next.service + ' service on that date.', true);
     renderSoon();
-    return;
+    return false;
   }
-  renderSoon();
   try {
-    if (newId === oldId) await patch(service, { [field]: value });
+    // Keep the old card and its id together until the move commits.
+    if (newId !== oldId) await createService(next, oldId);
     else {
-      await save(service);
-      await write(() => fb.deleteDoc(fb.doc(fb.db, 'schedule', oldId)));
+      const previous = service[field];
+      service[field] = value;
+      renderSoon();
+      try { await patch(service, { [field]: value }); }
+      catch (error) {
+        if (service[field] === value) service[field] = previous;
+        throw error;
+      }
     }
+    return !signal.aborted;
   } catch (error) {
-    Object.assign(service, before);
-    notice('The change was not saved: ' + problem(error), true);
+    if (!signal.aborted) notice('The change was not saved: ' + problem(error), true);
+    return false;
+  } finally {
     renderSoon();
   }
 }

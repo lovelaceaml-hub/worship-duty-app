@@ -1,0 +1,159 @@
+/* Interleavings that ordinary click-throughs miss. Only the in-memory Firebase is used. */
+import test, { before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { startServer, launch, openPage, unlock, signIn } from './harness.mjs';
+
+let server, browser;
+before(async () => { server = await startServer(); browser = await launch(); });
+after(async () => { await browser?.close(); server?.stop(); });
+
+async function signedIn(t, member = 'B. Adam') {
+  const { page, context, errors } = await openPage(browser, server.url);
+  t.after(async () => {
+    await context.close();
+    assert.deepEqual(errors, []);
+  });
+  await unlock(page);
+  await signIn(page, member);
+  return page;
+}
+
+test('a move uses fresh assignments and cannot replace a service missing from a stale screen', async t => {
+  const page = await signedIn(t);
+  const result = await page.evaluate(async () => {
+    const { updateService } = await import('/app/services/schedule.js');
+    const { data } = await import('/app/store.js');
+    const fake = window.__fake;
+    const from = 'schedule/2026-07-18_morning';
+    const to = 'schedule/2026-07-19_morning';
+    const stale = fake.get(from);
+    const fresh = structuredClone(stale);
+    fresh.assignments.Presider = 'B. Amos';
+    fresh.sheetSeen = { Presider: 'B. Adam' };
+    fake.set(from, fresh);
+    const moved = await updateService(stale, 'date', '2026-07-19');
+    const gone = !fake.get(from);
+    const latest = fake.get(to);
+    const other = { ...fresh, time: '08:15' };
+    fake.set(from, other);
+    data.services = data.services.filter(s => s.date !== fresh.date);
+    const replaced = await updateService(latest, 'date', fresh.date);
+    return { moved, gone, assigned: latest.assignments.Presider, marker: 'sheetSeen' in latest,
+      replaced, time: fake.get(from).time, sourceRetained: !!fake.get(to) };
+  });
+  assert.deepEqual(result, { moved: true, gone: true, assigned: 'B. Amos', marker: false, replaced: false, time: '08:15', sourceRetained: true });
+});
+
+test('View as discards late administrative reads and cancels offline writes but retains shared song status', async t => {
+  const page = await signedIn(t);
+  const result = await page.evaluate(async () => {
+    const { fb, write } = await import('/app/firebase.js');
+    const { startViewAs, stopViewAs } = await import('/app/services/view-as.js');
+    const { data } = await import('/app/store.js');
+    const { feedback, loadFeedback } = await import('/app/services/feedback.js');
+    const { departments, loadRoster } = await import('/app/services/rosters.js');
+    const { saving } = await import('/app/services/saving.js');
+    const id = '2026-07-18_morning';
+    window.__fake.set('setlists/' + id, { id, status: 'planned', date: '2026-07-18' });
+    const reads = Promise.withResolvers();
+    const profiles = Promise.withResolvers();
+    const original = { getDocs: fb.getDocs, callable: fb.callable };
+    fb.getDocs = () => reads.promise;
+    fb.callable = name => name === 'listDepartmentRoster' ? () => profiles.promise : original.callable(name);
+    const notes = loadFeedback(true);
+    const roster = loadRoster('Worship', true);
+    Object.assign(fb, original);
+    Object.defineProperty(navigator, 'onLine', { configurable: true, value: false });
+    let sent = 0;
+    const queued = [write(() => ++sent), saving(() => ++sent)].map(job => job.catch(error => error.code));
+    const switched = startViewAs('B. Amos');
+    delete navigator.onLine;
+    window.dispatchEvent(new Event('online'));
+    reads.resolve({ docs: [{ id: 'old', data: () => ({ message: 'private' }) }] });
+    profiles.resolve({ data: { departmentId: 'Worship', members: [{ memberName: 'B. Adam' }] } });
+    await Promise.all([notes, roster]);
+    const snapshot = { switched, sent, results: await Promise.all(queued), list: feedback.list,
+      rosterLoaded: !!departments.rosters.Worship, status: data.setlists[id]?.status };
+    stopViewAs();
+    return { ...snapshot, restored: data.setlists[id]?.status };
+  });
+  assert.deepEqual(result, { switched: true, sent: 0, results: ['cancelled', 'cancelled'], list: null,
+    rosterLoaded: false, status: 'planned', restored: 'planned' });
+});
+
+test('two rapid notification choices preserve another device’s change and no late error follows a sign-in change', async t => {
+  const page = await signedIn(t);
+  await page.waitForFunction(async () => {
+    const { currentPrefs, prefsKnown } = await import('/app/services/notify-prefs.js');
+    currentPrefs();
+    return prefsKnown();
+  });
+  const result = await page.evaluate(async () => {
+    const { currentPrefs, savePrefs, notifyPrefs } = await import('/app/services/notify-prefs.js');
+    const { fb } = await import('/app/firebase.js');
+    const { startViewAs } = await import('/app/services/view-as.js');
+    const path = 'notifyPrefs/B. Adam';
+    window.__fake.set(path, { name: 'B. Adam', requests: false });
+    const saved = await Promise.all([savePrefs({ dutyChanges: true }), savePrefs({ reminderTime: 'morningOf' })]);
+    const record = window.__fake.get(path);
+    const late = Promise.withResolvers();
+    const original = fb.getDoc;
+    fb.getDoc = () => late.promise;
+    notifyPrefs.owner = '';
+    currentPrefs();
+    fb.getDoc = original;
+    startViewAs('B. Amos');
+    late.reject(new Error('previous member'));
+    await late.promise.catch(() => {});
+    return { saved, requests: record.requests, changed: record.dutyChanges, when: record.reminderTime,
+      owner: notifyPrefs.owner, error: notifyPrefs.error, loading: notifyPrefs.loading };
+  });
+  assert.deepEqual(result, { saved: [true, true], requests: false, changed: true, when: 'morningOf', owner: '', error: '', loading: false });
+});
+
+test('Tasks counts each cover once and keeps sent swaps visible as the decision moves to the leader', async t => {
+  const page = await signedIn(t, 'B. Amos');
+  const result = await page.evaluate(async () => {
+    const { render } = await import('/app/screens/tasks.js');
+    const { session } = await import('/app/store.js');
+    const uid = session.user.uid;
+    const fake = window.__fake;
+    const common = { date: '2026-07-18', service: 'Morning', svcId: '2026-07-18_morning', duty: 'Usher Door' };
+    const swap = { ...common, type: 'swap', status: 'pending', requesterUid: uid, name: 'B. Amos', partnerName: 'S. Leah' };
+    fake.set('requests/abc', swap);
+    fake.set('coverAsks/ask', { ...common, status: 'asking', askedUid: uid, expiresAt: Date.now() + 86400000 });
+    const read = () => {
+      const page = document.createElement('template');
+      page.innerHTML = String(render());
+      const header = key => page.content.querySelector('.tk-head[data-key=' + key + '] span')?.textContent;
+      return [header('needs'), header('partner') || '', header('waiting'), page.content.querySelectorAll('[data-swap=abc]').length];
+    };
+    const asking = read();
+    fake.remove('coverAsks/ask');
+    const outgoing = read();
+    fake.set('requests/abc', { ...swap, status: 'accepted' });
+    return [asking, outgoing, read()];
+  });
+  assert.deepEqual(result, [
+    ['Needs you · 1', 'Waiting on a teammate · 1', 'Waiting on your leader', 1],
+    ['Needs you', 'Waiting on a teammate · 1', 'Waiting on your leader', 1],
+    ['Needs you', '', 'Waiting on your leader · 1', 1]
+  ]);
+});
+
+test('the song catalog retries a failed request and shares one successful download across screens', async t => {
+  const { context, page } = await openPage(browser, server.url);
+  t.after(() => context.close());
+  let requests = 0;
+  await page.route('**/song-seed.js*', route => ++requests === 1 ? route.abort() : route.continue());
+  const result = await page.evaluate(async () => {
+    const { loadSongSeed, loadPlannerAssets } = await import('/app/presider/assets.js');
+    const first = await Promise.allSettled([loadSongSeed(), loadSongSeed()]);
+    await Promise.all([loadSongSeed(), loadPlannerAssets(), loadPlannerAssets()]);
+    return { first: first.map(r => r.status), ready: window.SONG_SEED.songs.length > 0,
+      scripts: document.querySelectorAll('script[src*="song-seed.js"]').length,
+      styles: document.querySelectorAll('link[href*="styles/presider.css"]').length };
+  });
+  assert.equal(requests, 2);
+  assert.deepEqual(result, { first: ['rejected', 'rejected'], ready: true, scripts: 1, styles: 1 });
+});

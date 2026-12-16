@@ -38,7 +38,7 @@ html[data-appearance="prism"] #view .duty-team.is-all .duty-group + .duty-group 
    row (the head stays one button for the arrow). */
 html[data-appearance="prism"] #view .duty-timeline .duty-item { position: relative; }
 html[data-appearance="prism"] #view .duty-note-button {
-  position: absolute; top: 0; left: var(--note-x, 190px); height: 48px; z-index: 2; display: grid; place-items: center;
+  position: absolute; top: 0; left: var(--note-x, 190px); z-index: 2; display: grid; place-items: center;
   width: 30px; height: 42px; min-height: 0; padding: 0; border: 0; background: none; color: var(--faint, var(--muted));
 }
 html[data-appearance="prism"] #view .duty-note-button svg { width: 15px; height: 15px; }

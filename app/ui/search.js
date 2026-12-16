@@ -17,6 +17,7 @@
    "new service" opens the New service form. Each uses the app's own path. */
 import { html, raw, esc } from '../html.js';
 import { defineActions } from '../actions.js';
+import { loadSongSeed } from '../presider/assets.js';
 import { notice } from './banners.js';
 import { problem } from '../firebase.js';
 import { data, ui, session, nameOf, readJSON, writeJSON, onMemberChange } from '../store.js';
@@ -138,12 +139,8 @@ function songs() {
 }
 function loadSongs() {
   if (songs().length || seedLoading) return;
-  seedLoading = new Promise(resolve => {
-    const script = Object.assign(document.createElement('script'), { src: 'song-seed.js?v=DEV' });
-    script.onload = () => { resolve(); if (state.sheet?.open) paint(); };
-    script.onerror = () => { seedLoading = null; resolve(); };
-    document.head.appendChild(script);
-  });
+  seedLoading = loadSongSeed().then(() => { if (state.sheet?.open) paint(); },
+    () => { seedLoading = null; });
 }
 
 /* ---- the results ---- */

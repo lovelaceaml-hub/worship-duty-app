@@ -18,7 +18,7 @@ import { atService } from './plan-cell.js';
 import { draftEmptyDuties, selectDraftScope } from './plan-fill.js';
 import { currentScope, departmentsShown, serviceById } from './scope.js';
 import { googleSheetFromUrl, SpreadsheetImportError } from '../../services/spreadsheet.js';
-import { attachmentPanel, bindAttachmentEvents, createAttachmentActions, xlsxPicker } from './plan-assistant-attachments.js';
+import { arrow, attachmentPanel, bindAttachmentEvents, createAttachmentActions, xlsxPicker } from './plan-assistant-attachments.js';
 import { prepareSongImportReview } from '../../presider/import-review.js';
 import { draftOnly } from '../../preview.js';
 import { sendRequest } from '../../services/requests.js';
@@ -41,7 +41,6 @@ const emptyState = scope => ({ scope, busy: '', error: '', announcement: '', que
 let state = null;
 let previous = null;
 
-const arrow = html`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M5 12h13m-5-5 5 5-5 5" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 /* The chevron on suggestion rows, and the header's menu, close and send icons. */
 const chevron = html`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="m9 6 6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const menuIcon = html`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M4 8h16M4 16h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`;

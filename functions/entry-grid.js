@@ -9,6 +9,7 @@
    script. Everything here is pure: it works on the 2-D arrays the Sheets API
    returns (dates as serial numbers). */
 
+const { DEFAULT_TIMES, serviceId } = require('./time.js');
 const permissions = require('./permissions.js');
 const { cleanName } = require('./names.js');
 
@@ -23,11 +24,10 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
 // The times the Sheet's script gives each service; they changed on 2026-09-12.
 const TIME_CHANGE_ISO = '2026-09-12';
 const TIMES_BEFORE = { 'Early Morning': '05:00', Morning: '09:00', Afternoon: '15:00', Evening: '20:00', Commemoration: '' };
-const TIMES_FROM = { 'Early Morning': '05:00', Morning: '10:00', Afternoon: '14:30', Evening: '19:30', Commemoration: '' };
 
 function timeFor(service, iso) {
-  const table = iso >= TIME_CHANGE_ISO ? TIMES_FROM : TIMES_BEFORE;
-  return table[service] || '';
+  const table = iso >= TIME_CHANGE_ISO ? DEFAULT_TIMES : TIMES_BEFORE;
+  return Object.hasOwn(table, service) ? table[service] : '';
 }
 
 /* Sheets counts days from 1899-12-30. */
@@ -70,7 +70,12 @@ function bannerText(sample, month, year) {
 /* One tab's values -> its columns, service rows and month banner rows. */
 function parseTab(title, values) {
   const header = (values[HEADER_ROW - 1] || []).map(cell => text(cell).toLowerCase());
-  const at = label => header.indexOf(label.toLowerCase());
+  const at = label => {
+    const key = label.toLowerCase();
+    const index = header.indexOf(key);
+    if (index !== header.lastIndexOf(key)) throw new Error('The tab "' + title + '" repeats the ' + label + ' column in row ' + HEADER_ROW + '.');
+    return index;
+  };
   const columns = { date: at('date'), service: at('service'), worship: at('worship'), duties: {} };
   if (columns.date < 0 || columns.service < 0) {
     throw new Error('The tab "' + title + '" has no Date or Service column in row ' + HEADER_ROW + '.');
@@ -102,7 +107,7 @@ function servicesFromTabs(tabs, nameMap = {}) {
   const warnings = [];
   const members = new Set();
   tabs.forEach(tab => tab.rows.forEach(row => {
-    const key = row.iso + '|' + row.service;
+    const key = serviceId(row.iso, row.service);
     if (byKey.has(key)) warnings.push('Two rows for ' + row.iso + ' ' + row.service + ' (tab ' + tab.title + ', row ' + row.row + '); the later row wins.');
     const service = {
       date: row.iso, service: row.service, worship: row.worship, time: timeFor(row.service, row.iso),
@@ -124,8 +129,15 @@ function servicesFromTabs(tabs, nameMap = {}) {
   return { services: Array.from(byKey.values()), members: Array.from(members), warnings };
 }
 
-function findRow(tab, iso, service) {
-  return tab.rows.find(row => row.iso === iso && row.service === service) || null;
+function findRow(tab, iso, service, { deleting = false } = {}) {
+  const id = serviceId(iso, service);
+  const matches = tab.rows.filter(row => row.iso === iso && serviceId(row.iso, row.service) === id);
+  if (deleting && matches.length > 1) {
+    throw new Error('More than one row for ' + iso + ' ' + service + ' in ' + tab.title + '. Resolve the duplicate before deleting.');
+  }
+  // servicesFromTabs reads the last occurrence. Edits and retries must
+  // reach the same row, including a difference in case or punctuation.
+  return matches.at(-1) || null;
 }
 
 /* Where a new service's row goes: before the first later service and before

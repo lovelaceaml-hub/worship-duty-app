@@ -157,7 +157,7 @@ export function details(service, context) {
 defineActions({
   'service-field': {
     allowed: el => el.dataset.field === 'choirSong' ? canEditSongsFor(serviceById(el.dataset.service)) : isAdmin(),
-    run: el => {
+    run: async el => {
       const service = serviceById(el.dataset.service);
       if (!service || choseOther(el)) return;
       const value = el.value.trim();
@@ -166,10 +166,14 @@ defineActions({
       if (el.dataset.field === 'date') {
         // The planner follows the service to its new month.
         if (!mayShow({ month: value.slice(0, 7) }) || !mayMove(service)) { redraw(); return; }
+        const plan = ui.plan;
         const moved = Object.assign({}, service, { date: value });
+        if (!await updateService(service, 'date', value) || ui.plan !== plan || plan.open !== el.dataset.service) return;
         if (ui.scheduleReturn?.serviceId === el.dataset.service) ui.scheduleReturn = null;
         if (ui.manageReturn?.serviceId === el.dataset.service) ui.manageReturn = null;
         Object.assign(ui.plan, { open: serviceId(moved), month: value.slice(0, 7) });
+        redraw();
+        return;
       }
       updateService(service, el.dataset.field, value);
     }

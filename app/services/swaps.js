@@ -14,8 +14,7 @@ import { serviceId } from '../lib/services.js';
 import { swapId, isWaiting } from '../lib/swaps.js';
 import { dutyName } from '../config/duties.js';
 import { moment } from '../ui/moments.js';
-
-const myUid = () => (session.user ? session.user.uid : '');
+import { personalUid as myUid } from './member-lists.js';
 
 /* The teammates who can take this duty, with the duties they could give
    in return: [{ memberUid, memberName, oneWay, returns }]. */
@@ -107,12 +106,14 @@ export function decideSwap(swap, decision) {
 
 /* Swaps waiting for this member's answer. */
 export function incomingSwaps() {
+  if (!myUid()) return [];
   return data.swaps.filter(swap => swap.partnerUid === myUid() && swap.status === 'pending' && isWaiting(swap, data.services))
     .sort((a, b) => a.createdAt - b.createdAt);
 }
 
 /* This member's own swaps still waiting. */
 export function sentSwaps() {
+  if (!myUid()) return [];
   return data.swaps.filter(swap => swap.requesterUid === myUid() && isWaiting(swap, data.services))
     .sort((a, b) => a.createdAt - b.createdAt);
 }

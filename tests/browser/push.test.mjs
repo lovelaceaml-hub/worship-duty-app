@@ -182,3 +182,44 @@ test('saved token cleanup loads Messaging even before push registration', async 
   assert.deepEqual(errors, []);
   await context.close();
 });
+
+test('signing out during View as removes the real push record', async t => {
+  const { context, page, errors } = await open();
+  t.after(() => context.close());
+  await unlock(page);
+  await signIn(page, 'B. Adam');
+  await turnOn(page);
+  const result = await page.evaluate(async () => {
+    const { startViewAs } = await import('/app/services/view-as.js');
+    const { signOut } = await import('/app/services/session.js');
+    const owner = window.__fake.get('tokens/test-push-token')?.name;
+    const switched = startViewAs('B. Amos');
+    await signOut();
+    return { owner, switched, deleted: !window.__fake.get('tokens/test-push-token') };
+  });
+  assert.deepEqual(result, { owner: 'B. Adam', switched: true, deleted: true });
+  assert.deepEqual(errors, []);
+});
+
+test('a pending push cleanup cannot hold the device or delete a later sign-in’s token', async t => {
+  const { context, page, errors } = await open();
+  t.after(() => context.close());
+  const result = await page.evaluate(async () => {
+    const { unregisterPush } = await import('/app/services/notifications.js');
+    const { fb } = await import('/app/firebase.js');
+    const late = Promise.withResolvers();
+    window.__waitForPush = late.promise;
+    localStorage.setItem('wds-fcm-token', 'old');
+    const slow = Promise.withResolvers();
+    fb.deleteDoc = () => slow.promise;
+    await unregisterPush(25);
+    const cleared = localStorage.getItem('wds-fcm-token') === null;
+    localStorage.setItem('wds-fcm-token', 'new');
+    slow.resolve();
+    late.resolve();
+    await (await import('/app/firebase.js')).ensureMessaging();
+    return { cleared, token: localStorage.getItem('wds-fcm-token'), deleted: window.__pushCalls.includes('deleteToken') };
+  });
+  assert.deepEqual(result, { cleared: true, token: 'new', deleted: false });
+  assert.deepEqual(errors, []);
+});

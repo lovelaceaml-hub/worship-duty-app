@@ -52,7 +52,7 @@ Functions (Node 22), sign-in (member name and PIN), and push notifications.
 | `styles/base.css` | The layout and structure of every screen. |
 | `styles/prism.css` | Prism, the app's look, drawn over `base.css`. It follows the device's dark mode. |
 | `permissions.js`, `permissions-data.js` | Who may do what: the rules, and the lists they read (departments, duties, default leaders). The server has identical copies in `functions/`; a test keeps them the same. |
-| `song-lib.js`, `song-seed.js` | Song counts and the song list. The Signal song ingest (the song-ingest repository) loads these two files from this folder, so keep them here and keep their behavior. It reads and writes `setlists` and `songStats` through the `songIngest` function with its own token (secret `SONG_INGEST_TOKEN`; the Mac's copy is the Keychain item `worship-duty-song-ingest`), so only signed-in members reach those collections directly. |
+| `song-lib.js`, `song-seed.js` | Song counts and the song list. The Signal song ingest (the song-ingest repository) loads these two files from this folder, so keep them here and keep their behavior. It reads and writes `setlists` and `songStats` through the `songIngest` function with its own token (secret `SONG_INGEST_TOKEN`; the Mac's copy is the Keychain item `worship-duty-song-ingest`), so the ingest runs independently of the browser rules for members. |
 | `functions/` | Cloud Functions. `index.js` only wires each one, through one `callable()` wrapper; the work is in modules by area (`accounts.js` sign-in and PINs, `notify.js` alerts, `schedule-projection.js`, `sheet-io.js`, `public-endpoints.js`, `replacements.js`, ...). Every refusal carries a reason code (`refusals.js`), which `app/lib/reasons.js` turns into plain words. |
 | `firestore.rules` | Database rules. They decide from the member's account document, as the server does. |
 | `scripts/` | Local server, build, release, and the functions deploy. |
@@ -137,7 +137,9 @@ npm run test:rules
 npm run test:browser
 ```
 
-- `check`: every module's imports and exports line up.
+- `check` verifies browser imports, exports and actions. It also checks
+  syntax and follows local CommonJS imports from `functions/index.js` to
+  find missing or unused server modules.
 - `test`: the rules in `app/lib/`, permissions, and that the Firestore rules
   know every document and duty the app writes.
 - `test:rules`: the Firestore rules themselves, on the Firestore emulator,
@@ -150,7 +152,14 @@ npm run test:browser
   change requests, assignments, the month plan and Fill, availability, invite
   links, feedback, the song planner, offline, keyboard focus,
   and the built files (`tests/browser/*.test.mjs`).
-- `npm run screenshots -- --out /tmp/shots` saves every screen.
+
+The unit tests also build a writable profile and install its service worker
+against a local copy of every Hosting file. The test fails if the worker
+misses any shipped dependency. The release guard runs against clean source
+fixtures. A checkout containing local Functions configuration still fails
+the real release guard by design.
+
+Run `npm run screenshots -- --out /tmp/shots` to save every screen.
 
 GitHub runs `check` and `build` on every push to `main` and every pull request.
 Dependabot pull requests also get focused dependency compatibility checks.
@@ -469,6 +478,13 @@ Sheet's own script copies them into "Raw Data".
   write that fails is tried again at the next import, for the cells it was
   for only, so a cell changed in the Sheet meanwhile is kept. A new row goes
   in with its values in one step, so a failure never leaves an empty row.
+  Edits and retries use the same last matching row within the Entry tab as
+  the import. A deletion waits if several rows match. Remove duplicate
+  rows in the Sheet before retrying. Repeated recognized column headings
+  must also be resolved before the app can identify the correct column.
+- If a service changes during an import, the app keeps the newer record
+  and retries on the next check. Manage reports saved services, failed
+  writes and warnings separately. A warning can cover many rows.
 - Live since 2026-10-02: the Sheet's link is set in Manage, Data and
   **Write changes to the Sheet** is on, so the app writes into the
   "2026 Entry" tab and imports from it.
@@ -515,6 +531,11 @@ Sheet's own script copies them into "Raw Data".
 - Everything else lives in Firestore: `schedule`, `app/*` (settings, members,
   leaders), `requests`, `departments/*/members` (rosters and availability),
   `setlists` and `songStats` (songs), and `feedback`.
+- The rules in this checkout allow signed-in members to read song lists
+  and counts. A presider can edit the planned list for a service currently
+  assigned to them. Administrators and song editors can plan other dates
+  and correct history. Once a list is marked sung, the app preserves that
+  list. The automatic recorder and Signal ingest use server access.
 - Server jobs on a timer: duty reminders every hour, the Sheet import every
   10 minutes, every 30 minutes the songs of each confirmed list are counted as
   sung once 3 hours have passed since its service started (a list planned

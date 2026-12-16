@@ -189,3 +189,28 @@ test('Thanks Prayer and Closing Prayer are duties only at services that have the
   assert.ok(hasDuty({ service: 'Afternoon' }, 'Closing Prayer'), 'no worship name means Sabbath Day');
   assert.ok(hasDuty({ worship: 'Prayer Week', service: 'Evening' }, 'Usher Door'));
 });
+
+test('the schedule, public feed, .ics and assignment server agree on invalid dates and unusual labels', () => {
+  const require = createRequire(import.meta.url);
+  const { serviceStart, startClock } = require('../../functions/time.js');
+  const { publicScheduleService } = require('../../functions/public-schedule.js');
+  const { buildIcsForMember } = require('../../functions/ics-lib.js');
+  const { serviceId: yearId } = require('../../functions/service-year.js');
+  const { svcId } = require('../../functions/sheet-lib.js');
+  const member = 'S. Example';
+  for (const date of ['2026-02-29', '2028-02-30', '2026-04-31', '2026-13-01', '2026-01-01-extra', null, '2028-02-29']) {
+    const service = { date, time: '10:00', service: 'Morning', assignments: { Presider: member } };
+    const valid = date === '2028-02-29';
+    assert.equal(Number.isFinite(serviceStart(service)), valid);
+    assert.equal(isUpcoming(service, new Date('2025-01-01')), valid);
+    assert.equal(!!publicScheduleService(service), valid);
+    assert.equal(buildIcsForMember([service], member, {}).includes('BEGIN:VEVENT'), valid);
+  }
+  for (const label of ['Early Morning', 'Feast (PM)', 'constructor', 'Commemoration']) {
+    const service = { date: '2026-10-03', time: ['08:00'], service: label };
+    assert.equal(serviceId(service), yearId(service.date, label));
+    assert.equal(serviceId(service), svcId(service));
+    assert.equal(startTime(service), startClock(service));
+    assert.equal(startTime(service), label === 'Early Morning' ? '05:00' : '12:00');
+  }
+});

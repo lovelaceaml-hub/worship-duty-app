@@ -39,7 +39,7 @@ const {
   profileWithPatch,
   authorizationCandidate
 } = require('./department-handlers.js');
-const { serviceStart, hasStarted } = require('./time.js');
+const { serviceStart, hasStarted, isCalendarDate, pacificDate } = require('./time.js');
 const { canonicalName, canonicalAssignments } = require('./names.js');
 const { loadNameMap } = require('./app-docs.js');
 const replacements = require('./replacements.js');
@@ -617,52 +617,49 @@ function createWorkflowHandlers(options = {}) {
      since this release. One made that way before says only source
      'manual', and counts the same, unless its service has been deleted or
      moved since (a deletedServices record). */
-  async function plannedWithoutService(candidate) {
-    const data = candidate.data;
+  async function plannedWithoutService(transaction, id, data) {
     if (data.noService === true) return true;
     if (data.noService != null || data.source !== 'manual') return false;
-    return !(await db.collection('deletedServices').doc(candidate.id).get()).exists;
+    return !(await transaction.get(db.collection('deletedServices').doc(id))).exists;
+  }
+
+  function recordable(list, today) {
+    return list.status === 'planned' && confirmedOnce(list) &&
+      isCalendarDate(list.date) && list.date >= SONG_HISTORY_FLOOR_DATE && list.date <= today &&
+      Array.isArray(list.songs) && list.songs.length > 0 &&
+      list.songs.every(id => typeof id === 'string' && id.trim() && !id.includes('/'));
   }
 
   async function recordSongHistory() {
     const nowMs = now();
+    const today = pacificDate(nowMs);
     const snapshot = await db.collection('setlists').where('status', '==', 'planned').get();
-    const candidates = snapshot.docs
-      .map(document => ({ id: document.id, data: document.data() || {} }))
-      // The floor is applied in memory, not as a Firestore inequality, so no
-      // composite index is needed. A missing or malformed date fails closed.
-      .filter(({ data }) => Array.isArray(data.songs) && data.songs.length &&
-        text(data.date) >= SONG_HISTORY_FLOOR_DATE && confirmedOnce(data));
+    // Filter in memory to avoid a composite index and reads for future services.
+    const candidates = snapshot.docs.filter(doc => recordable(doc.data(), today));
 
     let recorded = 0;
     let skipped = 0;
 
     for (const candidate of candidates) {
-      const scheduleSnapshot = await db.collection('schedule').doc(candidate.id).get();
-      let scheduleData;
-      if (scheduleSnapshot.exists) {
-        scheduleData = scheduleSnapshot.data() || {};
-        if (scheduleData.status === 'canceled' || scheduleData.status === 'cancelled') { skipped += 1; continue; }
-      } else if (await plannedWithoutService(candidate)) {
-        scheduleData = { date: candidate.data.date, service: candidate.data.serviceLabel || '' };
-      } else {
-        // Its service was deleted or moved, so it was not sung there.
-        skipped += 1;
-        continue;
-      }
-      const start = serviceStart(scheduleData);
-      if (!Number.isFinite(start) || start + THREE_HOURS_MS > nowMs) { skipped += 1; continue; }
-
       const setlistReference = db.collection('setlists').doc(candidate.id);
+      const scheduleReference = db.collection('schedule').doc(candidate.id);
       try {
-        await db.runTransaction(async transaction => {
-          const freshSnapshot = await transaction.get(setlistReference);
-          if (!freshSnapshot.exists) return;
-          const setlist = freshSnapshot.data() || {};
-          if (setlist.status === 'sung') return;
-          if (text(setlist.date) < SONG_HISTORY_FLOOR_DATE) return;
-          if (!Array.isArray(setlist.songs) || !setlist.songs.length) return;
-          if (!confirmedOnce(setlist)) return;
+        // A concurrent recording, cancellation, postponement or deletion must
+        // invalidate this decision before any song totals are changed.
+        const changed = await db.runTransaction(async transaction => {
+          const [fresh, service] = await transaction.getAll(setlistReference, scheduleReference);
+          if (!fresh.exists) return false;
+          const setlist = fresh.data();
+          if (!recordable(setlist, today) || (setlist.id && setlist.id !== candidate.id)) return false;
+          let scheduleData;
+          if (service.exists) {
+            scheduleData = service.data();
+            if (scheduleData.date !== setlist.date || ['canceled', 'cancelled'].includes(scheduleData.status)) return false;
+          } else if (await plannedWithoutService(transaction, candidate.id, setlist)) {
+            scheduleData = { date: setlist.date, service: setlist.serviceLabel || '' };
+          } else return false;
+          const start = serviceStart(scheduleData);
+          if (!Number.isFinite(start) || start + THREE_HOURS_MS > nowMs) return false;
 
           const songIds = Array.from(new Set(setlist.songs));
           const statsRefs = songIds.map(id => db.collection('songStats').doc(id));
@@ -688,9 +685,12 @@ function createWorkflowHandlers(options = {}) {
             recordedBy: 'automatic-history',
             revision: nextRevision(setlist)
           }, { merge: true });
+          return true;
         });
-        recorded += 1;
+        if (changed) recorded += 1;
+        else skipped += 1;
       } catch (error) {
+        skipped += 1;
         logger.error('recordSongHistory: transaction failed', { serviceId: candidate.id, error: String(error) });
       }
     }

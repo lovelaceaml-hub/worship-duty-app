@@ -394,6 +394,11 @@ test('the song planner shows how often songs were sung, adds a song and confirms
   await songAt(2);
   // The arrow keys on a grip move that song one place, and it keeps focus.
   await grips.last().focus();
+  const rapid = await page.evaluate(() => ['ArrowUp', 'ArrowDown'].map(key => {
+    document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+    return document.activeElement.dataset.index;
+  }));
+  assert.deepEqual(rapid, ['1', '2'], 'focus follows the same song even before the next frame');
   await page.keyboard.press('ArrowUp');
   await songAt(1);
   await page.keyboard.press('ArrowDown');

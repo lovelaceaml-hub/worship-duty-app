@@ -21,7 +21,9 @@ function copyRepo() {
   cpSync(path.join(repo, '.github/functions-pinned.txt'), path.join(dir, '.github/functions-pinned.txt'));
   cpSync(path.join(repo, 'functions'), path.join(dir, 'functions'), {
     recursive: true,
-    filter: src => !src.includes(path.sep + 'node_modules') && !src.endsWith(path.sep + 'test')
+    // Never copy a developer's private configuration into the test fixtures.
+    filter: src => !src.includes(path.sep + 'node_modules') && !src.endsWith(path.sep + 'test') &&
+      !path.basename(src).startsWith('.env') && path.basename(src) !== '.runtimeconfig.json'
   });
   return dir;
 }
@@ -39,9 +41,15 @@ function edit(root, file, change) {
   writeFileSync(p, change(readFileSync(p, 'utf8')));
 }
 
-test('main as it is passes the source guard', () => {
-  const r = run(['functions-source'], repo);
-  assert.equal(r.code, 0, r.out);
+test('the deployable source passes the guard and local configuration stays outside Git', () => {
+  const tracked = spawnSync('git', ['ls-files', '--', 'functions/.env*', 'functions/.runtimeconfig.json'], { cwd: repo, encoding: 'utf8' });
+  assert.equal(tracked.status, 0, tracked.stderr);
+  assert.equal(tracked.stdout, '', 'Private Functions configuration must stay out of Git');
+  const root = copyRepo();
+  try {
+    const r = run(['functions-source'], root);
+    assert.equal(r.code, 0, r.out);
+  } finally { rmSync(root, { recursive: true, force: true }); }
 });
 
 test('the LV Zion sender functions are refused by name in every mode', () => {
@@ -85,11 +93,15 @@ test('a .env parameter, process.env, any secret, a hook or a .env file is refuse
     edit(root, 'firebase.json', s => s.replace('"source": "functions"', '"source": "functions", "predeploy": "echo hi"'));
     assert.notEqual(run(['functions-source'], root).code, 0);
   } finally { rmSync(root, { recursive: true, force: true }); }
-  root = copyRepo();
-  try {
-    writeFileSync(path.join(root, 'functions/.env.lv-zion-duties'), 'A=1\n');
-    assert.notEqual(run(['functions-source'], root).code, 0);
-  } finally { rmSync(root, { recursive: true, force: true }); }
+  for (const file of ['.env.lv-zion-duties', '.runtimeconfig.json']) {
+    root = copyRepo();
+    try {
+      writeFileSync(path.join(root, 'functions', file), 'A=1\n');
+      const r = run(['functions-source'], root);
+      assert.notEqual(r.code, 0);
+      assert.match(r.out, /holds \.env or \.runtimeconfig\.json/);
+    } finally { rmSync(root, { recursive: true, force: true }); }
+  }
 });
 
 test('the npx shim runs only the checked backend command', () => {

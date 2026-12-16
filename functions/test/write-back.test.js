@@ -439,3 +439,80 @@ test('a new service whose row cannot be written leaves no empty row, however oft
     assert.equal(docs['sheetQueue/2026-10-10_morning'], undefined);
   });
 });
+
+test('an import cannot replace a concurrent create or undo an edit or deletion', async () => {
+  await onOctober1(async () => {
+    const path = 'schedule/2026-10-03_morning';
+    for (const change of ['create', 'edit', 'delete']) {
+      const docs = { 'app/settings': structuredClone(writing['app/settings']) };
+      if (change !== 'create') docs[path] = morning({ Presider: 'B. Dan' });
+      const { functions, db, sent } = loadIndex(docs, { sheets: sheet() });
+      const original = db.bulkWriter;
+      db.bulkWriter = () => {
+        if (change === 'delete') delete docs[path];
+        else docs[path] = morning({ Presider: 'B. Caleb' });
+        return original();
+      };
+      await functions.scheduledSheetSync.run({});
+      assert.deepEqual(docs[path], change === 'delete' ? undefined : morning({ Presider: 'B. Caleb' }), change);
+      const { added, updated, failed } = docs['app/settings'].sheetImport;
+      assert.deepEqual({ added, updated, failed }, { added: 0, updated: 0, failed: 1 });
+      assert.equal(docs['sheetImport/state'], undefined, 'retry on the next scheduled check');
+      assert.equal(sent.length, 0, 'no alerts for rejected writes');
+    }
+  });
+});
+
+test('an import merges concurrent member and department additions, counting only its own additions', async () => {
+  await onOctober1(async () => {
+    const docs = { 'app/settings': structuredClone(writing['app/settings']) };
+    const { functions, db } = loadIndex(docs, { sheets: sheet() });
+    const original = db.bulkWriter;
+    db.bulkWriter = () => {
+      docs['app/members'] = { list: ['B. Adam', 'B. Ezra'] };
+      docs['app/departments'] = { map: { Worship: ['B. Ezra'], Media: ['B. Dan'] } };
+      return original();
+    };
+    await functions.scheduledSheetSync.run({});
+    assert.deepEqual(docs['app/members'].list, ['B. Adam', 'B. Ezra', 'S. Leah']);
+    assert.deepEqual(docs['app/departments'].map, {
+      Worship: ['B. Adam', 'B. Ezra'], Media: ['B. Dan'], 'Usher Sisters': ['S. Leah']
+    });
+  });
+});
+
+test('a retry cannot erase a later queued change while the Sheet is responding', async () => {
+  await onOctober1(async () => {
+    const id = '2026-10-03_morning';
+    const queue = 'sheetQueue/' + id;
+    const docs = { ...writing, ['schedule/' + id]: morning({ Presider: 'S. Hannah', 'Usher Door': 'S. Grace' }),
+      [queue]: { at: 1, fields: ['Usher Door'] } };
+    const sheets = sheet();
+    const original = sheets.write;
+    sheets.write = async changes => {
+      await original(changes);
+      docs[queue] = { at: 2, fields: ['Presider'] };
+    };
+    const { functions } = loadIndex(docs, { sheets });
+    await functions.scheduledSheetSync.run({});
+    assert.deepEqual(docs[queue], { at: 2, fields: ['Presider'] });
+    assert.equal(docs['schedule/' + id].assignments.Presider, 'S. Hannah');
+    sheets.write = original;
+    await functions.scheduledSheetSync.run({});
+    assert.equal(docs[queue], undefined);
+    assert.equal(sheets.tab('2026 Entry')[3][3], 'S. Hannah');
+  });
+});
+
+test('two failing writes for the same service retain both fields for the next retry', async () => {
+  const sheets = sheet();
+  const queue = 'sheetQueue/2026-10-03_morning';
+  const docs = { ...writing };
+  sheets.write = async () => {
+    docs[queue] = { at: 1, fields: ['Usher Door'] };
+    throw new Error('Offline');
+  };
+  const { functions } = loadIndex(docs, { sheets });
+  await functions.onScheduleWrite.run(write(morning({}), morning({ Presider: 'S. Hannah' })));
+  assert.deepEqual(docs[queue].fields.sort(), ['Presider', 'Usher Door']);
+});

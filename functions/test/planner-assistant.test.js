@@ -269,6 +269,8 @@ test('AI questions use scoped upcoming services and mask assignment names before
     assert.equal(context.signedInMember, 'MEMBER_2');
     assert.deepEqual(context.schedule, ['2026-07-18 Morning 09:00 · Presider MEMBER_1']);
     assert.equal(context.access.canDraftDuties, true);
+    assert.ok(context.access.dutiesTheyCanEdit.includes('Opening Prayer'));
+    assert.ok(context.access.dutiesTheyCanEdit.includes('Thanks Prayer'));
     assert.equal(schema.type, 'object');
     assert.equal(schema.additionalProperties, false);
     return { answer: 'MEMBER_1 is the presider.', action: 'draft', date: '2026-07-18', service: 'Morning', duty: 'Closing Prayer' };
@@ -598,4 +600,24 @@ test('conversation history loads the last three days, notes are kept, and older 
   await ask({ kind: 'question', question: 'Which Passover songs did you suggest last month?' }, usher);
   assert.equal(contexts[1].archive.length, 1);
   assert.match(contexts[1].archive[0], /^\[Mon, Jun 1, 2026, 11:00 AM\] Member: Which songs for Passover\?/);
+});
+
+test('CSV keeps quoted tabs, escaped quotes and newlines, and TSV preserves an empty leading column', () => {
+  const csv = 'Date,Service,Duty,Member\r\n7/18/26,Morning,Presider,"A\t""quoted""\nname"';
+  assert.equal(delimitedRows(csv)[0].memberName, 'A\t"quoted"\nname');
+  const tsv = '\uFEFF\tDate\tService\tDuty\tMember\n\t7/18/26\tMorning\tPresider\tA. Member';
+  const [row] = delimitedRows(tsv);
+  assert.deepEqual([row.date, row.service, row.duty, row.memberName], ['2026-07-18', 'Morning', 'Presider', 'A. Member']);
+  assert.throws(() => delimitedRows(csv.slice(0, -1)), /incomplete/);
+});
+
+test('wide tables reject duplicate duties after normalizing their aliases', () => {
+  assert.throws(() => delimitedRows('Date,Service,Opening Prayer,Sermon\n7/18/26,Morning,A,B'), /repeats a duty/);
+});
+
+test('the limit counts assignments across columns and excludes banners and headings', () => {
+  const header = 'July 2026\nDate,Service,Sermon,Presider\n';
+  const row = '7/18/26,Morning,A,B\n';
+  assert.equal(delimitedRows(header + row.repeat(60)).length, 120);
+  assert.throws(() => delimitedRows(header + row.repeat(60) + '7/18/26,Evening,C,'), /120 assignments/);
 });

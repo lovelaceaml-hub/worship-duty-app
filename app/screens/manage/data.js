@@ -21,7 +21,9 @@ function lastImportLine() {
   const last = lastSheetImport();
   if (!last || !last.at) return '';
   const changes = [plural(last.added || 0, 'service') + ' added', (last.updated || 0) + ' updated'];
-  if (last.skipped) changes.push(plural(last.skipped, 'row') + ' skipped');
+  if (last.failed) changes.push(plural(last.failed, 'write') + ' failed');
+  const warnings = last.warnings ?? last.skipped; // older imports stored warning counts as skipped
+  if (warnings) changes.push(plural(warnings, 'warning'));
   // Many filled duties blank in the Sheet at once are not cleared by the
   // timed import; Import now clears them.
   const held = last.held ? ' ' + plural(last.held, 'filled duty', 'filled duties') + ' are blank in the Sheet and were kept. Press Import now to clear them.' : '';

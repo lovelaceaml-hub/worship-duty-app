@@ -2,13 +2,12 @@
    administrators (permissions.js canEditSongs). Song history, and song lists
    for dates with no Presider duty, are for song editors and administrators. */
 import { data } from '../store.js';
+import { serviceId } from '../lib/services.js';
 import { canEditSongsFor } from '../services/access.js';
 
-function withPresider(setlist) {
-  const service = data.services.find(item => item.date === setlist.date &&
-    String(item.service || '').toLowerCase() === String(setlist.serviceLabel || setlist.service || '').toLowerCase());
-  const presider = (service && service.assignments && service.assignments.Presider) || setlist.presider || '';
-  return Object.assign({}, service || {}, setlist, { presider });
+function scheduledService(list) {
+  const id = list.id || serviceId({ date: list.date, service: list.serviceLabel || list.service });
+  return data.services.find(item => serviceId(item) === id);
 }
 
 /* Whether this member may change a list. A list counted as sung is history:
@@ -16,7 +15,9 @@ function withPresider(setlist) {
    correct a song's history in History). */
 export function canEdit(setlistOrService) {
   if (setlistOrService && setlistOrService.status === 'sung') return false;
-  return !!setlistOrService && canEditSongsFor(withPresider(setlistOrService));
+  if (!setlistOrService) return false;
+  const service = scheduledService(setlistOrService);
+  return canEditSongsFor({ presider: service?.assignments?.Presider || '' });
 }
 
 export function canManageSongs() {
