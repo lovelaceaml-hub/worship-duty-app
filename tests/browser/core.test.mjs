@@ -608,23 +608,23 @@ test('a song editor with no Presider duty sees a clear empty Home, and history d
   await table.locator('.guide-filter-on').waitFor({ state: 'detached' });
   await page.setViewportSize({width:390, height:796});
   await sort.waitFor();
-  const strip = page.locator('#song-root .stats-strip');
   for (const [px, expectedRows] of [[16,1],[32,5]]) {
     await page.evaluate(px => { document.documentElement.style.fontSize = px + 'px'; }, px);
-    // A viewport resize can replace the planner in the next frame. Wait
-    // for the new container query and measure screen coordinates, since
-    // offsetTop can be relative to different containing blocks.
-    await page.waitForFunction(({px, flow}) => {
+    // Live updates can replace the strip between Playwright calls. Read
+    // the current visible layout and its rectangles in the same frame.
+    const sample = await page.waitForFunction(({px, flow}) => {
       const strip = document.querySelector('#song-root .stats-strip');
-      return innerWidth === 390 && parseFloat(getComputedStyle(document.documentElement).fontSize) === px &&
-        strip && getComputedStyle(strip).gridAutoFlow === flow;
+      if (!strip || !strip.offsetHeight || innerWidth !== 390 ||
+          parseFloat(getComputedStyle(document.documentElement).fontSize) !== px ||
+          getComputedStyle(strip).gridAutoFlow !== flow) return false;
+      const cells = [...strip.querySelectorAll('.stat')].map(c => c.getBoundingClientRect());
+      if (!cells.length || cells.some(rect => !rect.height || !rect.width)) return false;
+      return { cells: cells.length, rows: new Set(cells.map(c => Math.round(c.top))).size,
+        scroll: strip.scrollWidth > strip.clientWidth };
     }, {px, flow:expectedRows === 1 ? 'column' : 'row'}, {timeout:5000});
-    const measures = await strip.evaluate(el => {
-      const cells = [...el.querySelectorAll('.stat')];
-      const rows = new Set(cells.map(c => Math.round(c.getBoundingClientRect().top)));
-      return [cells.length, rows.size, el.scrollWidth > el.clientWidth];
-    });
-    assert.deepEqual(measures, [5,expectedRows,false], 'no stranded or scrolling statistics at ' + px + 'px');
+    assert.deepEqual(await sample.jsonValue(), {cells:5, rows:expectedRows, scroll:false},
+      'no stranded or scrolling statistics at ' + px + 'px');
+    await sample.dispose();
   }
   assert.deepEqual(errors, []);
   await context.close();
