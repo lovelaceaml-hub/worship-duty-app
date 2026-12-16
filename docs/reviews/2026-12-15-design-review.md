@@ -16,6 +16,20 @@ Open the [fictional phone comparison](https://lv-zion-duties--phone-review-63c53
 
 Decisions and the last opened page are stored in the current browser for this preview origin and pair of builds. Saved edits apply to that page in After only. There is no account sync or automatic submission. Copy the review before switching devices, clearing storage, closing a private session, or letting the temporary Hosting channel expire. A new pair of app builds starts a new review. A page decision never authorizes a release.
 
+### Phone and desktop comparison
+
+The phone and desktop captures show the same fictional Requests example. The adjustment panel here illustrates a requested design change. It is separate from the Approve button inside the sample.
+
+| Previous viewer | Page review | Adjust a specific button |
+| --- | --- | --- |
+| ![Previous phone comparison](../design/redesign-2026-12/reviewer/previous-375.png) | ![Phone viewer with review progress and decisions](../design/redesign-2026-12/reviewer/review-375.png) | ![The reviewer highlights a sample button and adds a note](../design/redesign-2026-12/reviewer/adjust.png) |
+
+| Previous desktop viewer | Desktop page review |
+| --- | --- |
+| ![Original desktop viewer](../design/redesign-2026-12/reviewer/previous-1280.png) | ![Desktop layout with review actions](../design/redesign-2026-12/reviewer/review-1280.png) |
+
+On December 16 the [reviewer checks](https://github.com/lovelaceaml-hub/worship-duty-app/actions/runs/49904062955) passed in Chromium, Firefox and WebKit. The first WebKit run flagged overflow on resize at 320px. The viewer now observes the comparison row and the test waits for its measured width to settle. The updated preview served the same embedded app payload as the previous viewer. The 35 decisions are scoped to its fingerprint `5209b688f264`.
+
 ## How to try the examples
 
 1. In **Requests**, choose a replacement in either pane. Switch views and approve. The same sample request should disappear in both. Use **Reset** to restore it. Try **Long names** and **Crowded**.
