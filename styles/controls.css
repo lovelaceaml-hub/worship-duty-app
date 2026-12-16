@@ -97,8 +97,20 @@
 :root[data-appearance="prism"] #song-root .guide-other-date:has([data-act="song-other-open"]) { background: none; box-shadow: none; border: 0; padding: 0; margin: 0; }
 :root[data-appearance="prism"] #song-root [data-act="song-other-open"] { display: flex; align-items: center; gap: 8px; min-height: var(--action-size); }
 :root[data-appearance="prism"] #song-root :is(.guide-prep,.guide-slot-songs) .icon-button { height: 44px; width: 44px; min-width: 44px; }
-:root[data-appearance="prism"] #song-root .stats-strip { display: flex; flex-wrap: wrap; overflow: visible; }
-:root[data-appearance="prism"] #song-root .stat { flex: 1 0 4.75rem; min-width: 0; overflow-wrap: anywhere; }
+/* Keep the five history measures together. When enlarged labels run out
+   of space, use one aligned label/value pair per line. */
+:root[data-appearance="prism"] #song-root .stats-strip {
+  grid-auto-columns: minmax(0,1fr); overflow: visible; scroll-snap-type: none;
+}
+:root[data-appearance="prism"] #song-root .stat { min-width: 0; overflow-wrap: anywhere; }
+@container (max-width: 18rem) {
+  :root[data-appearance="prism"] #song-root .stats-strip { grid-auto-flow: row; }
+  :root[data-appearance="prism"] #song-root .stat {
+    flex-direction: row; justify-content: space-between; gap: 12px; padding: 8px 12px; text-align: left;
+  }
+  :root[data-appearance="prism"] #song-root .stat + .stat { border-left: 0; border-top: 1px solid var(--line); }
+  :root[data-appearance="prism"] #song-root .stat-value { flex-shrink: 0; }
+}
 :root[data-appearance="prism"] #song-root .svc-card { padding: 12px 16px; }
 :root[data-appearance="prism"] #song-root .svc-meta { margin: 4px 0 8px; }
 :root[data-appearance="prism"] #song-root .guide-slot .guide-label { white-space: normal; }
