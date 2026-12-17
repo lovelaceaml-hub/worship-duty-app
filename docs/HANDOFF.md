@@ -2,28 +2,11 @@
 
 The deployed Hosting commit is available in the [live release record](https://lv-zion-duties.web.app/release.json). For backend versions, use the [Functions drift reports](https://github.com/lovelaceaml-hub/worship-duty-app/actions/workflows/functions-drift.yml). The dated notes below describe earlier releases.
 
-## December 16, 2026 detailed and mobile reviewer
+## December 17, 2026 compact layout release
 
-Use [the shared viewer](reviews/2026-12-15-design-review.md#review-one-page-at-a-time) at any screen size. Live pages and original gallery captures keep distinct decisions because their comparisons have different baselines. The existing live review fingerprint is unchanged. Both layouts share the same page records. The reader decodes per-item adjustments and labels earlier gallery decisions. The test database accepts exactly the 40 additional gallery IDs and bounded pin data. No production settings changed.
+[PR #103](https://github.com/lovelaceaml-hub/worship-duty-app/pull/103) implements the [approved design](reviews/2026-12-17-compact-revision.md#approved-design-target). All 35 page decisions are resolved across reviews `5209b688f264` and `7fe746c67458`. The user authorized a Hosting-only deployment separately from the eight final approvals. The production source must match commit `7f95b58` throughout the Hosting file list. No change to the backend, rules or Sheet configuration is required.
 
-## December 16, 2026 choice of layout
-
-The [review controls](reviews/2026-12-15-design-review.md#review-one-page-at-a-time) distinguish Keep Before, Keep After and an adjustment to either version. In the direct reader, inspect `keep` on each approval and `basis` on each revision request. Existing approvals and old adjustment notes refer to After. The same comparison fingerprint preserves local and synced decisions. Only the dedicated test database rules support these new choices.
-
-## December 16, 2026 page review
-
-Start with [DESIGN-LOCK.md](../DESIGN-LOCK.md). It separates the requested visual constraints from per-page approvals and release authorization. The phone preview is temporary. Keep the stable review record and verify its version and access before a new round.
-
-The [page-by-page reviewer](reviews/2026-12-15-design-review.md#private-feedback-in-firebase) uses the separate fictional phone channel. Read synced decisions with `node tests/design/read-review.mjs` on the signed-in project machine. The offline build still works without Firebase. Page approvals are design feedback only. Keep the proposal off production pending explicit release approval.
-
-## December 15, 2026 layout proposal, awaiting review
-
-The [interactive design review](reviews/2026-12-15-design-review.md)
-compares the deployed app with the proposed layouts on
-`design/compact-controls`. Both panes use the fake SDK. The branch is
-excluded from Firebase preview deployment. Keep it off production until
-Anthony has reviewed the design and authorized release. There are no
-changes to the backend, Sheet integration or data model.
+For future reviews, use [DESIGN-LOCK.md](../DESIGN-LOCK.md), the [page review workflow](reviews/2026-12-15-design-review.md) and the [test record](reviews/2026-12-17-compact-revision.md#verification-and-hosting). Check live release metadata before preparing a new comparison. Protect old decisions and keep new proposals on the sample-data channel.
 
 ## December 15, 2026 Hosting update, PR #95
 
