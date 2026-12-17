@@ -40,7 +40,20 @@ The [review sync checks](https://github.com/lovelaceaml-hub/worship-duty-app/act
 
 ### Phone and desktop comparison
 
-The phone and desktop captures show the same fictional Requests example. The adjustment panel here illustrates a requested design change. It is separate from the Approve button inside the sample.
+The first pair shows the same fictional request in both reviewer layouts at 375px. The second pair shows the full-page gallery and the item editor. Use **Keep Before** or **Keep After** in the outer bar to record a design decision. The Approve button inside the example answers only the fictional request.
+
+| Detailed on a phone | Mobile on the same phone |
+| --- | --- |
+| ![Detailed with always visible settings](../design/redesign-2026-12/reviewer/detailed-narrow.png) | ![Mobile with compact options](../design/redesign-2026-12/reviewer/mobile-narrow.png) |
+
+| Original gallery with desktop captures | Several adjustments on one page |
+| --- | --- |
+| ![The earlier full page gallery](../design/redesign-2026-12/reviewer/gallery-desktop.png) | ![Adjust text and action layout by item](../design/redesign-2026-12/reviewer/multi-edit.png) |
+
+The [current verification run](https://github.com/lovelaceaml-hub/worship-duty-app/actions/runs/49954071129) includes both layouts, two-way switching at 23 display widths, targeted edits, version-specific notes and the separate gallery checklist. In additional checks, both browser contexts received the same saved choices after refresh. The test identity and its decisions were removed. All 219 hosted PNGs matched the source bytes. All 160 pairs rendered in a Chromium walkthrough with the original captures.
+
+#### Earlier iterations
+
 
 | Previous viewer | Page review | Adjust a specific button |
 | --- | --- | --- |
@@ -86,7 +99,7 @@ The [Apple button guidance](https://developer.apple.com/design/human-interface-g
 
 ## Screen and interaction inventory
 
-The navigator exposes 35 starting states. A section can also have tabs, dialogs, filters and states reached by interaction. The existing 39-state screenshot walkthrough counts some of those separately. The two inventories overlap. For instance, the menu, an expanded past duty, the active View as banner, the Help page about Little and sharing after song confirmation are reached by interaction here.
+The live navigator exposes 35 starting states. Gallery has 40 independently identified comparisons from the earlier builds. A section can also have tabs, dialogs, filters and states reached by interaction. The existing 39-state screenshot walkthrough counts some of those separately. The two inventories overlap. For instance, the menu, an expanded past duty, the active View as banner, the Help page about Little and sharing after song confirmation are reached by interaction here.
 
 **Role key** · M includes signed-in members, P includes eligible presiders, L includes department leaders, A is the administrator. Role, feature and assignment guards inside the app remain authoritative. The demo accounts are S. Leah (M), M. Ruth (P), S. Grace (L) and B. Adam (A). The protected PIN example uses B. Silas.
 
@@ -210,10 +223,11 @@ npm install --prefix "$D/tools" --no-fund --no-audit esbuild@0.27.4
 NODE_PATH="$D/tools/node_modules" node tests/design/build.mjs "$D/before" "$D/Worship-Duty-Design.html"
 ```
 
-Use [the design workflow](../../.github/workflows/design-review.yml) for the three full browser jobs. Each job installs the corresponding Playwright browser, builds the offline comparison, then runs the following commands with the matching engine name. The first test exercises the reviewer, including mobile controls, blocked storage and clipboard fallback. The second exercises the embedded application.
+Use [the design workflow](../../.github/workflows/design-review.yml) for the three full browser jobs. Each job installs the corresponding Playwright browser, builds the offline comparison, then runs the following commands with the matching engine name. The feedback test exercises mobile controls, blocked storage and clipboard fallback. The workspace test covers the layout switch and item editor. The matrix exercises the embedded application.
 
 ```bash
 node tests/design/feedback.test.mjs "$D/Worship-Duty-Design.html" chromium "$D/results/chromium"
+node tests/design/workspace.test.mjs "$D/Worship-Duty-Design.html" chromium "$D/results/chromium"
 node tests/design/matrix.mjs "$D/Worship-Duty-Design.html" chromium "$D/results/chromium"
 ```
 
