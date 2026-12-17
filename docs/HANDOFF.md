@@ -4,7 +4,9 @@ The deployed Hosting commit is available in the [live release record](https://lv
 
 ## December 17, 2026 compact layout release
 
-[PR #103](https://github.com/lovelaceaml-hub/worship-duty-app/pull/103) implements the [approved design](reviews/2026-12-17-compact-revision.md#approved-design-target). All 35 page decisions are resolved across reviews `5209b688f264` and `7fe746c67458`. The user authorized a Hosting-only deployment separately from the eight final approvals. The production source must match commit `7f95b58` throughout the Hosting file list. No change to the backend, rules or Sheet configuration is required.
+[Production](https://lv-zion-duties.web.app/) was published as `r1797549240645` from [`de62af5`](https://github.com/lovelaceaml-hub/worship-duty-app/commit/de62af5865af4487a3e617f844dc307cb675a937) on December 17, 2026. The [Hosting-only release](https://github.com/lovelaceaml-hub/worship-duty-app/actions/runs/50179915929) passed. All 192 static files matched the release build. The calendar feed returned HTTP 200. The [release record](reviews/2026-12-17-compact-revision.md#production-verification) includes verification, fallback and cleanup.
+
+[PR #103](https://github.com/lovelaceaml-hub/worship-duty-app/pull/103) implements the [approved design](reviews/2026-12-17-compact-revision.md#approved-design-target). All 35 page decisions are resolved across reviews `5209b688f264` and `7fe746c67458`. The user authorized a Hosting-only deployment separately from the eight final approvals. The production source matched commit `7f95b58` throughout the Hosting file list. No change to the backend, rules or Sheet configuration is required.
 
 For future reviews, use [DESIGN-LOCK.md](../DESIGN-LOCK.md), the [page review workflow](reviews/2026-12-15-design-review.md) and the [test record](reviews/2026-12-17-compact-revision.md#verification-and-hosting). Check live release metadata before preparing a new comparison. Protect old decisions and keep new proposals on the sample-data channel.
 
