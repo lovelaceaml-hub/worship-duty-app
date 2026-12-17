@@ -1,8 +1,16 @@
 # Worship Duty compact layout review
 
-December 17, 2026. Preview only. The [design lock](../../DESIGN-LOCK.md) defines the visual identity, data boundaries and release process.
+December 17, 2026. Design approved and release authorized. The [design lock](../../DESIGN-LOCK.md) defines the visual identity, data boundaries and release process.
 
 [Eight revisions on a phone](https://lv-zion-duties--phone-review-63c532ab-ocs3wllh.web.app/?layout=mobile&review=compact) · [Eight revisions in Detailed](https://lv-zion-duties--phone-review-63c532ab-ocs3wllh.web.app/?layout=detailed&review=compact) · [All 35 examples](https://lv-zion-duties--phone-review-63c532ab-ocs3wllh.web.app/?layout=detailed&source=live) · [Previous round](https://lv-zion-duties--phone-review-63c532ab-ocs3wllh.web.app/previous.html)
+
+## Approved design target
+
+The first round resolved 27 pages in favor of After. The follow-up integrates the five requested changes and restores the three earlier layout choices. The final review covers the eight rows in the table below, all **Keep After** for comparison `7fe746c67458`, at 390px with standard text, light appearance and the fictional administrator. This resolves all 35 page decisions across both rounds. The earlier review remains a separate record.
+
+The approval source is the completed review export supplied on December 17. The eight choices were saved via the authenticated reviewer and verified by direct readback. The separate instruction to merge and deploy authorizes this release. Private comments and reviewer identities stay out of the repository.
+
+The approved implementation is [7f95b58](https://github.com/lovelaceaml-hub/worship-duty-app/commit/7f95b58e09bf28a68bc294a7e4155d0526380403). Its Git trees are `1299cdb0d4c321bf9162299fa914d8d2702e52db` for app and `21c14d49051d566fceeb500e2c1ac2392e63a0b0` for styles. The original screenshots and the approved review fingerprint are the references for future visual comparisons. Keep the interactive reviewer and sample SDK out of Hosting releases.
 
 ## How to review
 
@@ -69,4 +77,4 @@ node tests/design/read-review.mjs 7fe746c67458
 node tests/design/read-review.mjs 5209b688f264
 ```
 
-For a rebuild, follow [the isolated build procedure](2026-12-15-design-review.md#rebuild-the-isolated-file) with the exact Before commit. Preserve the archived viewer bytes separately. Use a fresh output directory and check the gallery digest. Restore the archived HTML as `previous.html` at the same level as `index.html` so both can use the same relative `gallery/` paths. Keep the Firebase CLI config and temporary files outside that directory. The review build must use the restricted test-project configuration and fake app SDKs. Deploy only the dedicated Hosting channel with `--no-authorized-domains`. Verify the served bytes, the active revision in each viewer, private readback, the production release and the expiry. Do not merge or publish to production without separate release authorization.
+For a rebuild, follow [the isolated build procedure](2026-12-15-design-review.md#rebuild-the-isolated-file) with the exact Before commit. Preserve the archived viewer bytes separately. Use a fresh output directory and check the gallery digest. Restore the archived HTML as `previous.html` at the same level as `index.html` so both can use the same relative `gallery/` paths. Keep the Firebase CLI config and temporary files outside that directory. The review build must use the restricted test-project configuration and fake app SDKs. Deploy only the dedicated Hosting channel with `--no-authorized-domains`. Verify the served bytes, the active revision in each viewer, private readback, the production release and the expiry. A future design revision requires its own release authorization.
