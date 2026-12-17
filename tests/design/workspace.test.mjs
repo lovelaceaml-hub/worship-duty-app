@@ -47,7 +47,7 @@ try {
     await p.screenshot({path:join(folder,tag+'.png')});
   };
   const layout=async name=>{
-    await tap('[data-layout="'+name+'"]');
+    await tap('#layout [data-layout="'+name+'"]');
     assert.equal(await p.locator('body').getAttribute('data-layout'),name);
   };
   const geometry=async(width,height)=>{
