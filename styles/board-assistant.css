@@ -65,3 +65,11 @@ html[data-appearance="prism"] .little-go .countdown-fill { background: color-mix
   html[data-appearance="prism"] .little-note { animation: none; }
   html[data-appearance="prism"] .feedback-button.assistant-launch, html[data-appearance="prism"] .feedback-button.assistant-launch.is-snapping { transition: none; }
 }
+
+html[data-appearance="prism"] #view .little-placement-row {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr)); gap: 8px;
+}
+html[data-appearance="prism"] #view .little-placement-row select {
+  min-height: var(--action-size); width: 100%; min-width: 0; padding: 4px 8px;
+  font-size: .875rem; border-radius: var(--r-pill); color: var(--ink); background: var(--pill);
+}

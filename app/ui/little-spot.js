@@ -1,11 +1,31 @@
-/* Little has a reserved phone tab slot and uses free space beside the
-   desktop header tools when available. It can be dragged anywhere: on release it
-   springs to the nearer side and keeps its height. The spot is kept on this
-   device as a side and a fraction of the free height (0 at the top, 1 at the
-   bottom), so turning the phone or resizing the window keeps it sensible.
-   The sheep moves with transform only (the `translate` property). */
-
+/* Little floats outside navigation by default. Its position and placement
+   are stored on this device. Drag to the navigation bar to dock it, or use
+   Settings to choose a placement. */
 const KEY = 'wds-little-spot';
+const MODE = 'wds-little-placement';
+
+let memoryMode = null;
+let memorySpot;
+
+export function littlePlacement() {
+  if (memoryMode !== null) return memoryMode;
+  try {
+    const mode = localStorage.getItem(MODE);
+    return ['floating', 'bar', 'hidden'].includes(mode) ? mode : 'floating';
+  } catch { return 'floating'; }
+}
+
+export function setLittlePlacement(mode) {
+  if (!['floating', 'bar', 'hidden'].includes(mode)) return;
+  memoryMode = mode;
+  memorySpot = null;
+  try {
+    localStorage.setItem(MODE, mode);
+    localStorage.removeItem(KEY);
+  } catch { /* Storage may be unavailable. */ }
+  window.dispatchEvent(new Event('little-placement'));
+}
+
 const LIFT = 6;          // px of movement before a press becomes a drag
 const LONG_PRESS = 550;  // ms
 const DOUBLE_TAP = 280;  // ms
@@ -31,6 +51,7 @@ export function snapSpot(x, y, box) {
 /* ---- Stored spot ---- */
 
 function readSpot() {
+  if (memorySpot !== undefined) return memorySpot;
   try {
     const spot = JSON.parse(localStorage.getItem(KEY));
     if (spot && (spot.edge === 'left' || spot.edge === 'right') && spot.y >= 0 && spot.y <= 1) return { edge: spot.edge, y: spot.y };
@@ -39,6 +60,7 @@ function readSpot() {
 }
 
 function saveSpot(spot) {
+  memorySpot = spot;
   try {
     if (spot && !(spot.edge === 'right' && spot.y >= 1)) localStorage.setItem(KEY, JSON.stringify(spot));
     else localStorage.removeItem(KEY);
@@ -114,17 +136,17 @@ export function floatSheep(button, { onTap, onMenu, onMove }) {
     if (button.hidden || press?.dragging || !button.isConnected) return;
     if (!button.offsetWidth) return;
     const { box } = measure(button);
-    // The default phone position has a reserved slot in the tab bar.
-    // An explicitly moved sheep still follows the saved edge and height.
+    // A saved floating position follows the nearest edge and relative height.
     const spot = readSpot();
     const tabs = document.querySelector('nav.tabs');
-    const docked = !spot && shown(tabs) && getComputedStyle(tabs).position === 'fixed';
+    const docked = littlePlacement() === 'bar' && shown(tabs) && getComputedStyle(tabs).position === 'fixed';
     const to = spotPoint(spot, box);
     if (docked) {
-      const first = tabs.querySelector('.tab:not([hidden])');
-      const slot = (first || tabs).getBoundingClientRect();
-      to.y = slot.top + (slot.height - button.offsetHeight) / 2;
-    } else if (!spot && shown(tabs) && getComputedStyle(tabs).position === 'sticky') {
+      const slot = tabs.getBoundingClientRect();
+      const safe = safeInsets();
+      to.x = slot.right - safe.right - button.offsetWidth - 8;
+      to.y = slot.top + (slot.height - safe.bottom - button.offsetHeight) / 2;
+    } else if (littlePlacement() === 'bar' && !spot && shown(tabs) && getComputedStyle(tabs).position === 'sticky') {
       // Only use the header slot when the actual tab and tool boxes fit.
       const tools = document.querySelector('.header-tools')?.getBoundingClientRect();
       const nav = tabs.getBoundingClientRect();
@@ -178,7 +200,7 @@ export function floatSheep(button, { onTap, onMenu, onMove }) {
     }
     event.preventDefault();
     const { box } = measure(button);
-    set(clamp(press.ox + dx, box.minX, box.maxX), clamp(press.oy + dy, box.minY, box.maxY));
+    set(clamp(press.ox + dx, box.minX, box.maxX), clamp(press.oy + dy, box.minY, window.innerHeight - button.offsetHeight));
   });
 
   function release(event) {
@@ -188,10 +210,24 @@ export function floatSheep(button, { onTap, onMenu, onMove }) {
     press = null;
     if (was.long) quietUntil = performance.now() + 500;
     if (!was.dragging) return;
+    if (event.type === 'pointercancel') {
+      button.classList.remove('is-dragging');
+      place();
+      return;
+    }
+    const released = { ...point };
     quietUntil = performance.now() + 500;
     button.classList.remove('is-dragging');
     const { box } = measure(button);
-    saveSpot(snapSpot(point.x, point.y, box));
+    const tabs = document.querySelector('nav.tabs');
+    const rect = shown(tabs) ? tabs.getBoundingClientRect() : null;
+    const inBar = rect && getComputedStyle(tabs).position === 'fixed' &&
+      event.clientY >= rect.top;
+    if (inBar) setLittlePlacement('bar');
+    else {
+      setLittlePlacement('floating');
+      saveSpot(snapSpot(released.x, released.y, box));
+    }
     place({ animate: true });
   }
   button.addEventListener('pointerup', release);

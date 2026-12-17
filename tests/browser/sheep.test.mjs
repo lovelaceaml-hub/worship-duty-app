@@ -195,7 +195,7 @@ async function dragSheep(page, to) {
   return scrolled;
 }
 
-test('Little starts in its own slot in the bar, drags to a side, and stays there', async t => {
+test('Little floats outside the bar, drags to a side, and stays there', async t => {
   const server = await startServer('.');
   t.after(server.stop);
   const browser = await launch();
@@ -205,12 +205,12 @@ test('Little starts in its own slot in the bar, drags to a side, and stays there
   await signIn(page, 'B. Adam');
   await page.waitForFunction(() => document.querySelector('.assistant-launch')?.dataset.alert === 'x');
 
-  // Little shares the tab bar without covering a tab or a duty.
+  // Little starts above the tab bar.
   const start = await layout(page);
   assert.equal(Math.round(start.width - start.sheep.right), 12, '12px from the right edge');
-  assert.ok(start.sheep.y >= start.bar.y, 'in the bar');
+  assert.ok(start.sheep.bottom <= start.bar.y, 'outside the bar');
   const tabs = await page.locator('nav.tabs .tab:visible').evaluateAll(all => all.map(tab => tab.getBoundingClientRect()).map(r => [r.left, r.right]));
-  assert.ok(tabs.at(-1)[1] <= start.sheep.x, 'the sheep has its own target');
+  assert.ok(tabs.at(-1)[1] <= start.width);
 
   // A tap opens the chat.
   const chat = page.locator('#schedule-assistant-dialog');
@@ -238,7 +238,7 @@ test('Little starts in its own slot in the bar, drags to a side, and stays there
   assert.equal(Math.round(high.width - high.sheep.right), 12, 'snapped to the right edge');
   await dragSheep(page, { x: 40, y: 845 });
   const low = await layout(page);
-  assert.ok(low.sheep.bottom <= low.bar.y, 'stays above the bar');
+  assert.ok(low.sheep.y >= low.bar.y, 'dragging into the bar docks Little');
 
   // It is remembered after a reload.
   await dragSheep(page, { x: 30, y: 300 });
@@ -286,7 +286,7 @@ test('a moved Little opens the chat on a tap, and a double tap puts it back; the
   assert.equal(await chat.evaluate(dialog => dialog.open), false);
   const back = await layout(page);
   assert.equal(Math.round(back.width - back.sheep.right), 12);
-  assert.ok(back.sheep.y >= back.bar.y);
+  assert.ok(back.sheep.bottom <= back.bar.y);
   assert.equal(await page.evaluate(() => localStorage.getItem('wds-little-spot')), null);
 
   // A long press (or the context-menu key) opens the chat too; nowhere offers Move Little.

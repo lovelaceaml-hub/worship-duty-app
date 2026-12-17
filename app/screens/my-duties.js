@@ -159,38 +159,20 @@ function draftItem() {
   return item && (draft.busy || canAsk(item)) ? item : null;
 }
 
-/* Each reason chip writes a short line at the start of the note, which the
-   member can keep, change or add to. "Other" leaves the note to them. */
-const REASONS = [
-  ['Traveling', 'I will be traveling.'],
-  ['Work', 'I have work at that time.'],
-  ['Not feeling well', 'I am not feeling well.'],
-  ['Other', '']
-];
-
-function withReason(note, reason) {
-  let rest = String(note || '');
-  REASONS.forEach(([, line]) => { if (line && rest.startsWith(line)) rest = rest.slice(line.length).trimStart(); });
-  const line = (REASONS.find(([name]) => name === reason) || [])[1] || '';
-  return line ? line + (rest ? ' ' + rest : '') : rest;
-}
-
 function sheetMarkup(item, draft) {
   const key = requestKey(item);
   const department = item.department ? item.department.name : 'your department';
   return html`<form class="request-sheet" data-act="request-send" data-key="${key}" data-service="${serviceId(item.service)}" data-duty="${item.duty}">
     <span class="sheet-grabber" aria-hidden="true"></span>
-    <h2 class="sheet-title" id="request-sheet-title">Can't make ${dutyName(item.duty)}?</h2>
+    <h2 class="sheet-title" id="request-sheet-title" tabindex="-1" autofocus>Can't make ${dutyName(item.duty)}?</h2>
     <p class="sheet-sub">${longDate(item.service.date)} · ${item.service.service} · ${serviceClock(item.service)}</p>
-    <p class="sheet-label" id="request-reason-label">Reason</p>
-    <div class="reason-chips" role="group" aria-labelledby="request-reason-label">
-      ${REASONS.map(([name]) => html`<button type="button" class="reason-chip" data-act="request-reason" data-reason="${name}" aria-pressed="${draft.reason === name}">${name}</button>`)}
-    </div>
     <label class="sr-only" for="request-note">Add a note for your leader (optional)</label>
-    <textarea id="request-note" class="sheet-note" data-input="request-note" rows="3" maxlength="500" placeholder="Add a note for your leader (optional)">${draft.note}</textarea>
+    <textarea id="request-note" class="sheet-note" data-input="request-note" rows="2" maxlength="500" placeholder="Note to your leader (optional)">${draft.note}</textarea>
     <p class="sheet-hint">${department} leaders find someone else. You stay on this duty until they answer.</p>
-    <button type="submit" class="sheet-send"${draft.busy ? ' disabled' : ''}>${draft.busy ? 'Sending…' : 'Send request'}</button>
-    <button type="button" class="sheet-cancel" data-act="request-cancel" data-key="${key}">Cancel</button>
+    <div class="action-pair">
+      <button type="button" class="ghost sheet-cancel" data-act="request-cancel" data-key="${key}"${draft.busy ? ' disabled' : ''}>Cancel</button>
+      <button type="submit" class="primary sheet-send"${draft.busy ? ' disabled' : ''}>${draft.busy ? 'Sending…' : 'Send request'}</button>
+    </div>
   </form>`;
 }
 
@@ -209,7 +191,7 @@ function drawSheet() {
   const key = requestKey(item);
   syncSheet(sheetMarkup(item, ui.requestDraft), {
     label: 'request-sheet-title',
-    focus: '.reason-chip',
+    focus: '#request-sheet-title',
     dismiss: () => { if (!ui.requestDraft?.busy) closeDraft(); },
     returnFocus: () => document.querySelector('#view [data-act="request-open"][data-key="' + CSS.escape(key) + '"]')
   });
@@ -501,7 +483,7 @@ function waiting(duties) {
 
 const mineIn = (current, within) => dutiesOf(ui.me, data.services.filter(service => isCurrent(service) === current && within(service)));
 
-/* The My Duty tab (schedule/calendar.js), within the dates from..to: on the week or month that
+/* The My Duty tab (schedule/calendar.js), within the dates from..to: on the month that
    holds today, what is waiting; the duty cards, then the ones served; then
    the member's past change requests, the changes since their last visit,
    recent updates and the availability link. `empty` stands in for a list
@@ -600,18 +582,10 @@ defineActions({
     run: el => goTo('songs', { service: el.dataset.service })
   },
   'request-open': el => {
-    ui.requestDraft = { owner: ui.me, key: el.dataset.key, note: '', reason: '', busy: false };
+    ui.requestDraft = { owner: ui.me, key: el.dataset.key, note: '', busy: false };
     redraw();
   },
   'request-cancel': () => { if (!ui.requestDraft?.busy) closeDraft(); },
-  'request-reason': el => {
-    const draft = ui.requestDraft;
-    if (!draft || draft.busy) return;
-    draft.reason = draft.reason === el.dataset.reason ? '' : el.dataset.reason;
-    draft.note = withReason(draft.note, draft.reason);
-    redraw();
-    if (draft.reason === 'Other') document.getElementById('request-note')?.focus();
-  },
   'request-note': el => { if (ui.requestDraft) ui.requestDraft.note = el.value; },
   'request-send': {
     allowed: form => {

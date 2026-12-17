@@ -52,6 +52,7 @@ function chooseCollection(gallery) {
   for (const f of versions) f.hidden=gallery;
   if(location.protocol.startsWith('http') && !location.search.includes('oobCode')) {
     const url=new URL(location.href);
+    url.searchParams.delete('page');
     if(gallery) url.searchParams.set('source','gallery');
     else url.searchParams.delete('source');
     history.replaceState(null,'',url);
@@ -106,6 +107,9 @@ function setupWorkspace() {
   };
   const last=read('last');
   if(archivePages.length && layoutQuery.get('source')==='gallery') return read('last-gallery')||{key:'shot-'+archivePages[0].id};
+  const page=layoutQuery.get('page');
+  if(page && !archiveMap.has(page) && keys.includes(page) && (!focusRound||revisionPages.includes(page))) return {key:page};
+  if(focusRound) return read('last-revision')||{key:revisionPages[0]};
   if(layoutQuery.get('source')==='live') return read('last-live')||{key:'requests'};
   return last;
 }

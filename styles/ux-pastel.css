@@ -46,14 +46,18 @@ html[data-appearance="prism"] :is(.account-initials, .profile-initials, .serving
 }
 
 /* Settings: Your color. */
-html[data-appearance="prism"] .pastel-swatches { display: grid; grid-template-columns: repeat(4, 44px); justify-content: space-between; gap: 8px; max-width: 292px; padding: 12px 16px 8px; }
-@media (min-width: 540px) {
-  html[data-appearance="prism"] .pastel-swatches { grid-template-columns: repeat(8, 44px); max-width: 468px; }
+html[data-appearance="prism"] .pastel-swatches {
+  display: grid; grid-template-columns: repeat(8, minmax(0, 44px)); gap: 0; padding: 8px 10px 0;
 }
 html[data-appearance="prism"] #view .pastel-swatch {
-  width: 44px; height: 44px; min-height: 44px; padding: 0; border: 5px solid var(--surface); border-radius: 50%; background: var(--pc); cursor: pointer;
+  justify-self: center; width: min(100%, 44px); height: 44px; grid-template-columns: 100%; min-height: 44px; padding: 0; border: 0;
+  display: grid; place-items: center; border-radius: 50%; background: transparent; cursor: pointer;
 }
-html[data-appearance="prism"] #view .pastel-swatch[aria-checked="true"] { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--pc-dot); }
+html[data-appearance="prism"] #view .pastel-swatch::before {
+  content: ""; width: min(32px, calc(100% - 8px)); aspect-ratio: 1; border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--pc-dot) 45%, transparent); background: var(--pc);
+}
+html[data-appearance="prism"] #view .pastel-swatch[aria-checked="true"]::before { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--pc-dot); }
 
 /* A service time's dot, before "Morning · 9:00 AM". */
 
@@ -152,13 +156,11 @@ html[data-appearance="prism"] #view .duty-timeline .duty-item { margin: 0; }
 html[data-appearance="prism"] .duty-tl-day > .duty-tl-cards { padding-bottom: 0; }
 html[data-appearance="prism"] .duty-tl-row + .duty-tl-row { margin-top: 4px; }
 /* The gap above a day, with the line running through it. */
-html[data-appearance="prism"] .duty-tl-day.gap-small { padding-top: 6px; }
-html[data-appearance="prism"] .duty-tl-day.gap-mid { padding-top: 14px; }
-html[data-appearance="prism"] .duty-tl-day.gap-wide { padding-top: 30px; }
+html[data-appearance="prism"] .duty-tl-day:not(.gap-none) { padding-top: var(--gap-h); }
 html[data-appearance="prism"] .duty-tl-day:not(.gap-none)::before { content: ""; position: absolute; top: 0; left: 19.5px; width: 1px; height: calc(var(--gap-h, 0px) + 1px); background: var(--line); }
-html[data-appearance="prism"] .duty-tl-day.gap-small { --gap-h: 6px; }
-html[data-appearance="prism"] .duty-tl-day.gap-mid { --gap-h: 14px; }
-html[data-appearance="prism"] .duty-tl-day.gap-wide { --gap-h: 30px; }
+html[data-appearance="prism"] .duty-tl-day.gap-small { --gap-h: 4px; }
+html[data-appearance="prism"] .duty-tl-day.gap-mid { --gap-h: 8px; }
+html[data-appearance="prism"] .duty-tl-day.gap-wide { --gap-h: 12px; }
 html[data-appearance="prism"] .duty-tl-rail { margin-top: 3px; }
 /* A feast day: colored. A week of prayer or preaching: lighter. */
 html[data-appearance="prism"] .duty-tl-day.is-feast .duty-tl-box { border-color: transparent; background: var(--pastel-rose); }
