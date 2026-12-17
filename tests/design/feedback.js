@@ -5,14 +5,22 @@ const keys = Object.keys(screens);
 const current = () => $('#screen').value;
 const title = key => screens[key][0];
 const decisions = new Map();
-const labels = { approved:'Approved', change:'Changes', pending:'To review' };
+// Old approvals always meant the proposed version. Preserve their wire value until edited.
+const labels = {before:'Keep Before',after:'Keep After',change:'Adjust',pending:'To review'};
+const versionName=side=>side==='before'?'Before':'After';
+let basis='after';
+const basisIndex=()=>basis==='before'?0:1;
+const adjustmentSide=row=>row?.basis==='before'?'before':'after';
 const fields = ['size','theme','type','role','scenario'];
 const options = ['spacing','font','corners'];
 const context = () => Object.fromEntries(fields.map(id => [id, $('#'+id).value]));
 const hasOption = (id, value) => [...$('#'+id).options].some(o => o.value === value);
 const active = () => [...$('#screen').options].filter(o=>!o.hidden).map(o=>o.value);
 const pending = key => !decisions.has(key);
-const state = key => decisions.get(key)?.kind || 'pending';
+const state = key => {
+  const kind=decisions.get(key)?.kind;
+  return kind==='approved'?'after':kind||'pending';
+};
 let cloud, editing = false, undo = null, pointing = '', selectedElement;
 
 function storageWarning() {
@@ -31,7 +39,7 @@ function write(id, value) {
 }
 function loadDecision(key) {
   const row = read(key);
-  if (!row || !['approved','change'].includes(row.kind)) return decisions.delete(key);
+  if (!row || !['before','after','approved','change'].includes(row.kind)) return decisions.delete(key);
   decisions.set(key, row);
 }
 function restoreContext(saved) {
@@ -50,7 +58,7 @@ function details(row) {
   const names={spacing:'Spacing',font:'Text',corners:'Buttons'};
   const changes = options.filter(id=>row[id] && hasOption(id,row[id])).map(id=>
     names[id] + ' · ' + [...$('#'+id).options].find(o=>o.value===row[id]).textContent);
-  return [changes.join(', '), row.point && 'Item: ' + row.point, row.comment].filter(Boolean).join('\n');
+  return ['Adjust '+versionName(row.basis), changes.join(', '), row.point && 'Item: ' + row.point, row.comment].filter(Boolean).join('\n');
 }
 
 function updateReview(ready = document.body.dataset.ready === current()) {
@@ -60,13 +68,13 @@ function updateReview(ready = document.body.dataset.ready === current()) {
   $('#progress').title = 'Review ' + done + ' of ' + keys.length + ' pages and copy feedback';
   for (const el of document.querySelectorAll('[data-screen],#screen option')) {
     const id = el.dataset.screen || el.value;
-    const mark = {approved:'✓',change:'✎'}[state(id)];
+    const mark = {before:'Before',after:'After',change:'✎'}[state(id)];
     if (el.dataset.screen) {
       if (mark) el.dataset.state = mark;
       else delete el.dataset.state;
       el.setAttribute('aria-label', title(id)+' · '+labels[state(id)]);
     } else {
-      const label = (mark ? mark+' ' : '') + title(id);
+      const label = title(id) + (mark ? ' · '+mark : '');
       if (el.textContent !== label) el.textContent = label;
     }
   }
@@ -76,13 +84,22 @@ function updateReview(ready = document.body.dataset.ready === current()) {
   $('#receipt').textContent = undo?.message || '';
   $('#undo').hidden = !undo;
   $('#undo').setAttribute('aria-label',undo ? 'Undo review of '+title(undo.key) : 'Undo');
+  for(const b of document.querySelectorAll('[data-keep]')) {
+    const side=b.dataset.keep;
+    const hidden=mode!=='both' && mode!==side;
+    b.textContent=hidden ? 'View '+versionName(side) : labels[side];
+    b.setAttribute('aria-pressed',String(state(key)===side));
+    b.disabled=!ready;
+  }
   $('#adjust span').textContent = state(key)==='change' ? 'Edit' : 'Adjust';
-  $('#approve').textContent = mode==='before' ? 'View After' :
-    pending(key) ? 'Approve & next' : active().some(pending) ? 'Next pending' : 'See review';
-  $('#approve').disabled = $('#adjust').disabled = !ready;
+  $('#adjust').setAttribute('aria-pressed',String(state(key)==='change'));
+  $('#adjust').disabled=!ready;
   $('#prev').disabled = active()[0]===key;
   $('#next').disabled = active().at(-1)===key;
-  $('#new .caption b').textContent = editing || state(key)==='change' ? 'After · Adjustments' : 'After';
+  const adjusted=editing ? basis : state(key)==='change' ? adjustmentSide(decisions.get(key)) : null;
+  for(const [id,side] of [['old','before'],['new','after']]) {
+    $('#'+id+' .caption b').textContent=versionName(side)+(adjusted===side?' · Adjusted':'');
+  }
 }
 
 function visit(key, saved, keepReceipt=false) {
@@ -94,7 +111,7 @@ function visit(key, saved, keepReceipt=false) {
     $('#role').value='B. Adam';
     $('#scenario').value='normal';
   }
-  if (mode==='before') mode='both';
+  if (keepReceipt) mode='both';
   if (document.body.classList.contains('settings-open')) $('#extras').click();
   window.scrollTo(0,0);
   navigate(key);
@@ -115,17 +132,20 @@ function record(key,row) {
 }
 function decide(kind, extra={}) {
   const key=current();
-  const message = (kind==='approved' ? 'Approved' : kind ? 'Changes saved' : 'Reopened') + ' · ' + title(key);
+  const message = (kind==='change' ? 'Adjust '+versionName(extra.basis) :
+    kind ? 'Kept '+versionName(kind) : 'Reopened') + ' · ' + title(key);
   undo={key, previous:decisions.get(key), settings:context(), message};
   record(key,kind && {kind,...context(),...extra});
   if(kind) nextPending(true);
 }
 $('#prev').onclick=()=>visit(active()[active().indexOf(current())-1]);
 $('#next').onclick=()=>visit(active()[active().indexOf(current())+1]);
-$('#approve').onclick=()=>{
-  if (mode==='before') return $('[data-mode="after"]').click();
-  if (pending(current())) decide('approved');
-  else nextPending();
+for (const b of document.querySelectorAll('[data-keep]')) b.onclick=()=>{
+  const side=b.dataset.keep;
+  if(mode!=='both' && mode!==side) return $('[data-mode="'+side+'"]').click();
+  if(state(current())===side) return nextPending();
+  if(state(current())==='change' && !confirm('Replace your adjustment note and keep the original '+versionName(side)+' layout?')) return;
+  decide(side);
 };
 $('#reopen').onclick=()=>decide(null);
 $('#undo').onclick=()=>{
@@ -135,17 +155,23 @@ $('#undo').onclick=()=>{
   visit(key,settings);
 };
 
-// Approximate live alternatives in After only. Never insert notes or saved values into CSS.
+// Preview edits only on their chosen starting version. Never inject user text into CSS.
 function draft() {
-  return {spacing:$('#spacing').value, font:$('#font').value, corners:$('#corners').value,
+  return {basis,spacing:$('#spacing').value, font:$('#font').value, corners:$('#corners').value,
     comment:$('#comment').value.trim(), point:pointing};
 }
 function previewEdits() {
-  const d = versions[1].contentDocument;
+  const change = editing ? draft() : decisions.get(current());
+  for(const [i,frame] of versions.entries()) {
+    const side=i ? 'after' : 'before';
+    stylePane(frame.contentDocument,side===adjustmentSide(change) ? change||{} : {});
+  }
+  $('#save').disabled = !canSave();
+}
+function stylePane(d,row) {
   if (!d?.getElementById('sample-theme')) return;
   let css=d.getElementById('review-edits');
   if (!css) {css=d.createElement('style'); css.id='review-edits'; d.head.append(css);}
-  const row = (editing ? draft() : decisions.get(current())) || {};
   const fontScale = row.font==='large' ? 1.125 : row.font==='small' ? .9375 : 1;
   d.documentElement.style.fontSize = Number($('#type').value)*fontScale+'px';
   const tight = row.spacing==='tight';
@@ -157,7 +183,6 @@ function previewEdits() {
     row.corners && `:is(button.primary,button.ghost,.duty-pill,.button-row button,.reason-chips button,.svc-main,button[type="submit"]) {border-radius:${radius}px!important}`,
     '[data-review-item] {outline:3px solid #9962de!important;outline-offset:2px}'
   ].filter(Boolean).join('\n');
-  $('#save').disabled = !canSave();
 }
 function markPoint(label='', el) {
   selectedElement?.removeAttribute('data-review-item');
@@ -175,7 +200,7 @@ function aim(on) {
   $('#aim').hidden=!on;
   $('#pick').setAttribute('aria-pressed', on);
   $('#pick').textContent=on?'Cancel selection':pointing?'Reselect':'Point to an item';
-  $('#point').textContent=on?'Tap the item in After.':pointing;
+  $('#point').textContent=on?'Tap the item in '+versionName(basis)+'.':pointing;
   $('#unpin').hidden=on || !pointing;
   $('#save').disabled=on || !canSave();
   $('#comment').placeholder = pointing ? 'What should change about this item?' : 'What would you change?';
@@ -185,7 +210,7 @@ $('#pick').onclick=()=>{
   if (!$('#aim').hidden) $('#aim').scrollIntoView({block:'nearest'});
 };
 $('#aim').onclick=e=>{
-  const frame=versions[1], r=frame.getBoundingClientRect();
+  const frame=versions[basisIndex()], r=frame.getBoundingClientRect();
   const x=(e.clientX-r.left)/r.width, y=(e.clientY-r.top)/r.height;
   const node=frame.contentDocument.elementFromPoint(x*frame.clientWidth,y*frame.clientHeight);
   if (!node) return;
@@ -205,13 +230,31 @@ function setEdits(row={}) {
   aim(false);
   previewEdits();
 }
+function selectBasis(side) {
+  if (basis!==side) markPoint(); // A pin belongs to one pane, even if its text matches.
+  basis=side;
+  versions[basisIndex()].parentElement.append($('#aim'));
+  for(const b of document.querySelectorAll('[data-basis]'))
+    b.setAttribute('aria-pressed',String(b.dataset.basis===side));
+  aim(false);
+  size();
+  updateReview();
+  previewEdits();
+}
+for (const b of document.querySelectorAll('[data-basis]')) b.onclick=()=>selectBasis(b.dataset.basis);
 function editMode(on) {
   editing=on;
   cloud?.editing(on);
   document.body.classList.toggle('editing',on);
   $('#editor').hidden=!on;
   $('#edit-title').textContent='Adjust · '+title(current());
-  if (on) setEdits(decisions.get(current()));
+  if (on) {
+    const saved=decisions.get(current());
+    const side=state(current())==='change' ? adjustmentSide(saved)
+      : mode==='both' ? (state(current())==='before'?'before':'after') : mode;
+    selectBasis(side);
+    setEdits(saved);
+  }
   else {markPoint();aim(false);previewEdits();}
   size();
   updateReview();
@@ -243,8 +286,8 @@ function node(tag, text, kind) {
 }
 function renderList() {
   const list=$('#checklist'), filter=$('#filter').value;
-  $('#totals').replaceChildren(...['approved','change','pending'].map(kind=>
-    node('span',keys.filter(k=>state(k)===kind).length+' '+(kind==='change'?'to revise':labels[kind].toLowerCase()),kind)));
+  $('#totals').replaceChildren(...['before','after','change','pending'].map(kind=>
+    node('span',keys.filter(k=>state(k)===kind).length+' '+({before:'before',after:'after',change:'to revise',pending:'to review'})[kind],kind)));
   list.replaceChildren();
   for (const [name,entries] of Object.entries(groups)) {
     const matching=Object.keys(entries).filter(k=>filter==='all'||state(k)===filter);
@@ -270,7 +313,7 @@ function renderList() {
 }
 function report() {
   const rows=['Worship Duty · Design review '+revision,'Page decisions only. Production release requires separate approval.'];
-  for(const kind of ['change','approved','pending']) {
+  for(const kind of ['before','after','change','pending']) {
     const batch=keys.filter(k=>state(k)===kind);
     rows.push('',labels[kind]+' ('+batch.length+')');
     for (const key of batch) {
