@@ -36,5 +36,13 @@ try {
   assert.equal((await get(ref(owner,path))).val().comment,change.comment);
   await assertFails(remove(ref(owner,path)));
   await assertSucceeds(set(ref(owner,path),{seq:3,kind:'pending',savedAt:serverTimestamp()}));
+  for(const kind of ['before','after']) {
+    await assertSucceeds(set(ref(owner,root+'/'+(kind==='before'?'my':'home')),{...decision,kind}));
+  }
+  await assertFails(set(ref(owner,path),{...decision,seq:4,kind:'before',basis:'after'}));
+  await assertFails(set(ref(owner,path),{...change,seq:4,basis:'unknown'}));
+  await assertSucceeds(set(ref(owner,path),{...change,seq:4,basis:'before'}));
+  assert.equal((await get(ref(owner,path))).val().basis,'before');
+  await assertSucceeds(set(ref(owner,path),{...change,seq:5,basis:'after'}));
   console.log('Passed reviewer isolation, validation, revisions and reopening');
 } finally {await env.cleanup();}

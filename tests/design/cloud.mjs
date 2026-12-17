@@ -5,7 +5,7 @@ import {initializeAuth, indexedDBLocalPersistence, browserLocalPersistence,
   signInWithEmailLink, signOut} from 'firebase/auth';
 import {getDatabase, ref, onValue, runTransaction, serverTimestamp, forceWebSockets} from 'firebase/database';
 
-const parts = ['kind','size','theme','type','role','scenario','spacing','font','corners','comment','point'];
+const parts = ['kind','basis','size','theme','type','role','scenario','spacing','font','corners','comment','point'];
 const empty = {kind:'pending'};
 const clean = value => Object.fromEntries(parts.filter(f=>typeof value?.[f] === 'string').map(f=>[f,value[f]]));
 const same = (a,b) => parts.every(k=>(a?.[k] || '') === (b?.[k] || ''));
@@ -83,7 +83,8 @@ export function start(config, view) {
     const key=conflicts.keys().next().value;
     $('#cloud-conflict').hidden=!key;
     if(key) {
-      const summary=row=>row?.kind==='approved'?'Approved':row?.kind==='change'?'Changes · '+details(row):'Reopened';
+      const summary=row=>row?.kind==='change' ? details(row) :
+        ({before:'Keep Before',after:'Keep After',approved:'Keep After'})[row?.kind] || 'Reopened';
       $('#cloud-page').textContent=title(key);
       $('#mine').textContent='This device · '+summary(local.get(key).pending);
       $('#theirs').textContent='Firebase · '+summary(conflicts.get(key));

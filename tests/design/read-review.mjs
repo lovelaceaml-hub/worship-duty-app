@@ -21,7 +21,10 @@ try {
   const report={revision,approved:[],changes:[],reopened:[]};
   for (const [page,row] of Object.entries(pages)) {
     const {kind,seq,savedAt,...details}=row;
-    const section={approved:'approved',change:'changes',pending:'reopened'}[kind];
+    const section={before:'approved',after:'approved',approved:'approved',change:'changes',pending:'reopened'}[kind];
+    if (!section) throw Error('Unknown decision type.');
+    if (section==='approved') details.keep=kind==='before'?'before':'after';
+    if (section==='changes') details.basis=details.basis||'after';
     report[section].push({page,updated:new Date(savedAt).toISOString(),...details});
   }
   console.log(JSON.stringify(report,null,2));

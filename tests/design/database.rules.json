@@ -9,7 +9,8 @@
           "$page": {
             ".write": "auth != null && auth.uid === $uid && auth.token.email_verified === true && auth.token.firebase.tenant === root.child('reviewers').child($uid).child('tenant').val() && auth.token.email === root.child('reviewers').child($uid).child('email').val() && root.child('reviewers').child($uid).exists() && $revision.matches(/^[a-f0-9]{12}$/) && $page.matches(/^(requests|services|editor|fill|home|planning|departments|profile|feedback|leaders|features|data|request|my|tasks|month|week|detail|filters|listings|songs|confirm|history|settings|availability|serving|little|search|help|news|view|welcome|gate|login|pin)$/) && newData.exists()",
             ".validate": "newData.hasChildren(['seq','kind','savedAt']) && (newData.child('kind').val() === 'pending' || newData.hasChildren(['size','theme','type','role','scenario']))",
-            "kind": {".validate": "newData.isString() && newData.val().matches(/^(approved|change|pending)$/)"},
+            "basis": {".validate": "newData.parent().child('kind').val() === 'change' && newData.isString() && newData.val().matches(/^(before|after)$/)"},
+            "kind": {".validate": "newData.isString() && newData.val().matches(/^(approved|before|after|change|pending)$/)"},
             "seq": {".validate": "newData.isNumber() && ((!data.exists() && newData.val() === 1) || newData.val() === data.val()+1)"},
             "savedAt": {".validate": "newData.isNumber() && newData.val() === now"},
             "size": {".validate": "newData.isString() && newData.val().matches(/^(320|360|375|390|393|412|430|480|568|640|641|767|768|820|899|900|1024|1180|1280|1440|1920)$/)"},

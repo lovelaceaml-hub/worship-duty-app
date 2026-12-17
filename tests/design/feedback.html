@@ -1,4 +1,4 @@
-<section id="decisions" aria-label="Review the proposed page">
+<section id="decisions" aria-label="Choose the design for this page">
   <div class="review-inner">
     <div class="review-meta">
       <span id="page-label"></span>
@@ -8,15 +8,19 @@
     </div>
     <div class="review-actions">
       <button id="prev" title="Previous page" aria-label="Previous page"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button>
+      <button id="keep-before" data-keep="before">Keep Before</button>
+      <button id="keep-after" data-keep="after">Keep After</button>
       <button id="adjust"><svg viewBox="0 0 24 24"><path d="M3 7h8m6 0h4M3 17h4m6 0h8"/><circle cx="14" cy="7" r="3"/><circle cx="10" cy="17" r="3"/></svg><span>Adjust</span></button>
-      <button id="approve" class="solid"></button>
-      <button id="next" title="Next page without approving" aria-label="Next page without approving"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
+      <button id="next" title="Next page without deciding" aria-label="Next page without deciding"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
     </div>
     <p class="storage-warning" hidden>Saving is unavailable. Copy your review before closing.</p>
   </div>
 </section>
 <section id="editor" aria-labelledby="edit-title" hidden>
   <div class="split"><h2 id="edit-title" tabindex="-1"></h2><button id="defaults">Reset edits</button></div>
+  <div id="basis" role="group" aria-label="Version to adjust">
+    <button data-basis="before">Adjust Before</button><button data-basis="after">Adjust After</button>
+  </div>
   <div class="edit-controls">
     <label>Spacing<select id="spacing"><option value="">Default</option><option value="tight">Tighter</option><option value="loose">Roomier</option></select></label>
     <label>Text<select id="font"><option value="">Default</option><option value="small">Smaller</option><option value="large">Larger</option></select></label>
@@ -31,7 +35,7 @@
     <div class="split"><h2 id="review-title">Your review</h2><button id="close-review" autofocus>Close</button></div>
     <div class="totals" id="totals"></div>
     <div class="split"><label for="filter">Show pages</label>
-      <select id="filter"><option value="all">All pages</option><option value="pending">To review</option><option value="change">Changes</option><option value="approved">Approved</option></select>
+      <select id="filter"><option value="all">All pages</option><option value="pending">To review</option><option value="before">Keep Before</option><option value="after">Keep After</option><option value="change">Adjustments</option></select>
     </div>
     <div id="checklist" tabindex="0" role="region" aria-label="Review by page"></div>
     <div class="handoff">

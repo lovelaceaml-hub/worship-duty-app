@@ -158,13 +158,13 @@ function size() {
   const w = Number($('#size').value);
   let h = w < 480 ? Math.round(w * 2.04) : w < 768 ? 460 : w < 1180 ? 1000 : 900;
   const split = mode === 'both' && !editing;
-  const actual = editing ? 'after' : mode;
+  const actual = editing ? basis : mode;
   for (const b of document.querySelectorAll('[data-mode]')) b.setAttribute('aria-pressed', b.dataset.mode === actual);
   const room = $('.lane').clientWidth;
   const space = split ? (room - parseFloat(getComputedStyle($('.lane')).gap)) / 2 : room;
   const short = innerHeight <= 570 && innerWidth >= 610 && innerWidth <= 1140;
   const heightLimit = editing
-    ? Math.max(304, innerHeight - (innerWidth >= 700 ? 60 : 326))
+    ? Math.max(304, innerHeight - (innerWidth >= 700 ? 60 : 382))
     : innerWidth > 1140 ? Math.max(440, innerHeight - 324) : Infinity;
   const ratio = Math.min(1, space/w, short && !editing ? .86 : heightLimit/h);
 

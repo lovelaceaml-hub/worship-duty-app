@@ -2,6 +2,10 @@
 
 The deployed Hosting commit is available in the [live release record](https://lv-zion-duties.web.app/release.json). For backend versions, use the [Functions drift reports](https://github.com/lovelaceaml-hub/worship-duty-app/actions/workflows/functions-drift.yml). The dated notes below describe earlier releases.
 
+## December 16, 2026 choice of layout
+
+The [review controls](reviews/2026-12-15-design-review.md#review-one-page-at-a-time) distinguish Keep Before, Keep After and an adjustment to either version. In the direct reader, inspect `keep` on each approval and `basis` on each revision request. Existing approvals and old adjustment notes refer to After. The same comparison fingerprint preserves local and synced decisions. Only the dedicated test database rules support these new choices.
+
 ## December 16, 2026 page review
 
 Start with [DESIGN-LOCK.md](../DESIGN-LOCK.md). It separates the requested visual constraints from per-page approvals and release authorization. The phone preview is temporary. Keep the stable review record and verify its version and access before a new round.
