@@ -6,7 +6,7 @@ answer requests, and keep their department rosters.
 
 Live at https://lv-zion-duties.web.app.
 
-The [compact layout preview](DESIGN-LOCK.md) uses fictional data. The [review record](docs/reviews/2026-12-17-compact-revision.md) identifies the compared versions, decisions workflow and verification.
+The [approved design](DESIGN-LOCK.md) and [December 17 release record](docs/reviews/2026-12-17-compact-revision.md) cover the compact layouts, fictional-data reviewer and verification. Little floats by default. Drag it onto or away from the phone navigation bar, or choose **Settings → Calendar and help → Assistant position**.
 
 In **Manage → Departments → Add a member**, leaders can create a member in
 their department if a name search finds no exact match. Give the new member
@@ -163,7 +163,7 @@ the real release guard by design.
 See [the design lock](DESIGN-LOCK.md) for the approval and revision process.
 The [page-by-page design review](docs/reviews/2026-12-15-design-review.md)
 uses fictional data. Switch between Detailed and Mobile at any width,
-compare live pages or the original gallery, and sync decisions and pinned changes privately. The review branch skips automatic Hosting previews
+compare live pages or the original gallery, and sync decisions and pinned changes privately. The reserved `design/compact-controls` branch name skips automatic Hosting previews
 because the normal branch preview connects to real member records.
 
 To compare the same fake records on a phone and a desktop, run both

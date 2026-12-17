@@ -1,12 +1,12 @@
 # Worship Duty layout review
 
-**December 15, 2026 · Design review only · [Review branch](https://github.com/lovelaceaml-hub/worship-duty-app/tree/design/compact-controls)**
+**December 15, 2026 · Review history · [Merged PR #103](https://github.com/lovelaceaml-hub/worship-duty-app/pull/103)**
 
-**Updated December 17.** [Review the compact revision](2026-12-17-compact-revision.md) for the current measurements and rollout record. The current comparison uses the previous proposal (`bcef8ef`) as Before and the compact build (`7f95b58`) as After. The [first comparison](https://lv-zion-duties--phone-review-63c532ab-ocs3wllh.web.app/previous.html) uses [production release 97891d1](https://github.com/lovelaceaml-hub/worship-duty-app/commit/97891d1) as Before. Both use matched fictional July 2026 schedules.
+**Updated December 17.** [Review the compact revision](2026-12-17-compact-revision.md) for the current measurements and rollout record. The current comparison uses the previous proposal (`bcef8ef`) as Before and the compact build (`7f95b58`) as After. The first comparison uses [production release 97891d1](https://github.com/lovelaceaml-hub/worship-duty-app/commit/97891d1) as Before. Both use matched fictional July 2026 schedules.
 
 ## Review one page at a time
 
-Open [Detailed](https://lv-zion-duties--phone-review-63c532ab-ocs3wllh.web.app/?layout=detailed&source=live), [Mobile](https://lv-zion-duties--phone-review-63c532ab-ocs3wllh.web.app/?layout=mobile&source=live) or the [original gallery](https://lv-zion-duties--phone-review-63c532ab-ocs3wllh.web.app/?layout=detailed&source=gallery). All three links use one origin and the same verified reviewer account. These are preview URLs. Production is separate.
+The temporary channel has been retired. See [the archived review](2026-12-17-compact-revision.md#how-to-replay-this-review). For a new review choose Detailed or Mobile. Use one isolated host for live examples and the gallery, with the same verified reviewer in both layouts.
 
 - **Detailed** keeps the controls visible. Search the sidebar for a screen, or choose **Pages** on narrow displays. **Mobile** has a shorter toolbar with **Options**. The switch works on any screen, including during edits. It preserves the mounted panes, form inputs, page, draft, decisions and sync session. The browser remembers the layout. An explicit link overrides that preference.
 - **Live pages** has 35 interactive examples. The device width control changes the simulated app, independently of the reviewer layout. Themes, text sizes, role, sample cases and target outlines are available in both layouts.
@@ -26,7 +26,7 @@ Open [Detailed](https://lv-zion-duties--phone-review-63c532ab-ocs3wllh.web.app/?
 
 The last opened page stays local. Decisions are scoped to the pair of builds under review. Multi-item feedback is decoded into `items`. Each pin includes its location and label, applicable presentation choices and optional note. If the target cannot be matched in a different live state, preserve the feedback and return to its original context. The private reader returns `keep: before` or `keep: after` for approved layouts and `basis` for adjustment requests. Each approved or changed page records the selected screen, fictional role, scenario, width, theme and text setting. Revision requests can also include a selected item, layout preferences and a comment. Use fictional details only. A page decision never authorizes a release.
 
-For an authorized review on the project machine, run the following command from the review branch. It reads only the designated reviewer’s current decisions via the Firebase CLI. The default fingerprint is `7fe746c67458`. Use `5209b688f264` to read the previous review. Pass a different 12-digit hexadecimal fingerprint as an argument for a different comparison.
+For an authorized review on the project machine, run the following command from the project checkout. It reads only the designated reviewer’s current decisions via the Firebase CLI. The default fingerprint is `7fe746c67458`. Use `5209b688f264` to read the previous review. Pass a different 12-digit hexadecimal fingerprint as an argument for a different comparison.
 
 ```bash
 node tests/design/read-review.mjs 7fe746c67458
@@ -212,7 +212,7 @@ The [browser tests](../../tests/browser/design-consistency.test.mjs) exercise th
 
 ### Rebuild the isolated file
 
-Use the review branch with full Git history, Node 22 and the lockfile. The bundler is installed in a temporary location so it cannot change the app dependencies.
+Use the repository at the reviewed commit with full Git history, Node 22 and the lockfile. The bundler is installed in a temporary location so it cannot change the app dependencies.
 
 ```bash
 npm ci
@@ -235,11 +235,11 @@ The workflow retains measurements and screenshots for seven days. The review pac
 
 For a build that includes the original gallery, use a fresh output folder and pass the original `design-review.html` as the fourth argument. A private backup is kept in Drive under `Automation/Backups` as `Worship Duty - original 40-view gallery - 2026-12-15.html`. The [packager](../../tests/design/gallery.mjs) verifies the source digest and extracts the 219 distinct PNGs for 320 panel selections. It never runs the archive script. Emit the viewer and its `gallery/` folder. For this round preserve the previous viewer as `previous.html` in the same directory, following the [revision instructions](2026-12-17-compact-revision.md). Run `node tests/design/workspace.test.mjs PATH_TO_VIEWER chromium` against the built file for state preservation, zoom, individual edits and both layouts. Cloud tests use generated image fixtures. Use the original approved source to verify the real image set.
 
-Publish only that isolated output to the existing phone preview channel. Never use the normal release workflow for this comparison. Retain the same origin for browser migration. When retiring or changing the channel, remove its domain from the test project's authorized domains after the reviewer has synced. Retiring the link does not delete stored decisions.
+For an authorized review, publish only that isolated output to its dedicated preview channel. Never use the normal release workflow for this comparison. Retain the same origin for browser migration. When retiring or changing the channel, remove its domain from the test project's authorized domains after the reviewer has synced. Retiring the link does not delete stored decisions.
 
 ### Boundaries and release checklist
 
 - This is a code and browser review using the app's fake services. It covers selected states and interaction paths. It is not a full audit of every role × feature × device combination, screen reader, browser zoom level or transient save state.
 - The viewer’s text control changes the root font size. Real OS font enlargement, the software keyboard on an iPhone or Android device, safe-area behavior on hardware, dynamic type and VoiceOver or TalkBack need device review. The overlay shows element rectangles. Dragging, swiping and the on-screen keyboard need separate checks.
 - Review the 320px and 390px examples on device with the software keyboard visible. Check the last actionable row, dialog focus return, text selection, drag and tap alternatives, name visibility in native selectors, rotated layouts and the bottom navigation. Verify new width behavior with a long roster and the actions available to each actual role.
-- Keep the design in review until explicit release approval. Before a later merge, refresh the baseline if production moved, rerun checks on the merge candidate and review the diff. Use the project's Hosting-only release workflow after approval. Verify the live release identifier, file comparison and calendar check, then record the release and clean up the review branch. No new rules, functions, authentication setup, data migration or Sheet change are required by this proposal.
+- Keep each future design in review until explicit release approval. Before a later merge, refresh the baseline if production moved, rerun checks on the merge candidate and review the diff. Use the project's Hosting-only release workflow after approval. Verify the live release identifier, file comparison and calendar check, then record the release and clean up the review branch. No new rules, functions, authentication setup, data migration or Sheet change are required by this proposal.
