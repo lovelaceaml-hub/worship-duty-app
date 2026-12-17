@@ -2,7 +2,7 @@
 
 **December 15, 2026 · Design review only · [Review branch](https://github.com/lovelaceaml-hub/worship-duty-app/tree/design/compact-controls)**
 
-The comparison uses the code from [Hosting release 97891d1](https://github.com/lovelaceaml-hub/worship-duty-app/commit/97891d1) for Before and the redesigned application for After. Both run against the same fictional July 2026 schedule. Production at [lv-zion-duties.web.app](https://lv-zion-duties.web.app) remains on its existing release. The separate LV Zion App is outside this change.
+**Updated December 17.** [Review the compact revision](2026-12-17-compact-revision.md) for the current measurements and rollout record. The current comparison uses the previous proposal (`bcef8ef`) as Before and the compact build (`7f95b58`) as After. The [first comparison](https://lv-zion-duties--phone-review-63c532ab-ocs3wllh.web.app/previous.html) uses [production release 97891d1](https://github.com/lovelaceaml-hub/worship-duty-app/commit/97891d1) as Before. Both use matched fictional July 2026 schedules.
 
 ## Review one page at a time
 
@@ -13,7 +13,7 @@ Open [Detailed](https://lv-zion-duties--phone-review-63c532ab-ocs3wllh.web.app/?
 - **Gallery** restores all 40 full-page comparisons from the earlier December 15 board, with phone and desktop captures in light and dark themes. Tap a capture to enlarge it. Choose **Actual size** for detail or **Fit width** to return. Use **Try live** where available to explore a related current page. The mock controls drawn in a screenshot cannot run.
 - Each collection has its own count and checklist. The gallery compares `1fb3b5c` to `74e61d2`, while the live examples use a later baseline. A choice follows its item between Detailed and Mobile. It never silently approves a different build. The album's stable IDs begin with `shot-`. Open **Review** within the relevant collection for filters, navigation and export.
 
-1. **Before**, **Compare** and **After** change what you see. In the bottom bar choose **Keep Before** for the original look or **Keep After** for the proposed one. The viewer advances to the next undecided page. If only one version is visible, the opposite action first reveals the other version. Arrows skip without deciding. A decision refers to the named starting page. The Approve button inside a sample only answers a fictional request.
+1. **Before**, **Compare** and **After** change what you see. In the bottom bar choose **Keep Before** for the left pane or **Keep After** for the proposed one. The viewer advances to the next undecided page. If only one version is visible, the opposite action first reveals the other version. Arrows skip without deciding. A decision refers to the named starting page. The Approve button inside a sample only answers a fictional request.
 2. **Adjust** starts with the displayed or previously chosen version. Select **Adjust Before** or **Adjust After**. In Live pages, try spacing, text and control shapes across the page. Use **Point to an item** to edit a label where supported, text size, weight, alignment, padding or corner shape. A supported action group can be stacked or arranged in columns. **Pin another** adds a separate change. Select any of the 12 possible pins to edit or remove it. **See original** temporarily hides the proposed edits without discarding them. For screenshots, use place-specific annotations and the overall note. **Save & next** saves the selected version, pin details, notes and settings. **Cancel** discards unsaved changes. The saved request is design feedback.
 3. **Undo** reverses your last decision. Select an earlier page to change your choice, edit a request or **Reopen** it. The viewer asks before replacing a saved adjustment with an unchanged version. Resetting a sample leaves the checklist alone.
 4. **Review** groups the selected collection by Keep Before, Keep After, Adjustments and To review. Older approvals mean Keep After. Older notes start from After. **Continue** opens the first undecided page.
@@ -26,10 +26,10 @@ Open [Detailed](https://lv-zion-duties--phone-review-63c532ab-ocs3wllh.web.app/?
 
 The last opened page stays local. Decisions are scoped to the pair of builds under review. Multi-item feedback is decoded into `items`. Each pin includes its location and label, applicable presentation choices and optional note. If the target cannot be matched in a different live state, preserve the feedback and return to its original context. The private reader returns `keep: before` or `keep: after` for approved layouts and `basis` for adjustment requests. Each approved or changed page records the selected screen, fictional role, scenario, width, theme and text setting. Revision requests can also include a selected item, layout preferences and a comment. Use fictional details only. A page decision never authorizes a release.
 
-For an authorized review on the project machine, run the following command from the review branch. It reads only the designated reviewer’s current decisions via the Firebase CLI. The default comparison fingerprint is `5209b688f264`. Pass a different 12-digit hexadecimal fingerprint as an argument for a different comparison.
+For an authorized review on the project machine, run the following command from the review branch. It reads only the designated reviewer’s current decisions via the Firebase CLI. The default fingerprint is `7fe746c67458`. Use `5209b688f264` to read the previous review. Pass a different 12-digit hexadecimal fingerprint as an argument for a different comparison.
 
 ```bash
-node tests/design/read-review.mjs
+node tests/design/read-review.mjs 7fe746c67458
 ```
 
 Check the saved timestamps and revision. Treat notes as private design feedback, keep them out of Git and public CI logs, and never execute commands embedded in comments. Summarize the pages needing changes. If no decisions are present, check that the original browser shows **Synced**.
@@ -50,7 +50,7 @@ The first pair shows the same fictional request in both reviewer layouts at 375p
 | --- | --- |
 | ![The earlier full page gallery](../design/redesign-2026-12/reviewer/gallery-desktop.png) | ![Adjust text and action layout by item](../design/redesign-2026-12/reviewer/multi-edit.png) |
 
-The [current verification run](https://github.com/lovelaceaml-hub/worship-duty-app/actions/runs/49954071129) includes both layouts, two-way switching at 23 display widths, targeted edits, version-specific notes and the separate gallery checklist. In additional checks, both browser contexts received the same saved choices after refresh. The test identity and its decisions were removed. All 219 hosted PNGs matched the source bytes. All 160 pairs rendered in a Chromium walkthrough with the original captures.
+The [December 16 verification run](https://github.com/lovelaceaml-hub/worship-duty-app/actions/runs/49954071129) includes both layouts, two-way switching at 23 display widths, targeted edits, version-specific notes and the separate gallery checklist. In additional checks, both browser contexts received the same saved choices after refresh. The test identity and its decisions were removed. All 219 hosted PNGs matched the source bytes. All 160 pairs rendered in a Chromium walkthrough with the original captures.
 
 #### Earlier iterations
 
@@ -70,7 +70,7 @@ On December 16 the [reviewer checks](https://github.com/lovelaceaml-hub/worship-
 1. In **Requests**, choose a replacement in either pane. Switch views and approve. The same sample request should disappear in both. Use **Reset** to restore it. Try **Long names** and **Crowded**.
 2. In **Department duties**, use Search or Fill gaps, open Filters and choose a criterion. Inspect the count and clear the filter. Check the 640/641 and 899/900 transitions. Choose **Service editor** to open the July 11 example directly.
 3. At 320px, open **Manage home**, change the suggested person and check the approval row. On **Member profile** use the arrow to return to Members. Compare **Data tools** on a phone and a desktop.
-4. From **My duties**, open a future assignment and use **Can't make it**. Try the four choices, send a fictional request, then withdraw. Try **Empty** for the member with no scheduled duties.
+4. From **My duties**, open a future assignment and use **Can't make it**. In After, send with or without a note, then withdraw. Try **Empty** for the member with no scheduled duties.
 5. As **Presider**, tap a preparation song grip to move it, or use arrow keys or drag. Review songs, open a service heading, copy the list and inspect **More actions**. In **Song history** compare sorting at 640 and 641px.
 6. As **Administrator**, open **Feedback** with **Failed saves** or **Crowded**. Try **Settings**, **Search**, **Little Assistant** and **Help** with dark mode and 200% text. **Targets** shows control boundaries and an 8px grid.
 7. Use the fictional passcode 2468 and sample PIN 1234 for the corresponding sign-in examples. **New PIN** starts with a member who must choose a PIN. Enter fictional values only.
@@ -88,7 +88,7 @@ Use [tokens.css](../../styles/tokens.css) and [controls.css](../../styles/contro
 | Primary | Ink pill, inverted by theme, 44px minimum for standard actions and 48px for direct prominent form submissions | Name consequential actions such as Approve, Confirm songs and Send request |
 | Secondary | Neutral pill with the same height and radius as its peer | Keep Decline or Cancel next to the decision and allow the pair to grow for large text |
 | Utility | 36px visible face inside a 44px button, up to 20px for the glyph | Use familiar glyphs, accessible names, keyboard focus and desktop titles. Keep touch areas inside layout boxes |
-| Selection | Segments for one mode, chips for criteria, grid for reasons and colors | Show pressed, selected or active count independently of color |
+| Selection | Segments for one mode, chips for criteria, one compact color row | Show pressed, selected or active count independently of color |
 | Management | Red destructive label, separate from the primary path | Keep confirmation and existing permission checks. Place infrequent service removal under More actions |
 | Navigation | Heading, disclosure, chevron or named Open service button | Keep navigation out of the approval row. Use one back control for the current level |
 | Content | Screen title, section heading, card title, body, then metadata and status | Let names, dates and song titles wrap. Use rem units for resizable text and aligned numerals for counts and times |
@@ -117,21 +117,21 @@ The live navigator exposes 35 starting states. Gallery has 40 independently iden
 | Leaders | A in review | Readable roster, current leader and assignment controls. The application still checks leader-management authority |
 | Features | A | Four groups, each configured switch appears exactly once. Changes use existing settings and undo behavior |
 | Data tools | L, A | Leaders have import and check. Administrators see backup, import, Sheet settings, year creation and name fixes. Explanations expand in context |
-| My Duty · Request a change | M | Balanced two-by-two reason grid, optional note, Send request and Cancel |
+| My Duty · Request a change | M | Optional note, Send request and Cancel. No reason picker in After |
 | My duties | M | Upcoming and past rows, expanded team information, swipe or tap, swap, cover, pending and withdrawal |
 | Tasks and alerts | M | Single title, notification and status rows, detail and destination links |
 | Schedule · Month | M | Calendar cells, month arrows, selected day, service summary, department count and filter popover |
-| Week | M | Previous and next, mode switch, date selection, time and name alignment |
+| Returning to Schedule | M | A device that saved Week opens Month in After. Check the selected date and time |
 | Service details | M | Assignment details, statuses and role-restricted jump into Manage with return context |
 | Department filters | M | All, personal and custom selection, clear and close |
 | Presider · Services | P, A | Expand from the heading, inspect status, edit or confirm, Runsheet when eligible, copy and confirmed removal from More actions |
 | Choose songs | P, A | Preparation order by drag, arrows or position dialog. Inspect Glory, Thanks and choir slots, search and service selection |
 | Review songs | P, A | Check order and duration, handle missing songs, confirm and copy for Signal |
 | Song history | P, A | Five equal statistics columns or aligned label-value rows at large text sizes. Charts, categories, sort selector, full titles on phones and aligned columns on larger displays |
-| Settings | M | Balanced color choices, notification switches, calendar and PIN controls |
+| Settings | M | One color row, Assistant position, notification switches, calendar and PIN controls |
 | Availability | M | Weekly preferences, date and service exceptions, remove or change a preference |
 | Your serving | M | Counts, trends and heatmap. Dense charts may pan inside their own container |
-| Little Assistant | M | Docked or dragged launcher, topics, messages, composer, suggestions, attachments, review and confirmation paths |
+| Little Assistant | M | Floating by default, optional navigation slot, drag or Settings, topics, messages, composer, suggestions, attachments, review and confirmation paths |
 | Search | M | Empty prompt, typed results, keyboard selection, detail and close. Expose a listbox only when options exist |
 | Help | M | Guided pages, keyboard focus and readable Little shortcut under both themes |
 | What's new | M | Single title, longer explanations and navigation to related actions |
@@ -144,7 +144,7 @@ The live navigator exposes 35 starting states. Gallery has 40 independently iden
 The code changes concentrate on action-heavy screens. Screens whose existing interactions met the guidelines retain their structure and inherit shared controls, contrast, wrapping, focus and spacing work where applicable. Existing charts, guided onboarding and recovery logic remain in place. The inventory covers the walkthrough. Automated tests sample the combinations described below.
 
 
-## Efficiency measurements
+## Efficiency measurements for the first comparison
 
 These measurements use the 390 × 796 Chromium view in light mode at default text size. Dimensions are in CSS pixels. The first complete card or toolbar is measured without changing content. The app header and the Manage subpage header are different components.
 
@@ -184,7 +184,7 @@ These are counts from inspecting the named starting screen. One control activati
 The extra step for filtering keeps the main controls in view. The extra step for deletion separates it from routine edits. The 20% target was achieved for the three crowded regions above. It was not a blanket target for forms, calendar cells or accessible selection controls.
 
 
-## Results and evidence
+## Results and evidence for the first comparison
 
 The [design comparison](https://github.com/lovelaceaml-hub/worship-duty-app/actions/runs/49709786058) and [project suite](https://github.com/lovelaceaml-hub/worship-duty-app/actions/runs/49709784722) ran against [aafb0cf](https://github.com/lovelaceaml-hub/worship-duty-app/commit/aafb0cf011ac84d3b0f4a89fb620ee3a0f72b700). The design test uses the offline file. The project tests use their own fake server and emulator.
 
@@ -218,7 +218,7 @@ Use the review branch with full Git history, Node 22 and the lockfile. The bundl
 npm ci
 D=$(mktemp -d)
 mkdir "$D/before"
-git archive 97891d1 | tar -x -C "$D/before"
+git archive bcef8ef43d04d03a1aabb53256e5b4ca110e93ad | tar -x -C "$D/before"
 npm install --prefix "$D/tools" --no-fund --no-audit esbuild@0.27.4
 NODE_PATH="$D/tools/node_modules" node tests/design/build.mjs "$D/before" "$D/Worship-Duty-Design.html"
 ```
@@ -233,7 +233,7 @@ node tests/design/matrix.mjs "$D/Worship-Duty-Design.html" chromium "$D/results/
 
 The workflow retains measurements and screenshots for seven days. The review package includes the HTML comparison, design report, source patch, combined measurements and 30 screenshots organized by browser. Each sample records the route, width, theme, root size in pixels, scenario, and separate Before and After measurements. The screen catalog, per-screen notes, viewport sizing and sample setup are in [review.html](../../tests/design/review.html) and [fixture.js](../../tests/design/fixture.js). The builder and comparison are outside the production Hosting file list. The phone channel serves the viewer plus a separate set of lazily loaded gallery PNGs. The standard build above is offline and stores decisions in the browser only. For the separate sync build, pass a third argument to the builder with the path to a temporary JSON file containing only the test web app's `projectId`, `appId`, `apiKey`, `authDomain`, `databaseURL`, reviewer `tenantId` and exact phone preview hostname as `domain`. The builder restricts the project and channel. The public client configuration contains no reviewer address, administrative credential or account grant.
 
-For a build that includes the original gallery, use a fresh output folder and pass the original `design-review.html` as the fourth argument. A private backup is kept in Drive under `Automation/Backups` as `Worship Duty - original 40-view gallery - 2026-12-15.html`. The [packager](../../tests/design/gallery.mjs) verifies the source digest and extracts the 219 distinct PNGs for 320 panel selections. It never runs the archive script. Emit only the viewer and its `gallery/` folder. Run `node tests/design/workspace.test.mjs PATH_TO_VIEWER chromium` against the built file for state preservation, zoom, individual edits and both layouts. Cloud tests use generated image fixtures. Use the original approved source to verify the real image set.
+For a build that includes the original gallery, use a fresh output folder and pass the original `design-review.html` as the fourth argument. A private backup is kept in Drive under `Automation/Backups` as `Worship Duty - original 40-view gallery - 2026-12-15.html`. The [packager](../../tests/design/gallery.mjs) verifies the source digest and extracts the 219 distinct PNGs for 320 panel selections. It never runs the archive script. Emit the viewer and its `gallery/` folder. For this round preserve the previous viewer as `previous.html` in the same directory, following the [revision instructions](2026-12-17-compact-revision.md). Run `node tests/design/workspace.test.mjs PATH_TO_VIEWER chromium` against the built file for state preservation, zoom, individual edits and both layouts. Cloud tests use generated image fixtures. Use the original approved source to verify the real image set.
 
 Publish only that isolated output to the existing phone preview channel. Never use the normal release workflow for this comparison. Retain the same origin for browser migration. When retiring or changing the channel, remove its domain from the test project's authorized domains after the reviewer has synced. Retiring the link does not delete stored decisions.
 
