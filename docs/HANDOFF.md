@@ -2,6 +2,12 @@
 
 The deployed Hosting commit is available in the [live release record](https://lv-zion-duties.web.app/release.json). For backend versions, use the [Functions drift reports](https://github.com/lovelaceaml-hub/worship-duty-app/actions/workflows/functions-drift.yml). The dated notes below describe earlier releases.
 
+## December 17, 2026 compact layout release
+
+[PR #103](https://github.com/lovelaceaml-hub/worship-duty-app/pull/103) implements the [approved design](reviews/2026-12-17-compact-revision.md#approved-design-target). All 35 page decisions are resolved across reviews `5209b688f264` and `7fe746c67458`. The user authorized a Hosting-only deployment separately from the eight final approvals. The production source must match commit `7f95b58` throughout the Hosting file list. No change to the backend, rules or Sheet configuration is required.
+
+For future reviews, use [DESIGN-LOCK.md](../DESIGN-LOCK.md), the [page review workflow](reviews/2026-12-15-design-review.md) and the [test record](reviews/2026-12-17-compact-revision.md#verification-and-hosting). Check live release metadata before preparing a new comparison. Protect old decisions and keep new proposals on the sample-data channel.
+
 ## December 15, 2026 Hosting update, PR #95
 
 The [live site](https://lv-zion-duties.web.app) is running `r1797385739444` at

@@ -2,14 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { startServer, launch, openPage, unlock, signIn } from './harness.mjs';
 
-/* The Schedule opens on Month; the member can pick Week in View options,
-   and the app remembers it. */
-test('the Schedule opens on Month and remembers Week', async t => {
+test('the Schedule ignores an old Week preference even across reloads', async t => {
   const server = await startServer('.');
   t.after(server.stop);
   const browser = await launch();
   t.after(() => browser.close());
-  const { page, errors } = await openPage(browser, server.url, { scheduleView: null });
+  const { page, errors } = await openPage(browser, server.url, { scheduleView: 'week' });
   await unlock(page);
   await signIn(page, 'S. Leah');
   await page.locator('#view .sch-period .mc-label', { hasText: 'July' }).waitFor();
@@ -18,11 +16,11 @@ test('the Schedule opens on Month and remembers Week', async t => {
   assert.equal(await card.locator('.sch-dept-name').first().innerText(), 'Usher Sisters', 'her own department');
   assert.ok((await card.locator('.is-mine dd', { hasText: 'S. Leah' }).count()) > 0, 'the member sees their own name on their duty');
   await page.locator('.header [data-act="schedule-filters"]').click();
-  await page.getByRole('group', { name: 'View' }).getByRole('button', { name: 'Week' }).click();
-  await page.getByRole('heading', { name: 'This week' }).waitFor();
+  await page.locator('#schedule-departments').waitFor();
+  assert.equal(await page.locator('[data-act="schedule-mode"]').count(), 0);
   await page.reload();
-  await page.getByRole('heading', { name: 'This week' }).waitFor();
-  assert.equal(await page.locator('#view .sch-grid > .sch-cell').count(), 7);
+  await page.locator('#view .sch-period .mc-label', { hasText: 'July' }).waitFor();
+  assert.equal(await page.locator('#view .sch-grid > .sch-cell').count(), 35);
   assert.deepEqual(errors, []);
 });
 

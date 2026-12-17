@@ -1,0 +1,69 @@
+name: Worship Duty design review
+on:
+  push:
+    branches: [design/compact-controls]
+    paths-ignore: ['docs/**', '**/*.md']
+permissions:
+  contents: read
+jobs:
+  interactions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run check && npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: Browser regressions with the fake SDK
+        run: node --test --test-concurrency=4 "tests/browser/*.test.mjs"
+  comparison:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit, firefox]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps ${{ matrix.engine }}
+      - name: Build both offline versions
+        run: |
+          mkdir "$RUNNER_TEMP/baseline"
+          git archive bcef8ef43d04d03a1aabb53256e5b4ca110e93ad | tar -x -C "$RUNNER_TEMP/baseline"
+          npm install --prefix "$RUNNER_TEMP/tools" --no-fund --no-audit esbuild@0.27.4
+          NODE_PATH="$RUNNER_TEMP/tools/node_modules" node tests/design/build.mjs "$RUNNER_TEMP/baseline" "$RUNNER_TEMP/review.html"
+      - name: Check private review database rules against the emulator
+        if: matrix.engine == 'chromium'
+        run: |
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          npx --yes firebase-tools@15 emulators:exec --only database --project demo-wds-review --config tests/design/firebase.test.json 'node tests/design/database.test.mjs'
+      - name: Verify design approvals and page adjustments with mocked sign-in
+        run: |
+          echo '{"projectId":"lv-zion-duties-test","appId":"fixture","apiKey":"fixture","tenantId":"Design-Review-fixture","authDomain":"lv-zion-duties-test.firebaseapp.com","databaseURL":"https://lv-zion-duties-test-default-rtdb.firebaseio.com","domain":"lv-zion-duties--phone-review-fixture.web.app"}' > "$RUNNER_TEMP/fixture.json"
+          NODE_PATH="$RUNNER_TEMP/tools/node_modules" node tests/design/build.mjs "$RUNNER_TEMP/baseline" "$RUNNER_TEMP/sync.html" "$RUNNER_TEMP/fixture.json"
+          node tests/design/feedback.test.mjs "$RUNNER_TEMP/sync.html" ${{ matrix.engine }} "$RUNNER_TEMP/report" --sync
+      - name: Test both reviewer layouts and versioned gallery choices
+        run: node tests/design/workspace.test.mjs "$RUNNER_TEMP/sync.html" ${{ matrix.engine }} "$RUNNER_TEMP/report"
+      - name: Measure layouts and verify simulated decisions
+        run: node tests/design/matrix.mjs "$RUNNER_TEMP/review.html" ${{ matrix.engine }} "$RUNNER_TEMP/report"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: design-${{ matrix.engine }}
+          path: ${{ runner.temp }}/report
+          retention-days: 7

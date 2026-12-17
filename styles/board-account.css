@@ -144,7 +144,7 @@ html[data-appearance="prism"] .help-ask { display: flex; align-items: center; ga
 html[data-appearance="prism"] .help-ask:hover { background: var(--pill); }
 html[data-appearance="prism"] .help-ask img { flex: none; width: 40px; height: 40px; }
 html[data-appearance="prism"] .help-ask .row-name { font-size: 0.9375rem; font-weight: 600; }
-html[data-appearance="prism"] .help-ask .row-detail { font-size: 0.8125rem; }
+html[data-appearance="prism"] .help-ask .row-detail { font-size: 0.8125rem; color: color-mix(in srgb, var(--ink) 35%, var(--muted)); }
 
 /* ---- phones ---- */
 @media (max-width: 640px) {

@@ -26,20 +26,35 @@ import { railLayout } from '../../ui/pieces.js';
 function conflicts(stats) {
   const list = openConflicts().filter(item => shownFor(managedDepartment())(item.service));
   if (!list.length) return empty('No double duties to sort out.');
-  return html`<div class="card conflict-list">${list.map(({ service, conflict }) => html`<article class="conflict">
-    <div class="conflict-head">
-      <h3 class="conflict-who">${nameOf(conflict.name)} <span>${conflict.duties.map(dutyName).join(' + ')}</span></h3>
-      ${draftOnly ? '' : html`<button type="button" class="ghost small mark-ok" data-act="double-duty" data-service="${serviceId(service)}" data-name="${conflict.name}" data-ok="true">Mark OK</button>`}
-    </div>
-    <button type="button" class="link small conflict-when" data-act="planning-checks-open" data-service="${serviceId(service)}">${shortDate(service.date)} · ${service.worship} ${service.service}</button>
-    ${draftOnly ? '' : conflict.duties.filter(canEditDuty).map(duty => {
-      const options = suggestReplacements(service, duty, roster(departmentOf(duty).name), stats, { exclude: conflict.name, limit: 2 });
-      return html`<div class="conflict-swap"><span class="conflict-duty">Give ${dutyName(duty)} to</span>
-        ${options.length ? options.map(profile => html`<button type="button" class="chip" data-act="planning-assign"
-          data-service="${serviceId(service)}" data-duty="${duty}" data-uid="${profile.memberUid}">${nameOf(profile.memberName)}</button>`)
-          : html`<span class="hint">no one else can take it then</span>`}</div>`;
-    })}
-  </article>`)}</div>`;
+  return html`<div class="card conflict-list">${list.map(({ service, conflict }) => {
+    const id = serviceId(service);
+    const key = 'reassign-' + id + '-' + encodeURIComponent(conflict.name);
+    const open = !!ui.expanded[key];
+    const editable = draftOnly ? [] : conflict.duties.filter(canEditDuty);
+    return html`<article class="conflict">
+      <h4 class="conflict-who"><button type="button" class="conflict-when" data-act="planning-checks-open" data-service="${id}">
+        <strong>${nameOf(conflict.name)}</strong>
+        <span>${shortDate(service.date)} · ${service.service}</span>
+        <span class="sr-only">Open ${service.worship} service</span>
+      </button></h4>
+      <p class="conflict-duties">${conflict.duties.map(dutyName).join(' + ')}</p>
+      ${draftOnly ? '' : html`<div class="action-pair">
+        ${editable.length ? html`<button type="button" class="ghost" data-act="expand" data-key="${key}" aria-expanded="${open}" aria-controls="${key}">${open ? 'Close options' : 'Reassign'}</button>` : ''}
+        <button type="button" class="ghost mark-ok" data-act="double-duty" data-service="${id}" data-name="${conflict.name}" data-ok="true">Allow once</button>
+      </div>`}
+      ${!editable.length ? '' : html`<div class="conflict-options" id="${key}"${open ? '' : ' hidden'}>
+        ${open ? editable.map(duty => {
+          const options = suggestReplacements(service, duty, roster(departmentOf(duty).name), stats, { exclude: conflict.name, limit: 2 });
+          return html`<div class="conflict-swap">
+            <span class="conflict-duty">Give ${dutyName(duty)} to</span>
+            ${options.length ? html`<div class="action-pair">${options.map(profile => html`<button type="button" class="ghost" data-act="planning-assign"
+              data-service="${id}" data-duty="${duty}" data-uid="${profile.memberUid}" aria-label="Assign ${dutyName(duty)} to ${nameOf(profile.memberName)}">${nameOf(profile.memberName)}</button>`)}</div>`
+              : html`<span class="hint">No eligible replacements</span>`}
+          </div>`;
+        }) : ''}
+      </div>`}
+    </article>`;
+  })}</div>`;
 }
 
 /* Empty duties of the next four weeks that services like these usually
@@ -55,7 +70,7 @@ function openDuties(coming) {
   }).filter(Boolean);
   return html`<section class="card">
     <h3 class="card-subtitle" id="plan-open">Not filled, next 4 weeks</h3>
-    <p class="hint">Duties services like these usually have. Fill them in the month plan.</p>
+    <p class="hint">Open a service to fill its usual duties.</p>
     ${rows.length ? rows.map(({ service, missing }) => html`<p class="open-duty"><button type="button" class="link open-duty-when" data-act="planning-checks-open" data-service="${serviceId(service)}">${shortDate(service.date)} · ${service.service}</button>
       <span>${missing.map(dutyName).join(', ')}</span></p>`) : html`<p class="hint">Every service in the next 4 weeks has its usual duties filled.</p>`}
   </section>`;
@@ -73,7 +88,7 @@ function namesToCheck(coming) {
   if (!rows.length) return '';
   return html`<section class="card">
     <h3 class="card-subtitle" id="plan-names">Names to check, next 4 weeks</h3>
-    <p class="hint">People on a duty they can no longer take. Give it to someone else in the month plan.</p>
+    <p class="hint">Open a service to change an assignment.</p>
     ${rows.map(({ service, duty, why }) => html`<p class="open-duty"><button type="button" class="link open-duty-when" data-act="planning-checks-open" data-service="${serviceId(service)}">${shortDate(service.date)} · ${service.service}</button>
       <span>${dutyName(duty)}: ${nameOf(service.assignments[duty])} (${why.charAt(0).toLowerCase() + why.slice(1)})</span></p>`)}
   </section>`;
@@ -93,7 +108,7 @@ function workloadTable(stats) {
   names.sort((a, b) => recentLoad(stats, b) - recentLoad(stats, a) || byTitle(a, b));
   return html`<section class="card">
     <h3 class="card-subtitle" id="plan-load">Who is serving how much</h3>
-    <p class="hint">Duties each member has, busiest first (the last 8 weeks plus the ones coming up).</p>
+    <p class="hint">Busiest first, counting the past 8 weeks and upcoming duties.</p>
     <div class="table-wrap scroll-x" tabindex="0" role="region" aria-label="Who is serving how much"><table class="table">
       <thead><tr><th>Member</th><th>4 weeks</th><th>8 weeks</th><th>Coming up</th><th>So far in ${year}</th><th>Last served</th><th>Next</th></tr></thead>
       <tbody>${names.map(name => {

@@ -6,19 +6,29 @@
    (screens/manage/plan-assistant.js). It lives outside #view so live redraws
    leave it alone.
    The sheep floats on its own (ui/little-spot.js): at the bottom right by
-   default, above the bottom bar on a phone, and can be dragged anywhere; a
+   default outside navigation, and can be dragged into the bar or to a side; a
    double tap on a moved sheep puts it back in the corner. It listens,
    nods while Little answers and hops when something goes well
    (ui/little.js, styles/ux-pieces.css). */
 import { SHEEP } from '../services/alerts.js';
-import { floatSheep } from './little-spot.js';
+import { floatSheep, littlePlacement } from './little-spot.js';
 
-let button = null, openAssistant = null, sheep = null;
+let button = null, openAssistant = null, sheep = null, permitted = false;
+
+window.addEventListener('little-placement', () => {
+  if (button) {
+    button.hidden = !permitted || littlePlacement() === 'hidden';
+    const select = document.querySelector('[data-little-placement]');
+    if (select) select.value = littlePlacement();
+    sheep?.place();
+  }
+});
 
 const open = () => { if (button && !button.hidden) openAssistant?.(); };
 
 export function syncFeedbackButton(show, assistant = null, alert = { kind: 'none', text: '' }) {
   openAssistant = assistant;
+  permitted = !!show && !!assistant;
   if (show && !button) {
     button = document.createElement('button');
     button.type = 'button';
@@ -32,7 +42,7 @@ export function syncFeedbackButton(show, assistant = null, alert = { kind: 'none
     sheep = floatSheep(button, { onTap: open, onMenu: open });
   }
   if (!button) return;
-  button.hidden = !show || !openAssistant;
+  button.hidden = !show || !openAssistant || littlePlacement() === 'hidden';
   const kind = SHEEP[alert.kind] ? alert.kind : 'none';
   if (button.dataset.alert !== kind) {
     button.dataset.alert = kind;

@@ -12,6 +12,8 @@ on:
     branches-ignore:
       - main
       - 'dependabot/**'
+      # This design review must run with fictional records only.
+      - 'design/compact-controls'
     paths-ignore:
       - 'docs/**'
       - '**/*.md'

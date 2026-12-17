@@ -21,9 +21,9 @@ function entry(item) {
     <div class="card-title-row"><h3 class="card-subtitle">${nameOf(item.name) || 'A member'} · ${kind}</h3>${statusChip(item.status === 'done' ? 'done' : 'new')}</div>
     <p class="message">${item.message}</p>
     <p class="hint small">${details}</p>
-    <div class="button-row">
-      ${item.status === 'done' ? '' : html`<button type="button" class="ghost small" data-act="feedback-done" data-id="${item.id}" data-name="${item.name || ''}">Mark done</button>`}
-      <button type="button" class="link danger" data-act="feedback-delete" data-id="${item.id}">Delete</button>
+    <div class="action-pair">
+      ${item.status === 'done' ? '' : html`<button type="button" class="primary" data-act="feedback-done" data-id="${item.id}" data-name="${item.name || ''}">Mark done</button>`}
+      <button type="button" class="ghost danger" data-act="feedback-delete" data-id="${item.id}">Delete</button>
     </div>
   </article>`;
 }

@@ -36,9 +36,8 @@ async function capture(label, viewport) {
   await unlock(page);
   await shoot(page, label + '-sign-in');
   await signIn(page, 'B. Adam');
-  // The Schedule tab (Month, the default) and its day card, Week, View
+  // The Schedule tab (Month, the default) and its day card, View
   // options, then the My Duty tab with a card closed and open (View options is on the Schedule only).
-  const schedule = async (act, attr, value) => { await page.locator(`[data-act="${act}"][${attr}="${value}"]`).click(); await page.waitForTimeout(350); };
   const viewOptions = async () => { await page.locator('.header [data-act="schedule-filters"]').click(); await page.locator('#schedule-view-options').waitFor(); };
   await page.evaluate(() => window.scrollTo(0, 0));
   await shoot(page, label + '-schedule');
@@ -49,11 +48,6 @@ async function capture(label, viewport) {
   await page.evaluate(() => window.scrollTo(0, 0));
   await viewOptions();
   await shoot(page, label + '-schedule-view-options', { fullPage: false });
-  await schedule('schedule-mode', 'data-mode', 'week');
-  await page.keyboard.press('Escape');
-  await shoot(page, label + '-schedule-week');
-  await viewOptions();
-  await schedule('schedule-mode', 'data-mode', 'month');
   await page.keyboard.press('Escape');
   await tab(page, 'my');
   await shoot(page, label + '-my-duty-tab');
@@ -68,7 +62,7 @@ async function capture(label, viewport) {
   await openDuty(page);
   await shoot(page, label + '-my-duties-open');
   await page.locator('#view [data-act="request-open"]').first().click();
-  await page.locator('dialog.sheet [data-act="request-reason"]').first().click();
+  await page.locator('dialog.sheet #request-note').waitFor();
   await page.waitForTimeout(400);
   await shoot(page, label + '-my-duties-sheet');
   await page.locator('dialog.sheet [data-act="request-cancel"]').click();
