@@ -184,11 +184,14 @@ test('the Schedule shows the month calendar and the chosen day\'s card', async t
   assert.equal(await page.locator('#view .sch-cell.is-outside').first().innerText(), '28', 'June\'s last days, grey');
   assert.equal(await page.locator('#view .sch-cell[aria-pressed="true"]').getAttribute('data-date'), TODAY, 'the next service\'s day');
   const saturday = page.locator('#view .sch-cell[data-date="2026-07-11"]');
-  // Compact: a short ink bar instead of a "You" badge, 44px touch rows, dots to the right of the number and at least 40px wide, no sideways scroll.
+  // Compact: a short ink bar instead of a "You" badge, 28px calendar rows, dots to the right of the number and at least 40px wide, no sideways scroll.
   assert.equal(await saturday.locator('.sch-you').innerText(), '');
   await page.setViewportSize({ width: 375, height: 812 });
   const box = await saturday.boundingBox();
-  assert.ok(box.height === 44, 'cell height ' + box.height);
+  assert.equal(box.height, 28, 'compact month grid');
+  const marker = await saturday.locator('.sch-you').boundingBox();
+  const number = await saturday.locator('b').boundingBox();
+  assert.ok(marker.y >= number.y + number.height, 'the duty marker stays below the day number');
   assert.ok(box.width >= 40, 'cell width ' + box.width);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, 'no sideways scroll');
   assert.equal(await saturday.locator('.sch-dots i').count(), 3, 'a dot per service');

@@ -23,7 +23,7 @@ html[data-appearance="prism"] .app > .header > .header-tools { grid-column: 3; j
   }
 }
 
-/* ---- My Duty: room under the header, flat date boxes and cards ---- */
+/* ---- My Duty: flat date boxes and cards ---- */
 html[data-appearance="prism"] #view .schedule-calendar.is-mine > :first-child { margin-top: 4px; }
 html[data-appearance="prism"] .duty-tl-box { box-shadow: none !important; animation: none !important; }
 html[data-appearance="prism"] #view .duty-timeline .duty-item:not(.is-past) { box-shadow: none; }
@@ -248,7 +248,7 @@ html[data-appearance="prism"] #view .duty-timeline .duty-item.is-past .duty-item
 :root[data-appearance="prism"] #song-root .hist-cat .dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
 :root[data-appearance="prism"] #song-root .hist-cat-track { height: 10px; overflow: hidden; border-radius: 5px; background: var(--hairline); }
 :root[data-appearance="prism"] #song-root .hist-cat-track span { display: block; width: calc(var(--w) * 100%); height: 100%; border-radius: 5px; background: var(--c); transform-origin: left; }
-:root[data-appearance="prism"] #song-root .hist-cat-figure { text-align: right; color: var(--muted); font-size: 0.75rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+:root[data-appearance="prism"] #song-root .hist-cat-figure { display: grid; grid-template-columns: 1fr 4.5rem; gap: 4px; text-align: right; color: var(--muted); font-size: 0.75rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
 :root[data-appearance="prism"] #song-root .hist-cat-figure strong { color: var(--ink); font-size: 0.8438rem; }
 
 /* Every song: a table that sorts by any column. */
@@ -302,7 +302,7 @@ html[data-appearance="prism"] #view .duty-timeline .duty-item.is-past .duty-item
 }
 @container (max-width: 15rem) {
   :root[data-appearance="prism"] #song-root .hist-cat { grid-template-columns: 1fr; text-align: left; }
-  :root[data-appearance="prism"] #song-root .hist-cat-figure { grid-row: 2; white-space: normal; text-align: left; }
+  :root[data-appearance="prism"] #song-root .hist-cat-figure { display: block; grid-row: 2; white-space: normal; text-align: left; }
   :root[data-appearance="prism"] #song-root .hist-cat-track { grid-row: 3; }
   :root[data-appearance="prism"] #song-root .hist-table tbody tr { grid-template-columns: 3.5ch minmax(0,1fr); }
   :root[data-appearance="prism"] #song-root .hist-table tr.is-unsung td.times { grid-column: 2; padding-left: 12px; }

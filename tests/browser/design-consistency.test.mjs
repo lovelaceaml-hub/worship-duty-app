@@ -291,12 +291,14 @@ test('Leaders keeps Add visible and names readable while Settings keeps one row 
   assert.ok((await rows.last().boundingBox()).y + (await rows.last().boundingBox()).height < (await page.locator('nav.tabs').boundingBox()).y);
   for (const width of [320,390,768,1280]) {
     await page.setViewportSize({ width, height: 820 });
+    await page.waitForFunction(w => innerWidth === w, width);
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     const boxes = await page.locator('.leader-add').evaluateAll(inputs => inputs.map(el => {
       const rect=el.getBoundingClientRect();
-      return [rect.right, rect.width, rect.height, el.selectedOptions[0].textContent];
+      return [Math.round(rect.right), el.offsetWidth, el.offsetHeight, el.selectedOptions[0].textContent];
     }));
     assert.equal(boxes.length,10);
-    assert.ok(boxes.every(([x,w,h,text]) => Math.abs(x-boxes[0][0]) < 2 && w >= 64 && h >= 44 && text === '+ Add'));
+    assert.ok(boxes.every(([x,w,h,text]) => Math.abs(x-boxes[0][0]) < 2 && w >= 64 && h >= 44 && text === '+ Add'), JSON.stringify({width,boxes}));
   }
   await page.setViewportSize({width:320,height:730});
   await page.locator('.leader-chip span').first().evaluate(el=>el.textContent='LongMemberName'.repeat(5));

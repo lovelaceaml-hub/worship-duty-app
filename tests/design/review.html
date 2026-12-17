@@ -261,7 +261,7 @@ async function enter(f, screen, token) {
       service.click();
     }
     if (screen === 'fill') await act('plan-fill');
-    if (screen === 'editor') (await find('.plan-detail')).scrollIntoView({ block: 'center' });
+    if (screen === 'editor') (await find('.plan-detail')).scrollIntoView({ block: 'start' });
   } else if (screen in groups.Presider) {
     await tab('songs');
     const section = ({ listings:'services', history:'history' })[screen] || 'home';

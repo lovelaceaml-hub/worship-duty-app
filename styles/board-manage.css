@@ -41,12 +41,12 @@ html[data-appearance="prism"] #view .leader-list { padding: 0 12px; container-ty
 html[data-appearance="prism"] .leader-list + .leader-list { margin-top: 8px; }
 html[data-appearance="prism"] .leader-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 4px 0; border-top: 1px solid var(--line); animation: rise .5s var(--bm-rise) both; animation-delay: calc(.05s + var(--i, 0) * .04s); }
 html[data-appearance="prism"] .leader-row:first-child { border-top: 0; }
-html[data-appearance="prism"] .leader-who { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: center; gap: 2px 4px; min-width: 0; }
+html[data-appearance="prism"] .leader-who { display: grid; grid-template-columns: minmax(0, 1fr) minmax(7rem, 1fr); align-items: center; gap: 2px 4px; min-width: 0; }
 html[data-appearance="prism"] .leader-role { color: var(--ink); font-size: .875rem; font-weight: 600; text-wrap: balance; }
 html[data-appearance="prism"] .leader-names { display: flex; flex-wrap: wrap; min-width: 0; gap: 4px; }
 html[data-appearance="prism"] .leader-chip { display: inline-flex; align-items: center; min-width: 0; max-width: 100%; color: var(--ink); font-size: .875rem; font-weight: 500; }
 html[data-appearance="prism"] .leader-chip span { min-width: 0; overflow-wrap: anywhere; }
-@container (max-width: 16.25rem) {
+@container (max-width: 16rem) {
   html[data-appearance="prism"] .leader-who { grid-template-columns: minmax(0,1fr); }
 }
 html[data-appearance="prism"] .leader-remove { display: grid; place-items: center; width: 44px; min-width: 44px; height: 44px; min-height: 44px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--muted); font-size: 0.9375rem; line-height: 1; }
@@ -57,6 +57,10 @@ html[data-appearance="prism"] #view select.leader-add {
   appearance: none; text-align: center; text-align-last: center; cursor: pointer;
   border: 1px solid var(--line); border-radius: 999px; background: var(--surface);
   color: var(--ink); font-size: .8125rem; font-weight: 600;
+}
+@container (min-width: 16rem) and (max-width: 19rem) {
+  html[data-appearance="prism"] .leader-row { gap: 4px; }
+  html[data-appearance="prism"] #view select.leader-add { width: 4rem; }
 }
 html[data-appearance="prism"] .leader-note { margin: 0 0 12px; }
 @container (max-width: 14rem) {
