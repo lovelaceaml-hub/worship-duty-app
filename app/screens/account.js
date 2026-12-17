@@ -15,6 +15,7 @@ import { data, ui, feature, nameOf } from '../store.js';
 import { draftOnly } from '../preview.js';
 import { initials } from '../lib/names.js';
 import { notificationsOn } from '../services/notifications.js';
+import { littlePlacement, setLittlePlacement } from '../ui/little-spot.js';
 import { render as notifySettings } from '../ui/notify-settings.js';
 import { render as redraw, setLeaveGuard } from '../render.js';
 import { empty } from '../ui/components.js';
@@ -289,7 +290,14 @@ function calendarGroup() {
       </div>` : ''}`);
   }
   if (calendar === false) rows.push(html`<p class="settings-note">The calendar link is turned off for everyone right now.</p>`);
-  if (planAssistantAvailable()) rows.push(linkRow('chat', 'Little Assistant', 'Questions, changes and feedback', 'data-act="ask-little"'));
+  if (planAssistantAvailable()) {
+    rows.push(linkRow('chat', 'Little Assistant', 'Questions, changes and feedback', 'data-act="ask-little"'));
+    rows.push(html`<label class="settings-row little-placement-row">
+      ${rowText('Assistant position', 'On this device')}
+      <select data-little-placement data-change="little-placement" aria-label="Assistant position">
+        ${[['floating','Floating'],['bar','Navigation bar'],['hidden','Hidden']].map(([value,label]) => html`<option value="${value}" ${raw(littlePlacement() === value ? 'selected' : '')}>${label}</option>`)}
+      </select></label>`);
+  }
   rows.push(linkRow('guide', 'How the app works', 'Short guide with pictures', 'data-act="account" data-view="help"'));
   return group('Calendar and help', html`<div class="settings-card">${rows}</div>`);
 }
@@ -371,6 +379,10 @@ window.addEventListener('beforeunload', event => {
 });
 
 defineActions({
+  'little-placement': {
+    allowed: () => planAssistantAvailable(),
+    run: el => setLittlePlacement(el.value)
+  },
   'pastel-pick': el => { choosePastel(ui.me, el.dataset.color); redraw(); },
   'availability-week': el => change(current => { current.recurring[el.dataset.key] = el.checked ? 'available' : 'unavailable'; }),
   'availability-day': el => {

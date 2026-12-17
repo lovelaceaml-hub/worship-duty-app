@@ -131,7 +131,7 @@ function playTurns(root) {
    another (motion.css), once; later redraws of the sheet stay still. */
 export function enterSheet(dialog) {
   if (!dialog) return;
-  dialog.querySelectorAll('.reason-chips, .ux-list, .swap-list').forEach(list =>
+  dialog.querySelectorAll('.ux-list, .swap-list').forEach(list =>
     Array.from(list.children).forEach((row, i) => row.style.setProperty('--i', String(i))));
   dialog.setAttribute('data-entering', '');
   setTimeout(() => dialog.removeAttribute('data-entering'), 700);
@@ -338,7 +338,7 @@ function pressUp() {
 
 /* A light tick on a switch or a segmented control (Android only). */
 function tick(event) {
-  const el = event.target.closest && event.target.closest('input[role="switch"], .segmented button, .sch-switch button');
+  const el = event.target.closest && event.target.closest('input[role="switch"], .segmented button');
   if (el && !reduced()) navigator.vibrate?.(6);
 }
 

@@ -27,7 +27,7 @@ function roleRow(title, names, role, department, i) {
   return html`<div class="leader-row" style="--i: ${Math.min(i, 10)}">
     <div class="leader-who">
       <span class="leader-role">${title}</span>
-      <span class="leader-names">${names.length ? names.map(name => html`<span class="leader-chip">${nameOf(name)}<button type="button" class="leader-remove" data-act="role-remove" data-role="${role}" data-department="${department}" data-name="${name}" aria-label="Remove ${nameOf(name)} as ${label}">×</button></span>`)
+      <span class="leader-names">${names.length ? names.map(name => html`<span class="leader-chip"><span>${nameOf(name)}</span><button type="button" class="leader-remove" data-act="role-remove" data-role="${role}" data-department="${department}" data-name="${name}" aria-label="Remove ${nameOf(name)} as ${label}">×</button></span>`)
         : html`<span class="leader-none">No one yet</span>`}</span>
     </div>
     <select class="leader-add" data-change="role-pick" data-role="${role}" data-department="${department}" aria-label="Add ${label}">${memberOptions(others, '', '+ Add')}</select>
@@ -40,7 +40,7 @@ export function render() {
     </section>
     <section class="card leader-list" aria-label="Choir song editors">
       ${roleRow('Choir song editors', songEditors(), 'songEditor', '', 0)}
-      <p class="hint small leader-note">They can change choir songs and plan songs for any service. They do not get other leader rights.</p>
+      <p class="hint small leader-note">Can edit choir songs and plan songs for any service. No other leader permissions.</p>
     </section>`;
 }
 

@@ -6,6 +6,8 @@ answer requests, and keep their department rosters.
 
 Live at https://lv-zion-duties.web.app.
 
+The [compact layout preview](DESIGN-LOCK.md) uses fictional data. The [review record](docs/reviews/2026-12-17-compact-revision.md) identifies the compared versions, decisions workflow and verification.
+
 In **Manage → Departments → Add a member**, leaders can create a member in
 their department if a name search finds no exact match. Give the new member
 their temporary PIN privately. They choose a new PIN at first sign-in. Set the
@@ -45,7 +47,7 @@ Functions (Node 22), sign-in (member name and PIN), and push notifications.
 | `app/config/` | Departments and duties (with the names shown for older stored ones: "Sermon" shows as Opening Prayer, "Prayer of Thanks" as Thanks Prayer; the Sheet and database keep the old names), and the feature switches in Manage, Features. |
 | `app/lib/` | The rules, with no side effects: dates, services, availability, double duties, workload, Fill, requests, names. Unit tested. |
 | `app/services/` | Reads, writes and server calls: sign-in, requests, departments, notifications, feedback. |
-| `app/screens/` | One file per screen or Manage section. The Schedule is a week or month calendar with the chosen day's card under it. |
+| `app/screens/` | One file per screen or Manage section. Schedule uses a month calendar with the chosen day’s card beneath it. |
 | `app/ui/` | Pieces used on many screens: header, tabs, banners and toasts, cards. `replace.js` redraws a screen while keeping the member's place: focus, the caret, unsaved field values and scroll. |
 | `app/presider/` | The song planner: each service's prayers, Preparation Songs, Glory (and Thanks) and Choir song, and Copy for Signal. |
 | `styles/base.css` | The layout and structure of every screen. |
@@ -157,6 +159,12 @@ against a local copy of every Hosting file. The test fails if the worker
 misses any shipped dependency. The release guard runs against clean source
 fixtures. A checkout containing local Functions configuration still fails
 the real release guard by design.
+
+See [the design lock](DESIGN-LOCK.md) for the approval and revision process.
+The [page-by-page design review](docs/reviews/2026-12-15-design-review.md)
+uses fictional data. Switch between Detailed and Mobile at any width,
+compare live pages or the original gallery, and sync decisions and pinned changes privately. The review branch skips automatic Hosting previews
+because the normal branch preview connects to real member records.
 
 To compare the same fake records on a phone and a desktop, run both
 walkthroughs. Each covers 39 screen states including Tasks, Help, View as
@@ -367,8 +375,8 @@ on every pair and three of duties.
 
 ## Change requests and flagged duties
 
-- In **My Duty**, swipe left on your duty on a phone or open the duty
-  card on a computer. Choose **Can't make it**, add an optional note and
+- In **My Duty**, open the duty card, or swipe left on a phone.
+  Choose **Can't make it**, add an optional note and
   select **Send request**. The card shows **Request sent** and **Withdraw**.
   You remain assigned until a leader answers. You can only request a
   change for yourself.

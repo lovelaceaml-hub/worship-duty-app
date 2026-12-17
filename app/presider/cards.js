@@ -1,5 +1,6 @@
 /* A service in the planner: who presides, who prays, how far the songs are,
    and what can be done with them. */
+import { icon } from '../ui/icons.js';
 import { html, plural } from '../html.js';
 import { data, ui, nameOf } from '../store.js';
 import { planner, view } from './state.js';
@@ -125,17 +126,14 @@ export function serviceCard(service, setlist) {
   if (editable && !sung) main = needsConfirm
     ? html`<button type="button" class="primary svc-main" data-act="song-confirm" data-id="${id}">${changedSinceConfirmed(setlist) ? 'Confirm again' : 'Confirm songs'}</button>`
     : html`<button type="button" class="primary svc-main" data-act="song-edit" data-id="${id}">${songs.length ? 'Edit songs' : 'Add songs'}</button>`;
-  const chips = [];
-  if (runsheet) chips.push(html`<button type="button" class="svc-chip" data-act="song-runsheet" data-id="${id}">Runsheet</button>`);
-  if (needsConfirm) chips.push(html`<button type="button" class="svc-chip" data-act="song-edit" data-id="${id}">Edit songs</button>`);
-  if (!editable && !sung) chips.push(html`<span class="svc-chip is-quiet">View only</span>`);
-  if (songs.length) chips.push(html`<button type="button" class="svc-chip" data-act="song-toggle-songs" data-id="${id}" aria-expanded="${open}">${open ? 'Hide songs' : 'Show songs'}</button>`);
-  if (!draftOnly && songs.length) chips.push(html`<button type="button" class="svc-chip" data-act="song-copy" data-id="${id}">Copy for Signal</button>`);
-  // An empty list for a scheduled service comes back when the planner opens, so only a real list can be deleted.
-  if (!draftOnly && editable && setlist && (songs.length || !service)) chips.push(html`<button type="button" class="svc-chip is-danger" data-act="song-delete" data-id="${id}">Delete</button>`);
+  const canDelete = !draftOnly && editable && setlist && (songs.length || !service);
+  const title = html`${worship} <span class="service-label">${label}</span>`;
+  const management = needsConfirm || canDelete;
+  const copy = !draftOnly && songs.length > 0;
   return html`<article class="card svc-card${presider === ui.me ? '' : ' is-other'}">
     <div class="svc-head">
-      <h3 class="svc-title">${worship} <span class="service-label">${label}</span></h3>
+      <h3 class="svc-title">${songs.length ? html`<button type="button" class="svc-toggle" data-act="song-toggle-songs" data-id="${id}" aria-expanded="${open}" title="${open ? 'Hide songs' : 'Show songs'}"><span>${title}</span>${icon('chevron-down')}</button>` : title}</h3>
+      ${!editable && !sung ? html`<span class="tag">View only</span>` : ''}
       ${presider && presider !== ui.me ? html`<span class="presider"><span class="sr-only">Presider: </span>${nameOf(presider)}</span>` : ''}
       ${setlist && setlist.source === 'signal' ? html`<span class="tag">From Signal</span>` : ''}
       ${draftOnly && isDraftSetlist(id) ? html`<span class="tag">Draft</span>` : ''}
@@ -143,8 +141,18 @@ export function serviceCard(service, setlist) {
     <p class="svc-meta"><span>${shortDate(date)}${badge ? ' · ' + badge : ''}${service ? ' · ' + serviceClock(service) : ''}</span>
       <span>${songs.length ? plural(songs.length, 'song') + ' · ' + minutes(totalTime(setlist)) + ' · ' : ''}<span class="song-state is-${statusClass}">${statusClass === 'confirmed' ? confirmedCheck(id) : ''}${statusLabel}</span></span></p>
     ${service ? roles(setlist, service) : ''}
-    ${main}
-    ${chips.length ? html`<div class="svc-chips">${chips}</div>` : ''}
+    ${main || runsheet || management || copy ? html`<div class="svc-actions">
+      ${main}
+      ${runsheet ? html`<button type="button" class="ghost" data-act="song-runsheet" data-id="${id}">Runsheet</button>` : ''}
+      ${copy ? html`<button type="button" class="tool-button" data-act="song-copy" data-id="${id}" title="Copy for Signal" aria-label="Copy for Signal">${icon('copy')}</button>` : ''}
+      ${management ? html`<details class="svc-options" name="service-tools">
+        <summary class="tool-button" title="More actions" aria-label="More actions">${icon('more')}</summary>
+        <div class="svc-menu">
+          ${needsConfirm ? html`<button type="button" class="ghost" data-act="song-edit" data-id="${id}">Edit songs</button>` : ''}
+          ${canDelete ? html`<button type="button" class="ghost danger" data-act="song-delete" data-id="${id}">Delete</button>` : ''}
+        </div>
+      </details>` : ''}
+    </div>` : ''}
     ${open ? songList(setlist) : ''}
   </article>`;
 }

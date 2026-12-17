@@ -42,9 +42,13 @@ const MESSAGING = `
 
 async function open() {
   const opened = await openPage(browser, server.url);
-  // Start-up loads the fake Firebase after the page's load event; wait for it
-  // so a test never races the app's own connection.
-  await opened.page.waitForFunction(() => window.__fake);
+  // The fake Firestore module publishes __fake before the other three
+  // SDK modules have necessarily loaded. Messaging needs connect() to
+  // finish assigning the Firebase application first.
+  await opened.page.waitForFunction(async () => {
+    const { fb } = await import('/app/firebase.js');
+    return Boolean(window.__fake && fb.db);
+  });
   await opened.context.addInitScript(fakePush);
   await opened.page.evaluate(fakePush);
   let requests = 0;

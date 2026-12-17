@@ -18,8 +18,15 @@
   html[data-appearance="prism"] .tab { min-height: 44px; border-radius: 22px; }
   html[data-appearance="prism"] .tab svg { width: 22px; height: 22px; }
   html[data-appearance="prism"] .tab-dot { top: 7px; right: calc(50% - 17px); }
-  html[data-appearance="prism"] .tabs::before, html[data-appearance="prism"] .tabs::after { height: calc(100% + 56px); }
-  /* The sheep floats on its own, 12px above the bar at the right (board-assistant.css). */
+  html[data-appearance="prism"] .tabs::before, html[data-appearance="prism"] .tabs::after { height: calc(100% + 28px); }
+  /* Stop the frosted edge at sticky decisions. Let the last control
+     scroll all the way above the floating assistant. */
+  html[data-appearance="prism"] body:has(#view .sticky-actions) .tabs::before,
+  html[data-appearance="prism"] body:has(#view .sticky-actions) .tabs::after { height: 100%; }
+  html[data-appearance="prism"] body:has(.assistant-launch:not([hidden],.is-docked)) .app { padding-bottom: calc(var(--above-tabs) + 68px); }
+  html[data-appearance="prism"] #view .sticky-actions.plan-actions .button-row { margin: 0; flex: 1 1 12rem; }
+  html[data-appearance="prism"] #view .plan-actions > span { flex: 1 1 14rem; }
+  html[data-appearance="prism"] #view .plan-actions { padding: 8px 12px; }
   html[data-appearance="prism"] .app { padding-bottom: calc(var(--above-tabs) + 28px); }
 
   /* ---- Buttons that look like buttons ----
@@ -36,14 +43,8 @@
     color: var(--muted); font-size: 0.6875rem; font-weight: 650; letter-spacing: .06em; text-transform: uppercase;
   }
 
-  /* Presider cards: the main action stays big; the rest become one row of
-     small chips; Delete reads as a red action. */
+  /* Presider cards share their action layout across device sizes. */
   :root[data-appearance="prism"] #song-root .svc-card { padding: 14px; }
-  :root[data-appearance="prism"] #song-root .svc-card > .button-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
-  :root[data-appearance="prism"] #song-root .svc-card > .button-row > * { flex: 1 1 auto; width: auto; min-height: 34px; padding: 0 12px; border-radius: 17px; font-size: 0.8125rem; }
-  :root[data-appearance="prism"] #song-root .svc-card > .button-row > .primary { flex: 1 1 100%; min-height: 42px; border-radius: var(--r-pill); font-size: 0.875rem; }
-  :root[data-appearance="prism"] #song-root .svc-card > .button-row > .link.danger { flex: 0 0 auto; border: 1px solid color-mix(in srgb, var(--danger, #c0392b) 30%, var(--line)); color: var(--danger, #c0392b); text-decoration: none; }
-
   /* Disclosure lists (<details>) get a turning chevron instead of a triangle. */
   html[data-appearance="prism"] #view summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; list-style: none; cursor: pointer; }
   html[data-appearance="prism"] #view summary::-webkit-details-marker { display: none; }

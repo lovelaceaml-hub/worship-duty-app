@@ -1,0 +1,242 @@
+[
+  {
+    "id": "tasks",
+    "label": "Tasks",
+    "note": "Request notes and notice text wrap. Each group has a full-width folding control. Desktop actions stay near the text they apply to.",
+    "live": "tasks"
+  },
+  {
+    "id": "manage-home",
+    "label": "Manage",
+    "note": "The phone shows one title. The scope selector and New service action line up and can wrap when text is enlarged.",
+    "live": "home"
+  },
+  {
+    "id": "manage-large",
+    "label": "Manage · Enlarged text",
+    "note": "This sample uses 22-pixel text and a wider font. On the 320-pixel phone, the original page was 372 pixels wide. The revised layout fits the screen.",
+    "live": "home"
+  },
+  {
+    "id": "manage-data",
+    "label": "Manage · Data",
+    "note": "The current and corrected names have room to fit on a phone.",
+    "live": "data"
+  },
+  {
+    "id": "manage-features",
+    "label": "Manage · Features",
+    "note": "Switches use the same sizes and colors as Settings. The instructions point to the My Duty tab.",
+    "live": "features"
+  },
+  {
+    "id": "settings",
+    "label": "Settings",
+    "note": "Desktop pages share a centered column and a visible heading. The settings groups use the same corners as Availability.",
+    "live": "settings"
+  },
+  {
+    "id": "availability",
+    "label": "My availability",
+    "note": "The controls use the common switch design and keep their state color on focus.",
+    "live": "availability"
+  },
+  {
+    "id": "help-little",
+    "label": "Help · Little’s alerts",
+    "note": "All six active alerts use the same illustrations as Little. The active card adapts to text size.",
+    "live": "help"
+  },
+  {
+    "id": "help",
+    "label": "Help · Getting started",
+    "note": "The FAQ and step-by-step directions use the same navigation as the app.",
+    "live": "help"
+  },
+  {
+    "id": "whats-new",
+    "label": "What’s new",
+    "note": "The guide describes how My Duty highlights the next assignment. Actions have larger touch targets.",
+    "live": "news"
+  },
+  {
+    "id": "serving",
+    "label": "Your serving",
+    "note": "Labels, statistics and chart text scale with text size. Usual time of day describes the schedule without assuming a preference.",
+    "live": "serving"
+  },
+  {
+    "id": "view-as",
+    "label": "View as · Member selection",
+    "note": "Check the member picker and role labels.",
+    "live": "view"
+  },
+  {
+    "id": "viewing",
+    "label": "View as · Schedule",
+    "note": "Compare the viewing-as banner on the calendar.",
+    "live": "view"
+  },
+  {
+    "id": "menu",
+    "label": "Side menu",
+    "note": "Check the order and spacing of menu entries.",
+    "live": null
+  },
+  {
+    "id": "little-chat",
+    "label": "Little Assistant",
+    "note": "Compare Little’s conversation and suggestions.",
+    "live": "little"
+  },
+  {
+    "id": "schedule-month",
+    "label": "Schedule · Month",
+    "note": "Review calendar proportions and date navigation.",
+    "live": "month"
+  },
+  {
+    "id": "schedule-day",
+    "label": "Schedule · Day",
+    "note": "Check the selected day and service details.",
+    "live": "detail"
+  },
+  {
+    "id": "schedule-week",
+    "label": "Schedule · Week",
+    "note": "Compare weekly assignments.",
+    "live": "week"
+  },
+  {
+    "id": "schedule-view-options",
+    "label": "Schedule · Filters",
+    "note": "Compare filter choices.",
+    "live": "filters"
+  },
+  {
+    "id": "schedule",
+    "label": "Schedule · Full month",
+    "note": "Scan the complete month.",
+    "live": "month"
+  },
+  {
+    "id": "my-duty-tab",
+    "label": "My Duty · Tab",
+    "note": "Review the landing view.",
+    "live": "my"
+  },
+  {
+    "id": "my-duties",
+    "label": "My Duty · Timeline",
+    "note": "Scan upcoming assignments.",
+    "live": "my"
+  },
+  {
+    "id": "my-duties-open",
+    "label": "My Duty · Assignment",
+    "note": "Check an expanded assignment and its actions.",
+    "live": "my"
+  },
+  {
+    "id": "my-duties-sheet",
+    "label": "My Duty · Change request",
+    "note": "Review the change request form.",
+    "live": "request"
+  },
+  {
+    "id": "my-duties-past",
+    "label": "My Duty · Past duties",
+    "note": "Compare past duties.",
+    "live": "my"
+  },
+  {
+    "id": "manage-services",
+    "label": "Manage · Services",
+    "note": "Review service management tools.",
+    "live": "services"
+  },
+  {
+    "id": "manage-service-open",
+    "label": "Manage · Service editor",
+    "note": "Inspect the expanded service form.",
+    "live": "editor"
+  },
+  {
+    "id": "manage-requests",
+    "label": "Manage · Requests",
+    "note": "Compare replacement and approval actions.",
+    "live": "requests"
+  },
+  {
+    "id": "manage-planning",
+    "label": "Manage · Checks",
+    "note": "Review scheduling conflict options.",
+    "live": "planning"
+  },
+  {
+    "id": "manage-roster",
+    "label": "Manage · Members",
+    "note": "Scan the roster and member tools.",
+    "live": "departments"
+  },
+  {
+    "id": "manage-member",
+    "label": "Manage · Member profile",
+    "note": "Review profile and availability fields.",
+    "live": "profile"
+  },
+  {
+    "id": "manage-leaders",
+    "label": "Manage · Leaders",
+    "note": "Check leader roles and permissions.",
+    "live": "leaders"
+  },
+  {
+    "id": "manage-feedback",
+    "label": "Manage · Feedback",
+    "note": "Compare completion and removal actions.",
+    "live": "feedback"
+  },
+  {
+    "id": "presider-home",
+    "label": "Presider · Songs",
+    "note": "Review song selection and order.",
+    "live": "songs"
+  },
+  {
+    "id": "presider-services",
+    "label": "Presider · Services",
+    "note": "Compare service actions.",
+    "live": "listings"
+  },
+  {
+    "id": "presider-confirm",
+    "label": "Presider · Confirmation",
+    "note": "Review the confirmation step.",
+    "live": "confirm"
+  },
+  {
+    "id": "presider-share",
+    "label": "Presider · Sharing",
+    "note": "Check the sharing controls.",
+    "live": "confirm"
+  },
+  {
+    "id": "presider-history",
+    "label": "Presider · History",
+    "note": "Compare history and statistics.",
+    "live": "history"
+  },
+  {
+    "id": "passcode",
+    "label": "Site passcode",
+    "note": "Review passcode entry.",
+    "live": "gate"
+  },
+  {
+    "id": "sign-in",
+    "label": "Member sign-in",
+    "note": "Review the member sign-in form.",
+    "live": "login"
+  }
+]

@@ -8,7 +8,7 @@ const label = process.argv[3] || 'shot';
 const server = await startServer('.');
 const browser = await launch();
 try {
-  const { page, context } = await openPage(browser, server.url, { scheduleView: 'week' });
+  const { page, context } = await openPage(browser, server.url);
   if (process.env.MOTION) await page.emulateMedia({ reducedMotion: 'no-preference' });
   await unlock(page);
   await signIn(page, 'B. Adam');

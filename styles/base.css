@@ -350,19 +350,23 @@ input[role="switch"]:disabled { opacity: 0.5; cursor: default; }
 
 /* Planning: double duties, one compact block each. */
 .conflict-list { padding: 0; }
-.conflict { display: grid; gap: 6px; padding: 12px 16px; border-bottom: 1px solid var(--hairline); }
+.conflict { display: grid; gap: 4px; padding-block: 8px 12px; border-bottom: 1px solid var(--hairline); }
 .conflict:last-child { border-bottom: 0; }
-.conflict-head { display: flex; flex-wrap: nowrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; }
-.conflict-who { margin: 0; color: var(--heading); font-size: 0.9688rem; font-weight: 700; }
-.conflict-who span { color: var(--muted); font-weight: 600; }
-.conflict-swap { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.conflict-duty { color: var(--muted); font-size: 0.8125rem; }
-.conflict-swap .chip { min-height: 32px; padding: 4px 11px; color: var(--accent); font-size: 0.8125rem; }
-.conflict-when { justify-self: start; min-height: 24px; margin-top: -4px; text-align: left; }
-.conflict-head .link { flex: none; white-space: nowrap; }
-.open-duty { display: flex; flex-wrap: wrap; gap: 2px 10px; margin: 0; padding: 6px 0; border-bottom: 1px solid var(--hairline); font-size: 0.875rem; }
+.conflict-who, .conflict-duties { margin: 0; min-width: 0; }
+.conflict-when {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 8px;
+  width: 100%; min-height: var(--action-size); padding: 0; color: var(--ink); background: none;
+  border: 0; text-align: left; overflow-wrap: anywhere; white-space: normal;
+}
+.conflict-when strong { font-size: 1rem; font-weight: 650; }
+.conflict-when span:not(.sr-only) { color: var(--muted); font-size: .8125rem; font-weight: 500; }
+.conflict-when span:not(.sr-only)::after { content: ' ›'; color: var(--ink); }
+.conflict-duties { margin: 0 0 4px; font-size: .875rem; }
+.conflict-swap { display: grid; gap: 4px; padding-top: 8px; }
+.conflict-duty { color: var(--muted); font-size: .8125rem; }
+.open-duty { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); align-items: center; gap: 0 12px; margin: 0; padding: 4px 0; border-bottom: 1px solid var(--hairline); font-size: 0.875rem; }
 .open-duty:last-child { border-bottom: 0; }
-.open-duty-when { min-width: 140px; min-height: 0; padding: 0; color: var(--heading); font-weight: 650; }
+.open-duty-when { text-align: left; min-width: 0; min-height: var(--action-size); padding: 0; color: var(--heading); font-weight: 650; }
 
 /* Departments: one row each, name then who leads it. */
 .department-row { display: grid; grid-template-columns: 10px minmax(0, auto) minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; width: 100%; min-height: 52px; padding: 10px 16px; border: 0; border-bottom: 1px solid var(--hairline); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }

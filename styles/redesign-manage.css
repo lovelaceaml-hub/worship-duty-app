@@ -8,7 +8,7 @@ html[data-appearance="prism"] {
   --m-dash: #c4c4ca;
   --m-dot-asked: #e0a210;
   --m-dot-look: #d93025;
-  --m-dot-proposed: #3b7de3;
+  --m-dot-proposed: #255fae;
   --m-dot-assigned: #9a9aa0;
   --m-dot-empty: #c4c4ca;
   --m-dot-paired: #3faa4a;
@@ -18,6 +18,7 @@ html[data-appearance="prism"] {
 @media (prefers-color-scheme: dark) {
   html[data-appearance="prism"] {
     --m-tile: #232327;
+    --m-dot-proposed: #8bbaff;
     --m-dash: #4a4a52;
     --m-dot-empty: #55555c;
     --m-dot-assigned: #8a8a92;
@@ -56,14 +57,18 @@ html[data-appearance="prism"] .plan-stat { display: grid; gap: 4px; padding: 14p
 html[data-appearance="prism"] .plan-stat span { color: var(--muted); font-size: 0.7812rem; }
 html[data-appearance="prism"] .plan-stat strong { color: var(--ink); font-size: 1.5rem; font-weight: 600; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 
-html[data-appearance="prism"] .plan-filters { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 14px; }
+html[data-appearance="prism"] .plan-filters { display: grid; gap: 8px; margin-bottom: 8px; min-width: 0; }
+html[data-appearance="prism"] .plan-tools { display: flex; align-items: center; gap: 8px; }
+html[data-appearance="prism"] .plan-tools .fill-button { flex: none; min-height: var(--action-size); padding-inline: 12px; max-width: 44%; }
+html[data-appearance="prism"] .plan-tools input { min-width: 0; }
+html[data-appearance="prism"] .plan-tools .filter-count { position: absolute; top: 0; right: 0; background: var(--ink); color: var(--canvas); border-radius: 50%; padding: 2px 5px; font-size: .75rem; }
 html[data-appearance="prism"] .plan-search { position: relative; display: flex; flex: 1 1 260px; min-width: 0; }
 html[data-appearance="prism"] .plan-search::before { content: ""; position: absolute; top: 50%; left: 14px; width: 16px; height: 16px; margin-top: -8px; background: var(--faint); pointer-events: none;
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") center / contain no-repeat;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") center / contain no-repeat; }
 html[data-appearance="prism"] .plan-search input { width: 100%; min-height: 44px; margin: 0; padding: 0 14px 0 38px; border: 1px solid var(--line); border-radius: 12px; background: var(--m-soft); color: var(--ink); font-size: 0.9375rem; font-weight: 400; }
 html[data-appearance="prism"] .plan-search input::placeholder { color: var(--faint); }
-html[data-appearance="prism"] .plan-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+html[data-appearance="prism"] .plan-chips:not([hidden]) { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr)); gap: 8px; }
 html[data-appearance="prism"] .plan-chip { display: inline-flex; align-items: center; gap: var(--s-1); border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-weight: 500; transition: background .15s, color .15s, border-color .15s; }
 html[data-appearance="prism"] .plan-chip[aria-pressed="true"] { border-color: var(--accent-fill); background: var(--accent-fill); color: var(--on-accent); }
 
@@ -94,7 +99,7 @@ html[data-appearance="prism"] .plan-time { margin-left: auto; color: var(--faint
 html[data-appearance="prism"] .plan-day .plan-praying { margin: -4px 0 0; color: var(--muted); font-size: 0.7812rem; }
 html[data-appearance="prism"] .plan-day.is-past .plan-service { opacity: .6; }
 html[data-appearance="prism"] .plan-box { overflow: hidden; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
-html[data-appearance="prism"] .plan-lines { width: 100%; border-collapse: collapse; }
+html[data-appearance="prism"] .plan-lines { width: 100%; table-layout: fixed; border-collapse: collapse; }
 html[data-appearance="prism"] .plan-lines tr + tr > :is(th, td) { border-top: 1px solid var(--hairline); }
 html[data-appearance="prism"] .plan-lines :is(th, td) { border-top: 0; vertical-align: middle; }
 html[data-appearance="prism"] .plan-lines th[scope="row"] { width: auto; padding: 0; font-weight: 400; }
@@ -107,7 +112,8 @@ html[data-appearance="prism"] .plan-row:hover { background: var(--m-soft); }
 
 /* The member: a plain bold name on the right (the list opens over it), or a
    dashed Empty pill. The cell's own colors give way to a quiet row. */
-html[data-appearance="prism"] .plan-lines td.plan-cell { width: 1%; padding: 0 12px 0 0; background: none; box-shadow: none; outline: 0; text-align: right; white-space: nowrap; }
+html[data-appearance="prism"] .plan-lines td.plan-cell { width: 49%; padding: 0 12px 0 0; background: none; box-shadow: none; outline: 0; text-align: right; white-space: normal; }
+html[data-appearance="prism"] .plan-lines :is(.plan-name, .plan-pick, .plan-value, .plan-toggle span) { max-width: 100%; min-width: 0; overflow-wrap: anywhere; white-space: normal; }
 html[data-appearance="prism"] :is(.plan-lines, .plan-table) .plan-pick,
 html[data-appearance="prism"] :is(.plan-lines, .plan-table) .plan-name { display: inline-flex; align-items: center; gap: 6px; position: relative; border-radius: 8px; }
 html[data-appearance="prism"] :is(.plan-lines, .plan-table) .plan-value { display: inline-block; min-height: 0; padding: 0; color: var(--ink); font-size: 0.875rem; font-style: normal; font-weight: 600; }
@@ -115,7 +121,7 @@ html[data-appearance="prism"] .plan-lines .plan-value { font-size: 0.9375rem; li
 html[data-appearance="prism"] :is(.plan-lines, .plan-table) .plan-pick .plan-value::after { content: none; }
 html[data-appearance="prism"] .plan-table .plan-name .plan-value { color: var(--muted); }
 html[data-appearance="prism"] :is(.plan-lines, .plan-table) .plan-pick { min-height: 36px; padding: 0 2px; }
-html[data-appearance="prism"] .plan-lines .plan-pick { min-height: 32px; }
+html[data-appearance="prism"] .plan-lines .plan-pick { min-height: var(--action-size); }
 html[data-appearance="prism"] :is(.plan-lines, .plan-table) .plan-pick:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
 html[data-appearance="prism"] :is(.plan-lines, .plan-table) .plan-cell:is(.is-empty, .is-unusual) .plan-value { padding: var(--s-1) 10px; border: 1px dashed var(--m-dash); border-radius: var(--r-pill); color: var(--faint); font-size: 0.7812rem; font-weight: 400; }
 html[data-appearance="prism"] :is(.plan-lines, .plan-table) .plan-cell.is-proposed .plan-value { color: var(--m-dot-proposed); }
@@ -132,10 +138,6 @@ html[data-appearance="prism"] .plan-more-body { display: flex; flex-direction: c
 html[data-appearance="prism"] .plan-more-note { margin: 0; color: var(--muted); font-size: 0.7812rem; line-height: 1.45; }
 html[data-appearance="prism"] .plan-more-body .button-row { margin: 0; }
 html[data-appearance="prism"] .plan-more-body :is(.primary, .ghost) { min-height: 34px; padding: 0 12px; border-radius: 17px; font-size: 0.7812rem; font-weight: 600; }
-html[data-appearance="prism"] .request-answer.is-compact { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
-html[data-appearance="prism"] .request-answer.is-compact .field { gap: 4px; margin: 0; font-size: 0.7812rem; }
-html[data-appearance="prism"] .request-answer.is-compact select { min-height: 40px; border-radius: 10px; font-size: 0.875rem; }
-html[data-appearance="prism"] .request-answer.is-compact .button-row { margin: 0; }
 
 html[data-appearance="prism"] .plan-paging { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 14px 52px; padding: 6px 6px 6px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--m-soft); color: var(--muted); font-size: 0.7812rem; }
 html[data-appearance="prism"] .plan-paging .link { min-height: 32px; color: var(--ink); font-size: 0.7812rem; font-weight: 600; text-decoration: none; }
@@ -234,9 +236,9 @@ html[data-appearance="prism"] .manage-feature:is(:hover, :focus-within) .manage-
 
 html[data-appearance="prism"] .department-list-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 4px 0 8px; }
 html[data-appearance="prism"] .department-list-head .section-heading { margin: 0; color: var(--ink); font-size: 1.0625rem; font-weight: 600; letter-spacing: -.01em; }
-html[data-appearance="prism"] .department-sort { position: relative; display: inline-flex; }
+html[data-appearance="prism"] .department-sort { position: relative; display: inline-flex; max-width: 100%; }
 html[data-appearance="prism"] .department-sort select { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; padding: 0; border: 0; opacity: 0; cursor: pointer; }
-html[data-appearance="prism"] .department-sort > span[aria-hidden] { display: inline-flex; align-items: center; min-height: 34px; padding: 0 12px; border-radius: var(--r-1); background: var(--pill); color: var(--ink); font-size: 0.8125rem; font-weight: 500; white-space: nowrap; }
+html[data-appearance="prism"] .department-sort > span[aria-hidden] { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: var(--r-1); background: var(--pill); color: var(--ink); font-size: 0.8125rem; font-weight: 500; overflow-wrap: anywhere; }
 html[data-appearance="prism"] .department-sort:focus-within > span[aria-hidden] { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 html[data-appearance="prism"] .department-list { display: flex; flex-direction: column; padding: 0; border: 0; background: none; box-shadow: none; }
@@ -295,6 +297,15 @@ html[data-appearance="prism"] .manage-home-head .manage-new { min-height: 52px; 
 /* On a phone, + New service is a light outlined chip, not an ink pill. */
 @media (max-width: 640px) {
   html[data-appearance="prism"] .manage-home-head { gap: var(--s-2); }
+  /* A wider system font must not push New service onto its own line.
+     At larger text sizes both controls get a row of their own. */
+  html[data-appearance="prism"] .manage-home-head:has(.manage-switch):has(.manage-new) {
+    display: grid; align-items: stretch;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.75rem), 1fr));
+  }
+  html[data-appearance="prism"] .manage-home-head .manage-switch { max-width: 100%; }
+  html[data-appearance="prism"] .manage-home-head .manage-switch button { flex: 1 1 auto; padding-inline: 6px; overflow-wrap: anywhere; }
+  html[data-appearance="prism"] .manage-home-head .manage-switch button:last-child { flex: 0 0 auto; }
   html[data-appearance="prism"] .manage-home-head .manage-new { padding: 0 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); box-shadow: none; font-size: 0.8125rem; }
   html[data-appearance="prism"] .manage-home-head .manage-new[aria-expanded="true"] { background: var(--pill); }
 }
@@ -330,7 +341,7 @@ html[data-appearance="prism"] .manage-section .fill-controls .fill-mode select {
 html[data-appearance="prism"] .manage-section .fill-controls .fill-hint { flex: 1 1 200px; margin: 0; }
 
 /* Chips: outlined "+ Empty only", "+ Service", "+ Member". */
-html[data-appearance="prism"] .plan-chip { min-height: 34px; padding: 0 12px; border-color: var(--field-line); border-radius: var(--r-1); font-size: 0.8125rem; }
+html[data-appearance="prism"] .plan-chip { min-height: var(--action-size); justify-content: center; padding: 4px 8px; overflow-wrap: anywhere; border-color: var(--field-line); border-radius: var(--r-1); font-size: 0.8125rem; }
 html[data-appearance="prism"] .plan-chip.is-pick { position: relative; cursor: pointer; }
 html[data-appearance="prism"] .plan-chip.is-pick.is-on { border-color: var(--accent-fill); background: var(--accent-fill); color: var(--on-accent); }
 html[data-appearance="prism"] .plan-chip.is-pick select { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; padding: 0; border: 0; opacity: 0; cursor: pointer; }
@@ -367,7 +378,27 @@ html[data-appearance="prism"] .manage-row-chevron { flex: none; color: var(--fai
 }
 @media (max-width: 640px) {
   /* The chips stay on one line and scroll sideways, as on the board. */
-  html[data-appearance="prism"] .plan-chips { flex-wrap: nowrap; margin: 0 calc(-1 * var(--gutter)); padding: 0 var(--gutter) 2px; overflow-x: auto; scrollbar-width: none; }
-  html[data-appearance="prism"] .plan-chips::-webkit-scrollbar { display: none; }
-  html[data-appearance="prism"] .plan-chip { flex: none; white-space: nowrap; }
+}
+
+/* Scheduling decisions and account tools remain separate at every width. */
+html[data-appearance="prism"] .feature-groups { display: grid; gap: 12px; margin-block: 12px; }
+html[data-appearance="prism"] .feature-groups .card { margin: 0; padding: 12px 16px; min-width: 0; }
+html[data-appearance="prism"] .feature-groups .switch-row { padding-block: 10px; }
+html[data-appearance="prism"] #view .inline-form[data-act="department-search"] { grid-template-columns: minmax(0,1fr) auto; }
+html[data-appearance="prism"] #view .inline-form[data-act="department-search"] :is(input,button) { min-height: 48px; }
+html[data-appearance="prism"] #view .invite .button-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 6rem),1fr)); gap: 8px; }
+html[data-appearance="prism"] #view .plan-detail .card-note [data-ok="true"] { display: block; min-height: var(--action-size); margin: 4px 0 0; overflow-wrap: anywhere; }
+html[data-appearance="prism"] #view .plan-detail .card-note [data-act="ok-pair"] { text-align: left; white-space: normal; }
+html[data-appearance="prism"] #view .department-list-head { flex-wrap: wrap; }
+html[data-appearance="prism"] #view .plan-actions .button-row { max-width: 26rem; }
+@media (min-width: 960px) {
+  html[data-appearance="prism"] #view .manage-section[data-section="features"] { max-width: 60rem; }
+  html[data-appearance="prism"] .feature-groups { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+
+@media (min-width: 768px) {
+  html[data-appearance="prism"] #view .manage-section[data-section="departments"] { max-width: 56rem; margin-inline: auto; }
+  html[data-appearance="prism"] #view .profile-actions { max-width: 26rem; }
+  html[data-appearance="prism"] #view .data-tools form[data-act="member-rename"] button { grid-column: 1 / -1; }
+  html[data-appearance="prism"] #view .data-tools form[data-act="year-add"] { grid-template-columns: minmax(0, 1fr); }
 }

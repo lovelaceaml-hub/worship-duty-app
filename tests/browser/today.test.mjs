@@ -75,7 +75,7 @@ test('What\'s new shows once per member on a device, as one card that leads to i
   const change = page.locator('#view .wn-section').filter({
     has: page.getByRole('heading', { name: 'Ask for a change', exact: true })
   });
-  assert.match(await change.innerText(), /swipe left.*computer.*Can't make it/is);
+  assert.match(await change.innerText(), /Open the duty card.*swipe left.*Can't make it/is);
   assert.deepEqual(errors, []);
   await context.close();
 });
