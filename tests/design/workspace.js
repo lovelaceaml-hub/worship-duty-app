@@ -95,7 +95,7 @@ function setupWorkspace() {
     button.className='capture';
     button.setAttribute('aria-label','Enlarge '+(i?'After':'Before')+' capture');
     button.append(document.createElement('img'));
-    button.onclick=()=>zoom(button.firstChild);
+    button.onclick=()=>zoom(button.firstElementChild);
     stage.prepend(button);
   }
   $('#zoom-close').onclick=()=>$('#zoom').close();
@@ -141,17 +141,23 @@ async function showCaptures(key,token) {
   if(target) $('#related').textContent='Try live · '+title(target);
   document.body.classList.toggle('dark',$('#theme').value==='dark');
   document.body.dataset.ready='';
+  for(const stage of stages) stage.querySelector('.capture').disabled=true;
   $('#status').textContent='Opening full-page captures…';
   sizeCaptures();
   try {
-    await Promise.all(page.variants[archiveDevices()].map(async({src,width,height},i)=>{
-      const img=stages[i].querySelector('.capture img');
+    // Load a fresh pair together. A pending decode on a reused <img> can
+    // reject during a device or theme switch, particularly in Firefox.
+    const pair=await Promise.all(page.variants[archiveDevices()].map(({src,width,height},i)=>new Promise((resolve,reject)=>{
+      const img=new Image(width,height);
       img.alt=(i?'After':'Before')+' · '+page.label;
-      img.width=width;img.height=height;img.src=src;
-      await img.decode();
-      if(img.naturalWidth!==width||img.naturalHeight!==height) throw Error('Invalid capture');
-    }));
+      img.onload=()=>img.naturalWidth===width&&img.naturalHeight===height
+        ? resolve(img) : reject(Error('Invalid capture dimensions'));
+      img.onerror=()=>reject(Error('Capture unavailable'));
+      img.src=src;
+    })));
     if(token!==generation) return;
+    pair.forEach((img,i)=>stages[i].querySelector('.capture').replaceChildren(img));
+    for(const stage of stages) stage.querySelector('.capture').disabled=false;
     $('#status').textContent='December 15 gallery · 1fb3b5c to 74e61d2 · Fictional records';
     document.body.dataset.ready=key;
     updateReview(true);
