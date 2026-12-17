@@ -44,5 +44,11 @@ try {
   await assertSucceeds(set(ref(owner,path),{...change,seq:4,basis:'before'}));
   assert.equal((await get(ref(owner,path))).val().basis,'before');
   await assertSucceeds(set(ref(owner,path),{...change,seq:5,basis:'after'}));
+  const gallery=root+'/shot-manage-requests';
+  await assertSucceeds(set(ref(owner,gallery),{...decision,kind:'before'}));
+  await assertSucceeds(set(ref(owner,gallery),{...change,basis:'after',items:'[{"label":"Detail","note":"Move up"}]'}));
+  await assertFails(set(ref(owner,gallery),{...change,seq:3,items:'X'.repeat(24001)}));
+  await assertFails(set(ref(owner,gallery),{...decision,seq:3,items:'[]'}));
+  await assertFails(set(ref(owner,root+'/shot-unrecognized'),decision));
   console.log('Passed reviewer isolation, validation, revisions and reopening');
 } finally {await env.cleanup();}

@@ -5,7 +5,7 @@ import {initializeAuth, indexedDBLocalPersistence, browserLocalPersistence,
   signInWithEmailLink, signOut} from 'firebase/auth';
 import {getDatabase, ref, onValue, runTransaction, serverTimestamp, forceWebSockets} from 'firebase/database';
 
-const parts = ['kind','basis','size','theme','type','role','scenario','spacing','font','corners','comment','point'];
+const parts = ['kind','items','basis','size','theme','type','role','scenario','spacing','font','corners','comment','point'];
 const empty = {kind:'pending'};
 const clean = value => Object.fromEntries(parts.filter(f=>typeof value?.[f] === 'string').map(f=>[f,value[f]]));
 const same = (a,b) => parts.every(k=>(a?.[k] || '') === (b?.[k] || ''));

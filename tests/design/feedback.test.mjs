@@ -211,7 +211,7 @@ try {
   assert.equal(await text('#done'),'2/35');
   // A completed queue must stop at the review, with no extra approvals.
   await page.evaluate(()=>{
-    for(const key of keys) if(key!==current() && pending(key)) record(key,{kind:'approved',...context()});
+    for(const key of reviewKeys()) if(key!==current() && pending(key)) record(key,{kind:'approved',...context()});
   });
   await click('#keep-after');
   await page.locator('#review[open]').waitFor();
