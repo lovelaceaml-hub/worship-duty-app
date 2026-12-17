@@ -57,6 +57,8 @@ jobs:
           echo '{"projectId":"lv-zion-duties-test","appId":"fixture","apiKey":"fixture","tenantId":"Design-Review-fixture","authDomain":"lv-zion-duties-test.firebaseapp.com","databaseURL":"https://lv-zion-duties-test-default-rtdb.firebaseio.com","domain":"lv-zion-duties--phone-review-fixture.web.app"}' > "$RUNNER_TEMP/fixture.json"
           NODE_PATH="$RUNNER_TEMP/tools/node_modules" node tests/design/build.mjs "$RUNNER_TEMP/baseline" "$RUNNER_TEMP/sync.html" "$RUNNER_TEMP/fixture.json"
           node tests/design/feedback.test.mjs "$RUNNER_TEMP/sync.html" ${{ matrix.engine }} "$RUNNER_TEMP/report" --sync
+      - name: Test both reviewer layouts and versioned gallery choices
+        run: node tests/design/workspace.test.mjs "$RUNNER_TEMP/sync.html" ${{ matrix.engine }} "$RUNNER_TEMP/report"
       - name: Measure layouts and verify simulated decisions
         run: node tests/design/matrix.mjs "$RUNNER_TEMP/review.html" ${{ matrix.engine }} "$RUNNER_TEMP/report"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

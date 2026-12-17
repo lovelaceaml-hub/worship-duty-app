@@ -49,26 +49,42 @@ iframe{transform-origin:top left;border:0;display:block;background:var(--surface
 [hidden]{display:none!important}
 #targets[aria-pressed=true]{background:var(--soft);color:var(--accent)}
 /*FEEDBACK_STYLES*/
+/*WORKSPACE_STYLES*/
 </style>
 </head>
 <body>
 <header>
   <div class="brand"><svg class="logo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="4"/><path d="M7 3v4m10-4v4M3 10h18m-13 5 3 3 5-5"/></svg> Worship Duty <span class="tag">Sample data only</span></div>
+  <div class="modes" id="layout" role="group" aria-label="Reviewer layout">
+    <button data-layout="detailed">Detailed</button><button data-layout="mobile">Mobile</button>
+  </div>
   <button id="progress" aria-haspopup="dialog"><span id="meter" aria-hidden="true"></span><span>Review <b id="done"></b></span></button>
   <button id="extras" aria-expanded="false" type="button">Options</button>
+</header>
+<div id="bar">
+  <div id="collections" class="modes" role="group" aria-label="Review collection" hidden>
+    <button id="interactive" title="Interactive examples">Live pages</button><button id="gallery" title="Original full-page comparisons">Gallery</button>
+  </div>
+  <button id="pages" aria-expanded="false" aria-controls="index">Pages</button>
+  <select id="screen" aria-label="Screen"></select>
   <div class="modes" id="mode" role="group" aria-label="Comparison"><button data-mode="before">Before</button><button data-mode="both">Compare</button><button data-mode="after">After</button></div>
-  <div class="tools">
-    <select id="screen" aria-label="Screen"></select>
+  <div id="options" class="tools">
+    <select id="capture-size" aria-label="Gallery device"><option value="phone">Phone</option><option value="desktop">Desktop</option></select>
     <select id="size" aria-label="Device width"></select>
     <select id="theme" aria-label="Theme"><option value="light">Light</option><option value="dark">Dark</option></select>
     <select id="type" aria-label="Text size"><option value="16">Text 100%</option><option value="20">125%</option><option value="24">150%</option><option value="32">200%</option></select>
     <button id="targets" aria-pressed="false" title="Show the spacing grid and control bounds">Targets</button>
   </div>
-</header>
+</div>
 <div class="rail">
-<aside aria-label="Review screens"></aside>
+<aside id="index" aria-label="Review screens"><input id="search-pages" type="search" aria-label="Find a page" placeholder="Find a page"><p id="no-results" hidden>No matching pages</p></aside>
 <div class="workspace">
 <main>
+  <div id="archive-info" hidden>
+    <strong>Original gallery · 40 views</strong>
+    <span>Earlier builds. Tap a capture to zoom. Decisions stay with this comparison.</span>
+    <button id="related">Open related live page</button>
+  </div>
   <div class="intro">
     <div><h1 id="heading"></h1><p id="note"></p></div>
     <div class="tools">
@@ -85,6 +101,10 @@ iframe{transform-origin:top left;border:0;display:block;background:var(--surface
   <p id="status" role="status"></p>
 </main>
 <!--FEEDBACK-->
+<dialog id="zoom" aria-labelledby="zoom-name">
+  <div class="zoom-top"><strong id="zoom-name"></strong><button id="zoom-fit">Actual size</button><button id="zoom-close">Close</button></div>
+  <div id="zoom-view"><img alt=""></div>
+</dialog>
 </div>
 </div>
 <script>
@@ -138,6 +158,9 @@ const groups = {
     pin: ['New PIN','B. Silas needs to choose a new PIN. Use fictional digits only.']
   }
 };
+const archivePages=/*GALLERY_DATA*/;
+const archiveMap=new Map(archivePages.map(p=>['shot-'+p.id,p]));
+if(archivePages.length) groups['Original gallery']=Object.fromEntries([...archiveMap].map(([key,p])=>[key,[p.label,p.note]]));
 const screens = Object.assign({}, ...Object.values(groups));
 const widths = [320,360,375,390,393,412,430,480,568,640,641,767,768,820,899,900,1024,1180,1280,1440,1920];
 for (const w of widths) $('#size').add(new Option((w < 768 ? 'Phone' : w < 1180 ? 'Tablet' : 'Desktop') + ' · ' + w, w));
@@ -146,15 +169,17 @@ for (const [name, list] of Object.entries(groups)) {
   const g = document.createElement('optgroup');
   g.label = name; $('#screen').append(g);
   const title = document.createElement('h2');
-  title.textContent = name; $('aside').append(title);
+  title.textContent = name; title.dataset.group=name; $('aside').append(title);
   for (const [key, [label]] of Object.entries(list)) {
     g.append(new Option(label, key));
     const b = document.createElement('button');
-    b.textContent = label; b.dataset.screen = key; b.onclick = () => visit(key); $('aside').append(b);
+    b.textContent = label; b.dataset.screen = key; b.dataset.section = name; b.onclick = () => visit(key); $('aside').append(b);
   }
 }
 let mode = 'both', generation = 0, overlay = false;
+/*WORKSPACE_SCRIPT*/
 function size() {
+  if(inGallery()) return sizeCaptures();
   const w = Number($('#size').value);
   let h = w < 480 ? Math.round(w * 2.04) : w < 768 ? 460 : w < 1180 ? 1000 : 900;
   const split = mode === 'both' && !editing;
@@ -164,8 +189,9 @@ function size() {
   const space = split ? (room - parseFloat(getComputedStyle($('.lane')).gap)) / 2 : room;
   const short = innerHeight <= 570 && innerWidth >= 610 && innerWidth <= 1140;
   const heightLimit = editing
-    ? Math.max(304, innerHeight - (innerWidth >= 700 ? 60 : 382))
-    : innerWidth > 1140 ? Math.max(440, innerHeight - 324) : Infinity;
+    ? Math.max(275,innerHeight - (innerWidth >= 760 ? 110 : 425))
+    : innerWidth > 1140 ? Math.max(420, innerHeight - $('header').offsetHeight -
+      $('#bar').offsetHeight - $('.intro').offsetHeight - $('#decisions').offsetHeight - 112) : Infinity;
   const ratio = Math.min(1, space/w, short && !editing ? .86 : heightLimit/h);
 
   versions.forEach((frame,i) => {
@@ -189,7 +215,7 @@ function display() {
     }
     d.documentElement.style.colorScheme = theme;
     d.documentElement.style.fontSize = $('#type').value+'px';
-    if (i === 1) previewEdits();
+    if (i === 1 && !inGallery()) previewEdits();
     d.getElementById('bounds').textContent = overlay ? 'body::after{content:"";position:fixed;inset:0;z-index:99999;pointer-events:none;background:linear-gradient(90deg,#956aff20 1px,transparent 1px),linear-gradient(#956aff20 1px,transparent 1px);background-size:8px 8px} :is(button,summary,select,input,textarea,a[href]){outline:1px solid #11957e!important;outline-offset:-1px}' : '';
   });
 }
@@ -337,6 +363,8 @@ function markup(i, screen) {
 }
 async function navigate(key) {
   const token = ++generation;
+  const archive=archiveMap.has(key);
+  chooseCollection(archive);
   const role = $('#role').value;
   const admin = role === 'B. Adam';
   const allowed = s => !((!admin && ['view','feedback','features','leaders'].includes(s)) ||
@@ -345,16 +373,18 @@ async function navigate(key) {
   const unavailable = s => $('#scenario').value === 'empty' && ['editor','fill','detail','request','confirm'].includes(s);
   for (const el of document.querySelectorAll('[data-screen],#screen option')) {
     const id = el.dataset.screen || el.value;
-    el.hidden = !allowed(id) || unavailable(id);
+    el.hidden = archive!==archiveMap.has(id) || (!archive && (!allowed(id)||unavailable(id)));
     if (el.tagName === 'OPTION') el.disabled = el.hidden;
   }
-  if (!allowed(key)) key = role === 'M. Ruth' ? 'songs' : role === 'S. Grace' ? 'home' : 'my';
-  if (unavailable(key)) key = 'my';
+  if (!archive && !allowed(key)) key = role === 'M. Ruth' ? 'songs' : role === 'S. Grace' ? 'home' : 'my';
+  if (!archive && unavailable(key)) key = 'my';
   $('#screen').value = key;
+  filterIndex();
   updateReview(false);
   document.querySelectorAll('[data-screen]').forEach(b=>b.setAttribute('aria-current', b.dataset.screen === key));
   $('#heading').textContent = screens[key][0];
   $('#mobile-note').textContent = $('#note').textContent = screens[key][1];
+  if(archive) return showCaptures(key,token);
   $('#status').textContent = 'Opening sample…';
   document.body.dataset.ready = '';
   size();
@@ -370,6 +400,8 @@ async function navigate(key) {
     versions.forEach((frame,i)=>pair(frame, versions[1-i]));
     $('#status').textContent = 'Fictional records  ·  July 7, 2026  ·  Reset restores the sample only.';
     document.body.dataset.ready = key;
+    previewEdits();
+    observePins(token);
     updateReview(true);
     rememberPage();
   } catch(error) {
@@ -387,7 +419,10 @@ $('#extras').onclick = () => {
 };
 $('#size').onchange = () => {size(); rememberPage();};
 $('#targets').onclick = () => { overlay = !overlay; $('#targets').setAttribute('aria-pressed',overlay); display(); };
-$('#theme').onchange = $('#type').onchange = () => {display(); rememberPage();};
+$('#theme').onchange = $('#type').onchange = () => {
+  if(inGallery()) return navigate(current());
+  display(); rememberPage();
+};
 $('#role').onchange = $('#scenario').onchange = $('#reset').onclick = () => {undo=null; navigate($('#screen').value);};
 $('#screen').onchange = () => visit($('#screen').value);
 window.addEventListener('resize',size);
@@ -399,6 +434,7 @@ new ResizeObserver(([entry]) => {
   size();
 }).observe($('.lane'));
 /*SYNC_MODULE*/
+/*ITEM_EDITS*/
 /*FEEDBACK_SCRIPT*/
 </script>
 </body>

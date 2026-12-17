@@ -1,6 +1,7 @@
 // Offline design review. This tool lives outside the Hosting allowlist.
 // Usage: node tests/design/build.mjs /path/to/baseline /path/to/comparison.html
 import fs from 'node:fs';
+import {packageGallery} from './gallery.mjs';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { createRequire } from 'node:module';
@@ -9,7 +10,7 @@ const { build } = createRequire(import.meta.url)('esbuild');
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.resolve(here, '../..');
 const read = file => fs.readFileSync(path.join(here, file), 'utf8');
-const [before, output, syncConfig] = process.argv.slice(2);
+const [before, output, syncConfig, archive] = process.argv.slice(2);
 if (!before || !output) throw Error('Supply a baseline folder and an output HTML file');
 const escape = value => JSON.stringify(value).replaceAll('<', '\\u003c');
 
@@ -57,11 +58,17 @@ const payload = {
 // Scope approvals to these app versions, independently of viewer-only updates.
 const serialized = escape(payload);
 const revision = createHash('sha256').update(serialized).digest('hex').slice(0, 12);
+const gallery=packageGallery(archive,output);
 let viewer = read('review.html')
+  .replace('/*GALLERY_DATA*/',()=>escape(gallery))
+  .replace('/*WORKSPACE_STYLES*/',()=>read('workspace.css'))
+  .replace('/*WORKSPACE_SCRIPT*/',()=>read('workspace.js'))
+  .replace('/*ITEM_EDITS*/',()=>read('item-edits.js'))
   .replace('/*FEEDBACK_STYLES*/', () => read('feedback.css'))
   .replace('<!--FEEDBACK-->', () => read('feedback.html'))
   .replace('/*FEEDBACK_SCRIPT*/', () => read('feedback.js').replace('__REVISION__', revision))
   .replace('/*BUNDLES*/', () => serialized);
+if(gallery.length) viewer=viewer.replace('img-src data: blob:',"img-src 'self' data: blob:");
 if (syncConfig) {
   // The optional published reviewer has its own test project and one allowed host.
   const config = JSON.parse(fs.readFileSync(syncConfig,'utf8'));

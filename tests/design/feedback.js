@@ -13,8 +13,12 @@ const basisIndex=()=>basis==='before'?0:1;
 const adjustmentSide=row=>row?.basis==='before'?'before':'after';
 const fields = ['size','theme','type','role','scenario'];
 const options = ['spacing','font','corners'];
-const context = () => Object.fromEntries(fields.map(id => [id, $('#'+id).value]));
+const context = () => ({
+  ...Object.fromEntries(fields.map(id=>[id,$('#'+id).value])),
+  ...(inGallery()?{size:$('#capture-size').value==='desktop'?'1280':'390',type:'16',role:'B. Adam',scenario:'normal'}:{})
+});
 const hasOption = (id, value) => [...$('#'+id).options].some(o => o.value === value);
+const reviewKeys=()=>keys.filter(k=>archiveMap.has(k)===inGallery());
 const active = () => [...$('#screen').options].filter(o=>!o.hidden).map(o=>o.value);
 const pending = key => !decisions.has(key);
 const state = key => {
@@ -43,11 +47,17 @@ function loadDecision(key) {
   decisions.set(key, row);
 }
 function restoreContext(saved) {
+  if(archiveMap.has(saved.key)) {
+    $('#capture-size').value=Number(saved.size)>=768?'desktop':'phone';
+    if(hasOption('theme',saved.theme)) $('#theme').value=saved.theme;
+    return;
+  }
   for (const id of fields) if (hasOption(id,saved?.[id])) $('#'+id).value=saved[id];
   display();
 }
 function rememberPage() {
-  write('last',{ key:current(), ...context() });
+  write('last',{key:current(),...context()});
+  write(inGallery()?'last-gallery':'last-live',{key:current(),...context()});
 }
 function reviewContext(row) {
   const label = id => [...$('#'+id).options].find(o=>o.value===row[id])?.textContent;
@@ -58,14 +68,15 @@ function details(row) {
   const names={spacing:'Spacing',font:'Text',corners:'Buttons'};
   const changes = options.filter(id=>row[id] && hasOption(id,row[id])).map(id=>
     names[id] + ' · ' + [...$('#'+id).options].find(o=>o.value===row[id]).textContent);
-  return ['Adjust '+versionName(row.basis), changes.join(', '), row.point && 'Item: ' + row.point, row.comment].filter(Boolean).join('\n');
+  return ['Adjust '+versionName(row.basis), changes.join(', '), !row.items && row.point && 'Item: ' + row.point,
+    ...parseItems(row).map(itemSummary),row.comment].filter(Boolean).join('\n');
 }
 
 function updateReview(ready = document.body.dataset.ready === current()) {
-  const key = current(), done = decisions.size;
-  $('#done').textContent = done + '/' + keys.length;
-  $('#meter').style.setProperty('--fraction', (done/keys.length*100)+'%');
-  $('#progress').title = 'Review ' + done + ' of ' + keys.length + ' pages and copy feedback';
+  const key=current(), scope=reviewKeys(), done=scope.filter(k=>!pending(k)).length;
+  $('#done').textContent = done + '/' + scope.length;
+  $('#meter').style.setProperty('--fraction', (done/scope.length*100)+'%');
+  $('#progress').title = 'Review ' + done + ' of ' + scope.length + ' pages and copy feedback';
   for (const el of document.querySelectorAll('[data-screen],#screen option')) {
     const id = el.dataset.screen || el.value;
     const mark = {before:'Before',after:'After',change:'✎'}[state(id)];
@@ -76,6 +87,12 @@ function updateReview(ready = document.body.dataset.ready === current()) {
     } else {
       const label = title(id) + (mark ? ' · '+mark : '');
       if (el.textContent !== label) el.textContent = label;
+    }
+  }
+  if(archivePages.length) {
+    for(const [id,gallery] of [['interactive',false],['gallery',true]]) {
+      const collection=keys.filter(k=>archiveMap.has(k)===gallery);
+      $('#'+id).title=collection.filter(k=>!pending(k)).length+' of '+collection.length+' reviewed';
     }
   }
   $('#page-label').textContent = title(key) + (pending(key) ? '' : ' · '+labels[state(key)]);
@@ -106,13 +123,14 @@ function visit(key, saved, keepReceipt=false) {
   if (!keepReceipt) undo=null;
   if (!key) {updateReview();return openReview();}
   if ($('#review').open) $('#review').close();
-  if (saved) restoreContext(saved);
-  if (!active().includes(key) && !saved) {
+  if (saved) restoreContext({...saved,key});
+  if (!archiveMap.has(key) && !active().includes(key) && !saved) {
     $('#role').value='B. Adam';
     $('#scenario').value='normal';
   }
   if (keepReceipt) mode='both';
-  if (document.body.classList.contains('settings-open')) $('#extras').click();
+  if(document.body.classList.contains('settings-open') && !detailed()) $('#extras').click();
+  closeIndex();
   window.scrollTo(0,0);
   navigate(key);
   const item = $('aside [aria-current="true"]');
@@ -158,15 +176,24 @@ $('#undo').onclick=()=>{
 // Preview edits only on their chosen starting version. Never inject user text into CSS.
 function draft() {
   return {basis,spacing:$('#spacing').value, font:$('#font').value, corners:$('#corners').value,
-    comment:$('#comment').value.trim(), point:pointing};
+    comment:$('#comment').value.trim(), point:pointing,
+    ...(pins.length ? {items:JSON.stringify(pins)} : {})};
 }
 function previewEdits() {
-  const change = editing ? draft() : decisions.get(current());
+  const change = editing ? (showOriginal ? null : draft()) : decisions.get(current());
+  if (inGallery()) {
+    drawCapturePins(change);
+    $('#save').disabled=!canSave()||!$('#aim').hidden;
+    return;
+  }
   for(const [i,frame] of versions.entries()) {
     const side=i ? 'after' : 'before';
-    stylePane(frame.contentDocument,side===adjustmentSide(change) ? change||{} : {});
+    const chosen=side===adjustmentSide(change);
+    stylePane(frame.contentDocument,chosen ? change||{} : {});
+    applyPins(frame.contentDocument,chosen ? parseItems(change) : [],chosen);
+
   }
-  $('#save').disabled = !canSave();
+  $('#save').disabled = !canSave()||!$('#aim').hidden;
 }
 function stylePane(d,row) {
   if (!d?.getElementById('sample-theme')) return;
@@ -191,47 +218,48 @@ function markPoint(label='', el) {
   pointing=label;
   $('#point').textContent=label;
   $('#unpin').hidden=!label;
-  $('#pick').textContent=label?'Reselect':'Point to an item';
+  $('#pick').textContent=label?'Pin another':'Point to an item';
 }
 function canSave() {
-  return $('#comment').value.trim() || options.some(id=>$('#'+id).value);
+  return $('#comment').value.trim() || pins.some(hasPinChange) || options.some(id=>$('#'+id).value);
 }
 function aim(on) {
   $('#aim').hidden=!on;
   $('#pick').setAttribute('aria-pressed', on);
-  $('#pick').textContent=on?'Cancel selection':pointing?'Reselect':'Point to an item';
+  $('#pick').textContent=on?'Cancel selection':pointing?'Pin another':'Point to an item';
   $('#point').textContent=on?'Tap the item in '+versionName(basis)+'.':pointing;
   $('#unpin').hidden=on || !pointing;
   $('#save').disabled=on || !canSave();
-  $('#comment').placeholder = pointing ? 'What should change about this item?' : 'What would you change?';
+  $('#comment').placeholder = pointing ? 'Overall page note' : 'What would you change?';
 }
 $('#pick').onclick=()=>{
+  original(false);
+  if(pins.length>=12) {warnPins('You can pin up to 12 items. Select a pin to edit or remove it.');return;}
   aim($('#aim').hidden);
   if (!$('#aim').hidden) $('#aim').scrollIntoView({block:'nearest'});
 };
-$('#aim').onclick=e=>{
-  const frame=versions[basisIndex()], r=frame.getBoundingClientRect();
-  const x=(e.clientX-r.left)/r.width, y=(e.clientY-r.top)/r.height;
-  const node=frame.contentDocument.elementFromPoint(x*frame.clientWidth,y*frame.clientHeight);
-  if (!node) return;
-  const item=node.closest('button,select,input,textarea,a,summary,[aria-label],label,h1,h2,h3,p');
-  const label=item?.getAttribute('aria-label') || item?.title ||
-    (item?.matches('input,textarea,select') ? item.name : item?.innerText) || item?.dataset.act;
-  const where=`${Math.round(x*100)}% across, ${Math.round(y*100)}% down`;
-  markPoint((label || item?.localName || 'Page area').replace(/\s+/g,' ').trim().slice(0,65)+' ('+where+')',item);
-  aim(false);
-  $('#comment').scrollIntoView({block:'nearest'});
+$('#aim').onclick=placePin;
+$('#unpin').onclick=()=>{
+  if(pinIndex>=0) pins.splice(pinIndex,1);
+  focusPin(Math.min(pinIndex,pins.length-1));
+  previewEdits();
 };
-$('#unpin').onclick=()=>{markPoint();aim(false);};
 function setEdits(row={}) {
   for (const id of options) $('#'+id).value=hasOption(id,row[id]) ? row[id] : '';
   $('#comment').value=row.comment || '';
-  markPoint(row.point);
+  pins=parseItems(row);
+  original(false);
+  focusPin(pins.length-1);
+  if(!pins.length && row.point) markPoint(row.point);
   aim(false);
   previewEdits();
 }
 function selectBasis(side) {
-  if (basis!==side) markPoint(); // A pin belongs to one pane, even if its text matches.
+  if (basis!==side) {
+    if (pins.some(hasPinChange) && !confirm('Switch versions and clear the pinned changes? Your page note and general settings will stay.')) return;
+    pins=[]; focusPin(-1);
+  }
+  original(false);
   basis=side;
   versions[basisIndex()].parentElement.append($('#aim'));
   for(const b of document.querySelectorAll('[data-basis]'))
@@ -248,6 +276,7 @@ function editMode(on) {
   document.body.classList.toggle('editing',on);
   $('#editor').hidden=!on;
   $('#edit-title').textContent='Adjust · '+title(current());
+  $('#editor-context').textContent=inGallery()?'Gallery annotations':'Page settings';
   if (on) {
     const saved=decisions.get(current());
     const side=state(current())==='change' ? adjustmentSide(saved)
@@ -255,7 +284,7 @@ function editMode(on) {
     selectBasis(side);
     setEdits(saved);
   }
-  else {markPoint();aim(false);previewEdits();}
+  else {pins=[];focusPin(-1);original(false);aim(false);previewEdits();}
   size();
   updateReview();
   window.scrollTo(0,0);
@@ -264,7 +293,7 @@ function editMode(on) {
 $('#adjust').onclick=()=>editMode(true);
 $('#cancel').onclick=()=>editMode(false);
 $('#defaults').onclick=()=>setEdits();
-for(const id of options) $('#'+id).onchange=()=>{aim(false);previewEdits();};
+for(const id of options) $('#'+id).onchange=()=>{original(false);aim(false);previewEdits();};
 $('#comment').oninput=()=>aim(false);
 $('#save').onclick=()=>{
   const changes=draft();
@@ -286,11 +315,12 @@ function node(tag, text, kind) {
 }
 function renderList() {
   const list=$('#checklist'), filter=$('#filter').value;
+  $('#review-title').textContent=inGallery()?'Gallery review':'Live review';
   $('#totals').replaceChildren(...['before','after','change','pending'].map(kind=>
-    node('span',keys.filter(k=>state(k)===kind).length+' '+({before:'before',after:'after',change:'to revise',pending:'to review'})[kind],kind)));
+    node('span',reviewKeys().filter(k=>state(k)===kind).length+' '+({before:'before',after:'after',change:'to revise',pending:'to review'})[kind],kind)));
   list.replaceChildren();
   for (const [name,entries] of Object.entries(groups)) {
-    const matching=Object.keys(entries).filter(k=>filter==='all'||state(k)===filter);
+    const matching=Object.keys(entries).filter(k=>reviewKeys().includes(k) && (filter==='all'||state(k)===filter));
     if (!matching.length) continue;
     list.append(node('h3',name));
     for (const key of matching) {
@@ -306,15 +336,15 @@ function renderList() {
   }
   if(!list.children.length) list.append(node('p','No pages in this group.'));
   list.scrollTop=0;
-  $('#continue').hidden=keys.every(k=>!pending(k));
-  $('#copy').disabled=$('#share').disabled=!decisions.size;
+  $('#continue').hidden=reviewKeys().every(k=>!pending(k));
+  $('#copy').disabled=$('#share').disabled=reviewKeys().every(pending);
   $('#copy-result').textContent='';
   $('#manual-copy').hidden=true;
 }
 function report() {
-  const rows=['Worship Duty · Design review '+revision,'Page decisions only. Production release requires separate approval.'];
+  const rows=['Worship Duty · '+(inGallery()?'Original gallery · 1fb3b5c to 74e61d2':'Live review · '+revision),'Page decisions only. Production release requires separate approval.'];
   for(const kind of ['before','after','change','pending']) {
-    const batch=keys.filter(k=>state(k)===kind);
+    const batch=reviewKeys().filter(k=>state(k)===kind);
     rows.push('',labels[kind]+' ('+batch.length+')');
     for (const key of batch) {
       const section=Object.keys(groups).find(g=>key in groups[g]);
@@ -333,7 +363,7 @@ function openReview() {
 $('#progress').onclick=openReview;
 $('#close-review').onclick=()=>$('#review').close();
 $('#filter').onchange=renderList;
-$('#continue').onclick=()=>visit(keys.find(pending));
+$('#continue').onclick=()=>visit(reviewKeys().find(pending));
 $('#copy').onclick=async()=>{
   const text=report();
   try {
@@ -365,7 +395,7 @@ window.addEventListener('storage',e=>{
   if ($('#review').open) renderList();
 });
 for(const key of keys) loadDecision(key);
-const lastPage=read('last');
+const lastPage=setupWorkspace();
 if (keys.includes(lastPage?.key)) restoreContext(lastPage);
 navigate(keys.includes(lastPage?.key) ? lastPage.key : 'requests');
 /*START_SYNC*/

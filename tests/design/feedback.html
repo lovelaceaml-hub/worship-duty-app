@@ -21,12 +21,28 @@
   <div id="basis" role="group" aria-label="Version to adjust">
     <button data-basis="before">Adjust Before</button><button data-basis="after">Adjust After</button>
   </div>
+  <div id="editor-bar" class="split"><span id="editor-context"></span><button id="original" aria-pressed="false">See original</button></div>
   <div class="edit-controls">
     <label>Spacing<select id="spacing"><option value="">Default</option><option value="tight">Tighter</option><option value="loose">Roomier</option></select></label>
     <label>Text<select id="font"><option value="">Default</option><option value="small">Smaller</option><option value="large">Larger</option></select></label>
     <label>Buttons<select id="corners"><option value="">Default</option><option value="soft">Rounded</option><option value="square">Square</option></select></label>
   </div>
+  <p id="capture-guide">This is a full-page image. Pin specific changes here, or open its related live page to try styles.</p>
   <div class="split pin-row"><button id="pick" aria-pressed="false">Point to an item</button><span id="point" role="status"></span><button id="unpin" aria-label="Remove selected item" hidden>Remove</button></div>
+  <div id="pin-panel" hidden>
+    <label>Selected item<select id="pin-list"></select></label>
+    <label id="wording-row">New label<input id="wording" maxlength="90" placeholder="Keep existing wording"></label>
+    <div id="pin-controls">
+      <label>Text size<select id="item-size"><option value="">Default</option><option value="smaller">Smaller</option><option value="larger">Larger</option></select></label>
+      <label>Weight<select id="weight"><option value="">Default</option><option value="normal">Normal</option><option value="bold">Bold</option></select></label>
+      <label>Alignment<select id="alignment"><option value="">Default</option><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option></select></label>
+      <label>Padding<select id="padding"><option value="">Default</option><option value="tight">Tight</option><option value="loose">Roomy</option></select></label>
+      <label>Shape<select id="rounding"><option value="">Default</option><option value="square">Square</option><option value="soft">Rounded</option><option value="pill">Pill</option></select></label>
+      <label id="group-row">Action row<select id="arrange"><option value="">Default</option><option value="stack">Stack</option><option value="pair">2 across</option><option value="even">One row</option></select></label>
+    </div>
+    <label>Item note<textarea id="pin-note" maxlength="550" rows="2" placeholder="Describe this change"></textarea></label>
+  </div>
+  <p id="pin-warning" role="status" hidden></p>
   <textarea id="comment" aria-label="Requested changes for this page" rows="2" maxlength="1800" placeholder="What would you change?"></textarea>
   <div class="edit-actions"><button id="cancel">Cancel</button><button id="save" class="solid">Save &amp; next</button></div>
 </section>

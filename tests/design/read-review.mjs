@@ -25,6 +25,10 @@ try {
     if (!section) throw Error('Unknown decision type.');
     if (section==='approved') details.keep=kind==='before'?'before':'after';
     if (section==='changes') details.basis=details.basis||'after';
+    if (details.items) {
+      try { details.items=JSON.parse(details.items); } catch { details.items='Unreadable item notes'; }
+    }
+    if (page.startsWith('shot-')) details.collection='Original gallery (1fb3b5c to 74e61d2)';
     report[section].push({page,updated:new Date(savedAt).toISOString(),...details});
   }
   console.log(JSON.stringify(report,null,2));
