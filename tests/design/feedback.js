@@ -18,8 +18,14 @@ const context = () => ({
   ...(inGallery()?{size:$('#capture-size').value==='desktop'?'1280':'390',type:'16',role:'B. Adam',scenario:'normal'}:{})
 });
 const hasOption = (id, value) => [...$('#'+id).options].some(o => o.value === value);
-const reviewKeys=()=>keys.filter(k=>archiveMap.has(k)===inGallery());
-const active = () => [...$('#screen').options].filter(o=>!o.hidden).map(o=>o.value);
+// A short follow-up queue shares the exact same records as the full list.
+const revisionPages=['planning','leaders','request','week','history','settings','month','songs'];
+let focusRound=layoutQuery.get('review')==='compact';
+const reviewKeys=()=>focusRound && !inGallery() ? revisionPages : keys.filter(k=>archiveMap.has(k)===inGallery());
+const active = () => {
+  const visible=[...$('#screen').options].filter(o=>!o.hidden).map(o=>o.value);
+  return reviewKeys().filter(k=>visible.includes(k));
+};
 const pending = key => !decisions.has(key);
 const state = key => {
   const kind=decisions.get(key)?.kind;
@@ -56,6 +62,7 @@ function restoreContext(saved) {
   display();
 }
 function rememberPage() {
+  if (focusRound && !inGallery()) return write('last-revision',{key:current(),...context()});
   write('last',{key:current(),...context()});
   write(inGallery()?'last-gallery':'last-live',{key:current(),...context()});
 }
@@ -315,7 +322,9 @@ function node(tag, text, kind) {
 }
 function renderList() {
   const list=$('#checklist'), filter=$('#filter').value;
-  $('#review-title').textContent=inGallery()?'Gallery review':'Live review';
+  $('#review-title').textContent=inGallery()?'Gallery review':focusRound?'Compact revisions':'Live review';
+  $('#scope-switch').hidden=inGallery();
+  $('#scope').textContent=focusRound?'All live pages':'Review revisions';
   $('#totals').replaceChildren(...['before','after','change','pending'].map(kind=>
     node('span',reviewKeys().filter(k=>state(k)===kind).length+' '+({before:'before',after:'after',change:'to revise',pending:'to review'})[kind],kind)));
   list.replaceChildren();
@@ -361,6 +370,14 @@ function openReview() {
   $('#review').showModal();
 }
 $('#progress').onclick=openReview;
+$('#scope').onclick=()=>{
+  focusRound=!focusRound;
+  const url=new URL(location.href);
+  if(focusRound) url.searchParams.set('review','compact');
+  else url.searchParams.delete('review');
+  if(location.protocol.startsWith('http') && !url.searchParams.has('oobCode')) history.replaceState(null,'',url);
+  visit(focusRound ? revisionPages.find(pending)||revisionPages[0] : current());
+};
 $('#close-review').onclick=()=>$('#review').close();
 $('#filter').onchange=renderList;
 $('#continue').onclick=()=>visit(reviewKeys().find(pending));

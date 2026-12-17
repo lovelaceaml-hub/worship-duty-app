@@ -94,7 +94,7 @@ iframe{transform-origin:top left;border:0;display:block;background:var(--surface
     </div>
   </div>
   <div class="lane">
-    <section class="stack" id="old"><div class="caption"><b>Before</b><span></span></div><div class="stage"><iframe title="Current release with sample data"></iframe></div></section>
+    <section class="stack" id="old"><div class="caption"><b>Before</b><span></span></div><div class="stage"><iframe title="Previous proposal with sample data"></iframe></div></section>
     <section class="stack" id="new"><div class="caption"><b>After</b><span></span></div><div class="stage"><iframe title="Proposed design with sample data"></iframe><div id="aim" hidden></div></div></section>
   </div>
   <p id="mobile-note"></p>
@@ -118,33 +118,33 @@ const groups = {
     editor: ['Service editor','Change the service time or review each duty. The schedule and department keep their own return paths.'],
     fill: ['Fill gaps','Check the scope and suggested assignments before applying them. Changes stay in this sample.'],
     home: ['Manage home','The suggested replacement appears above the decision, so a long name no longer stretches Approve.'],
-    planning: ['Checks','Compare a one-time exception with a permanent allowance for the same pair of duties.'],
+    planning: ['Checks','Open Reassign for suggestions or allow the double duty just once. Select the service for full details.'],
     departments: ['Members & invitations','Open a member, search by name or make a sample invitation.'],
     profile: ['Member profile','Date, service time and availability use a responsive grid. Try changing a day and discarding the edit.'],
     feedback: ['Feedback','Mark done and Delete share a row and button height. Deletion keeps its warning color.'],
-    leaders: ['Leaders','Review each roster and assignment in a readable column.'],
+    leaders: ['Leaders','Scan departments and current leaders together. Add stays aligned beside each role.'],
     features: ['Features','Scan related switches and check descriptions at larger text sizes.'],
     data: ['Data tools','Backup comes first. Imports and Sheet settings sit together, separate from year creation and member changes.']
   },
   'My Duty': {
-    request: ['Request a change','Four reasons share a balanced grid. Expanded cards also offer the action on a touch screen.'],
+    request: ['Request a change','Send directly or add an optional note. Your duty stays assigned until a leader responds.'],
     my: ['My duties','Open the next assignment to confirm it, request a change or look for a swap.'],
     tasks: ['Tasks & alerts','Open a pending decision and follow it back to its source.']
   },
   'Schedule': {
-    month: ['Month','Move between months or choose a service. Filter departments from the header.'],
-    week: ['Week','Check service times and assignments with the week visible.'],
+    month: ['Month','The original compact month grid keeps service markers below the dates. Select any day to see assignments.'],
+    week: ['Returning to Schedule','A previously saved Week preference now opens the full month. The sliders filter departments.'],
     detail: ['Service details','Open the service and compare names, statuses and management actions.'],
     filters: ['Department filters','Select all, your own departments or a custom group.']
   },
   'Presider': {
     listings: ['Services','Expand a heading for songs. Runsheet stays visible. The menu holds management actions.'],
-    songs: ['Choose songs','Tap a grip to choose a position, drag it or use arrow keys. Review songs before confirming.'],
+    songs: ['Choose songs','Tap a compact song title to read it in full. Tap a grip to choose a position, drag it or use arrow keys.'],
     confirm: ['Review songs','Check the order and running time before confirming songs.'],
-    history: ['Song history','Change the sort order and explore categories. Phone rows give the full song title room to wrap.']
+    history: ['Song history','Compare monthly totals and filter categories. Song numbers, counts and dates align across rows.']
   },
   'Account & support': {
-    settings: ['Settings','Eight colors form two equal rows on a phone. Calendar, notification and PIN controls follow below.'],
+    settings: ['Settings','The original compact swatches are back. Choose Assistant position to float, dock or hide Little.'],
     availability: ['Availability','Change a weekly preference or add a date exception.'],
     serving: ['Your serving','Check service counts and trends across months.'],
     little: ['Little Assistant','Open topics or compose a question. Try asking about your next duty.'],
@@ -279,7 +279,7 @@ async function enter(f, screen, token) {
         const open = d.querySelector('[data-act="request-open"]');
         if (open) { open.click(); break; }
       }
-      await find('.reason-chips');
+      await find('form.request-sheet #request-note');
     }
   } else if (screen in groups.Schedule || ['little','search'].includes(screen)) {
     await tab('schedule');
@@ -373,11 +373,14 @@ async function navigate(key) {
   const unavailable = s => $('#scenario').value === 'empty' && ['editor','fill','detail','request','confirm'].includes(s);
   for (const el of document.querySelectorAll('[data-screen],#screen option')) {
     const id = el.dataset.screen || el.value;
-    el.hidden = archive!==archiveMap.has(id) || (!archive && (!allowed(id)||unavailable(id)));
+    el.hidden = archive!==archiveMap.has(id) || (!archive && ((!allowed(id)||unavailable(id)) || (focusRound && !revisionPages.includes(id))));
     if (el.tagName === 'OPTION') el.disabled = el.hidden;
   }
   if (!archive && !allowed(key)) key = role === 'M. Ruth' ? 'songs' : role === 'S. Grace' ? 'home' : 'my';
   if (!archive && unavailable(key)) key = 'my';
+  if (focusRound && !archive && (!revisionPages.includes(key) || unavailable(key) || !allowed(key))) {
+    key=revisionPages.find(k=>allowed(k) && !unavailable(k)) || 'month';
+  }
   $('#screen').value = key;
   filterIndex();
   updateReview(false);

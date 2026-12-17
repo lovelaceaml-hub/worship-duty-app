@@ -136,6 +136,13 @@ try {
   assert.equal(await p.innerText('#done'),'1/35');
   await tap('#adjust');assert.equal(await p.locator('#pin-list option').count(),2);
   await tap('#cancel');
+  await tap('#progress');await tap('#scope');await ready('planning');
+  assert.equal(await p.innerText('#done'),'0/8');
+  await tap('#keep-after');await ready('leaders');
+  await layout('detailed');assert.equal(await p.innerText('#done'),'1/8');
+  await p.reload();await ready('leaders');
+  await tap('#progress');await tap('#scope');await ready('leaders');
+  assert.equal(await p.innerText('#done'),'2/35');
   assert.deepEqual(errors,[]);
   console.log(engine,'layout isolation, '+widths.length+' widths in each mode, mounted forms, multiple pins, gallery and reload passed');
 }finally{await browser.close()}

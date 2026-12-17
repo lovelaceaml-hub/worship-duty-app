@@ -43,7 +43,7 @@ jobs:
       - name: Build both offline versions
         run: |
           mkdir "$RUNNER_TEMP/baseline"
-          git archive 97891d1 | tar -x -C "$RUNNER_TEMP/baseline"
+          git archive bcef8ef43d04d03a1aabb53256e5b4ca110e93ad | tar -x -C "$RUNNER_TEMP/baseline"
           npm install --prefix "$RUNNER_TEMP/tools" --no-fund --no-audit esbuild@0.27.4
           NODE_PATH="$RUNNER_TEMP/tools/node_modules" node tests/design/build.mjs "$RUNNER_TEMP/baseline" "$RUNNER_TEMP/review.html"
       - name: Check private review database rules against the emulator

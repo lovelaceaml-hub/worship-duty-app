@@ -1,7 +1,7 @@
 /* December redesign: presider. Follows docs/design/redesign-2026-12 (design boards). Loaded after prism.css.
    presider.css loads later (with the planner), so every rule here starts with
    :root[data-appearance="prism"] #song-root to stay ahead of it and of prism.css.
-   Card language as the Schedule week: 20px radius, 1px line, 16px padding,
+   Card language as the Schedule: 20px radius, 1px line, 16px padding,
    a 30px title, grey pill segments with a white active segment, black pills. */
 
 /* ---- title, who, and the section switch ---- */
@@ -16,11 +16,16 @@
 :root[data-appearance="prism"] #song-root .card-subtitle .icon-tile svg { width: 18px; height: 18px; }
 
 /* Home / Services / History: a grey pill with a white active
-   segment, like the Schedule's Week / Month. */
+   segment. */
 :root[data-appearance="prism"] #song-root .planner-sections { display: grid; grid-template-columns: 1fr 1.25fr 1fr; gap: 4px; width: 100%; max-width: 32rem; margin: 0 0 12px; padding: 4px; border: 0; border-radius: 22px; background: var(--pill); scrollbar-width: none; }
 :root[data-appearance="prism"] #song-root .planner-sections button { min-width: 0; min-height: var(--action-size); padding: 4px; white-space: normal; overflow-wrap: anywhere; border: 0; border-radius: 18px; background: transparent; color: var(--muted); font-size: 0.8125rem; font-weight: 600; box-shadow: none; transition: background-color .2s, color .2s, box-shadow .2s; }
 :root[data-appearance="prism"] #song-root .planner-sections button:hover { background: transparent; color: var(--ink); }
 :root[data-appearance="prism"] #song-root .planner-sections button.is-active { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(0, 0, 0, .08); }
+@container (max-width: 15.5rem) {
+  :root[data-appearance="prism"] #song-root .planner-sections { grid-template-columns: 1fr; gap: 0; }
+  :root[data-appearance="prism"] #song-root .planner-sections button { line-height: 1.2; }
+  :root[data-appearance="prism"] #song-root .planner-title { font-size: 1.25rem; }
+}
 /* On a phone the Presider keeps its own switch under the title instead of
    the shared scrolling row under the header. */
 @media (max-width: 640px) {
@@ -54,7 +59,7 @@
 :root[data-appearance="prism"] #song-root .ghost { border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
 :root[data-appearance="prism"] #song-root .ghost:hover:not(:disabled) { border-color: var(--muted); background: var(--surface); }
 :root[data-appearance="prism"] #song-root :is(.primary, .ghost):active { transform: scale(.97); }
-/* Computers: cards side by side, like the Schedule week. */
+/* Computers: cards side by side, like the Schedule. */
 @media (min-width: 900px) {
   :root[data-appearance="prism"] #song-root .planner-body:has(> .svc-card) { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 0 14px; align-items: start; }
   :root[data-appearance="prism"] #song-root .planner-body:has(> .svc-card) > :not(.svc-card) { grid-column: 1 / -1; }

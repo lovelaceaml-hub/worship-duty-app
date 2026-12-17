@@ -144,33 +144,21 @@ html[data-appearance="prism"] .sheet-panel {
 }
 @media (min-width: 641px) { html[data-appearance="prism"] dialog.sheet.is-closing .sheet-panel { animation: fade-out .2s ease-in both; } }
 
-html[data-appearance="prism"] .request-sheet { display: flex; flex-direction: column; margin: 0; }
+html[data-appearance="prism"] .request-sheet { container-type: inline-size; display: flex; flex-direction: column; margin: 0; }
 html[data-appearance="prism"] .request-sheet > * { margin: 0; }
-html[data-appearance="prism"] .sheet-grabber { display: none; align-self: center; width: 40px; height: 5px; margin-bottom: 16px; border-radius: 3px; background: var(--duty-hair); }
-html[data-appearance="prism"] .request-sheet .sheet-title { color: var(--ink); font-size: 1.375rem; font-weight: 650; letter-spacing: -.02em; line-height: 1.2; }
+html[data-appearance="prism"] .sheet-grabber { display: none; align-self: center; width: 40px; height: 5px; margin-bottom: 12px; border-radius: 3px; background: var(--duty-hair); }
+html[data-appearance="prism"] .request-sheet .sheet-title { outline: none; color: var(--ink); font-size: 1.375rem; font-weight: 650; letter-spacing: -.02em; line-height: 1.2; }
 html[data-appearance="prism"] .sheet-sub { margin-top: 4px; color: var(--muted); font-size: 0.875rem; }
-html[data-appearance="prism"] .sheet-label { margin-top: 20px; color: var(--muted); font-size: 0.8125rem; font-weight: 500; }
-html[data-appearance="prism"] .reason-chips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 8px; margin-top: 8px; }
-html[data-appearance="prism"] .reason-chip {
-  min-height: var(--action-size); min-width: 0; padding: 4px 8px; overflow-wrap: anywhere; border: 1px solid var(--line); border-radius: 19px; background: var(--surface);
-  color: var(--ink); font: inherit; font-size: 0.875rem; font-weight: 500; cursor: pointer;
-  transition: background-color .2s var(--ease-out), color .2s var(--ease-out), border-color .2s var(--ease-out), transform .18s var(--ease-rise);
-}
-html[data-appearance="prism"] .reason-chip:active { transform: scale(.96); }
-html[data-appearance="prism"] .reason-chip[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--canvas); }
 html[data-appearance="prism"] .request-sheet .sheet-note {
-  width: 100%; min-height: 74px; margin-top: 14px; padding: 12px 14px; border: 0; border-radius: 16px;
-  background: var(--pill); color: var(--ink); font: inherit; font-size: 0.9375rem; line-height: 1.45; resize: vertical;
+  width: 100%; min-height: 64px; margin-top: 12px; padding: 8px 12px; border: 0; border-radius: 16px;
+  background: var(--pill); color: var(--ink); font: inherit; font-size: 1rem; line-height: 1.4; resize: vertical;
 }
 html[data-appearance="prism"] .request-sheet .sheet-note::placeholder { color: var(--muted); }
 html[data-appearance="prism"] .sheet-hint { margin-top: 8px; color: var(--muted); font-size: 0.7812rem; line-height: 1.45; }
-html[data-appearance="prism"] .request-sheet .sheet-send {
-  min-height: 50px; margin-top: 16px; border: 0; border-radius: 25px; background: var(--ink); color: var(--canvas);
-  font: inherit; font-size: 1rem; font-weight: 600; cursor: pointer;
-}
+html[data-appearance="prism"] .request-sheet .action-pair { margin-top: 12px; grid-auto-rows: minmax(var(--submit-size), 1fr); }
 html[data-appearance="prism"] .request-sheet .sheet-send:disabled { opacity: .6; cursor: default; }
-html[data-appearance="prism"] .request-sheet .sheet-cancel {
-  min-height: 44px; margin-top: 4px; border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 0.9375rem; font-weight: 500; cursor: pointer;
+@container (max-width: 17rem) {
+  :root[data-appearance="prism"] dialog .request-sheet .action-pair { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* ---- phone ---- */
@@ -180,7 +168,7 @@ html[data-appearance="prism"] .request-sheet .sheet-cancel {
     position: fixed; inset: auto 0 0 0; width: 100%; max-height: calc(100dvh - 24px); margin: 0; border-radius: 28px 28px 0 0;
   }
   html[data-appearance="prism"] .sheet-panel {
-    padding: 10px 20px calc(34px + env(safe-area-inset-bottom)); border-width: 1px 0 0; border-radius: 28px 28px 0 0;
+    padding: 10px 16px calc(16px + env(safe-area-inset-bottom)); border-width: 1px 0 0; border-radius: 28px 28px 0 0;
     box-shadow: 0 -10px 40px rgba(0, 0, 0, .12);
   }
   /* The sheet's slide is the shared recipe (motion.css). */

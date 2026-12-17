@@ -41,9 +41,8 @@ export async function launch() {
 
 /* A page at `url` with the fake data and a fixed clock. `fixture` adds to
    the fake data (see tests/fake/fixture.js); `hash` is added to the address,
-   as an invite link does. `scheduleView` is the Schedule's opening view
-   ('month' or 'week'; most Schedule tests work on Month), as if the member
-   had picked it before. Pages open on the Schedule, as a ?tab=
+   as an invite link does. `scheduleView` seeds a legacy device preference to verify it is ignored.
+   Pages open on the Schedule, as a ?tab=
    link does, unless `landing` is true: then the app opens as it would
    without a link (app/services/landing.js). The first-run welcome is
    marked seen unless `welcome` is true. */

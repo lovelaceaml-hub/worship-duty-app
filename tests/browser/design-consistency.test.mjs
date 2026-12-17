@@ -259,3 +259,51 @@ test('Manage keeps the decision row stable with reduced transparency and a diffe
   assert.ok(changed.y + changed.height + 8 <= nav.y, JSON.stringify({changed,nav}));
   assert.equal(await card.evaluate(el=>getComputedStyle(el).backdropFilter),'none');
 });
+
+test('Checks keeps assignment choices with their conflict and one-time approval separate', async t => {
+  const page = await open(t);
+  await tab(page, 'manage');
+  await section(page, 'manage-section', 'planning');
+  const row = page.locator('.conflict').first();
+  const toggle = row.locator('[aria-expanded]');
+  assert.equal(await toggle.innerText(), 'Reassign');
+  assert.equal(await row.locator('[data-act="planning-assign"]').count(), 0);
+  assert.ok((await row.boundingBox()).height < 170);
+  await toggle.press('Enter');
+  await row.locator('[data-act="planning-assign"]').first().waitFor();
+  assert.equal(await row.locator('[aria-expanded="true"]').count(), 1);
+  assert.equal(await row.locator('[data-act="double-duty"]').innerText(), 'Allow once');
+  assert.equal(await row.locator('[data-act="ok-pair"]').count(), 0);
+  assert.equal(await page.locator('.conflict-options:visible').count(), 1);
+  await page.setViewportSize({ width: 320, height: 710 });
+  await page.evaluate(() => document.documentElement.style.fontSize = '32px');
+  await fits(page, '.conflict-when, .conflict .action-pair, .conflict .action-pair > button');
+  await toggle.press('Enter');
+  assert.equal(await page.locator('.conflict-options:visible').count(), 0);
+});
+
+test('Leaders keeps Add visible and names readable while Settings keeps one row of colors', async t => {
+  const page = await open(t);
+  await tab(page, 'manage');
+  await section(page, 'manage-section', 'leaders');
+  const rows = page.locator('.leader-row');
+  await rows.first().waitFor();
+  assert.ok((await rows.last().boundingBox()).y + (await rows.last().boundingBox()).height < (await page.locator('nav.tabs').boundingBox()).y);
+  for (const width of [320,390,768,1280]) {
+    await page.setViewportSize({ width, height: 820 });
+    const boxes = await page.locator('.leader-add').evaluateAll(inputs => inputs.map(el => {
+      const rect=el.getBoundingClientRect();
+      return [rect.right, rect.width, rect.height, el.selectedOptions[0].textContent];
+    }));
+    assert.equal(boxes.length,10);
+    assert.ok(boxes.every(([x,w,h,text]) => Math.abs(x-boxes[0][0]) < 2 && w >= 64 && h >= 44 && text === '+ Add'));
+  }
+  await page.setViewportSize({width:320,height:730});
+  await page.locator('.leader-chip span').first().evaluate(el=>el.textContent='LongMemberName'.repeat(5));
+  await fits(page, '.leader-chip span,.leader-names,.leader-row');
+  await tab(page, 'schedule');
+  await account(page, 'settings');
+  const positions=await page.locator('.pastel-swatch').evaluateAll(els=>els.map(el=>el.offsetTop));
+  assert.equal(positions.length,8);
+  assert.equal(new Set(positions).size,1);
+});

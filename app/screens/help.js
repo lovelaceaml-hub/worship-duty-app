@@ -64,7 +64,7 @@ const songsArt = html`<div class="help-art" aria-hidden="true">
 
 const SLIDES = [
   { label: 'Schedule', title: 'See every service', art: scheduleArt,
-    body: 'The Schedule shows the month as a calendar. Tap a day, then a time, to see every duty. You show up as You, in bold. The sliders at the top switch to Week.' },
+    body: 'The Schedule shows the month as a calendar. Tap a day, then a time, to see every duty. Your name appears in bold. Use the sliders at the top to filter departments.' },
   { label: 'My Duty', title: 'Your duties', art: dutiesArt,
     body: 'My Duty lists your upcoming duties. To request a change, choose “' + requestAction + '”. Your leader answers in the app.' },
   { label: 'Little the sheep', title: 'Little watches for you', art: sheepArt, extra: colorLegend,
@@ -75,7 +75,7 @@ const SLIDES = [
 
 const FAQS = [
   ['How do I ask for a change?', 'Open My Duty. ' + requestPath + ' Choose “' + requestAction + '”, then Send request.'],
-  ['Why is one name in bold?', 'Bold is you. In every service your name shows as You, so you can find yourself fast.'],
+  ['Why is one name in bold?', 'Your assignments appear in bold so you can find them quickly.'],
   ['Can I add duties to my calendar?', 'Yes. Go to Settings, then Add duties to my calendar. It works with Apple, Google and Outlook.']
 ];
 

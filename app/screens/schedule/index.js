@@ -1,20 +1,13 @@
-/* Two tabs drawn here (calendar.js draws them, detail.js a service's own
-   page): My Duty (the member's own duties) and the Schedule (a calendar
-   of the member's departments' services with the chosen day's card under
-   it). The View options button in the header opens a small popover with
-   Week or Month (Month unless the member chose Week) and, on the Schedule,
-   a checklist of departments. The choices are kept on this device.
-
-   Week or Month is paged by the month changer (ui/month-changer.js). Until
-   the member pages, both follow the next service: the one under way (for
-   20 minutes after it starts, shown as "Now"), else the next to start. */
+/* My Duty and Schedule share month navigation. Until the member pages,
+   follow the service under way or the next one to start. Department
+   filters belong to Schedule, never to the personal duty list. */
 import { html } from '../../html.js';
 import { defineActions } from '../../actions.js';
-import { data, ui, feature, readText, writeText } from '../../store.js';
+import { data, ui, feature } from '../../store.js';
 import { render as redraw, goTo } from '../../render.js';
 import { DEPARTMENTS } from '../../config/duties.js';
 import { serviceId, byStart, startsAt, isUpcoming, isNow, departmentHasAssignments, dutiesOf } from '../../lib/services.js';
-import { addDays, addMonths, monthsBetween, monthName, monthShort, dayOfMonth, todayISO, weekOf, daysBetween } from '../../lib/dates.js';
+import { addDays, addMonths, monthsBetween, monthName, todayISO } from '../../lib/dates.js';
 import { canManageAnyDepartment, onlyDepartment, memberDepartments } from '../../services/access.js';
 import { markDutiesSeen } from '../../services/notifications.js';
 import { draftOnly } from '../../preview.js';
@@ -24,9 +17,7 @@ import { sheepEmpty, poseFor } from '../../ui/sheep-art.js';
 import { mountDutyList } from '../my-duties.js';
 import * as calendar from './calendar.js';
 
-const MODES = ['week', 'month'];
 const ALL = DEPARTMENTS.map(department => department.name);
-const VIEW_KEY = 'wds-schedule-view';
 
 export function render({ entering = false } = {}) {
   if (entering) ui.schedule.filters = false;   // View options does not stay open across tabs
@@ -34,12 +25,6 @@ export function render({ entering = false } = {}) {
 }
 
 /* ---- the member's choices ---- */
-
-/* Week or Month, as the member left it on this device; Month at first. */
-export function mode() {
-  const value = ui.schedule.mode || readText(VIEW_KEY, 'month');
-  return value === 'week' ? 'week' : 'month';
-}
 
 /* The departments the member is in (just the separate one, for a member
    who may see only that). */
@@ -112,35 +97,16 @@ function nowOrNext(services) {
   return services.filter(service => isNow(service)).pop() || services.find(service => isUpcoming(service)) || null;
 }
 
-const weeksBetween = (from, to) => Math.round(daysBetween(from, to) / 7);
-
-/* "Dec 7 – 13", or "Dec 28 – Jan 3" */
-export function weekRange(start) {
-  const end = addDays(start, 6);
-  return monthShort(start) + ' ' + dayOfMonth(start) + ' – ' + (end.slice(0, 7) === start.slice(0, 7) ? '' : monthShort(end) + ' ') + dayOfMonth(end);
-}
-
-/* What the view shows: the week or month (following the next service until
-   the member pages), its services, those to come and those held, the next
-   service, the chosen day (the next service's, else the last held) and the
-   chosen service that day (a time tab, else the next, else the first). */
+/* Preserve the selected day and service time while filters change. */
 export function selection() {
   const all = shownServices();
   const next = nowOrNext(all);
   const today = todayISO();
   const anchor = next ? next.date : today;
-  const view = mode();
-  let from, to, offset;
-  if (view === 'week') {
-    from = ui.schedule.week || weekOf(anchor);
-    to = addDays(from, 6);
-    offset = weeksBetween(weekOf(today), from);
-  } else {
-    const month = ui.schedule.month || anchor.slice(0, 7);
-    from = month + '-01';
-    to = addDays(addMonths(month, 1) + '-01', -1);
-    offset = monthsBetween(today.slice(0, 7), month);
-  }
+  const month = ui.schedule.month || anchor.slice(0, 7);
+  const from = month + '-01';
+  const to = addDays(addMonths(month, 1) + '-01', -1);
+  const offset = monthsBetween(today.slice(0, 7), month);
   const items = all.filter(service => service.date >= from && service.date <= to);
   const upcoming = items.filter(isCurrent);
   const held = items.filter(service => !isCurrent(service));
@@ -150,7 +116,7 @@ export function selection() {
   const date = picked || (first ? first.date : days[days.length - 1] || '');
   const onDay = items.filter(service => service.date === date);
   const service = onDay.find(item => serviceId(item) === ui.schedule.time) || onDay.find(isCurrent) || onDay[0] || null;
-  return { mode: view, from, to, offset, items, upcoming, held, next: first || null, date, days, onDay, service };
+  return { from, to, offset, items, upcoming, held, next: first || null, date, days, onDay, service };
 }
 
 /* The service whose page is open. */
@@ -160,11 +126,11 @@ export function detailService() {
 }
 
 /* Another screen (search, My Duty) shows one service: the Schedule tab
-   at its week or month, its day and its time picked, with the
+   at its month, its day and its time picked, with the
    member's own departments there added to those shown. */
 export function scheduleAt(service) {
   const id = serviceId(service);
-  Object.assign(ui.schedule, { month: service.date.slice(0, 7), week: weekOf(service.date), date: service.date, time: id, detail: '', filters: false });
+  Object.assign(ui.schedule, { month: service.date.slice(0, 7), date: service.date, time: id, detail: '', filters: false });
   // The member's own duties there show, and the service is in view.
   const theirs = dutiesOf(ui.me, [service]).map(item => item.department.name);
   if (theirs.some(name => !departments().includes(name))) ui.schedule.departments = ALL.filter(name => departments().includes(name) || theirs.includes(name));
@@ -183,7 +149,7 @@ export function editLink(service) {
 
 /* An empty view, with a way out when the departments picked caused it. */
 export function noServices(sel) {
-  const where = sel.mode === 'week' ? 'this week' : 'in ' + monthName(sel.from.slice(0, 7));
+  const where = 'in ' + monthName(sel.from.slice(0, 7));
   const mine = scope() === 'mine';
   const text = mine ? (ui.me ? 'No duties for you ' + where + '.' : 'Sign in to see your duties.')
     : !departments().length ? 'Choose a department in View options.' : 'No services ' + where + '.';
@@ -301,27 +267,13 @@ function closeFilters() {
 }
 
 defineActions({
-  /* Week or Month, in View options (which stays open). */
-  'schedule-mode': {
-    public: true,
-    run: el => {
-      const value = MODES.includes(el.dataset.mode) ? el.dataset.mode : 'month';
-      ui.schedule.mode = value;
-      writeText(VIEW_KEY, value);
-      Object.assign(ui.schedule, { week: '', month: '', date: '', time: '' });
-      focusAfter = '[data-act="schedule-mode"][data-mode="' + value + '"]';
-      redraw();
-    }
-  },
-  /* The month changer: a week or a month back or on. */
   'schedule-step': {
     public: true,
     run: el => {
       const step = Number(el.dataset.step) || 0;
       const sel = selection();
       stage('month', Math.sign(step));
-      if (sel.mode === 'week') ui.schedule.week = addDays(sel.from, 7 * step);
-      else ui.schedule.month = addMonths(sel.from.slice(0, 7), step);
+      ui.schedule.month = addMonths(sel.from.slice(0, 7), step);
       Object.assign(ui.schedule, { date: '', time: '' });
       redraw();
     }
@@ -350,12 +302,13 @@ defineActions({
       redraw();
     }
   },
-  /* View options: the header button (My Duty and Schedule) opens or closes it. */
+  /* The department picker is available only for multi-department views. */
   'schedule-filters': {
     public: true,
     run: () => {
+      if (onlyDepartment() || scope() === 'mine') return;
       ui.schedule.filters = !ui.schedule.filters;
-      focusAfter = ui.schedule.filters ? '.sch-pop [aria-pressed="true"]' : '.header [data-act="schedule-filters"]';
+      focusAfter = ui.schedule.filters ? '#sch-dept-all' : '.header [data-act="schedule-filters"]';
       redraw();
     }
   },
@@ -410,7 +363,7 @@ defineActions({
     },
     /* My Duties opens its "Can't make it" sheet for this duty. */
     run: el => {
-      ui.requestDraft = { owner: ui.me, key: el.dataset.service + ':' + el.dataset.duty, note: '', reason: '', busy: false };
+      ui.requestDraft = { owner: ui.me, key: el.dataset.service + ':' + el.dataset.duty, note: '', busy: false };
       ui.schedule.cantPick = '';
       if (!goTo('my')) { ui.requestDraft = null; return; }
       markDutiesSeen();

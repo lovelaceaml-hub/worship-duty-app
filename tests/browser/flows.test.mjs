@@ -560,8 +560,8 @@ test('the Schedule\'s own controls work', async () => {
   await view.locator('.sch-rows dt', { hasText: 'Media Booth #1' }).first().waitFor();
   assert.equal(await view.locator('.sch-rows dt', { hasText: 'Presider' }).count(), 0, 'Media only');
   await page.locator('.header [data-act="schedule-filters"]').click();
-  await page.locator('[data-act="schedule-mode"][data-mode="week"]').click();
-  await page.locator('[data-act="schedule-mode"][data-mode="week"][aria-pressed="true"]').waitFor();
+  await page.locator('#schedule-departments').waitFor();
+  assert.equal(await page.locator('[data-act="schedule-mode"]').count(), 0);
   await page.keyboard.press('Escape');
   await page.locator('nav.tabs [data-tab="my"]').click();
   await view.locator('.duty-item .duty-title').first().waitFor();
