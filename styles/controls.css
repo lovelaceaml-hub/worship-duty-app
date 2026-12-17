@@ -44,6 +44,9 @@
 :root[data-appearance="prism"] #view .data-tools { display: grid; gap: 8px; align-items: start; }
 :root[data-appearance="prism"] #view .data-tools .card { display: grid; gap: 8px; margin: 0; padding: 12px; min-width: 0; }
 :root[data-appearance="prism"] #view .data-tools .card > * { margin: 0; min-width: 0; }
+:root[data-appearance="prism"] #view .data-tools > section:first-child { grid-template-columns: repeat(auto-fit,minmax(min(100%, 10rem),1fr)); align-items: center; }
+:root[data-appearance="prism"] #view .data-tools > section:first-child button { padding-inline: 8px; }
+:root[data-appearance="prism"] #view .data-tools .field { gap: 4px; }
 :root[data-appearance="prism"] #view .data-tools summary { cursor: pointer; padding: 12px 0; }
 @media (max-width: 374px) {
   :root[data-appearance="prism"] #view .exception-form { grid-template-columns: minmax(0,1fr); }
@@ -53,7 +56,7 @@
     max-width: 46rem; margin-inline: auto;
   }
   :root[data-appearance="prism"] #view .data-tools { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  :root[data-appearance="prism"] #view .data-tools > section:first-child { grid-column: 1 / -1; grid-template-columns: 1fr auto; align-items: center; }
+  :root[data-appearance="prism"] #view .data-tools > section:first-child { grid-column: 1 / -1; }
   :root[data-appearance="prism"] #view .exception-form { grid-template-columns: repeat(4,minmax(0,1fr)); }
 }
 
@@ -75,6 +78,25 @@
 :root[data-appearance="prism"] #view .plan-detail > .field-grid,
 :root[data-appearance="prism"] #view .plan-detail .duty-group .field-grid {
   grid-template-columns: repeat(auto-fit,minmax(min(100%,14rem),1fr)); gap: 8px; padding: 8px;
+}
+/* Only the date and time share a row on phones. Give worship names,
+   choir titles and the assignment selects the full line. */
+:root[data-appearance="prism"] #view .plan-detail { container-type: inline-size; }
+:root[data-appearance="prism"] #view .plan-detail > .card-title-row {
+  display: grid; grid-template-columns: minmax(0,1fr) 44px; gap: 4px 8px; align-items: center;
+}
+:root[data-appearance="prism"] #view .plan-detail > .card-title-row .tool-button { grid-area: 1 / 2; }
+:root[data-appearance="prism"] #view .plan-detail > .card-title-row .link { grid-column: 1 / -1; justify-self: start; }
+:root[data-appearance="prism"] #view .plan-detail > .card-title-row .card-subtitle { margin: 0; text-wrap: pretty; }
+:root[data-appearance="prism"] #view .plan-detail .duty-group { margin-top: 8px; padding: 8px; }
+:root[data-appearance="prism"] #view .plan-detail .duty-group-name { margin: 0 0 4px; }
+:root[data-appearance="prism"] #view .plan-detail .duty-group .field-grid { padding: 0; }
+:root[data-appearance="prism"] #view .plan-detail .override { margin: 0; }
+:root[data-appearance="prism"] #view .plan-detail .field { gap: 4px; }
+@container (min-width: 19rem) and (max-width: 29rem) {
+  :root[data-appearance="prism"] #view .plan-detail > .service-fields { grid-template-columns: minmax(0,1.15fr) minmax(0,1fr); }
+  :root[data-appearance="prism"] #view .service-fields > .field:has(:is(input[type="date"],input[type="time"])) input { padding-inline: 6px; width: 100%; }
+  :root[data-appearance="prism"] #view .service-fields > .field:not(:has(:is(input[type="date"],input[type="time"]))) { grid-column: 1 / -1; }
 }
 :root[data-appearance="prism"] #view .plan-detail .field-grid :is(.field,input,select) { min-width: 0; max-width: 100%; margin: 0; }
 :root[data-appearance="prism"] #view .plan-detail .field-grid :is(input,select) { min-height: var(--action-size); }

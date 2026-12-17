@@ -585,10 +585,8 @@ test('a member only in Children\'s Teachers sees only that department; one also 
   const only = await as('S. Abigail', { fixture });
   let page = only.page;
   await tab(page, 'schedule');
-  await page.locator('.header [data-act="schedule-filters"]').click();
-  await page.locator('#schedule-view-options').waitFor();
+  assert.ok(await page.locator('.header [data-act="schedule-filters"]').isHidden(), 'no empty menu for a restricted roster');
   assert.equal(await page.locator('#schedule-departments').count(), 0, 'no departments to pick');
-  await page.keyboard.press('Escape');
   assert.equal(await page.locator('[data-act="schedule-show-all"]').count(), 0, 'no Show all');
   const theirs = await teachers(page);
   const seen = await rows(page);

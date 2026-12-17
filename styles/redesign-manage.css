@@ -387,7 +387,7 @@ html[data-appearance="prism"] .feature-groups .switch-row { padding-block: 10px;
 html[data-appearance="prism"] #view .inline-form[data-act="department-search"] { grid-template-columns: minmax(0,1fr) auto; }
 html[data-appearance="prism"] #view .inline-form[data-act="department-search"] :is(input,button) { min-height: 48px; }
 html[data-appearance="prism"] #view .invite .button-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 6rem),1fr)); gap: 8px; }
-html[data-appearance="prism"] #view .plan-detail .card-note [data-ok="true"] { display: block; min-height: var(--action-size); margin-top: 8px; overflow-wrap: anywhere; }
+html[data-appearance="prism"] #view .plan-detail .card-note [data-ok="true"] { display: block; min-height: var(--action-size); margin: 4px 0 0; overflow-wrap: anywhere; }
 html[data-appearance="prism"] #view .plan-detail .card-note [data-act="ok-pair"] { text-align: left; white-space: normal; }
 html[data-appearance="prism"] #view .department-list-head { flex-wrap: wrap; }
 html[data-appearance="prism"] #view .plan-actions .button-row { max-width: 26rem; }

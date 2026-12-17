@@ -335,7 +335,7 @@ export function list(services, context) {
     const rows = collapsed && !open ? [] : rowsOf(service, context);
     if (!quiet && !rows.length && !open) return '';
     drawn += 1;
-    const praying = showsPrayers() && prayers(service);
+    const praying = !open && showsPrayers() && prayers(service);
     return html`<section class="plan-day${isUpcoming(service) ? '' : ' is-past'}${collapsed && !open ? ' is-collapsed' : ''}" style="--i: ${Math.min(i, 8)}">
       <div class="plan-date" aria-hidden="true"><span class="plan-datebox"><b>${dayOfMonth(service.date)}</b><span>${weekdayShort(service.date)}</span></span><span class="plan-rail"></span></div>
       <div class="plan-step">

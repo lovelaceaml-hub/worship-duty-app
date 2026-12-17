@@ -40,12 +40,12 @@ function importCard() {
   return html`<section class="card">
     <h3 class="card-subtitle" id="data-import">Google Sheet import</h3>
     <p class="hint">${!feature('sheetSync') ? 'The Google Sheet import is turned off in Features.'
-      : fromGrid ? 'Every 10 minutes the app checks the Sheet\'s Entry grid and brings in any changes, this month onward. A blank cell in the Sheet does not clear a duty; clear it here instead.'
-        : 'Every 10 minutes the app checks the published Sheet and brings in any changes, this month onward. Duties the Sheet leaves out, and services added here, stay as they are.'}</p>
+      : fromGrid ? 'Imports Entry grid changes every 10 minutes from this month on. Clear duties here. Blank cells do not clear them.'
+        : 'Imports every 10 minutes from this month on. Omitted duties and services added here stay in place.'}</p>
     ${line ? html`<p class="hint small">${line}</p>` : ''}
     ${importButton()}
-    ${fromGrid || !isAdmin() ? '' : html`<label class="field"><span>Published sheet link (File, Share, Publish to web, CSV)</span>
-      <input type="url" data-change="sheet-url" value="${data.settings.sheetUrl || ''}" placeholder="Paste the published CSV link"></label>`}
+    ${fromGrid || !isAdmin() ? '' : html`<label class="field"><span>Published CSV link</span>
+      <input type="url" data-change="sheet-url" value="${data.settings.sheetUrl || ''}" placeholder="File → Share → Publish to web → CSV"></label>`}
   </section>`;
 }
 
@@ -82,13 +82,13 @@ function writeCard() {
   return html`<section class="card">
     <h3 class="card-subtitle" id="data-write">Writing to the Sheet</h3>
     <p class="hint">${feature('sheetWrite')
-      ? 'Duty changes made in the app go into the Sheet\'s Entry grid within seconds, and new services get a row.'
-      : 'Off in Features: the app only reads the Sheet. Paste the Sheet\'s link and check it before you turn it on.'}</p>
-    <label class="field"><span>The Sheet's link (its address while you edit it)</span>
+      ? 'Duties update the Entry grid within seconds. New services get a row.'
+      : 'Read only. Check the link before enabling writes in Features.'}</p>
+    <label class="field"><span>Sheet link from the editor</span>
       <input type="url" data-change="sheet-edit-link" value="${link}" placeholder="Paste the Sheet's address"></label>
     ${status && status.ok === false ? html`<p class="card-note is-warning">The last change did not reach the Sheet (${when(status.at)}): ${status.message}</p>` : ''}
     <button type="button" class="ghost" data-act="sheet-check"${sheet.checking || !data.settings.sheetId ? ' disabled' : ''}>${sheet.checking ? 'Checking…' : 'Check the Sheet'}</button>
-    <p class="hint small">Checking reads the Sheet and compares it with the app. It changes nothing.</p>
+    <p class="hint small">Checks compare both copies without saving changes.</p>
     ${checkResult()}
   </section>`;
 }
@@ -113,7 +113,7 @@ function renameCard() {
   const missing = names.filter(untitled);
   return html`<section class="card">
     <h3 class="card-subtitle" id="data-rename">Fix a member's name</h3>
-    <p class="hint">Changes the name everywhere: the member list, every service, departments, song lists and requests. The member keeps their sign-in and PIN, and no one gets a duty alert. If the correct name is already a member, the two become one.
+    <p class="hint">Renames the member everywhere without changing their sign-in or PIN or sending alerts. An existing name merges both members.
       ${missing.length ? html` ${plural(missing.length, 'name has', 'names have')} no title (B., S., D., M., E., P.) and ${missing.length === 1 ? 'is' : 'are'} listed first.` : ''}</p>
     <form class="inline-form" data-act="member-rename">
       <select name="from" aria-label="Current name" required><option value="">Current name</option>

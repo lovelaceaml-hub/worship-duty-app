@@ -252,6 +252,20 @@ export function floatSheep(button, { onTap, onMenu, onMove }) {
     onTap();
   });
 
+  // Keep keyboard focus unobstructed even when a custom resting spot
+  // overlaps the control. Do not change the user's saved placement.
+  document.addEventListener('focusin', event => {
+    if (button.hidden || press || !event.target.closest('#view')) return;
+    const target = event.target;
+    requestAnimationFrame(() => {
+      if (document.activeElement !== target || button.hidden || button.classList.contains('is-docked')) return;
+      const a = target.getBoundingClientRect(), b = button.getBoundingClientRect();
+      if (a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top) {
+        target.scrollIntoView({ block: 'center', behavior: 'instant' });
+      }
+    });
+  });
+
   let resizeFrame = 0;
   window.addEventListener('resize', () => {
     cancelAnimationFrame(resizeFrame);

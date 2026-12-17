@@ -1,6 +1,6 @@
 /* Board build: assistant (phone). Every rule is qualified with html[data-appearance="prism"]. */
 
-/* Little starts in a reserved tab-bar slot on phones. ui/little-spot.js uses
+/* Little starts above the tabs and can be docked by the member. ui/little-spot.js uses
    `translate` property from the top left corner, so it can be dragged
    anywhere; the right and bottom below are only where it starts. While
    dragged it lifts; let go, it springs to the nearer side (a damped spring
@@ -72,4 +72,7 @@ html[data-appearance="prism"] #view .little-placement-row {
 html[data-appearance="prism"] #view .little-placement-row select {
   min-height: var(--action-size); width: 100%; min-width: 0; padding: 4px 8px;
   font-size: .875rem; border-radius: var(--r-pill); color: var(--ink); background: var(--pill);
+}
+@media (min-width: 641px) {
+  html[data-appearance="prism"] body:has(.assistant-launch:not([hidden],.is-docked)) .app { padding-bottom: max(96px, env(safe-area-inset-bottom) + 96px); }
 }

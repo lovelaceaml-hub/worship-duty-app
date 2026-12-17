@@ -244,7 +244,6 @@ test('Little floats outside the bar, drags to a side, and stays there', async t 
   await dragSheep(page, { x: 30, y: 300 });
   const before = (await layout(page)).sheep;
   await page.reload();
-  await unlock(page).catch(() => {});
   await page.locator('.assistant-launch.is-floating').waitFor();
   await page.waitForTimeout(300);
   const after = (await layout(page)).sheep;
