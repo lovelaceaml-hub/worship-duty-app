@@ -143,6 +143,16 @@ try {
   await p.reload();await ready('leaders');
   await tap('#progress');await tap('#scope');await ready('leaders');
   assert.equal(await p.innerText('#done'),'2/35');
+  await geometry(390,844);
+  await layout('mobile');
+  await p.selectOption('#screen','request');await ready('request');
+  await tap('[data-mode="after"]');
+  const send=after.locator('.sheet-send');
+  const submit=await send.boundingBox(), dock=await p.locator('#decisions').boundingBox();
+  assert.ok(submit.y>=0 && submit.y+submit.height < dock.y,'request must fit above review controls');
+  assert.equal(await after.locator('[data-reason]').count(),0);
+  await send.click();
+  await send.waitFor({state:'detached'});
   assert.deepEqual(errors,[]);
   console.log(engine,'layout isolation, '+widths.length+' widths in each mode, mounted forms, multiple pins, gallery and reload passed');
 }finally{await browser.close()}

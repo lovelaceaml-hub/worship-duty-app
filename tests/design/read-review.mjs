@@ -5,7 +5,7 @@ import {mkdtempSync,rmSync} from 'node:fs';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 
-const revision=process.argv[2]||'5209b688f264';
+const revision=process.argv[2]||'7fe746c67458';
 if(!/^[a-f0-9]{12}$/.test(revision)) throw Error('Expected the comparison fingerprint.');
 const cwd=mkdtempSync(join(tmpdir(),'wds-review-read-'));
 function get(path) {

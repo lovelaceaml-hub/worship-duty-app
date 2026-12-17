@@ -194,6 +194,15 @@ function size() {
       $('#bar').offsetHeight - $('.intro').offsetHeight - $('#decisions').offsetHeight - 112) : Infinity;
   const ratio = Math.min(1, space/w, short && !editing ? .86 : heightLimit/h);
 
+  // A full-width phone pane has its own scrolling surface. Keep the app's
+  // bottom bar and sheet buttons above the reviewer decisions. Compare and
+  // editing retain the full device height and their shared coordinate space.
+  if (!split && !editing && w < 480 && innerWidth <= 1140 && ratio > 0) {
+    const top = $('.lane').getBoundingClientRect().top + scrollY;
+    const available = innerHeight - top - $('#decisions').offsetHeight - 34;
+    h = Math.min(h, Math.max(320, Math.floor(available / ratio)));
+  }
+
   versions.forEach((frame,i) => {
     const panel = frame.closest('.stack');
     panel.hidden = !split && actual !== (i ? 'after' : 'before');
