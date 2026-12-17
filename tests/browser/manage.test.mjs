@@ -1103,3 +1103,24 @@ test('Leaders is one compact row per department, with remove and an inline add',
   assert.deepEqual(errors, []);
   await context.close();
 });
+
+test('Little clears Fill decisions and the last department shortcuts', async t => {
+  const {context, page, errors} = await as('B. Adam', {fixture:{patch:emptyMornings}});
+  t.after(() => context.close());
+  await tab(page, 'manage');
+  await pick(page, 'Usher Sisters');
+  await page.locator('[data-act="plan-fill"]').click();
+  await page.locator('.sticky-actions.plan-actions').waitFor();
+  await page.waitForFunction(() => {
+    const box = s => document.querySelector(s).getBoundingClientRect();
+    return box('.assistant-launch').bottom <= box('.plan-actions').top &&
+      box('.plan-actions').bottom <= box('nav.tabs').top + 1;
+  }, null, { timeout: 5000 });
+  await page.evaluate(() => window.scrollTo({top: document.documentElement.scrollHeight, behavior:'instant'}));
+  await page.waitForFunction(() => {
+    const sheep = document.querySelector('.assistant-launch').getBoundingClientRect();
+    const links = [...document.querySelectorAll('.manage-tool')];
+    return links.length && links.every(link=>link.getBoundingClientRect().bottom <= sheep.top);
+  }, null, { timeout: 5000 });
+  assert.deepEqual(errors, []);
+});

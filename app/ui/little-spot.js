@@ -109,7 +109,12 @@ function measure(button) {
     if (rect.top > height / 2) bottom = Math.min(bottom, rect.top);
   }
   const sticky = document.querySelector('#view .sticky-actions');
-  if (shown(sticky)) bottom -= sticky.offsetHeight + (bottom < height - safe.bottom ? 0 : 12);
+  // The sticky bar ends before the department links. Reserve space for
+  // it only while it actually crosses the floating button's resting area.
+  if (shown(sticky)) {
+    const rect = sticky.getBoundingClientRect();
+    if (rect.bottom > bottom - gap - size && rect.top < bottom) bottom = rect.top;
+  }
 
   return {
     size,
@@ -266,11 +271,19 @@ export function floatSheep(button, { onTap, onMenu, onMove }) {
     });
   });
 
-  let resizeFrame = 0;
-  window.addEventListener('resize', () => {
-    cancelAnimationFrame(resizeFrame);
-    resizeFrame = requestAnimationFrame(() => place());
-  });
+  let placementFrame = 0;
+  function requestPlacement() {
+    if (placementFrame) return;
+    placementFrame = requestAnimationFrame(() => {
+      placementFrame = 0;
+      place();
+    });
+  }
+  window.addEventListener('resize', requestPlacement);
+  window.addEventListener('scroll', () => {
+    if (!button.hidden && !press && !button.classList.contains('is-docked') &&
+        document.querySelector('#view .sticky-actions')) requestPlacement();
+  }, { passive: true });
 
   return {
     place
