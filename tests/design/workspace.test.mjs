@@ -40,7 +40,10 @@ try {
     errors.push('Unexpected network request: '+url.hostname);return route.abort();
   });
   const tap=async selector=>p.locator(selector)[engine==='firefox'?'click':'tap']();
-  const ready=async key=>p.waitForFunction(k=>document.body.dataset.ready===k,key);
+  const ready=async key=>{
+    await p.waitForFunction(k=>[k,'error'].includes(document.body.dataset.ready),key);
+    assert.equal(await p.locator('body').getAttribute('data-ready'),key,await p.locator('#status').innerText());
+  };
   const shoot=async tag=>{
     if(!folder||engine!=='chromium')return;
     mkdirSync(folder,{recursive:true});
