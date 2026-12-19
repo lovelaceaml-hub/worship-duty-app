@@ -151,7 +151,8 @@ dialog.assistant-sheet[open]::backdrop { background: rgba(17, 17, 19, 0.08); }
   dialog.assistant-sheet[open] .assistant-menu { grid-column: 3; grid-row: 1; }
   dialog.assistant-sheet.assistant-dragging[open] { transition: none; }
   dialog.assistant-sheet.assistant-settle[open] { transition: translate .22s cubic-bezier(.17, .17, .3, 1); }
-  dialog.assistant-sheet.assistant-keyboard[open] { top: var(--assistant-top); bottom: var(--assistant-bottom); border-radius: 28px; }
+  html dialog.assistant-sheet.assistant-keyboard[open] { top: var(--assistant-top); bottom: auto; height: var(--assistant-height); max-height: none; border-radius: 22px; }
+  dialog.assistant-sheet.assistant-keyboard[open] .assistant-footer { display: none; }
   dialog.assistant-sheet.assistant-keyboard[open] .assistant-sheep { display: none; }
   .assistant-footer { padding-bottom: 9px; }
 }

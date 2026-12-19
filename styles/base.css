@@ -541,9 +541,4 @@ dialog h2 { margin-bottom: 4px; font-size: 1.1875rem; }
   transform: translateY(calc(-100% - 16px));
 }
 .skip-link:focus { transform: none; }
-@media (max-width: 640px) {
-  html[data-keyboard="open"] dialog.assistant-sheet[open] {
-    bottom: calc(var(--keyboard-inset, 0px) + 6px);
-    max-height: calc(var(--visible-height, 100dvh) - 18px);
-  }
-}
+/* Little's sheet sizes itself to the keyboard (plan-assistant.js fitToViewport). */
