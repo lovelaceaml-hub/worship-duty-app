@@ -111,7 +111,7 @@ function lockPage(on) {
     Object.assign(body.style, { position: 'fixed', top: -lockedAt + 'px', left: '0', right: '0' });
   } else if (!on && lockedAt !== null) {
     Object.assign(body.style, { position: '', top: '', left: '', right: '' });
-    window.scrollTo(0, lockedAt);
+    window.scrollTo({ top: lockedAt, behavior: 'instant' });
     lockedAt = null;
   }
 }
