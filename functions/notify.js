@@ -20,6 +20,8 @@ const { alreadyExists } = require('./util.js');
 const HOUR_S = 3600;
 const MAX_BODY = 400; // far below the 4 KB a push may carry
 const MAX_NOTE = 200;
+// New change requests and swaps one member may send alerts for, per hour.
+const ASK_ALERTS_PER_HOUR = 5;
 // How long before a service its Presider hears that the songs are not chosen.
 const SONG_LEAD = 3 * DAY_MS;
 // Only an answer about the token itself means the device is gone; any other
@@ -96,6 +98,22 @@ function createNotifier({ db, messaging, logger, now = () => Date.now() }) {
     } catch (_error) {
       return '';
     }
+  }
+
+  /* Whether a member may still alert others with a new request this hour.
+     The rules let a member write any number of requests; this keeps that
+     from becoming a stream of pushes to their leaders or a teammate. */
+  async function underAskLimit(uid) {
+    const at = now();
+    const reference = db.collection('sent').doc('asks_' + slug(uid));
+    return db.runTransaction(async transaction => {
+      const snapshot = await transaction.get(reference);
+      const data = snapshot.exists ? snapshot.data() || {} : {};
+      const fresh = at - Number(data.since || 0) >= HOUR_S * 1000;
+      const count = fresh ? 1 : Number(data.count || 0) + 1;
+      transaction.set(reference, { t: at, since: fresh ? at : Number(data.since), count });
+      return count <= ASK_ALERTS_PER_HOUR;
+    });
   }
 
   /* ---- new duties ---- */
@@ -335,6 +353,10 @@ function createNotifier({ db, messaging, logger, now = () => Date.now() }) {
       return;
     }
     if (hasStarted(svc, now())) return;
+    if (!(await underAskLimit(request.requesterUid))) {
+      logger.warn('change request alerts over the hourly limit; no alert', { request: id });
+      return;
+    }
     const department = permissions.departmentForDuty(duty);
     const leaders = (config.departmentLeaders || {})[department] || [];
     const prefs = await loadPrefs(db, nameMap);
@@ -400,6 +422,10 @@ function createNotifier({ db, messaging, logger, now = () => Date.now() }) {
       return;
     }
     if (hasStarted(svc, now())) return;
+    if (!(await underAskLimit(swap.requesterUid))) {
+      logger.warn('swap alerts over the hourly limit; no alert', { request: id });
+      return;
+    }
     const note = String(swap.note || '').replace(/\s+/g, ' ').trim();
     const body = people.requester + (swap.returnDuty ? ' asks to swap: you take ' : ' asks you to take ') + swapLine(swap) +
       (note ? ' · "' + clip(note, MAX_NOTE) + '"' : '') + '. Open My Duties to answer.';
