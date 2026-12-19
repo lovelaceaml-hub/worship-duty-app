@@ -142,25 +142,31 @@ function choirSongOf(text) {
   return planner.songs.find(song => songNumber(song) === match[1] || song.number === match[1]) || null;
 }
 
-/* One Glory, Thanks or Choir slot in the same format as the preparation
-   songs (Anthony, 2026-12-13): its label and Pick / Change / Choosing on
-   top, then the song as a row with its number, title, time and a remove
-   button. `aligned` leaves the grip column empty so the rows line up with
-   preparation songs that can be dragged. A choir song is text on the
-   service, such as "#311 I Repent of My Sin". */
-function slotLine(slot, setlist, service, aligned) {
+/* One Glory, Thanks or Choir slot, laid out like the Preparation songs
+   header (Anthony, 2026-12-19): the short label ("Glory", "Thanks",
+   "Choir") with the song on the same line, its number, title and time,
+   then the remove button. The X takes the song off and starts choosing a
+   new one, so there is no Change button. An empty slot shows "Not chosen"
+   with Pick (or Choosing while it is the slot being filled). A choir song
+   is text on the service, such as "#311 I Repent of My Sin". */
+function slotLine(slot, setlist, service) {
   const text = slot === 'choir' ? (service && service.choirSong) || '' : songLine(setlist[slot + 'Song']);
   const song = slot === 'choir' ? choirSongOf(text) : planner.songById[setlist[slot + 'Song']] || null;
   const active = view.slot === slot;
   const fixed = slot === 'choir' && (draftOnly || !service);
   const name = song ? song.title : text;
+  if (text) {
+    return html`<div class="guide-slot is-${slot} is-filled">
+      <span class="guide-slot-text"><span class="guide-label">${SLOT_NAMES[slot]}</span>
+        <span class="guide-slot-song"><span class="num">${song ? songNumber(song) : ''}</span><span class="guide-song" tabindex="0" title="${name}">${name}</span><span class="time">${song ? minutes(song.durationSec) : ''}</span></span></span>
+      ${fixed ? html`<span class="guide-slot-clear is-fixed" aria-hidden="true"></span>` : html`<button type="button" class="icon-button guide-slot-clear" data-act="song-slot-clear" data-slot="${slot}" data-list="${setlist.id}" aria-label="Remove the ${SLOT_NAMES[slot]} song and choose another">&times;</button>`}
+    </div>`;
+  }
   return html`<div class="guide-slot is-${slot}${active ? ' is-active' : ''}">
-    <span class="guide-slot-text"><span class="guide-label">${SLOT_NAMES[slot]} song</span>
-      ${text ? '' : html`<span class="guide-song is-empty">Not chosen</span>`}</span>
+    <span class="guide-slot-text"><span class="guide-label">${SLOT_NAMES[slot]}</span>
+      <span class="guide-song is-empty">Not chosen</span></span>
     ${fixed ? '' : html`<button type="button" class="guide-pick" data-act="song-slot" data-slot="${slot}" aria-pressed="${active}"
-      aria-label="${(active ? 'Choosing the ' : text ? 'Change the ' : 'Pick the ') + SLOT_NAMES[slot] + ' song'}">${active ? 'Choosing' : text ? 'Change' : 'Pick'}</button>`}
-    ${text ? html`<ol class="guide-slot-songs${aligned ? ' is-aligned' : ''}"><li>${aligned ? html`<span class="guide-grip-space" aria-hidden="true"></span>` : ''}<span class="num">${song ? songNumber(song) : ''}</span><span class="guide-song" tabindex="0" title="${name}">${name}</span><span class="time">${song ? minutes(song.durationSec) : ''}</span>
-      ${fixed ? html`<span></span>` : html`<button type="button" class="icon-button guide-slot-clear" data-act="song-slot-clear" data-slot="${slot}" data-list="${setlist.id}" aria-label="Remove the ${SLOT_NAMES[slot]} song">&times;</button>`}</li></ol>` : ''}
+      aria-label="${(active ? 'Choosing the ' : 'Pick the ') + SLOT_NAMES[slot] + ' song'}">${active ? 'Choosing' : 'Pick'}</button>`}
   </div>`;
 }
 
@@ -307,9 +313,9 @@ function pickStep(setlist, service) {
             <button type="button" class="icon-button" data-act="song-remove" data-index="${item.index}" data-list="${setlist.id}" aria-label="Remove ${name}">&times;</button></li>`;
         })}</ol>` : ''}
       </div>
-      ${slotLine('glory', setlist, service, prep.length > 1)}
-      ${kind.thanks || setlist.thanksSong ? slotLine('thanks', setlist, service, prep.length > 1) : ''}
-      ${kind.choir ? slotLine('choir', setlist, service, prep.length > 1) : ''}
+      ${slotLine('glory', setlist, service)}
+      ${kind.thanks || setlist.thanksSong ? slotLine('thanks', setlist, service) : ''}
+      ${kind.choir ? slotLine('choir', setlist, service) : ''}
     </section>
     ${songFinder(setlist)}
     <button type="button" class="primary guide-next" data-act="song-step" data-id="${setlist.id}" data-step="confirm"${(setlist.songs || []).length ? '' : ' disabled'}>Review songs</button>`;
