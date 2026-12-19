@@ -422,11 +422,21 @@ test('the song planner shows how often songs were sung, adds a song and confirms
   await guide.locator('[data-act="song-slot"][data-slot="glory"]').click();
   await guide.locator('[data-act="song-slot"][data-slot="glory"]', { hasText: 'Choosing' }).waitFor();
   await guide.locator('[data-act="song-add"][data-id="003"]').click();
-  await guide.locator('.guide-slot', { hasText: 'Glory song' }).locator('.guide-slot-songs .num', { hasText: '003' }).waitFor();
+  await guide.locator('.guide-slot.is-glory .guide-slot-song .num', { hasText: '003' }).waitFor();
   await guide.locator('.guide-prep-total', { hasText: '3 songs' }).waitFor();
-  await guide.locator('[data-act="song-slot"][data-slot="choir"]').click();
+  // The label is short, the song sits on its line, and the X (not a Change
+  // button) takes it off and starts choosing again (Anthony, 2026-12-19).
+  assert.equal(await guide.locator('.guide-slot.is-glory .guide-label').innerText(), 'Glory');
+  assert.equal(await guide.locator('.guide-slot.is-glory [data-act="song-slot"]').count(), 0, 'no Change button');
+  await guide.locator('.guide-slot.is-glory [data-act="song-slot-clear"]').click();
+  await guide.locator('[data-act="song-slot"][data-slot="glory"]', { hasText: 'Choosing' }).waitFor();
+  await guide.locator('[data-act="song-add"][data-id="003"]').click();
+  await guide.locator('.guide-slot.is-glory .guide-slot-song .num', { hasText: '003' }).waitFor();
+  // The service already has a choir song: its X clears it and starts choosing.
+  await guide.locator('[data-act="song-slot-clear"][data-slot="choir"]').click();
+  await guide.locator('[data-act="song-slot"][data-slot="choir"]', { hasText: 'Choosing' }).waitFor();
   await guide.locator('[data-act="song-add"][data-id="004"]').click();
-  await guide.locator('.guide-slot', { hasText: 'Choir song' }).locator('.guide-slot-songs .num', { hasText: '004' }).waitFor();
+  await guide.locator('.guide-slot.is-choir .guide-slot-song .num', { hasText: '004' }).waitFor();
 
   // The Thanks song is not chosen, so Confirm may ask first.
   page.once('dialog', dialog => dialog.accept());
@@ -479,7 +489,7 @@ test('Presider Home guides Pick, Confirm and Share for the next service, then co
   await guide.locator('[data-act="song-slot"][data-slot="glory"]', { hasText: 'Choosing' }).waitFor();
   await guide.locator('.guide-search').fill('003');
   await guide.locator('.guide-result[data-id="003"]').click();
-  await guide.locator('.guide-slot', { hasText: 'Glory song' }).locator('.guide-slot-songs .num', { hasText: '003' }).waitFor();
+  await guide.locator('.guide-slot.is-glory .guide-slot-song .num', { hasText: '003' }).waitFor();
   await guide.locator('[data-act="song-slot"][data-slot="thanks"]').click();
   await guide.locator('.guide-search').fill('holy and hon');
   await guide.locator('.guide-hit.is-picked', { has: page.locator('.guide-result[data-id="001"]') }).waitFor();
