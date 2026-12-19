@@ -2,9 +2,9 @@
 
 The deployed Hosting commit is available in the [live release record](https://lv-zion-duties.web.app/release.json). For backend versions, use the [Functions drift reports](https://github.com/lovelaceaml-hub/worship-duty-app/actions/workflows/functions-drift.yml). The dated notes below describe earlier releases.
 
-## December 19, 2026 Little Assistant phone sheet (not released yet)
+## December 19, 2026 Little Assistant phone sheet (live)
 
-Anthony could not leave Little on his iPhone Duo: on phones it covered the whole screen and its close button sat under the Duo's Dynamic Island and status column on the right. His words: "Make it so it doesn't take over the entire screen". On screens up to 640 px wide Little is now a sheet: the dimmed page stays visible above it, the close button is on the top left, and a tap on the page above, a drag of the header down (with a grab handle) or Escape puts it away. Side safe areas are padded. Computers keep the corner panel. Hosting only (`styles/assistant.css`, `app/screens/manage/plan-assistant.js`); check `tests/browser/little-sheet.test.mjs`. Release waits for the coordinator's go.
+Anthony could not leave Little on his iPhone Duo: on phones it covered the whole screen and its close button sat under the Duo's Dynamic Island and status column on the right. His words: "Make it so it doesn't take over the entire screen". On screens up to 640 px wide Little is now a sheet: the dimmed page stays visible above it, the close button is on the top left, and a tap on the page above, a drag of the header down (with a grab handle) or Escape puts it away. Side safe areas are padded. Computers keep the corner panel. Hosting only (`styles/assistant.css`, `app/screens/manage/plan-assistant.js`); check `tests/browser/little-sheet.test.mjs`. Released with the coordinator's approval on December 19, 2026 as `r1797645039893` from `a227d01` ([Hosting release](https://github.com/lovelaceaml-hub/worship-duty-app/actions/runs/50427681771) passed); the live `styles/assistant.css` carries the sheet rules. Physical phone check pending.
 
 ## December 17, 2026 compact layout release
 
