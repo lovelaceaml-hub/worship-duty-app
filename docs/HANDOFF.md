@@ -2,9 +2,9 @@
 
 The deployed Hosting commit is available in the [live release record](https://lv-zion-duties.web.app/release.json). For backend versions, use the [Functions drift reports](https://github.com/lovelaceaml-hub/worship-duty-app/actions/workflows/functions-drift.yml). The dated notes below describe earlier releases.
 
-## December 19, 2026 Little keyboard fix (not released yet)
+## December 19, 2026 Little keyboard fix (live)
 
-Anthony: "The screen gets all messed up when I try to message assistant". Typing to Little on a phone made the sheet jump and the page behind scroll, because two rules sized the sheet for the keyboard differently. Now, while the keyboard is up, the sheet fills exactly the visible area (`fitToViewport` from visualViewport, the old `base.css` keyboard rule removed) and the page behind is held still while Little is open. Check: `tests/browser/little-sheet.test.mjs`. Release waits for the coordinator.
+Anthony: "The screen gets all messed up when I try to message assistant". Typing to Little on a phone made the sheet jump and the page behind scroll, because two rules sized the sheet for the keyboard differently. Now, while the keyboard is up, the sheet fills exactly the visible area (`fitToViewport` from visualViewport, the old `base.css` keyboard rule removed) and the page behind is held still while Little is open. Check: `tests/browser/little-sheet.test.mjs`. Released with the coordinator's approval on December 19, 2026 as `r1797646954158` from `ec7c19b` ([Hosting release](https://github.com/lovelaceaml-hub/worship-duty-app/actions/runs/50431080622) passed); the live `styles/assistant.css` carries the keyboard rules and the old `base.css` rule is gone. Physical phone check pending.
 
 ## December 19, 2026 Presider song sections (live)
 
