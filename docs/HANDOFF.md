@@ -2,6 +2,10 @@
 
 The deployed Hosting commit is available in the [live release record](https://lv-zion-duties.web.app/release.json). For backend versions, use the [Functions drift reports](https://github.com/lovelaceaml-hub/worship-duty-app/actions/workflows/functions-drift.yml). The dated notes below describe earlier releases.
 
+## December 19, 2026 Little Assistant phone sheet (not released yet)
+
+Anthony could not leave Little on his iPhone Duo: on phones it covered the whole screen and its close button sat under the Duo's Dynamic Island and status column on the right. His words: "Make it so it doesn't take over the entire screen". On screens up to 640 px wide Little is now a sheet: the dimmed page stays visible above it, the close button is on the top left, and a tap on the page above, a drag of the header down (with a grab handle) or Escape puts it away. Side safe areas are padded. Computers keep the corner panel. Hosting only (`styles/assistant.css`, `app/screens/manage/plan-assistant.js`); check `tests/browser/little-sheet.test.mjs`. Release waits for the coordinator's go.
+
 ## December 17, 2026 compact layout release
 
 [Production](https://lv-zion-duties.web.app/) was published as `r1797549240645` from [`de62af5`](https://github.com/lovelaceaml-hub/worship-duty-app/commit/de62af5865af4487a3e617f844dc307cb675a937) on December 17, 2026. The [Hosting-only release](https://github.com/lovelaceaml-hub/worship-duty-app/actions/runs/50179915929) passed. All 192 static files matched the release build. The calendar feed returned HTTP 200. The [release record](reviews/2026-12-17-compact-revision.md#production-verification) includes verification, fallback and cleanup.
