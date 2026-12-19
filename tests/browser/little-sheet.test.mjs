@@ -55,3 +55,47 @@ test('on a phone Little is a sheet that a tap, a drag or the close button puts a
   await page.waitForFunction(() => !document.querySelector('#schedule-assistant-dialog').open);
   assert.deepEqual(errors, []);
 });
+
+/* Typing to Little on a phone (Anthony, 2026-12-19: "The screen gets all
+   messed up when I try to message assistant"): the page behind stays put, and
+   while the keyboard is up the sheet fills exactly the visible area. The
+   keyboard is stood in for by a fake visualViewport. */
+test('with the keyboard up Little fills what is visible and the page behind stays put', async t => {
+  const server = await startServer('.');
+  t.after(server.stop);
+  const browser = await launch();
+  t.after(() => browser.close());
+  const { page, errors } = await openPage(browser, server.url, { viewport: DUO });
+  await unlock(page);
+  await signIn(page, 'B. Adam');
+  await page.evaluate(() => {
+    const fake = new EventTarget();
+    Object.assign(fake, { height: innerHeight, offsetTop: 0, width: innerWidth, scale: 1 });
+    Object.defineProperty(window, 'visualViewport', { configurable: true, get: () => fake });
+    window.__keyboard = (height, offsetTop) => { fake.height = height; fake.offsetTop = offsetTop; fake.dispatchEvent(new Event('resize')); };
+    document.documentElement.style.minHeight = '3000px';
+    window.scrollTo(0, 400);
+  });
+  const before = await page.evaluate(() => window.scrollY);
+  await openAssistant(page);
+  const dialog = page.locator('#schedule-assistant-dialog');
+  assert.equal(await page.evaluate(() => getComputedStyle(document.body).position), 'fixed', 'the page is held while Little is open');
+
+  await page.evaluate(() => window.__keyboard(340, 60));
+  await page.waitForTimeout(450);
+  const box = await dialog.boundingBox();
+  assert.ok(await dialog.evaluate(el => el.classList.contains('assistant-keyboard')));
+  assert.equal(Math.round(box.y), 66, 'top follows the visible area');
+  assert.equal(Math.round(box.height), 328, 'height fills the visible area');
+  const composer = await dialog.locator('.assistant-composer-slot').boundingBox();
+  assert.ok(composer.y + composer.height <= 60 + 340, 'the text box sits above the keyboard');
+
+  await page.evaluate(() => window.__keyboard(678, 0));
+  await page.waitForTimeout(450);
+  assert.equal(await dialog.evaluate(el => el.classList.contains('assistant-keyboard')), false, 'back to the sheet when the keyboard goes');
+
+  await dialog.getByRole('button', { name: 'Close assistant' }).click();
+  assert.equal(await page.evaluate(() => getComputedStyle(document.body).position), 'static');
+  assert.equal(await page.evaluate(() => window.scrollY), before, 'the page is back where it was');
+  assert.deepEqual(errors, []);
+});

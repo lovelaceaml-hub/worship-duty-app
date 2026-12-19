@@ -82,26 +82,52 @@ export function syncPlanAssistant(inApp) {
   if (dialog()?.open && (!inApp || !active(state))) close(false);
 }
 
-/* On a phone the keyboard shrinks the visible area but not the layout, so
-   fit the sheet to what is visible while the keyboard is up. */
+/* On a phone the keyboard shrinks the visible area but not the layout, and
+   iOS pans what is visible to keep the text box in view. While the keyboard
+   is up the sheet fills exactly the visible area (top and height from
+   visualViewport), so the composer sits on the keyboard and nothing jumps.
+   Anthony, 2026-12-19: "The screen gets all messed up when I try to message
+   assistant". */
 function fitToViewport() {
   const sheet = dialog();
   const view = window.visualViewport;
   if (!sheet?.open || !view) return;
-  const hidden = window.innerHeight - view.height - view.offsetTop;
-  const keyboard = hidden > 80 && matchMedia('(max-width: 640px)').matches;
+  const keyboard = window.innerHeight - view.height > 120 && matchMedia('(max-width: 640px)').matches;
   sheet.classList.toggle('assistant-keyboard', keyboard);
   if (keyboard) {
-    sheet.style.setProperty('--assistant-top', Math.max(8, view.offsetTop + 8) + 'px');
-    sheet.style.setProperty('--assistant-bottom', Math.max(8, hidden + 8) + 'px');
+    sheet.style.setProperty('--assistant-top', Math.round(view.offsetTop + 6) + 'px');
+    sheet.style.setProperty('--assistant-height', Math.round(Math.max(180, view.height - 12)) + 'px');
   }
   sheet.scrollTop = 0;
+}
+/* The page behind Little never scrolls while Little is open (iOS would
+   otherwise scroll it to "show" the focused box, and a drag in the gaps
+   would move it). The scroll position comes back when Little closes. */
+let lockedAt = null;
+function lockPage(on) {
+  const body = document.body;
+  if (on && lockedAt === null && phoneSheet()) {
+    lockedAt = window.scrollY;
+    Object.assign(body.style, { position: 'fixed', top: -lockedAt + 'px', left: '0', right: '0' });
+  } else if (!on && lockedAt !== null) {
+    Object.assign(body.style, { position: '', top: '', left: '', right: '' });
+    window.scrollTo(0, lockedAt);
+    lockedAt = null;
+  }
+}
+let refit = 0;
+function refitSoon() {
+  clearTimeout(refit);
+  fitToViewport();
+  refit = setTimeout(fitToViewport, 350);
 }
 function watchViewport(on) {
   const view = window.visualViewport;
   if (!view) return;
   view[on ? 'addEventListener' : 'removeEventListener']('resize', fitToViewport);
   view[on ? 'addEventListener' : 'removeEventListener']('scroll', fitToViewport);
+  document[on ? 'addEventListener' : 'removeEventListener']('focusin', refitSoon);
+  document[on ? 'addEventListener' : 'removeEventListener']('focusout', refitSoon);
 }
 
 /* A phone sheet puts Little away with a tap on the dimmed page above it or a
@@ -152,6 +178,7 @@ function bindDismissGestures(sheet) {
 function close(refocus = true) {
   const sheet = dialog();
   watchViewport(false);
+  lockPage(false);
   sheet?.classList.remove('assistant-keyboard');
   previous = refocus && state ? { ...state, pending: '', busy: '', error: '' } : null;
   state = null;
@@ -181,6 +208,7 @@ export function openPlanAssistant() {
   sheet.showModal();
   markAlertsSeen();
   watchViewport(true);
+  lockPage(true);
   fitToViewport();
   sheet.onscroll = () => { if (sheet.scrollTop) sheet.scrollTop = 0; };
   bindAttachmentEvents(sheet, { ready, importFiles });
