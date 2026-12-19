@@ -104,6 +104,51 @@ function watchViewport(on) {
   view[on ? 'addEventListener' : 'removeEventListener']('scroll', fitToViewport);
 }
 
+/* A phone sheet puts Little away with a tap on the dimmed page above it or a
+   drag of its header down past a third of the way (or a quick flick). */
+const phoneSheet = () => matchMedia('(max-width: 640px)').matches;
+const outside = (sheet, event) => {
+  const box = sheet.getBoundingClientRect();
+  return event.clientY < box.top || event.clientY > box.bottom || event.clientX < box.left || event.clientX > box.right;
+};
+let backdropDown = false, drag = null, swallowClick = false;
+function bindDismissGestures(sheet) {
+  sheet.onpointerdown = event => {
+    swallowClick = false;
+    backdropDown = event.target === sheet && outside(sheet, event);
+    if (!phoneSheet() || sheet.classList.contains('assistant-keyboard') || !event.isPrimary) return;
+    if (!event.target.closest('.assistant-header') || state?.topics) return;
+    drag = { id: event.pointerId, y: event.clientY, t: performance.now(), dy: 0 };
+  };
+  sheet.onpointermove = event => {
+    if (!drag || event.pointerId !== drag.id) return;
+    drag.dy = Math.max(0, event.clientY - drag.y);
+    if (drag.dy > 8) {
+      sheet.classList.add('assistant-dragging');
+      sheet.style.translate = '0 ' + drag.dy + 'px';
+    }
+  };
+  const end = event => {
+    if (!drag || event.pointerId !== drag.id) return;
+    const { dy, t } = drag;
+    drag = null;
+    sheet.classList.remove('assistant-dragging');
+    if (dy <= 8) { sheet.style.translate = ''; return; }
+    swallowClick = true;
+    const fast = dy / Math.max(1, performance.now() - t) > 0.6 && dy > 40;
+    if (event.type === 'pointerup' && (fast || dy > sheet.getBoundingClientRect().height / 3)) {
+      sheet.style.translate = '';
+      close();
+      return;
+    }
+    sheet.classList.add('assistant-settle');
+    sheet.style.translate = '';
+    setTimeout(() => sheet.classList.remove('assistant-settle'), 260);
+  };
+  sheet.onpointerup = end;
+  sheet.onpointercancel = end;
+}
+
 function close(refocus = true) {
   const sheet = dialog();
   watchViewport(false);
@@ -139,7 +184,11 @@ export function openPlanAssistant() {
   fitToViewport();
   sheet.onscroll = () => { if (sheet.scrollTop) sheet.scrollTop = 0; };
   bindAttachmentEvents(sheet, { ready, importFiles });
+  bindDismissGestures(sheet);
   sheet.onclick = event => {
+    if (swallowClick) { event.preventDefault(); event.stopPropagation(); swallowClick = false; return; }
+    // A tap on the dimmed page around the sheet closes Little.
+    if (backdropDown && event.target === sheet && outside(sheet, event)) { backdropDown = false; close(); return; }
     // Picking a topic or an earlier chat closes the topics sheet; the
     // action itself then runs as usual.
     if (state?.topics && event.target.closest('.assistant-topics [data-act]:not([data-act="assistant-topics"])')) setTopics(false);
