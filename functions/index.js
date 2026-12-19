@@ -179,7 +179,9 @@ function asHttpsError(error, unavailable) {
    'member' (a current member with their own PIN) or 'admin' (an
    administrator). Handlers get the verified caller as request.auth. */
 function callable(access, handler, { unavailable = 'The server could not finish that. Try again.', refused, secrets = [], options = {} } = {}) {
-  return onCall({ region: REGION, secrets, ...options }, async request => {
+  // A ceiling on instances, so an unauthenticated burst (sign-in is open to
+  // anyone) cannot scale the bill without limit. A callable may set its own.
+  return onCall({ region: REGION, maxInstances: 10, secrets, ...options }, async request => {
     try {
       if (access === 'anyone') return await handler(request);
       if (access === 'session') {
