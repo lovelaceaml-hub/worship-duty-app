@@ -290,6 +290,8 @@ defineActions({
     run: el => {
       if (el.dataset.slot !== 'choir') clearSlot(target(el), el.dataset.slot);
       else if (findService(target(el))) updateService(findService(target(el)), 'choirSong', '');
+      // The X does what Change did: the slot is empty and ready for the next song.
+      view.slot = el.dataset.slot;
       draw();
     }
   },
