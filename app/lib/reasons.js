@@ -65,6 +65,7 @@ const REASONS = {
   'immutable-identity': ['not allowed', 'A member\'s name and department cannot be changed here.'],
   'invalid-profile-identity': ['not recognized', 'That member\'s record was not recognized. Reload the app, then try again.'],
   'no-change': ['nothing changed', 'Nothing was different, so nothing was saved.'],
+  'writer-paused': ['changes temporarily paused', 'Worship Duty changes are temporarily paused. You can still view the schedule.'],
   // Asks to cover (app/services/cover.js).
   'ask-missing': ['the ask is gone', 'That ask was not found. Your leader may have stopped asking.'],
   'ask-closed': ['already answered', 'That ask was already answered or stopped.'],
