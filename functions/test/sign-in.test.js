@@ -1,5 +1,7 @@
 'use strict';
 
+const retiredFixtures = require('./synthetic-retired-pins');
+
 /* Signing in, PINs and roles, through index.js on the in-memory Firestore:
    a removed leader or song editor stays removed and never leads the
    departments they only belong to; the lockout counts every attempt; a reset
@@ -8,7 +10,7 @@
    cannot be chosen. */
 const assert = require('node:assert/strict');
 const test = require('node:test');
-const { hashPin, isRetiredPin } = require('../member-auth.js');
+const { hashPin } = require('../member-auth.js');
 const { loadIndex } = require('./load-index.js');
 
 const SETUP_PIN = '738619';
@@ -180,7 +182,7 @@ test('a session ended by a reset cannot reset or change a PIN', async () => {
 test('the shared starting PINs cannot be chosen as a new PIN', async () => {
   const docs = await church();
   const { functions } = loadIndex(docs);
-  const retired = Array.from({ length: 10000 }, (_, value) => String(value).padStart(4, '0')).filter(isRetiredPin);
+  const retired = retiredFixtures;
   assert.equal(retired.length, 2);
   for (const pin of [...retired, SETUP_PIN]) {
     await rejectsWith(signIn(functions, 'E. Simon', pin), 'unauthenticated');

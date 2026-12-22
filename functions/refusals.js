@@ -14,6 +14,7 @@ const MESSAGES = Object.freeze({
   locked: 'Too many attempts. Try again later.',
   'pin-too-common': 'That PIN is too easy to guess. Choose a different one.',
   'privileged-target': 'Only an administrator can reset the PIN of an administrator, a leader or a song editor.',
+  'writer-paused': 'Worship Duty changes are temporarily paused. You can still view the schedule.',
   // Who may do what.
   'not-allowed': 'Your account is not allowed to do that.',
   'administrator-required': 'Only an administrator can do that.',
