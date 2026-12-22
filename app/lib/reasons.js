@@ -11,7 +11,6 @@ const SERVER_SAYS = null;
 const REASONS = {
   // Someone else got there first.
   changed: ['someone else changed it first', 'Someone else changed this first. Look again, then retry.'],
-  'writer-paused': ['changes paused', 'Worship Duty changes are temporarily paused. You can still view the schedule.'],
   // The member.
   'target-unavailable': ['not available then', 'That member is not available then.'],
   unavailable: ['not available then', 'That member is not available then.'],
