@@ -15,8 +15,8 @@
    details.reason is a short stable code (refusals.js). The export names are
    what scripts/deploy-functions.mjs deploys; they never change. */
 
-const { onDocumentWritten, onDocumentCreated, onDocumentUpdated } = require('firebase-functions/v2/firestore');
-const { onSchedule } = require('firebase-functions/v2/scheduler');
+const firestoreTriggers = require('firebase-functions/v2/firestore');
+const scheduler = require('firebase-functions/v2/scheduler');
 const { onCall, onRequest, HttpsError } = require('firebase-functions/v2/https');
 const logger = require('firebase-functions/logger');
 const { initializeApp } = require('firebase-admin/app');
@@ -35,6 +35,7 @@ const { addServingMembers } = require('./serving-members');
 const { setDutyDefault, setOkPair, setManualOnly } = require('./duty-defaults');
 const { renameMember: renameMemberEverywhere } = require('./rename-member');
 const appDocs = require('./app-docs');
+const { writerPaused } = require('./writer-pause');
 const { MESSAGES, refusal, detailsFor } = require('./refusals');
 const { createAccounts } = require('./accounts');
 const { createNotifier } = require('./notify');
@@ -66,6 +67,18 @@ const publicEndpoints = createPublicEndpoints({ db });
 const loadSettings = () => appDocs.loadSettings(db);
 const switchOn = appDocs.switchOn;
 const runtimePermissionConfig = () => appDocs.runtimePermissionConfig(db);
+
+const writesPaused = () => writerPaused(db);
+
+// All app-owned background entry points check the same pause. Returning
+// acknowledges a delivered event; drain existing events before pausing.
+const gatedBackground = register => (options, handler) => register(options, async event => {
+  if (!await writesPaused()) return handler(event);
+});
+const onSchedule = gatedBackground(scheduler.onSchedule);
+const onDocumentWritten = gatedBackground(firestoreTriggers.onDocumentWritten);
+const onDocumentCreated = gatedBackground(firestoreTriggers.onDocumentCreated);
+const onDocumentUpdated = gatedBackground(firestoreTriggers.onDocumentUpdated);
 
 /* ---- who is calling ---- */
 
@@ -178,15 +191,21 @@ function asHttpsError(error, unavailable) {
    'session' (a current session, also one that must still choose its PIN),
    'member' (a current member with their own PIN) or 'admin' (an
    administrator). Handlers get the verified caller as request.auth. */
-function callable(access, handler, { unavailable = 'The server could not finish that. Try again.', refused, secrets = [], options = {} } = {}) {
+function callable(access, handler, { unavailable = 'The server could not finish that. Try again.', refused, secrets = [], options = {}, availableWhenPaused = false } = {}) {
+  const invoke = async request => {
+    if (!availableWhenPaused && await writesPaused()) {
+      throw refusal('failed-precondition', 'writer-paused');
+    }
+    return handler(request);
+  };
   // A ceiling on instances, so an unauthenticated burst (sign-in is open to
   // anyone) cannot scale the bill without limit. A callable may set its own.
   return onCall({ region: REGION, maxInstances: 10, secrets, ...options }, async request => {
     try {
-      if (access === 'anyone') return await handler(request);
+      if (access === 'anyone') return await invoke(request);
       if (access === 'session') {
         await readCurrentAccount(request);
-        return await handler(request);
+        return await invoke(request);
       }
       const actor = await callableActor(request);
       if (access === 'admin' && !permissions.isAdmin(actor, await runtimePermissionConfig())) {
@@ -196,7 +215,7 @@ function callable(access, handler, { unavailable = 'The server could not finish 
       if (access === 'leader' && !permissions.departmentsForLeader(actor, await runtimePermissionConfig()).length) {
         throw refusal('permission-denied', 'not-allowed', refused);
       }
-      return await handler({ ...request, auth: actor });
+      return await invoke({ ...request, auth: actor });
     } catch (error) {
       throw asHttpsError(error, unavailable);
     }
@@ -205,7 +224,7 @@ function callable(access, handler, { unavailable = 'The server could not finish 
 
 /* ---- sign-in, PINs and leaders (accounts.js) ---- */
 
-const SIGN_IN = { unavailable: 'The member authentication service is unavailable.' };
+const SIGN_IN = { unavailable: 'The member authentication service is unavailable.', availableWhenPaused: true };
 const PIN_SECRET = { ...SIGN_IN, secrets: [MEMBER_SETUP_PIN] };
 exports.verifyMemberPin = callable('anyone', accounts.verifyMemberPin, PIN_SECRET);
 // Choosing one's own PIN needs a current session, not a changed PIN: this
@@ -218,7 +237,7 @@ exports.updateRoleConfiguration = callable('member', accounts.updateRoleConfigur
 
 const DEPARTMENT = { unavailable: 'The department authorization service is unavailable.' };
 exports.updateDepartmentProfile = callable('member', departmentHandlers.updateDepartmentProfile, DEPARTMENT);
-exports.listDepartmentRoster = callable('member', departmentHandlers.listDepartmentRoster, DEPARTMENT);
+exports.listDepartmentRoster = callable('member', departmentHandlers.listDepartmentRoster, { ...DEPARTMENT, availableWhenPaused: true });
 exports.updateMemberAvailability = callable('member', departmentHandlers.updateMemberAvailability, DEPARTMENT);
 exports.createDepartmentProfile = callable('member', departmentHandlers.createDepartmentProfile, DEPARTMENT);
 exports.assignDepartmentDuty = callable('member', departmentHandlers.assignDepartmentDuty, DEPARTMENT);
@@ -229,7 +248,7 @@ exports.resolveDutyAttention = callable('member', workflowHandlers.resolveDutyAt
 /* My Duties, Swap: the teammates who can take the caller's duty, and their
    duties the caller could take in return (swaps.js). A leader approves a
    swap through resolveDutyAttention. */
-exports.listSwapPartners = callable('member', swapHandlers.listSwapPartners, DEPARTMENT);
+exports.listSwapPartners = callable('member', swapHandlers.listSwapPartners, { ...DEPARTMENT, availableWhenPaused: true });
 
 /* Asks to cover (cover.js): a leader asks a member, or the best few in
    turn, instead of assigning; the member accepts or declines; an ask not
@@ -282,7 +301,7 @@ exports.plannerAssistant = callable('member', request => {
    handler checks rights on top. Search, create and revoke need a leader of
    the department; accept does not, because any signed-in member may use an
    invite link they were sent. */
-exports.searchDepartmentCandidates = callable('member', membershipHandlers.searchDepartmentCandidates, DEPARTMENT);
+exports.searchDepartmentCandidates = callable('member', membershipHandlers.searchDepartmentCandidates, { ...DEPARTMENT, availableWhenPaused: true });
 exports.createDepartmentMember = callable('member', membershipHandlers.createDepartmentMember, DEPARTMENT);
 exports.createDepartmentInvitation = callable('member', membershipHandlers.createDepartmentInvitation, DEPARTMENT);
 exports.revokeDepartmentInvitation = callable('member', membershipHandlers.revokeDepartmentInvitation, DEPARTMENT);
@@ -390,7 +409,7 @@ exports.publicSchedule = onRequest({ region: REGION, maxInstances: 5 }, publicEn
 /* ---- the Signal song ingest's door to the song data
    (song-ingest-endpoint.js). Its token is the secret SONG_INGEST_TOKEN. ---- */
 exports.songIngest = onRequest({ region: REGION, maxInstances: 2, secrets: [SONG_INGEST_TOKEN] },
-  createSongIngestEndpoint({ db, logger, token: () => SONG_INGEST_TOKEN.value() }));
+  createSongIngestEndpoint({ db, logger, writesPaused, token: () => SONG_INGEST_TOKEN.value() }));
 
 /* ---- the Google Sheet (sheet-io.js) ---- */
 
@@ -415,7 +434,7 @@ exports.syncSheetNow = callable('leader', async () => Object.assign({ ok: true }
 
 /* Manage, Data, Check the Sheet: compares the Sheet with the app, changing
    nothing. Administrators and department leaders. */
-exports.checkSheet = callable('leader', () => sheetIo.checkSheet(), { refused: 'Only a leader or an administrator can check the Sheet.' });
+exports.checkSheet = callable('leader', () => sheetIo.checkSheet(), { availableWhenPaused: true, refused: 'Only a leader or an administrator can check the Sheet.' });
 
 /* Manage, Data: a planning year of regular services. Administrators only. */
 exports.addServiceYear = callable('admin', async request => {

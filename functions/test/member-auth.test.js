@@ -1,12 +1,13 @@
 'use strict';
 
+const retiredFixtures = require('./synthetic-retired-pins');
+
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const {
   validatePin,
   hashPin,
   verifyPin,
-  isRetiredPin,
   parsePinHash,
   isPrivileged,
   isSongEditor,
@@ -309,7 +310,7 @@ test('shared PIN cannot be reused once setup is complete or chosen as a personal
 });
 
 test('an explicitly configured legacy PIN works only for setup accounts', async () => {
-  const legacyPin = Array.from({ length: 10000 }, (_, value) => String(value).padStart(4, '0')).find(isRetiredPin);
+  const [legacyPin] = retiredFixtures;
   assert.ok(legacyPin);
   const record = memberRecord({ pinSetupRequired: true, mustChangePin: true });
   const h = harness(record, true, () => legacyPin);

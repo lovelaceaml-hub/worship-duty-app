@@ -4,7 +4,7 @@ import { startServer, launch, openPage, unlock, signIn, openAssistant, littleTop
 
 const SHOTS = process.env.ASSISTANT_SHOTS || '';
 
-test('on a phone the assistant fills the space above the tabs, keeps its header after a reply and adds suggested songs', async t => {
+test('on a phone the assistant is a sheet with the page above it, keeps its header after a reply and adds suggested songs', async t => {
   const server = await startServer('.');
   t.after(server.stop);
   const browser = await launch();
@@ -40,7 +40,7 @@ test('on a phone the assistant fills the space above the tabs, keeps its header 
   const viewport = page.viewportSize();
   const box = await dialog.boundingBox();
   assert.ok(Math.abs(box.x) <= 1 && Math.abs(box.width - viewport.width) <= 1, 'fills the width of the phone');
-  assert.ok(Math.abs(box.y) <= 1 && Math.abs(box.height - viewport.height) <= 1, 'fills the height of the phone');
+  assert.ok(box.y >= 50 && Math.abs(box.y + box.height - viewport.height) <= 1, 'a sheet on the bottom edge with the page visible above (2026-12-19)');
   if (SHOTS) await page.screenshot({ path: SHOTS + '/assistant-open.png' });
 
   await dialog.getByRole('textbox', { name: 'Ask Little Assistant' }).fill('Help me pick songs for my Presider duty. I want A32 and Mother I am a sinner');

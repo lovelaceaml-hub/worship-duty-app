@@ -69,7 +69,7 @@ test('links: ?tab=schedule opens the Schedule, and an old Department link does t
   }
 });
 
-test('the Schedule opens on the next service\'s day and time, in Month and in Week', async () => {
+test('the Schedule opens on the next service\'s day and time, even with a saved Week preference', async () => {
   for (const scheduleView of ['month', 'week']) {
     const { context, page, errors } = await open('S. Joanna', { now: SAT_LATE_MORNING, scheduleView });
     try {

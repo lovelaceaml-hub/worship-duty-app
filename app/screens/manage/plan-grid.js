@@ -109,8 +109,7 @@ function pickChip(label, change, picked, options, shown = value => value) {
     </select></label>`;
 }
 
-/* The search field and the filter chips, above the month. On a phone the
-   page's main action (`lead`, Fill gaps) starts the chip row. */
+/* Keep search and Fill gaps available while criteria are collapsed. */
 export function filters(context, services, lead = '') {
   const filter = ui.plan.filter || 'all';
   // A chip shows when the month has something for it, or it is the one picked.
@@ -126,11 +125,16 @@ export function filters(context, services, lead = '') {
     if (state.classes.includes('is-flagged')) has.look = true;
   }));
   const chip = ([id, label]) => html`<button type="button" class="plan-chip" data-act="plan-filter" data-filter="${id}" aria-pressed="${id === filter}"><span aria-hidden="true">${id === filter ? '×' : '+'}</span> ${label}</button>`;
+  const count = [filter !== 'all', ui.plan.member, ui.plan.service].filter(Boolean).length;
+  const label = count ? 'Filters, ' + count + ' active' : 'Filters';
   return html`<div class="plan-filters">
-    <label class="plan-search"><span class="sr-only">Search duties or names</span>
-      <input type="search" data-input="plan-search" placeholder="Search duties or names…" value="${ui.plan.query || ''}" autocomplete="off"></label>
-    <div class="plan-chips edge-fade" role="group" aria-label="Show">
+    <div class="plan-tools">
       ${lead}
+      <label class="plan-search"><span class="sr-only">Search duties or names</span>
+      <input type="search" data-input="plan-search" placeholder="Search…" value="${ui.plan.query || ''}" autocomplete="off"></label>
+      <button type="button" class="tool-button" data-act="plan-filters" aria-expanded="${!!ui.plan.filtersOpen}" aria-controls="plan-options" aria-label="${label}" title="${label}">${icon('filter')}${count ? html`<span class="filter-count">${count}</span>` : ''}</button>
+    </div>
+    <div class="plan-chips" id="plan-options" role="group" aria-label="Show"${ui.plan.filtersOpen ? '' : ' hidden'}>
       ${FILTERS.filter(([id]) => id === 'empty' || has[id] || id === filter).map(chip)}
       ${pickChip('Service', html`data-change="plan-filter-service"`, ui.plan.service, [...labels])}
       ${pickChip('Member', html`data-change="plan-filter-member"`, ui.plan.member, [...members].sort((a, b) => nameOf(a).localeCompare(nameOf(b))), nameOf)}
@@ -331,7 +335,7 @@ export function list(services, context) {
     const rows = collapsed && !open ? [] : rowsOf(service, context);
     if (!quiet && !rows.length && !open) return '';
     drawn += 1;
-    const praying = showsPrayers() && prayers(service);
+    const praying = !open && showsPrayers() && prayers(service);
     return html`<section class="plan-day${isUpcoming(service) ? '' : ' is-past'}${collapsed && !open ? ' is-collapsed' : ''}" style="--i: ${Math.min(i, 8)}">
       <div class="plan-date" aria-hidden="true"><span class="plan-datebox"><b>${dayOfMonth(service.date)}</b><span>${weekdayShort(service.date)}</span></span><span class="plan-rail"></span></div>
       <div class="plan-step">
@@ -365,6 +369,11 @@ function clearDuty(el) {
 defineActions({
   'plan-roster-retry': el => { refreshRosters(el.dataset.departments.split('|')); },
   'plan-row': el => { ui.plan.row = ui.plan.row === el.dataset.key ? '' : el.dataset.key; redraw(); },
+  'plan-filters': () => {
+    ui.plan.filtersOpen = !ui.plan.filtersOpen;
+    redraw();
+    document.querySelector('[data-act="plan-filters"]')?.focus({ preventScroll: true });
+  },
   'plan-filter': el => { ui.plan.filter = el.dataset.filter === ui.plan.filter ? 'all' : el.dataset.filter; ui.plan.row = ''; redraw(); },
   'plan-filter-service': el => { ui.plan.service = el.value; ui.plan.row = ''; redraw(); },
   'plan-filter-member': el => { ui.plan.member = el.value; ui.plan.row = ''; redraw(); },

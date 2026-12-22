@@ -31,7 +31,7 @@ async function openAccount(page, view) {
   await page.waitForTimeout(300);
 }
 
-const requestCard = (page, name) => page.locator('.request', { has: page.locator('.card-subtitle', { hasText: name }) });
+const requestCard = (page, name) => page.locator('.request', { has: page.locator('.request-head', { hasText: name }) });
 /* A message: a confirmation toast, or a banner (problems, reminders). */
 const banner = (page, text) => page.locator('#banners .banner, #toasts .toast', { hasText: text }).first().waitFor();
 /* Feedback opens from the account menu. */
@@ -150,7 +150,7 @@ test('a leader approves a request and gives the duty to someone else in one step
   const name = await choice.textContent();
   assert.equal(await card.locator('button[type="submit"]').isDisabled(), true, 'nothing chosen yet');
   await card.locator('select[name="uid"]').selectOption(uid);
-  await card.locator('button[type="submit"]', { hasText: 'Approve and give to ' + name }).click();
+  await card.getByRole('button', { name: 'Approve and give to ' + name }).click();
   await banner(page, 'Approved. ' + name + ' has ');
 
   const request = (await fakeDocs(page, 'requests/')).find(item => item.name === 'S. Leah');
@@ -354,7 +354,9 @@ test('the song planner shows how often songs were sung, adds a song and confirms
   // Home is the one place songs are picked: there is no Library page.
   assert.equal(await page.locator('#song-root [data-act="song-section"][data-section="library"]').count(), 0);
   await section(page, 'song-section', 'services');
-  await page.locator('#song-root .svc-card [data-act="song-edit"]', { hasText: 'Edit songs' }).first().click();
+  const options = page.locator('.svc-options').filter({ has: page.locator('[data-act="song-edit"]') }).first();
+  await options.locator('summary').click();
+  await options.getByRole('button', { name: 'Edit songs' }).click();
   const guide = page.locator('#song-root .guide');
   await guide.waitFor();
   await guide.locator('.guide-prep-total', { hasText: '2 songs' }).waitFor();
@@ -420,11 +422,21 @@ test('the song planner shows how often songs were sung, adds a song and confirms
   await guide.locator('[data-act="song-slot"][data-slot="glory"]').click();
   await guide.locator('[data-act="song-slot"][data-slot="glory"]', { hasText: 'Choosing' }).waitFor();
   await guide.locator('[data-act="song-add"][data-id="003"]').click();
-  await guide.locator('.guide-slot', { hasText: 'Glory song' }).locator('.guide-slot-songs .num', { hasText: '003' }).waitFor();
+  await guide.locator('.guide-slot.is-glory .guide-slot-song .num', { hasText: '003' }).waitFor();
   await guide.locator('.guide-prep-total', { hasText: '3 songs' }).waitFor();
-  await guide.locator('[data-act="song-slot"][data-slot="choir"]').click();
+  // The label is short, the song sits on its line, and the X (not a Change
+  // button) takes it off and starts choosing again (Anthony, 2026-12-19).
+  assert.equal(await guide.locator('.guide-slot.is-glory .guide-label').innerText(), 'Glory');
+  assert.equal(await guide.locator('.guide-slot.is-glory [data-act="song-slot"]').count(), 0, 'no Change button');
+  await guide.locator('.guide-slot.is-glory [data-act="song-slot-clear"]').click();
+  await guide.locator('[data-act="song-slot"][data-slot="glory"]', { hasText: 'Choosing' }).waitFor();
+  await guide.locator('[data-act="song-add"][data-id="003"]').click();
+  await guide.locator('.guide-slot.is-glory .guide-slot-song .num', { hasText: '003' }).waitFor();
+  // The service already has a choir song: its X clears it and starts choosing.
+  await guide.locator('[data-act="song-slot-clear"][data-slot="choir"]').click();
+  await guide.locator('[data-act="song-slot"][data-slot="choir"]', { hasText: 'Choosing' }).waitFor();
   await guide.locator('[data-act="song-add"][data-id="004"]').click();
-  await guide.locator('.guide-slot', { hasText: 'Choir song' }).locator('.guide-slot-songs .num', { hasText: '004' }).waitFor();
+  await guide.locator('.guide-slot.is-choir .guide-slot-song .num', { hasText: '004' }).waitFor();
 
   // The Thanks song is not chosen, so Confirm may ask first.
   page.once('dialog', dialog => dialog.accept());
@@ -445,7 +457,7 @@ test('the song planner shows how often songs were sung, adds a song and confirms
   await card.locator('.order-head', { hasText: 'Preparation Songs' }).waitFor();
   await card.locator('.order-head', { hasText: 'Glory Song' }).waitFor();
   assert.equal(await card.locator('.order-head', { hasText: 'Thanks Song' }).count(), 0, 'no Thanks song was chosen');
-  await card.locator('[data-act="song-toggle-songs"]', { hasText: 'Hide songs' }).click();
+  await card.locator('[data-act="song-toggle-songs"][aria-expanded="true"]').click();
   await card.locator('.order').waitFor({ state: 'detached' });
 
   await tab(page, 'my');
@@ -477,7 +489,7 @@ test('Presider Home guides Pick, Confirm and Share for the next service, then co
   await guide.locator('[data-act="song-slot"][data-slot="glory"]', { hasText: 'Choosing' }).waitFor();
   await guide.locator('.guide-search').fill('003');
   await guide.locator('.guide-result[data-id="003"]').click();
-  await guide.locator('.guide-slot', { hasText: 'Glory song' }).locator('.guide-slot-songs .num', { hasText: '003' }).waitFor();
+  await guide.locator('.guide-slot.is-glory .guide-slot-song .num', { hasText: '003' }).waitFor();
   await guide.locator('[data-act="song-slot"][data-slot="thanks"]').click();
   await guide.locator('.guide-search').fill('holy and hon');
   await guide.locator('.guide-hit.is-picked', { has: page.locator('.guide-result[data-id="001"]') }).waitFor();
@@ -558,8 +570,8 @@ test('the Schedule\'s own controls work', async () => {
   await view.locator('.sch-rows dt', { hasText: 'Media Booth #1' }).first().waitFor();
   assert.equal(await view.locator('.sch-rows dt', { hasText: 'Presider' }).count(), 0, 'Media only');
   await page.locator('.header [data-act="schedule-filters"]').click();
-  await page.locator('[data-act="schedule-mode"][data-mode="week"]').click();
-  await page.locator('[data-act="schedule-mode"][data-mode="week"][aria-pressed="true"]').waitFor();
+  await page.locator('#schedule-departments').waitFor();
+  assert.equal(await page.locator('[data-act="schedule-mode"]').count(), 0);
   await page.keyboard.press('Escape');
   await page.locator('nav.tabs [data-tab="my"]').click();
   await view.locator('.duty-item .duty-title').first().waitFor();

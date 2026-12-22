@@ -2,6 +2,26 @@
 
 The deployed Hosting commit is available in the [live release record](https://lv-zion-duties.web.app/release.json). For backend versions, use the [Functions drift reports](https://github.com/lovelaceaml-hub/worship-duty-app/actions/workflows/functions-drift.yml). The dated notes below describe earlier releases.
 
+## December 19, 2026 Little keyboard fix (live)
+
+Anthony: "The screen gets all messed up when I try to message assistant". Typing to Little on a phone made the sheet jump and the page behind scroll, because two rules sized the sheet for the keyboard differently. Now, while the keyboard is up, the sheet fills exactly the visible area (`fitToViewport` from visualViewport, the old `base.css` keyboard rule removed) and the page behind is held still while Little is open. Check: `tests/browser/little-sheet.test.mjs`. Released with the coordinator's approval on December 19, 2026 as `r1797646954158` from `ec7c19b` ([Hosting release](https://github.com/lovelaceaml-hub/worship-duty-app/actions/runs/50431080622) passed); the live `styles/assistant.css` carries the keyboard rules and the old `base.css` rule is gone. Physical phone check pending.
+
+## December 19, 2026 Presider song sections (live)
+
+Anthony, on his iPhone Duo: "Instead of saying glory song, choir song, thanks song, just drop the song part. And then it shouldn't take up more lines, but it should match the preparation songs as well. And then the word change, you can get rid of that because the X serves the same purpose." On Presider Home the slots now read **Glory**, **Thanks** and **Choir**, and a chosen song sits on the label's line with its number, title and time lined up under the preparation songs' columns, then the X. There is no Change button: the X takes the song off and starts choosing the next one (a choir song too). An empty slot still shows Not chosen with Pick. Hosting only (`app/presider/screens.js`, `app/presider/index.js`, `styles/ux-round7.css`, `styles/controls.css`); check the two song planner tests in `tests/browser/flows.test.mjs` and `tests/browser/presider-preview.test.mjs`. Released with the coordinator's approval on December 19, 2026 as `r1797646477468` from `b6c0377` ([Hosting release](https://github.com/lovelaceaml-hub/worship-duty-app/actions/runs/50430246068) passed); live `release.json`, `app/presider/screens.js` and `styles/ux-round7.css` carry the change. Physical phone check pending.
+
+## December 19, 2026 Little Assistant phone sheet (live)
+
+Anthony could not leave Little on his iPhone Duo: on phones it covered the whole screen and its close button sat under the Duo's Dynamic Island and status column on the right. His words: "Make it so it doesn't take over the entire screen". On screens up to 640 px wide Little is now a sheet: the dimmed page stays visible above it, the close button is on the top left, and a tap on the page above, a drag of the header down (with a grab handle) or Escape puts it away. Side safe areas are padded. Computers keep the corner panel. Hosting only (`styles/assistant.css`, `app/screens/manage/plan-assistant.js`); check `tests/browser/little-sheet.test.mjs`. Released with the coordinator's approval on December 19, 2026 as `r1797645039893` from `a227d01` ([Hosting release](https://github.com/lovelaceaml-hub/worship-duty-app/actions/runs/50427681771) passed); the live `styles/assistant.css` carries the sheet rules. Physical phone check pending.
+
+## December 17, 2026 compact layout release
+
+[Production](https://lv-zion-duties.web.app/) was published as `r1797549240645` from [`de62af5`](https://github.com/lovelaceaml-hub/worship-duty-app/commit/de62af5865af4487a3e617f844dc307cb675a937) on December 17, 2026. The [Hosting-only release](https://github.com/lovelaceaml-hub/worship-duty-app/actions/runs/50179915929) passed. All 192 static files matched the release build. The calendar feed returned HTTP 200. The [release record](reviews/2026-12-17-compact-revision.md#production-verification) includes verification, fallback and cleanup.
+
+[PR #103](https://github.com/lovelaceaml-hub/worship-duty-app/pull/103) implements the [approved design](reviews/2026-12-17-compact-revision.md#approved-design-target). All 35 page decisions are resolved across reviews `5209b688f264` and `7fe746c67458`. The user authorized a Hosting-only deployment separately from the eight final approvals. The production source matched commit `7f95b58` throughout the Hosting file list. No change to the backend, rules or Sheet configuration is required.
+
+For future reviews, use [DESIGN-LOCK.md](../DESIGN-LOCK.md), the [page review workflow](reviews/2026-12-15-design-review.md) and the [test record](reviews/2026-12-17-compact-revision.md#verification-and-hosting). Check live release metadata before preparing a new comparison. Protect old decisions and keep new proposals on the sample-data channel.
+
 ## December 15, 2026 Hosting update, PR #95
 
 The [live site](https://lv-zion-duties.web.app) is running `r1797385739444` at

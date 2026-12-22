@@ -6,6 +6,8 @@ answer requests, and keep their department rosters.
 
 Live at https://lv-zion-duties.web.app.
 
+The [approved design](DESIGN-LOCK.md) and [December 17 release record](docs/reviews/2026-12-17-compact-revision.md) cover the compact layouts, fictional-data reviewer and verification. Little floats by default. Drag it onto or away from the phone navigation bar, or choose **Settings → Calendar and help → Assistant position**.
+
 In **Manage → Departments → Add a member**, leaders can create a member in
 their department if a name search finds no exact match. Give the new member
 their temporary PIN privately. They choose a new PIN at first sign-in. Set the
@@ -45,7 +47,7 @@ Functions (Node 22), sign-in (member name and PIN), and push notifications.
 | `app/config/` | Departments and duties (with the names shown for older stored ones: "Sermon" shows as Opening Prayer, "Prayer of Thanks" as Thanks Prayer; the Sheet and database keep the old names), and the feature switches in Manage, Features. |
 | `app/lib/` | The rules, with no side effects: dates, services, availability, double duties, workload, Fill, requests, names. Unit tested. |
 | `app/services/` | Reads, writes and server calls: sign-in, requests, departments, notifications, feedback. |
-| `app/screens/` | One file per screen or Manage section. The Schedule is a week or month calendar with the chosen day's card under it. |
+| `app/screens/` | One file per screen or Manage section. Schedule uses a month calendar with the chosen day’s card beneath it. |
 | `app/ui/` | Pieces used on many screens: header, tabs, banners and toasts, cards. `replace.js` redraws a screen while keeping the member's place: focus, the caret, unsaved field values and scroll. |
 | `app/presider/` | The song planner: each service's prayers, Preparation Songs, Glory (and Thanks) and Choir song, and Copy for Signal. |
 | `styles/base.css` | The layout and structure of every screen. |
@@ -158,6 +160,12 @@ misses any shipped dependency. The release guard runs against clean source
 fixtures. A checkout containing local Functions configuration still fails
 the real release guard by design.
 
+See [the design lock](DESIGN-LOCK.md) for the approval and revision process.
+The [page-by-page design review](docs/reviews/2026-12-15-design-review.md)
+uses fictional data. Switch between Detailed and Mobile at any width,
+compare live pages or the original gallery, and sync decisions and pinned changes privately. The reserved `design/compact-controls` branch name skips automatic Hosting previews
+because the normal branch preview connects to real member records.
+
 To compare the same fake records on a phone and a desktop, run both
 walkthroughs. Each covers 39 screen states including Tasks, Help, View as
 and Your serving.
@@ -173,10 +181,12 @@ build, add `--root dist`. The harness serves the files with fake Firebase.
 The [layout tests](tests/browser/design-consistency.test.mjs) also check
 narrow screens, enlarged text, keyboard focus and the tablet breakpoint.
 
-GitHub runs `check` and `build` on every push to `main` and every pull request.
+GitHub runs `check`, `build` and the fast tests (`npm test` and
+`npm run test:functions`) on every push to `main` and every pull request.
 Dependabot pull requests also get focused dependency compatibility checks.
-The four full test suites run when **Tests** is started by hand with
-`full_suite_approved` ticked, which needs Anthony's approval for that run.
+The two slow suites (rules on the emulator, browser flows) run when **Tests**
+is started by hand with `full_suite_approved` ticked, which needs Anthony's
+approval for that run.
 The run summary reports which checks ran.
 
 ## Release
@@ -192,9 +202,10 @@ rules) each have their own button; the Mac commands below stay as a fallback.
   for the branch mapping and checks to protect active work.
 - To go live, run **Firebase release** on `main`
   (https://github.com/lovelaceaml-hub/worship-duty-app/actions/workflows/firebase-release.yml).
-  It runs the module check first, and the unit and browser tests too when
-  `full_suite_approved` is ticked (the Functions and emulator rules tests
-  belong to the backend release, under the same tick), publishes, then checks
+  It runs the module check and the fast tests (unit, rules and Cloud Functions)
+  first, every time, and the browser tests too when `full_suite_approved` is
+  ticked (the emulator rules tests belong to the backend release, under the
+  same tick), publishes, then checks
   that the calendar feed still answers. Tick "maintenance" to show the "being updated" screen, and
   release again without it to end it.
 - `.github/scripts/deploy-guard.sh` lets these workflows run only the pinned
@@ -207,9 +218,9 @@ rules) each have their own button; the Mac commands below stay as a fallback.
   rules)** on `main`, only when Anthony says to release. `functions` is
   `NONE`, `ALL`, or names separated by commas (only names in
   `.github/functions-pinned.txt`); tick `rules` for `firestore.rules`; type
-  `RELEASE` in `confirm`. It runs `npm run check` first (and `npm test`,
-  `npm run test:functions` and the rules emulator tests when
-  `full_suite_approved` is ticked), then deploys
+  `RELEASE` in `confirm`. It runs `npm run check`, `npm test` and
+  `npm run test:functions` first, every time (and the rules emulator tests
+  when `full_suite_approved` is ticked), then deploys
   through `scripts/deploy-functions.mjs` behind the npx guard. There is no key:
   Google (Workload Identity Federation) gives a short-lived token only to that
   workflow file, started by hand, on `main`. A run with `functions=NONE` and
@@ -364,8 +375,8 @@ on every pair and three of duties.
 
 ## Change requests and flagged duties
 
-- In **My Duty**, swipe left on your duty on a phone or open the duty
-  card on a computer. Choose **Can't make it**, add an optional note and
+- In **My Duty**, open the duty card, or swipe left on a phone.
+  Choose **Can't make it**, add an optional note and
   select **Send request**. The card shows **Request sent** and **Withdraw**.
   You remain assigned until a leader answers. You can only request a
   change for yourself.
