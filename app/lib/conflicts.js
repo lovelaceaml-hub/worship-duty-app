@@ -78,10 +78,13 @@ export function doubleDuties(service) {
 
 /* A mark counts while it lists exactly the person's duties now, in any order. */
 export function isMarkedOk(service, conflict) {
-  const marked = (service.conflictOk || {})[conflict.name];
-  if (!Array.isArray(marked)) return false;
-  const duties = sortDuties(marked);
-  return duties.length === conflict.duties.length && duties.every((duty, i) => duty === conflict.duties[i]);
+  return sameDuties((service.conflictOk || {})[conflict.name], conflict.duties);
+}
+
+export function sameDuties(first, second) {
+  if (!Array.isArray(first) || !Array.isArray(second)) return false;
+  const a = sortDuties(first), b = sortDuties(second);
+  return a.length === b.length && a.every((duty, i) => duty === b[i]);
 }
 
 /* Double duties no leader has marked OK. */

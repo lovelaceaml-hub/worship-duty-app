@@ -5,7 +5,7 @@
    and fixing a member's name. */
 import { fb, call, write, problem } from '../firebase.js';
 import { plural } from '../html.js';
-import { data, onMemberChange } from '../store.js';
+import { data, memberSignal, onMemberChange } from '../store.js';
 import { todayISO } from '../lib/dates.js';
 import { renderSoon } from '../render.js';
 import { notice } from '../ui/banners.js';
@@ -17,7 +17,7 @@ export function downloadBackup() {
     services: data.services,
     settings: Object.assign({}, data.settings, { sitePinHash: undefined, pinHash: undefined }),
     departments: data.rosters,
-    requests: data.requests
+    requests: data.requests.concat(data.swaps)
   };
   const link = document.createElement('a');
   link.href = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' }));
@@ -54,7 +54,7 @@ export async function saveSettings(fields, done, { optimistic = true } = {}) {
 /* The Sheet tools' state; `check` is the last "Check the Sheet" result. */
 export const sheet = { busy: false, checking: false, check: null, addingYear: false, renaming: false };
 // A Sheet check is the member's who ran it; it is not shown to the next member.
-onMemberChange(() => { sheet.check = null; });
+onMemberChange(() => { sheet.check = null; sheet.checking = false; });
 
 /* When the app last brought in the Sheet, by the timed check or Import now
    (the server keeps it in app/settings). */
@@ -102,12 +102,17 @@ export async function importSheetNow() {
 
 /* Reads the Sheet's Entry grid and compares it with the app. Changes nothing. */
 export async function checkSheet() {
+  if (sheet.checking) return;
+  const signal = memberSignal();
   sheet.checking = true;
   sheet.check = null;
   renderSoon();
   try {
-    sheet.check = await call('checkSheet', {});
+    const result = await call('checkSheet', {});
+    if (signal.aborted) return;
+    sheet.check = result;
   } catch (error) {
+    if (signal.aborted) return;
     sheet.check = { error: problem(error) };
   }
   sheet.checking = false;

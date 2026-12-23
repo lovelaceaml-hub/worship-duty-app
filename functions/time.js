@@ -9,6 +9,20 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const PACIFIC_DATE = new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit' });
 const LONG_DATE = new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' });
 
+/* A syntactically valid string can still roll into the following month. */
+function isCalendarDate(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const [year, month, day] = value.split('-').map(Number);
+  const parsed = new Date(Date.UTC(year, month - 1, day));
+  return parsed.getUTCFullYear() === year && parsed.getUTCMonth() === month - 1 && parsed.getUTCDate() === day;
+}
+
+/* Sheet, calendar and generated services must agree with app/lib/services.js
+   and the external song ingest, including punctuation at label boundaries. */
+function serviceId(date, label) {
+  return date + '_' + String(label || '').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+}
+
 /* Today's Pacific date (or `date`'s), as YYYY-MM-DD. */
 function pacificDate(date = new Date()) {
   const parts = PACIFIC_DATE.formatToParts(date);
@@ -53,14 +67,14 @@ function pacificTime(dateIso, time) {
    startTime), so "9:30" or "25:00" never means one time here and another
    there. */
 function startClock(service) {
-  const own = String((service && service.time) || '');
-  return /^([01]\d|2[0-3]):[0-5]\d$/.test(own) ? own : (DEFAULT_TIMES[service && service.service] || '12:00');
+  const own = typeof service?.time === 'string' ? service.time : '';
+  return /^([01]\d|2[0-3]):[0-5]\d$/.test(own) ? own : (Object.hasOwn(DEFAULT_TIMES, service?.service) ? DEFAULT_TIMES[service.service] : '12:00');
 }
 
 /* A service's start, using its label's usual time when it has none. NaN
    without a valid date. */
 function serviceStart(service) {
-  if (!service || !/^\d{4}-\d{2}-\d{2}$/.test(service.date || '')) return NaN;
+  if (!isCalendarDate(service?.date)) return NaN;
   return pacificTime(service.date, startClock(service));
 }
 
@@ -79,10 +93,10 @@ function longDate(iso) {
 
 /* "9:00 AM" */
 function clockTime(time) {
-  if (!time) return '';
+  if (!/^([01]?\d|2[0-3]):[0-5]\d$/.test(time)) return '';
   const [hours, minutes] = time.split(':');
   const hour = parseInt(hours, 10);
   return (hour % 12 || 12) + ':' + minutes + ' ' + (hour >= 12 ? 'PM' : 'AM');
 }
 
-module.exports = { TIME_ZONE, DEFAULT_TIMES, DAY_MS, addDays, pacificDate, pacificTime, startClock, serviceStart, hasStarted, longDate, clockTime };
+module.exports = { isCalendarDate, serviceId, TIME_ZONE, DEFAULT_TIMES, DAY_MS, addDays, pacificDate, pacificTime, startClock, serviceStart, hasStarted, longDate, clockTime };

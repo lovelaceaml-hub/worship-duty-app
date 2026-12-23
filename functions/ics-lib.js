@@ -7,10 +7,10 @@
  */
 
 const { dutyName, canonicalName } = require('./names');
-const { startClock } = require('./time');
+const { startClock, serviceId, isCalendarDate } = require('./time');
 
 function icsEscape(s) {
-  return String(s).replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n')
+  return String(s).replace(/\\/g, '\\\\').replace(/\r\n?|\n/g, '\\n')
     .replace(/;/g, '\\;').replace(/,/g, '\\,');
 }
 
@@ -36,11 +36,6 @@ const LA_VTIMEZONE = [
   'END:STANDARD',
   'END:VTIMEZONE'
 ];
-
-/* MUST match app.js svcId() exactly (non-alphanumeric runs → '-'). */
-function svcId(svc) {
-  return svc.date + '_' + String(svc.service || '').toLowerCase().replace(/[^a-z0-9]+/g, '-');
-}
 
 /* RFC 5545: a line longer than 75 octets goes on in the next line after a
    space, without splitting a character. */
@@ -76,6 +71,7 @@ function dutiesForMember(services, member, nameMap) {
   const me = canonicalName(member, nameMap);
   const out = [];
   services.forEach(svc => {
+    if (!isCalendarDate(svc?.date)) return;
     const assignments = svc.assignments || {};
     Object.keys(assignments).forEach(duty => {
       if (assignments[duty] && canonicalName(assignments[duty], nameMap) === me) {
@@ -83,7 +79,7 @@ function dutiesForMember(services, member, nameMap) {
       }
     });
   });
-  out.sort((a, b) => a.svc.date.localeCompare(b.svc.date));
+  out.sort((a, b) => a.svc.date.localeCompare(b.svc.date) || startClock(a.svc).localeCompare(startClock(b.svc)));
   return out;
 }
 
@@ -109,7 +105,7 @@ function buildIcsForMember(services, member, nameMap) {
     const dt = d.svc.date.replace(/-/g, '') + 'T' + startTime(d.svc) + '00';
     lines.push(
       'BEGIN:VEVENT',
-      'UID:' + svcId(d.svc) + '-' + d.duty.replace(/[^a-zA-Z0-9]/g, '') + '@lvzion',
+      'UID:' + serviceId(d.svc.date, d.svc.service) + '-' + d.duty.replace(/[^a-zA-Z0-9]/g, '') + '@lvzion',
       'DTSTAMP:' + stamp,
       'DTSTART;TZID=America/Los_Angeles:' + dt,
       'DURATION:PT1H30M',

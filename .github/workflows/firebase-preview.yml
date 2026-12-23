@@ -12,6 +12,8 @@ on:
     branches-ignore:
       - main
       - 'dependabot/**'
+      # This design review must run with fictional records only.
+      - 'design/compact-controls'
     paths-ignore:
       - 'docs/**'
       - '**/*.md'
@@ -38,6 +40,20 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            functions/package-lock.json
+
+      - name: Install test dependencies
+        run: |
+          npm ci
+          npm ci --prefix functions
+
+      - name: Fast tests before the preview (unit and rules, Cloud Functions)
+        run: |
+          npm test
+          npm run test:functions
 
       - name: Guard, release.mjs still builds only the pinned Hosting commands
         run: bash .github/scripts/deploy-guard.sh source

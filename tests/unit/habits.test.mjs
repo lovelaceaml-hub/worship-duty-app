@@ -74,34 +74,34 @@ test('Usual shares turns in proportion to the habit, mixed through the month, no
 
 test('Manual only: Fill never proposes them, and says so when only they were free', () => {
   reset();
-  useManualOnly(() => ({ Offering: ['M. Chad'] }));
-  const roster = [profile('Offering', 'M. Chad', ['Offering #6'])];
+  useManualOnly(() => ({ Offering: ['M. Cedric'] }));
+  const roster = [profile('Offering', 'M. Cedric', ['Offering #6'])];
   for (const mode of ['pattern', 'auto', 'rotation', 'random']) {
     const result = fill([service('2026-09-05')], ['Offering #6'], () => roster, {}, { mode });
     assert.deepEqual(result.proposals, [], mode);
     assert.deepEqual(result.unfilled, [{ serviceId: '2026-09-05_morning', duty: 'Offering #6', reason: 'manual' }], mode);
   }
   // Another department is not affected.
-  const lobby = [profile('Lobby', 'M. Chad', ['Lobby Desk #1'])];
+  const lobby = [profile('Lobby', 'M. Cedric', ['Lobby Desk #1'])];
   assert.equal(fill([service('2026-09-05')], ['Lobby Desk #1'], () => lobby, {}).proposals.length, 1);
   reset();
 });
 
 test('Manual only: left out of a short list of suggestions, last in a full one', () => {
   reset();
-  useManualOnly(() => ({ Offering: ['M. Chad'] }));
-  const roster = [profile('Offering', 'M. Chad', ['Offering #6']), profile('Offering', 'S. Ada', ['Offering #6'])];
+  useManualOnly(() => ({ Offering: ['M. Cedric'] }));
+  const roster = [profile('Offering', 'M. Cedric', ['Offering #6']), profile('Offering', 'S. Ada', ['Offering #6'])];
   const stats = { 'S. Ada': { past8: 5 } };
   const at = service('2026-09-05');
   assert.deepEqual(suggestReplacements(at, 'Offering #6', roster, stats).map(item => item.memberName), ['S. Ada']);
-  assert.deepEqual(suggestReplacements(at, 'Offering #6', roster, stats, { limit: Infinity }).map(item => item.memberName), ['S. Ada', 'M. Chad']);
+  assert.deepEqual(suggestReplacements(at, 'Offering #6', roster, stats, { limit: Infinity }).map(item => item.memberName), ['S. Ada', 'M. Cedric']);
   reset();
 });
 
 test('two duties marked always OK are allowed for anyone, in the app and on the server alike', () => {
   reset();
-  const assignments = { 'Prayer of Thanks': 'D. Kenya' };
-  assert.equal(canAlsoServe(assignments, 'D. Kenya', 'Offering #6'), false);
+  const assignments = { 'Prayer of Thanks': 'D. Keturah' };
+  assert.equal(canAlsoServe(assignments, 'D. Keturah', 'Offering #6'), false);
   assert.equal(canBeOkPair('Offering #6', 'Prayer of Thanks'), true);
   assert.equal(canBeOkPair('Usher Door', 'Prayer of Thanks'), false, 'already allowed');
   assert.equal(canBeOkPair('Sermon', 'Offering #6'), false, 'Opening Prayer is never paired');
@@ -109,15 +109,15 @@ test('two duties marked always OK are allowed for anyone, in the app and on the 
   assert.equal(key, permissions.okPairKey('Offering #6', 'Prayer of Thanks'));
   useOkPairs(() => [key]);
   assert.equal(canAlsoServe(assignments, 'B. Adam', 'Offering #6'), true);
-  assert.equal(canAlsoServe(assignments, 'D. Kenya', 'Offering #6'), true);
-  assert.deepEqual(doubleDuties({ assignments: { 'Prayer of Thanks': 'D. Kenya', 'Offering #6': 'D. Kenya' } }), []);
-  assert.deepEqual(permissions.blockingDuties(assignments, 'D. Kenya', 'Offering #6', permissions.okPairsOf({ okPairs: [key] })), []);
-  assert.deepEqual(permissions.blockingDuties(assignments, 'D. Kenya', 'Offering #6'), ['Prayer of Thanks']);
+  assert.equal(canAlsoServe(assignments, 'D. Keturah', 'Offering #6'), true);
+  assert.deepEqual(doubleDuties({ assignments: { 'Prayer of Thanks': 'D. Keturah', 'Offering #6': 'D. Keturah' } }), []);
+  assert.deepEqual(permissions.blockingDuties(assignments, 'D. Keturah', 'Offering #6', permissions.okPairsOf({ okPairs: [key] })), []);
+  assert.deepEqual(permissions.blockingDuties(assignments, 'D. Keturah', 'Offering #6'), ['Prayer of Thanks']);
   // Only that pair: a third duty, or another offering, is still a double duty.
-  assert.equal(canAlsoServe({ 'Prayer of Thanks': 'D. Kenya', 'Offering #6': 'D. Kenya' }, 'D. Kenya', 'Usher Door'), false);
-  assert.equal(canAlsoServe(assignments, 'D. Kenya', 'Offering #5'), false);
+  assert.equal(canAlsoServe({ 'Prayer of Thanks': 'D. Keturah', 'Offering #6': 'D. Keturah' }, 'D. Keturah', 'Usher Door'), false);
+  assert.equal(canAlsoServe(assignments, 'D. Keturah', 'Offering #5'), false);
   // Fill may then propose the pair.
-  const result = fill([service('2026-09-05', 'Morning', assignments)], ['Offering #6'], () => [profile('Offering', 'D. Kenya', ['Offering #6'])], {});
-  assert.deepEqual(result.proposals.map(item => item.memberName), ['D. Kenya']);
+  const result = fill([service('2026-09-05', 'Morning', assignments)], ['Offering #6'], () => [profile('Offering', 'D. Keturah', ['Offering #6'])], {});
+  assert.deepEqual(result.proposals.map(item => item.memberName), ['D. Keturah']);
   reset();
 });

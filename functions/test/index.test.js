@@ -60,9 +60,9 @@ test('planner assistant accepts only exact production Hosting and approved previ
     'https://lv-zion-duties.firebaseapp.com',
     'https://lv-zion-duties--codex-worship-duty-l-0edb28-l1bsijon.web.app'
   ];
-  const { functions } = loadIndex({ 'accounts/B. Anthony': account('B. Anthony', ['admin']) });
+  const { functions } = loadIndex({ 'accounts/B. Ansel': account('B. Ansel', ['admin']) });
   const invoke = origin => functions.plannerAssistant.run({
-    auth: signedIn('B. Anthony'),
+    auth: signedIn('B. Ansel'),
     rawRequest: { headers: { origin } },
     // Invalid kind exits before AI or schedule work. Reaching this validation
     // proves the request passed the exact-origin gate.
@@ -85,13 +85,13 @@ test('planner assistant accepts only exact production Hosting and approved previ
 });
 
 test('role changes need a leader manager and are recorded', async () => {
-  const docs = { 'accounts/B. Anthony': account('B. Anthony', ['admin']), 'accounts/S. Leah': account('S. Leah', []) };
+  const docs = { 'accounts/B. Ansel': account('B. Ansel', ['admin']), 'accounts/S. Leah': account('S. Leah', []) };
   const { functions } = loadIndex(docs);
   const change = auth => functions.updateRoleConfiguration.run({ auth, data: { roleType: 'songEditor', memberName: 'S. Ruth', enabled: true } });
   await assert.rejects(change(signedIn('S. Leah')), error => error.code === 'permission-denied' && error.details.reason === 'not-allowed');
-  await change(signedIn('B. Anthony'));
+  await change(signedIn('B. Ansel'));
   const audit = Object.entries(docs).filter(([key]) => key.startsWith('audit/')).map(([, entry]) => [entry.action, entry.actor, entry.target]);
-  assert.deepEqual(audit, [['role-configuration-changed', 'B. Anthony', 'S. Ruth']]);
+  assert.deepEqual(audit, [['role-configuration-changed', 'B. Ansel', 'S. Ruth']]);
   assert.deepEqual(docs['accounts/S. Ruth'].roles, ['songEditor']);
 });
 

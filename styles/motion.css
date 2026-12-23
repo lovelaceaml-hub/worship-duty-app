@@ -143,7 +143,7 @@ html[data-vt="running"] #view[data-enter] * { animation: none !important; }
   transition: transform .38s var(--ease-spring), background-color .2s, color .2s, border-color .2s, box-shadow .2s, opacity .2s;
 }
 :is(.header-icon, .glass-btn, .mc-step, .dp-step, .icon-button, .ux-sheet-close, .assistant-launch) { --press: .92; }
-:is(.chip, .duty-pill, .reason-chip, .sch-time, .sch-pop-quick button, .toast-action, .link, .segmented button, .sch-switch button) { --press: .95; }
+:is(.chip, .duty-pill, .sch-time, .sch-pop-quick button, .toast-action, .link, .segmented button) { --press: .95; }
 :is(button, .primary, .ghost, .chip, [role="button"], a.button, .settings-row, .svc-card):not(:disabled, .tab, [aria-disabled="true"], .duty-item-head, .sch-card-head, .sch-cell):is(:active, .is-pressed) {
   transform: scale(var(--press)); transition-duration: .08s; transition-timing-function: var(--ease-out);
 }
@@ -210,7 +210,7 @@ dialog[open]::backdrop { animation: fade-in .2s ease both; }
 @media (min-width: 641px) {
   html[data-appearance] :is(dialog.swap-sheet[open], dialog.search-sheet[open]) { animation: dialog-in .22s var(--ease-dialog) both; }
 }
-dialog[data-entering] :is(.reason-chips, .ux-list, .swap-list) > * { animation: rise .42s var(--ease-rise) both; animation-delay: calc(var(--stagger-start) + min(var(--i, 0), 10) * var(--stagger-step)); }
+dialog[data-entering] :is(.ux-list, .swap-list) > * { animation: rise .42s var(--ease-rise) both; animation-delay: calc(var(--stagger-start) + min(var(--i, 0), 10) * var(--stagger-step)); }
 
 /* ---- The floating toast ----
    A frosted pill above the tab bar (openai.com's floating bar): it arrives
@@ -351,6 +351,7 @@ html[data-hidden] *, html[data-hidden] *::before, html[data-hidden] *::after { a
 @media (prefers-reduced-motion: reduce) {
   html, *, *::before, *::after { scroll-behavior: auto !important; }
   .countdown-fill { display: none !important; }
+  input[role="switch"], input[role="switch"]::after { transition-duration: 0s !important; }
   *, *::before, *::after {
     animation-name: none !important;
     transition-property: opacity, color, background-color, border-color, outline-color, box-shadow, fill, stroke !important;

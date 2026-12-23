@@ -359,17 +359,15 @@ function createAccounts({ db, auth, logger, setupPin, now = () => Date.now() }) 
     const { next, beforeData } = await db.runTransaction(async transaction => {
       const configSnapshot = await transaction.get(configRef);
       const beforeAccount = await transaction.get(accountRef);
-      const current = configSnapshot.exists
-        ? Object.assign({}, configSnapshot.data(), { admin: PERMISSION_CONFIG.admin, globalLeaderManager: PERMISSION_CONFIG.globalLeaderManager })
-        : PERMISSION_CONFIG;
+      const current = configSnapshot.exists ? configSnapshot.data() || {} : PERMISSION_CONFIG;
       if (!permissions.canManageLeaders(actor, current)) {
         throw refusal('permission-denied', 'not-allowed', 'Only global leader managers can change role assignments.');
       }
       const next = {
-        admin: Array.from(PERMISSION_CONFIG.admin),
-        globalLeaderManager: Array.from(PERMISSION_CONFIG.globalLeaderManager),
-        departmentLeaders: Object.assign({}, current.departmentLeaders || PERMISSION_CONFIG.departmentLeaders),
-        songEditors: Array.from(current.songEditors || PERMISSION_CONFIG.songEditors)
+        admin: Array.from(current.admin || []),
+        globalLeaderManager: Array.from(current.globalLeaderManager || []),
+        departmentLeaders: Object.assign({}, current.departmentLeaders),
+        songEditors: Array.from(current.songEditors || [])
       };
       const list = roleType === 'songEditor'
         ? next.songEditors

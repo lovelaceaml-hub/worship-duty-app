@@ -52,8 +52,8 @@ SITE="lv-zion-duties"
 PREDEPLOY="node scripts/build.mjs"
 LIVE_URL="https://lv-zion-duties.web.app"
 # The example feed the ics function documents in its own usage message
-# (functions/index.js: "e.g. /ics/B.%20Anthony"). Public by design.
-ICS_CHECK_PATH="/ics/B.%20Anthony"
+# (functions/index.js: "e.g. /ics/B.%20Ansel"). Public by design.
+ICS_CHECK_PATH="/ics/B.%20Ansel"
 ROLLBACK="Roll back now: open https://console.firebase.google.com/project/lv-zion-duties/hosting/sites/lv-zion-duties , find Release history, and choose Rollback on the release before this one."
 ROOT="${GUARD_REPO_ROOT:-$(git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel)}"
 CONFIG="$ROOT/firebase.json"

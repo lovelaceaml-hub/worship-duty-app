@@ -1,8 +1,7 @@
-/* The small save marker beside the header's sync status. Every write goes
+/* The save marker in the header or notification area. Every write goes
    through saving(): firebase.js wraps direct Firestore writes and the Cloud
-   Functions that change something. The screen has already changed (each
-   write path updates the store first), so the marker only says where the
-   change is:
+   Functions that change something. The marker tracks delivery separately
+   from the screen, which may already show the change.
 
      Saving…                              a write is on its way
      Saved ✓                              all of them arrived (fades)
@@ -14,6 +13,8 @@
    While offline, nothing is sent: a write waits for the browser's 'online'
    event, the same signal the header's Offline status follows. */
 
+import { memberSignal, onMemberChange } from '../store.js';
+
 const SHOWN_SAVED = 1600;
 const SHOWN_FAILED = 3200;
 let active = 0, waiting = 0, failedAt = 0, fade = 0;
@@ -21,34 +22,53 @@ let state = 'idle';
 
 const offline = () => typeof navigator !== 'undefined' && navigator.onLine === false;
 
-function untilOnline() {
+function untilOnline(signal) {
   return new Promise(resolve => {
-    if (!offline()) { resolve(); return; }
-    window.addEventListener('online', function back() { window.removeEventListener('online', back); resolve(); });
+    if (!offline() || signal.aborted) { resolve(); return; }
+    function finish() {
+      window.removeEventListener('online', finish);
+      signal.removeEventListener('abort', finish);
+      resolve();
+    }
+    window.addEventListener('online', finish);
+    signal.addEventListener('abort', finish, { once: true });
   });
 }
 
-/* Run one write (`start` returns its promise) and show its progress. */
+onMemberChange(() => {
+  clearTimeout(fade);
+  active = waiting = failedAt = 0;
+  state = 'idle';
+  if (typeof document !== 'undefined') {
+    document.querySelector('.save-marker')?.remove();
+    delete document.documentElement.dataset.saving;
+  }
+});
+
+/* A queued operation belongs to the member who started it. Never replay
+   it under a different sign-in or repaint a new member's save marker. */
 export async function saving(start) {
-  if (offline()) {
+  const signal = memberSignal();
+  while (offline()) {
     waiting += 1;
     paint();
-    await untilOnline();
+    await untilOnline(signal);
+    if (signal.aborted) throw Object.assign(new Error('Your sign-in changed. The change was not sent.'), { code: 'cancelled' });
     waiting -= 1;
   }
   active += 1;
   failedAt = 0;
   paint();
   try {
-    const result = await start();
-    active -= 1;
-    paint();
-    return result;
+    return await start();
   } catch (error) {
-    active -= 1;
-    failedAt = Date.now();
-    paint();
+    if (!signal.aborted) failedAt = Date.now();
     throw error;
+  } finally {
+    if (!signal.aborted) {
+      active -= 1;
+      paint();
+    }
   }
 }
 
@@ -66,10 +86,8 @@ const WORDS = {
   failed: 'Not saved'
 };
 
-/* Beside the header's sync status when the header shows; where it does not
-   (a phone's Manage pages have their own top bar), docked in that bar's
-   right end, so it never floats over a card. Only with neither does it sit
-   in the toast stack. */
+/* Wide layouts put tabs over the title slot. Use the toast area there
+   and for the longer offline message. A phone subpage has its own bar. */
 function marker() {
   if (typeof document === 'undefined' || !document.body) return null;
   let el = document.querySelector('.save-marker');
@@ -83,8 +101,9 @@ function marker() {
   }
   const sync = document.querySelector('.header [data-slot="sync"]');
   const title = sync && sync.parentElement;
-  const inHeader = !!title && title.getBoundingClientRect().width > 0;
-  const bar = !inHeader && document.querySelector('#view .manage-bar-action');
+  const compact = state !== 'offline' && window.matchMedia('(max-width: 767px)').matches;
+  const inHeader = compact && !!title && title.getBoundingClientRect().width > 0;
+  const bar = compact && !inHeader && document.querySelector('#view .manage-bar-action');
   const toasts = document.getElementById('toasts');
   if (inHeader) { if (el.previousElementSibling !== sync) sync.after(el); }
   else if (bar) { if (el.parentElement !== bar) bar.prepend(el); }
@@ -97,8 +116,8 @@ function marker() {
 function paint() {
   const now = next();
   clearTimeout(fade);
-  const el = marker();
   state = now;
+  const el = marker();
   if (!el) return;
   if (now === 'idle') { el.hidden = true; return; }
   el.hidden = false;
@@ -128,6 +147,7 @@ export function syncSaving() {
 }
 
 if (typeof window !== 'undefined') {
+  window.addEventListener('resize', syncSaving);
   // Going offline or back changes what a write in flight is waiting for.
   window.addEventListener('offline', () => { if (active || waiting) paint(); });
   window.addEventListener('online', () => { if (active || waiting) paint(); });

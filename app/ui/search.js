@@ -17,6 +17,7 @@
    "new service" opens the New service form. Each uses the app's own path. */
 import { html, raw, esc } from '../html.js';
 import { defineActions } from '../actions.js';
+import { loadSongSeed } from '../presider/assets.js';
 import { notice } from './banners.js';
 import { problem } from '../firebase.js';
 import { data, ui, session, nameOf, readJSON, writeJSON, onMemberChange } from '../store.js';
@@ -138,12 +139,8 @@ function songs() {
 }
 function loadSongs() {
   if (songs().length || seedLoading) return;
-  seedLoading = new Promise(resolve => {
-    const script = Object.assign(document.createElement('script'), { src: 'song-seed.js?v=DEV' });
-    script.onload = () => { resolve(); if (state.sheet?.open) paint(); };
-    script.onerror = () => { seedLoading = null; resolve(); };
-    document.head.appendChild(script);
-  });
+  seedLoading = loadSongSeed().then(() => { if (state.sheet?.open) paint(); },
+    () => { seedLoading = null; });
 }
 
 /* ---- the results ---- */
@@ -359,11 +356,11 @@ function sheet() {
   dialog.setAttribute('aria-label', 'Search');
   dialog.innerHTML = String(html`<div class="search-bar" role="search">
       <label class="search-field">${raw(ICON)}<span class="sr-only">Search</span>
-        <input type="search" id="search-field" role="combobox" aria-expanded="true" aria-controls="search-results" aria-autocomplete="list"
+        <input type="search" id="search-field" role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list"
           placeholder="People, services, duties, songs" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go"></label>
       <button type="button" class="search-cancel" data-search="close">Cancel</button>
     </div>
-    <div class="search-body"><div class="search-detail-head" hidden></div><div id="search-results" class="search-results" role="listbox" aria-label="Results"></div></div>
+    <div class="search-body"><div class="search-detail-head" hidden></div><div id="search-results" class="search-results" role="listbox" aria-label="Results" hidden></div><div class="search-prompt"></div></div>
     <p class="sr-only" role="status" aria-live="polite" data-search="status"></p>`);
   document.body.appendChild(dialog);
   const field = dialog.querySelector('#search-field');
@@ -404,18 +401,20 @@ function paint() {
   let index = 0;
   const list = dialog.querySelector('#search-results');
   const query = String(state.query).trim();
-  list.innerHTML = String(groups.length ? html`${groups.map((group, g) => html`<div class="search-group" role="group" aria-labelledby="search-group-${g}">
+  list.hidden = !state.items.length;
+  list.innerHTML = String(state.items.length ? html`${groups.map((group, g) => html`<div class="search-group" role="group" aria-labelledby="search-group-${g}">
       <p class="search-group-label" id="search-group-${g}" role="presentation">${group.label}</p>
       ${group.items.map(item => {
         const at = index++;
         return html`<div class="search-option${item.recent ? ' is-recent' : ''}" role="option" id="search-option-${at}" data-index="${at}" aria-selected="${at === state.active}">
           <span class="search-title">${item.title}</span>${item.sub ? html`<span class="search-sub">${item.sub}</span>` : ''}
           ${item.detail || item.complete ? icon('chevron-right', { className: 'search-chevron' }) : ''}</div>`;
-      })}</div>`)}`
-    : state.detail ? '' : query
+      })}</div>`)}` : '');
+  dialog.querySelector('.search-prompt').innerHTML = String(state.items.length || state.detail ? '' : query
       ? html`<p class="search-empty">Nothing matches “${query}”.</p>`
       : html`<p class="search-empty">Try a name, “sat”, “dec 12”, “usher”${tabShown('songs') ? ' or a song number' : ''}.${leader() ? html`<br>Leaders: “fill sat”, “who’s free sat”, “new service”.` : ''}</p>`);
   const field = dialog.querySelector('#search-field');
+  field.setAttribute('aria-expanded', String(!list.hidden));
   if (state.active >= 0) field.setAttribute('aria-activedescendant', 'search-option-' + state.active);
   else field.removeAttribute('aria-activedescendant');
   const status = dialog.querySelector('[data-search="status"]');

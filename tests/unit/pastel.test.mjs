@@ -9,7 +9,7 @@ test('a member keeps the same pastel, whatever the spacing or case', () => {
 });
 
 test('names spread over several pastels', () => {
-  const names = ['B. Adam', 'S. Leah', 'S. Grace', 'E. Simon', 'M. Ruth', 'B. Caleb', 'S. Hannah', 'E. Joseph'];
+  const names = ['B. Adam', 'S. Leah', 'S. Grace', 'E. Silvan', 'M. Ruth', 'B. Caleb', 'S. Hannah', 'E. Joseph'];
   assert.ok(new Set(names.map(pastelOf)).size >= 4);
 });
 

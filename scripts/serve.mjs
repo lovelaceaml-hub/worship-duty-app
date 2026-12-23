@@ -30,6 +30,10 @@ const FAKES = ['app', 'firestore', 'auth', 'functions', 'messaging'];
 async function page(file) {
   let text = await fs.readFile(file, 'utf8');
   if (!fake) return text;
+  // This server loads only the in-memory SDK. The Hosting preview banner
+  // describes a different environment with a live schedule and drafts.
+  text = text.replace(/<aside class="preview-notice">[\s\S]*?<\/aside>/,
+    '<aside class="preview-notice"><strong>Sample data only</strong><span>Resets on reload</span></aside>');
   const imports = Object.fromEntries(FAKES.map(name => [SDK + 'firebase-' + name + '.js', '/tests/fake/firebase-' + name + '.js']));
   text = text.replace(/<link rel="modulepreload"[^>]*>\n?/g, '');
   text = text.replace('<head>', '<head>\n<script>window.WD_FAKE = true;</script>\n<script type="importmap">' + JSON.stringify({ imports }) + '</script>');

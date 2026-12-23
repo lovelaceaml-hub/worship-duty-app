@@ -115,6 +115,19 @@ function wireSwipe(element) {
   wired.add(element);
   // A drop on the grip of a preparation song saves the new order
   // (moveSong checks that this person may change the list).
+  element.addEventListener('keydown', event => {
+    if (event.key !== 'Escape') return;
+    const options = event.target.closest('.svc-options[open]');
+    if (!options) return;
+    event.preventDefault();
+    event.stopPropagation();
+    options.open = false;
+    options.querySelector('summary').focus();
+  });
+  element.addEventListener('click', event => {
+    const active = element.querySelector('.svc-options[open]');
+    if (active && !active.contains(event.target)) active.open = false;
+  });
   wireReorder(element, (id, from, to) => { moveSong(id, from, to); draw(); });
   let start = null;
   element.addEventListener('touchstart', event => {
@@ -277,6 +290,8 @@ defineActions({
     run: el => {
       if (el.dataset.slot !== 'choir') clearSlot(target(el), el.dataset.slot);
       else if (findService(target(el))) updateService(findService(target(el)), 'choirSong', '');
+      // The X does what Change did: the slot is empty and ready for the next song.
+      view.slot = el.dataset.slot;
       draw();
     }
   },
@@ -331,6 +346,12 @@ defineActions({
     view.historyCategory = view.historyCategory === category ? null : category;
     view.historyAll = false;
     draw();
+  },
+  'song-history-order': el => {
+    const [key, dir] = el.value.split(':');
+    view.historySort = { key, dir };
+    draw();
+    document.querySelector('[data-change="song-history-order"]')?.focus({ preventScroll: true });
   },
   'song-history-sort': el => {
     const key = el.dataset.key;

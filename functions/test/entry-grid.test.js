@@ -11,7 +11,7 @@ const values = [
   ['LV Zion Worship Duty Schedule'],
   HEADER,
   ['OCTOBER'],
-  [serial('2026-10-03'), 'Morning', 'Sabbath Day', 'B Anthony L', 'S.  Hannah', '#311 I Repent of My Sin', 'S. Leah', '', 'S. Naomi'],
+  [serial('2026-10-03'), 'Morning', 'Sabbath Day', 'B Ansel L', 'S.  Hannah', '#311 I Repent of My Sin', 'S. Leah', '', 'S. Naomi'],
   [serial('2026-10-03'), 'Evening', 'Sabbath Day', 'E. Joseph', '', '', 'S. Grace'],
   [serial('2026-10-06'), 'Evening', 'Third Day', '', 'B. Caleb']
 ];
@@ -33,12 +33,12 @@ test('a tab is read by its header names; banner rows are skipped', () => {
 
 test('services come out as the Raw Data import made them', () => {
   const tab = grid.parseTab('2026 Entry', values);
-  const { services, members } = grid.servicesFromTabs([tab], { 'S. Naomi': 'S. Naomi R' });
+  const { services, members } = grid.servicesFromTabs([tab], { 'S. Naomi': 'S. Naomi R', 'B. Ansel L': 'B. Ansel' });
   const morning = services[0];
-  assert.deepEqual(morning.assignments, { Presider: 'B. Anthony', Sermon: 'S. Hannah', 'Usher Door': 'S. Leah', 'Usher Back': 'S. Naomi R' });
+  assert.deepEqual(morning.assignments, { Presider: 'B. Ansel', Sermon: 'S. Hannah', 'Usher Door': 'S. Leah', 'Usher Back': 'S. Naomi R' });
   assert.deepEqual([morning.time, morning.choirSong, morning._sheetChoirSongSeen], ['10:00', '#311 I Repent of My Sin', true]);
   assert.equal(services[1]._sheetChoirSongSeen, false);
-  assert.ok(members.includes('B. Anthony'));
+  assert.ok(members.includes('B. Ansel'));
   assert.equal(grid.timeFor('Morning', '2026-09-05'), '09:00');
   assert.equal(grid.timeFor('Evening', '2026-09-12'), '19:30');
 });
@@ -68,7 +68,7 @@ test('row values and changed cells line up with the header', () => {
 
 test('A1 addresses quote the tab name and count columns past Z', () => {
   assert.equal(grid.a1('2026 Entry', 4, 0), "'2026 Entry'!A4");
-  assert.equal(grid.a1("Anthony's Entry", 9, 27), "'Anthony''s Entry'!AB9");
+  assert.equal(grid.a1("Someone's Entry", 9, 27), "'Someone''s Entry'!AB9");
 });
 
 test('a planning year runs from December 1 through the next December', () => {
@@ -80,4 +80,10 @@ test('a planning year runs from December 1 through the next December', () => {
   assert.equal(services.filter(item => item.worship === 'Third Day').length, 57); // 57 Tuesdays
   assert.deepEqual([services[1].time, services[1].worship, services[0].worship], ['10:00', 'Sabbath Day', 'Third Day']);
   assert.equal(serviceId('2027-01-02', 'Early Morning'), '2027-01-02_early-morning');
+});
+
+test('duplicate Entry headings cannot direct write-back to the wrong column', () => {
+  for (const label of ['DATE', ' service ', 'presider']) {
+    assert.throws(() => grid.parseTab('2026 Entry', [[], HEADER.concat(label)]), /repeats the .* column/);
+  }
 });

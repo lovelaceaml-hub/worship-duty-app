@@ -424,7 +424,7 @@ test('asking for a change, withdrawing it, and a duty flagged after a day off ea
   await context.close();
 });
 
-test('the Can\'t make it sheet takes the keyboard focus, prefills the note from a reason, and gives focus back on Cancel', async () => {
+test('the Can\'t make it sheet takes the keyboard focus, keeps an optional note, and gives focus back on Cancel', async () => {
   const { context, page, errors } = await as('S. Naomi');
   await tab(page, 'my');
   await openDuty(page);
@@ -435,15 +435,13 @@ test('the Can\'t make it sheet takes the keyboard focus, prefills the note from 
   const sheet = page.locator('dialog.sheet[open]');
   await sheet.locator('#request-note').waitFor();
   assert.match(await sheet.locator('h2').innerText(), /^Can't make .+\?$/);
-  assert.equal(await page.evaluate(() => document.activeElement.dataset.reason), 'Traveling', 'the first reason has focus');
-  // A reason writes its line into the note; another replaces it and keeps what was typed after it.
-  await sheet.locator('[data-reason="Traveling"]').click();
-  assert.equal(await sheet.locator('#request-note').inputValue(), 'I will be traveling.');
-  assert.equal(await sheet.locator('[data-reason="Traveling"]').getAttribute('aria-pressed'), 'true');
-  await sheet.locator('#request-note').fill('I will be traveling. Back on Monday.');
-  await sheet.locator('[data-reason="Work"]').click();
-  assert.equal(await sheet.locator('#request-note').inputValue(), 'I have work at that time. Back on Monday.');
-  await sheet.locator('[data-reason="Work"]').click();
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'request-sheet-title', 'open without summoning a keyboard');
+  assert.equal(await sheet.locator('[data-reason], .reason-chips').count(), 0);
+  assert.equal(await sheet.locator('#request-note').inputValue(), '');
+  assert.equal(await sheet.locator('.sheet-send').isEnabled(), true);
+  await page.keyboard.press('Tab');
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'request-note');
+  await sheet.locator('#request-note').fill('Back on Monday.');
   assert.equal(await sheet.locator('#request-note').inputValue(), 'Back on Monday.');
   await page.locator('form[data-act="request-send"] [data-act="request-cancel"]').click();
   await page.locator('#request-note').waitFor({ state: 'detached' });
@@ -492,14 +490,14 @@ test('the Schedule opens on the next service, open, with the member\'s duty mark
   await leader.context.close();
 });
 
-test('the Schedule has its tools: View options with Week, Month and departments, and the calendar', async () => {
+test('the Schedule has its tools: View options with departments, and the calendar', async () => {
   const { context, page, errors } = await as('S. Leah');
   const view = page.locator('#view');
   assert.equal(await view.locator('[data-act="schedule-scope"], .sch-switch').count(), 0, 'no My Duty / Department switch');
-  assert.equal(await view.locator('[data-act="schedule-mode"]').count(), 0, 'Week and Month are in View options');
+  assert.equal(await view.locator('[data-act="schedule-mode"]').count(), 0, 'no view switch');
   assert.equal(await view.locator('#schedule-search, [data-act="toggle-past"], [data-act="schedule-more"]').count(), 0, 'no search, past switch or All list');
   await scheduleFilters(page);
-  assert.deepEqual(await page.locator('#schedule-view-options [data-act="schedule-mode"]').allInnerTexts(), ['Week', 'Month']);
+  assert.equal(await page.locator('#schedule-view-options [data-act="schedule-mode"]').count(), 0);
   assert.equal(await view.locator('#schedule-departments [data-act="schedule-department"]').count(), 9);
   await page.keyboard.press('Escape');
 
@@ -587,10 +585,8 @@ test('a member only in Children\'s Teachers sees only that department; one also 
   const only = await as('S. Abigail', { fixture });
   let page = only.page;
   await tab(page, 'schedule');
-  await page.locator('.header [data-act="schedule-filters"]').click();
-  await page.locator('#schedule-view-options').waitFor();
+  assert.ok(await page.locator('.header [data-act="schedule-filters"]').isHidden(), 'no empty menu for a restricted roster');
   assert.equal(await page.locator('#schedule-departments').count(), 0, 'no departments to pick');
-  await page.keyboard.press('Escape');
   assert.equal(await page.locator('[data-act="schedule-show-all"]').count(), 0, 'no Show all');
   const theirs = await teachers(page);
   const seen = await rows(page);

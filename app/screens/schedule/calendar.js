@@ -1,13 +1,4 @@
-/* The My Duty and Schedule tabs' page: the month changer (a week in
-   Week), then
-   - My Duty: the member's own duties within the week or month
-     (my-duties.js dutyView);
-   - Schedule: a compact calendar of the week or month (a short ink bar
-     on days the member serves, a tiny dot per service) and the chosen
-     day's card under it (cards.js).
-   View options (the header button) is a small popover with Week or Month
-   and, on the Schedule, the departments. A service opens on its own page
-   (detail.js). */
+/* My Duty lists the month’s assignments. Schedule adds a calendar, a day card and department filters. */
 import { html } from '../../html.js';
 import { ui } from '../../store.js';
 import { DEPARTMENTS } from '../../config/duties.js';
@@ -19,7 +10,7 @@ import { monthChanger } from '../../ui/month-changer.js';
 import { icon } from '../../ui/icons.js';
 import { dutyView } from '../my-duties.js';
 import {
-  selection, mode, scope, departments, myDepartments, weekRange, noServices, detailService
+  selection, scope, departments, myDepartments, noServices, detailService
 } from './index.js';
 import { dayCard } from './cards.js';
 import { detailView } from './detail.js';
@@ -28,33 +19,14 @@ const CHECK = icon('check', { className: 'sch-check' });
 const STEP = html`data-act="schedule-step"`;
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
-/* A pill track whose white thumb slides from the choice the member left.
-   A redraw soon after (the list marking duties seen) keeps the slide going. */
-const thumbs = {};
-function segmented(name, label, options, value, act) {
-  const at = options.findIndex(([key]) => key === value);
-  const last = thumbs[name];
-  if (!last || last.at !== at) thumbs[name] = { at, from: last ? last.at : -1, since: Date.now() };
-  const { from, since } = thumbs[name];
-  const moving = from >= 0 && at >= 0 && from !== at && Date.now() - since < 600;
-  return html`<div class="sch-switch is-${name}${moving ? ' is-moving' : ''}" role="group" aria-label="${label}" style="--at:${at};--from:${from};--d:${Math.sign(at - from) || 1};--n:${options.length}">
-    <span class="sch-thumb" aria-hidden="true"></span>
-    ${options.map(([key, text]) => html`<button type="button" ${act(key)} aria-pressed="${key === value}">${text}</button>`)}
-  </div>`;
-}
-
-/* View options: Week or Month, then (on the Schedule) the departments it
-   shows (All, Mine, and one row each). It hangs under the header button. */
 function viewOptions() {
-  if (!ui.schedule.filters) return '';
+  if (!ui.schedule.filters || onlyDepartment() || scope() === 'mine') return '';
   const shown = departments();
   const mine = myDepartments();
   const all = shown.length === DEPARTMENTS.length;
   const same = mine.length === shown.length && mine.every(name => shown.includes(name));
   return html`<div class="sch-pop" id="schedule-view-options" role="dialog" aria-label="View options">
-    <p class="sch-pop-label" id="sch-pop-view">View</p>
-    ${segmented('mode', 'View', [['week', 'Week'], ['month', 'Month']], mode(), key => html`data-act="schedule-mode" data-mode="${key}"`)}
-    ${onlyDepartment() || scope() === 'mine' ? '' : html`<p class="sch-pop-label">Departments</p>
+    <p class="sch-pop-label">Departments</p>
     <div id="schedule-departments" role="group" aria-label="Departments">
       <div class="sch-pop-quick">
         <button type="button" id="sch-dept-all" data-act="schedule-departments" data-set="all" aria-pressed="${all}">All</button>
@@ -65,20 +37,11 @@ function viewOptions() {
         return html`<button type="button" class="sch-pop-item" id="sch-dept-${i}" data-act="schedule-department" data-department="${department.name}" aria-pressed="${on}">
           <span class="sch-box" aria-hidden="true">${CHECK}</span><span>${department.name}</span>${mine.includes(department.name) ? html`<small>Yours</small>` : ''}</button>`;
       })}</div>
-    </div>`}
+    </div>
   </div>`;
 }
 
-/* The month changer, labelled by month or by week. */
 function period(sel) {
-  if (sel.mode === 'week') {
-    const names = { 0: 'This week', 1: 'Next week', '-1': 'Last week' };
-    const named = names[sel.offset];
-    const sub = named ? weekRange(sel.from) : '';
-    return html`<section class="sch-period" aria-label="Week">
-      ${monthChanger({ act: STEP, unit: 'week', id: 'schedule-title', label: named || weekRange(sel.from), sub, offset: sel.offset })}
-    </section>`;
-  }
   const month = sel.from.slice(0, 7);
   return html`<section class="sch-period" aria-label="${monthName(month)}">
     ${monthChanger({ act: STEP, id: 'schedule-title', label: monthName(month), offset: sel.offset })}
@@ -100,7 +63,7 @@ function calendar(sel) {
   const days = [];
   for (let iso = start; iso <= end; iso = addDays(iso, 1)) days.push(iso);
   const today = todayISO();
-  const page = sel.mode + sel.from;
+  const page = sel.from;
   const at = days.indexOf(sel.date);
   const from = circle.page === page && circle.at >= 0 && at >= 0 && circle.at !== at ? circle.at : at;
   circle = { page, at };
@@ -135,8 +98,7 @@ function departmentView(sel) {
 }
 
 function myDutyView(sel, entering) {
-  const where = sel.mode === 'week' ? 'this week' : 'this month';
-  return dutyView({ from: sel.from, to: sel.to, current: sel.offset === 0, entering, none: 'Nothing more to come ' + where + '.', empty: noServices(sel) });
+  return dutyView({ from: sel.from, to: sel.to, current: sel.offset === 0, entering, none: 'Nothing more to come this month.', empty: noServices(sel) });
 }
 
 export function render({ entering = false } = {}) {
@@ -144,7 +106,7 @@ export function render({ entering = false } = {}) {
   if (detail) return html`<div class="schedule-calendar is-detail">${detailView(detail)}</div>`;
   const sel = selection();
   const mine = ui.me && scope() === 'mine';
-  return html`<div class="schedule-calendar is-${sel.mode} is-${mine ? 'mine' : 'department'}">
+  return html`<div class="schedule-calendar is-month is-${mine ? 'mine' : 'department'}">
     ${viewOptions()}
     ${period(sel)}
     ${mine ? myDutyView(sel, entering) : departmentView(sel)}

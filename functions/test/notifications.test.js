@@ -198,7 +198,7 @@ function notifierFor(docs, { throws = () => null, db = memoryDb(docs, { live: tr
       return { responses: message.tokens.map(() => ({ success: true })) };
     }
   };
-  const logger = { error: (text, details) => errors.push(text), warn() {}, info() {} };
+  const logger = { error: text => errors.push(text), warn() {}, info() {} };
   return { notifier: createNotifier({ db, messaging, logger }), sent, errors };
 }
 
@@ -270,16 +270,16 @@ test('a duty whose reminder could not be marked, or a run that could not read th
 
 test('a reminder already sent is not sent again after the stored name changes to its current spelling', async () => {
   const docs = Object.assign({
-    'app/nameMap': { map: { Bridgette: 'S. Bridgette' } },
-    'schedule/soon': serviceSoon({ 'Usher Door': 'Bridgette', 'Usher Front': 'S. Monica S.' }),
-    'tokens/bridgette-phone': { name: 'S. Bridgette' },
-    'tokens/monica-phone': { name: 'S. Monica S' }
+    'app/nameMap': { map: { Briseis: 'S. Briseis', 'S. Minerva S.': 'S. Minerva S' } },
+    'schedule/soon': serviceSoon({ 'Usher Door': 'Briseis', 'Usher Front': 'S. Minerva S.' }),
+    'tokens/briseis-phone': { name: 'S. Briseis' },
+    'tokens/minerva-phone': { name: 'S. Minerva S' }
   }, tokens);
   const { notifier, sent } = notifierFor(docs);
   await notifier.sendReminders();
-  assert.deepEqual(recipients(sent), ['bridgette-phone', 'monica-phone']);
+  assert.deepEqual(recipients(sent), ['briseis-phone', 'minerva-phone']);
   // A name fix and a Sheet import write the current spellings.
-  docs['schedule/soon'] = Object.assign({}, docs['schedule/soon'], { assignments: { 'Usher Door': 'S. Bridgette', 'Usher Front': 'S. Monica S' } });
+  docs['schedule/soon'] = Object.assign({}, docs['schedule/soon'], { assignments: { 'Usher Door': 'S. Briseis', 'Usher Front': 'S. Minerva S' } });
   await notifier.sendReminders();
   assert.equal(sent.length, 2, 'no second reminder');
 });
@@ -302,30 +302,31 @@ test('a send that fails for one member does not stop the next member\'s new-duty
 
 test('a name fixed after its reminder went out, or a mark from an earlier release, does not remind the member again', async () => {
   const docs = Object.assign({
-    'schedule/soon': serviceSoon({ 'Usher Door': 'S. Zedd', 'Usher Front': 'S. Monica S.' }),
+    'app/nameMap': { map: { 'S. Minerva S.': 'S. Minerva S' } },
+    'schedule/soon': serviceSoon({ 'Usher Door': 'S. Zedd', 'Usher Front': 'S. Minerva S.' }),
     'tokens/zed-phone': { name: 'S. Zedd' },
-    'tokens/monica-phone': { name: 'S. Monica S' },
+    'tokens/minerva-phone': { name: 'S. Minerva S' },
     // An earlier release marked the stored spelling.
-    'sent/soon_Usher-Front_S-Monica-S-': { t: Date.now() - 3600 * 1000 }
+    'sent/soon_Usher-Front_S-Minerva-S-': { t: Date.now() - 3600 * 1000 }
   }, tokens);
   const { notifier, sent } = notifierFor(docs);
   await notifier.sendReminders();
-  assert.deepEqual(recipients(sent), ['zed-phone'], 'S. Monica S was reminded by the earlier release');
+  assert.deepEqual(recipients(sent), ['zed-phone'], 'S. Minerva S was reminded by the earlier release');
   // The name is fixed as renameMember does: the name map, the duty and the device.
-  docs['app/nameMap'] = { map: { 'S. Zedd': 'S. Zed' } };
-  docs['schedule/soon'] = Object.assign({}, docs['schedule/soon'], { assignments: { 'Usher Door': 'S. Zed', 'Usher Front': 'S. Monica S.' } });
+  docs['app/nameMap'] = { map: { 'S. Zedd': 'S. Zed', 'S. Minerva S.': 'S. Minerva S' } };
+  docs['schedule/soon'] = Object.assign({}, docs['schedule/soon'], { assignments: { 'Usher Door': 'S. Zed', 'Usher Front': 'S. Minerva S.' } });
   docs['tokens/zed-phone'] = { name: 'S. Zed' };
   await notifier.sendReminders();
   assert.equal(sent.length, 1, 'no second reminder');
 });
 
 test('a planner save holding two spellings of one member sends them one alert', async () => {
-  const docs = Object.assign({ 'app/nameMap': { map: { 'S. Melisaa': 'S. Melissa' } }, 'tokens/melissa-phone': { name: 'S. Melissa' } }, tokens);
+  const docs = Object.assign({ 'app/nameMap': { map: { 'S. Merielle': 'S. Meriel' } }, 'tokens/meriel-phone': { name: 'S. Meriel' } }, tokens);
   const { notifier, sent } = notifierFor(docs);
   const saved = (name, duty) => ({ memberName: name, duty, date: '2030-10-05', service: 'Morning' });
-  await notifier.alertPlanned([saved('S. Melisaa', 'Usher Door'), saved('S. Melissa', 'Usher Front')]);
+  await notifier.alertPlanned([saved('S. Merielle', 'Usher Door'), saved('S. Meriel', 'Usher Front')]);
   assert.equal(sent.length, 1);
-  assert.deepEqual([sent[0].tokens, sent[0].data.title], [['melissa-phone'], 'New duties for you']);
+  assert.deepEqual([sent[0].tokens, sent[0].data.title], [['meriel-phone'], 'New duties for you']);
   assert.match(sent[0].data.body, /Usher Door.*Usher Front/);
 });
 

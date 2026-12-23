@@ -2,6 +2,66 @@
 
 The deployed Hosting commit is available in the [live release record](https://lv-zion-duties.web.app/release.json). For backend versions, use the [Functions drift reports](https://github.com/lovelaceaml-hub/worship-duty-app/actions/workflows/functions-drift.yml). The dated notes below describe earlier releases.
 
+## December 23, 2026 no member names in the code (merged, not released)
+
+No member name, and no role tied to a member, is written in this repository any more. Administrators, leader managers, department leaders and song editors come only from `app/leaderConfig`, which the server alone writes; spelling corrections come only from `app/nameMap`; the default for Opening Prayer comes only from `app/settings.dutyDefaults`. Tests and examples use made-up names. A role change keeps the two administrator lists as they are.
+
+**Before releasing:** `app/settings.dutyDefaults.Sermon` must hold the current default, or Opening Prayer starts empty in new services and Fill. It was not saved on December 23, because the default lived in the code. Set it in Manage, Departments, Worship, then check it. The other two documents already hold every value the code held. Restoring a database without `app/leaderConfig` leaves no administrator, so restore that document first.
+
+Compared with the saved settings on December 23: 5,504 role checks and 52,556 name checks, none different.
+
+## December 19, 2026 Little keyboard fix (live)
+
+Anthony: "The screen gets all messed up when I try to message assistant". Typing to Little on a phone made the sheet jump and the page behind scroll, because two rules sized the sheet for the keyboard differently. Now, while the keyboard is up, the sheet fills exactly the visible area (`fitToViewport` from visualViewport, the old `base.css` keyboard rule removed) and the page behind is held still while Little is open. Check: `tests/browser/little-sheet.test.mjs`. Released with the coordinator's approval on December 19, 2026 as `r1797646954158` from `ec7c19b` ([Hosting release](https://github.com/lovelaceaml-hub/worship-duty-app/actions/runs/50431080622) passed); the live `styles/assistant.css` carries the keyboard rules and the old `base.css` rule is gone. Physical phone check pending.
+
+## December 19, 2026 Presider song sections (live)
+
+Anthony, on his iPhone Duo: "Instead of saying glory song, choir song, thanks song, just drop the song part. And then it shouldn't take up more lines, but it should match the preparation songs as well. And then the word change, you can get rid of that because the X serves the same purpose." On Presider Home the slots now read **Glory**, **Thanks** and **Choir**, and a chosen song sits on the label's line with its number, title and time lined up under the preparation songs' columns, then the X. There is no Change button: the X takes the song off and starts choosing the next one (a choir song too). An empty slot still shows Not chosen with Pick. Hosting only (`app/presider/screens.js`, `app/presider/index.js`, `styles/ux-round7.css`, `styles/controls.css`); check the two song planner tests in `tests/browser/flows.test.mjs` and `tests/browser/presider-preview.test.mjs`. Released with the coordinator's approval on December 19, 2026 as `r1797646477468` from `b6c0377` ([Hosting release](https://github.com/lovelaceaml-hub/worship-duty-app/actions/runs/50430246068) passed); live `release.json`, `app/presider/screens.js` and `styles/ux-round7.css` carry the change. Physical phone check pending.
+
+## December 19, 2026 Little Assistant phone sheet (live)
+
+Anthony could not leave Little on his iPhone Duo: on phones it covered the whole screen and its close button sat under the Duo's Dynamic Island and status column on the right. His words: "Make it so it doesn't take over the entire screen". On screens up to 640 px wide Little is now a sheet: the dimmed page stays visible above it, the close button is on the top left, and a tap on the page above, a drag of the header down (with a grab handle) or Escape puts it away. Side safe areas are padded. Computers keep the corner panel. Hosting only (`styles/assistant.css`, `app/screens/manage/plan-assistant.js`); check `tests/browser/little-sheet.test.mjs`. Released with the coordinator's approval on December 19, 2026 as `r1797645039893` from `a227d01` ([Hosting release](https://github.com/lovelaceaml-hub/worship-duty-app/actions/runs/50427681771) passed); the live `styles/assistant.css` carries the sheet rules. Physical phone check pending.
+
+## December 17, 2026 compact layout release
+
+[Production](https://lv-zion-duties.web.app/) was published as `r1797549240645` from [`de62af5`](https://github.com/lovelaceaml-hub/worship-duty-app/commit/de62af5865af4487a3e617f844dc307cb675a937) on December 17, 2026. The [Hosting-only release](https://github.com/lovelaceaml-hub/worship-duty-app/actions/runs/50179915929) passed. All 192 static files matched the release build. The calendar feed returned HTTP 200. The [release record](reviews/2026-12-17-compact-revision.md#production-verification) includes verification, fallback and cleanup.
+
+[PR #103](https://github.com/lovelaceaml-hub/worship-duty-app/pull/103) implements the [approved design](reviews/2026-12-17-compact-revision.md#approved-design-target). All 35 page decisions are resolved across reviews `5209b688f264` and `7fe746c67458`. The user authorized a Hosting-only deployment separately from the eight final approvals. The production source matched commit `7f95b58` throughout the Hosting file list. No change to the backend, rules or Sheet configuration is required.
+
+For future reviews, use [DESIGN-LOCK.md](../DESIGN-LOCK.md), the [page review workflow](reviews/2026-12-15-design-review.md) and the [test record](reviews/2026-12-17-compact-revision.md#verification-and-hosting). Check live release metadata before preparing a new comparison. Protect old decisions and keep new proposals on the sample-data channel.
+
+## December 15, 2026 Hosting update, PR #95
+
+The [live site](https://lv-zion-duties.web.app) is running `r1797385739444` at
+[`97891d1`](https://github.com/lovelaceaml-hub/worship-duty-app/pull/95).
+Help and What's new explain how to reveal **Can't make it** by swiping left
+on a phone or opening the duty on a computer. My Duty uses the same label.
+
+The [focused run](https://github.com/lovelaceaml-hub/worship-duty-app/actions/runs/49695681780)
+passed 47 browser and four offline tests. After the
+[Hosting release](https://github.com/lovelaceaml-hub/worship-duty-app/actions/runs/49695951603),
+all 191 static files matched the rebuild and the calendar returned HTTP 200.
+The Functions and rules remain at the verified PR #94 versions below.
+
+## December 15, 2026 production release, PR #94
+
+[Worship Duty](https://lv-zion-duties.web.app) was released as `r1797385126769`
+from [`5c613fe`](https://github.com/lovelaceaml-hub/worship-duty-app/pull/94).
+The app is writable. The [Hosting release](https://github.com/lovelaceaml-hub/worship-duty-app/actions/runs/49694471865)
+passed the calendar check, and 191 of 191 live files matched the release build.
+
+The [backend release](https://github.com/lovelaceaml-hub/worship-duty-app/actions/runs/49694080981)
+updated all 44 named Functions and Firestore rules before Hosting.
+[All 44 deployed sources matched](https://github.com/lovelaceaml-hub/worship-duty-app/actions/runs/49694476908).
+The live default Firestore rules matched the release file byte for byte.
+The two Functions managed elsewhere were excluded.
+
+See the [review, test results and cleanup](reviews/2026-12-15-duty-integrity.md)
+for coverage and limitations. Song planning now checks the current assignment.
+A Sheet deletion that matches multiple rows waits for reconciliation.
+Moving a service leaves separate requests and song lists on the original ID.
+Use the [release steps](../README.md#release) for future changes.
+
 ## Released 2026-12-15: full review (PR #91)
 
 Live: app release r1797369438888 (commit 9c84197), every Function released
@@ -208,13 +268,13 @@ Previously updated 2026-11-06 (leader added, release verified).
   full suite was not rerun.
 - Sheet: both "2026 Entry" and "2027 Entry" have the four columns (AG to AJ)
   under a merged "CHILDREN'S TEACHERS" heading. The "Header" and "Dates"
-  locks on 2026 Entry let only alovelace144 through: heading or column
-  changes there go through alovelace144 in Chrome. The Sheet's script lists
+  locks on 2026 Entry let only the owner's church account through: heading or column
+  changes there go through that account in Chrome. The Sheet's script lists
   Children's Teachers in GROUPS.
-- Leader: D. Kenya (Anthony, 2026-11-06). Added on 2026-11-06 with
+- Leader: one member, named by Anthony on 2026-11-06. Added on 2026-11-06 with
   Anthony's approval by running the server's own updateRoleConfiguration
-  as B. Anthony (no PIN sign-in), the same step as Manage, Leaders, Add.
-  Read back: app/leaderConfig has Children's Teachers: D. Kenya and nothing
+  as the administrator (no PIN sign-in), the same step as Manage, Leaders, Add.
+  Read back: app/leaderConfig has that leader for Children's Teachers and nothing
   else changed; her account is a departmentLeader for Children's Teachers
   and must choose a new PIN at her next sign-in; the audit record exists.
 - Verified live on 2026-11-06: the site serves release r1794011505918
@@ -294,8 +354,8 @@ Previously updated 2026-11-04.
   shows Import now at the top, with the time the app last imported.
   [PR #42](https://github.com/lovelaceaml-hub/worship-duty-app/pull/42):
   Fill's Usual mode (the default) learns each department's last 2 months of
-  habits, shared in proportion; Manual only per member in each department
-  (for M. Chad); two duties can be marked always OK together for anyone.
+  habits, shared in proportion; Manual only per member in each department;
+  two duties can be marked always OK together for anyone.
 - Live at https://lv-zion-duties.web.app. On 2026-10-02
   [PR #35](https://github.com/lovelaceaml-hub/worship-duty-app/pull/35)
   (leaders: Import now and Check the Sheet) and

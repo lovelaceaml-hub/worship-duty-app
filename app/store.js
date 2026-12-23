@@ -48,13 +48,12 @@ export const ui = {
   me: '',               // signed-in member name
   banners: [],          // [{ text, alert }]
   expanded: {},         // open cards and lists, by key
-  // My Duty and Schedule (screens/schedule): Week or Month
-  // ('' for the device's choice), the week or month paged to ('' follows the
+  // My Duty and Schedule: month paged to ('' follows the
   // next service), the day picked in the month strip, the departments picked
   // (null for the member's own), My Duty's "Show all", the Filter open, and
   // the service whose page is open.
   // time is the service picked on that day (its serviceId), '' for none.
-  schedule: { mode: '', week: '', month: '', date: '', departments: null, time: '', filters: false, detail: '', cantPick: '' },
+  schedule: { month: '', date: '', departments: null, time: '', filters: false, detail: '', cantPick: '' },
   // Manage, month plan: the month shown and the service whose details are
   // open; Fill's proposals ('serviceId|duty' -> { memberUid, memberName })
   // with the { department, month } they belong to, the duties Fill could not
@@ -90,10 +89,16 @@ export const ui = {
    with onMemberChange(). */
 const fresh = structuredClone(ui);
 const resets = [];
+// One lifetime per member view, including View as and returning to the
+// same account. An old asynchronous result must never own the new view.
+let lifetime = new AbortController();
+export const memberSignal = () => lifetime.signal;
 
 export function onMemberChange(reset) { resets.push(reset); }
 
 export function forgetMemberState() {
+  lifetime.abort();
+  lifetime = new AbortController();
   Object.keys(fresh).forEach(key => { ui[key] = structuredClone(fresh[key]); });
   resets.forEach(reset => {
     try { reset(); } catch (error) { console.warn('A reset failed:', error); }

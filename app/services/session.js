@@ -12,7 +12,7 @@ import { watchCoverAsks } from './cover.js';
 import { watchSetlists } from '../sync.js';
 import { afterSignIn, unregisterPush, forgetDutyAlerts } from './notifications.js';
 import { countOnce } from './usage.js';
-import { endViewAs, realMember } from './view-as.js';
+import { endViewAs, realMember, stopViewAs } from './view-as.js';
 import { notice } from '../ui/banners.js';
 import { sendWaitingFor } from '../ui/undo.js';
 
@@ -227,6 +227,8 @@ export async function signOut() {
     // A declined request or a note marked done whose Undo toast is still up
     // is sent now, while the session can still save it.
     await sendWaitingFor();
+    // Restore the real sign-in's write methods before deleting its token.
+    stopViewAs();
     await unregisterPush().catch(() => {});
     try { if (fb.auth) await fb.signOut(fb.auth); }
     catch (_error) { /* the local session is cleared below either way */ }

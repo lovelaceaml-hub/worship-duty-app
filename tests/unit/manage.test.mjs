@@ -48,6 +48,7 @@ test('a planner cell says why the person on a duty cannot have it', () => {
 
 test('problem() decides by the code and the reason, never by words in the message', () => {
   const error = (code, message, details) => Object.assign(new Error(message), { code: 'functions/' + code }, details ? { details } : {});
+  assert.equal(problem(error('failed-precondition', 'Precondition failed', { reason: 'writer-paused' })), 'Worship Duty changes are temporarily paused. You can still view the schedule.');
   assert.equal(problem(error('failed-precondition', 'Department authorization denied: target-unavailable.', { reason: 'target-unavailable' })), 'That member is not available then.');
   assert.equal(problem(error('failed-precondition', 'Department authorization denied: target-ineligible.')), 'That member does not take that duty.', 'older servers name the reason in the message');
   // CC-5: the Sheet import's message mentions "changed" but is not a clash.

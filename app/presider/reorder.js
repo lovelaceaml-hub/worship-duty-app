@@ -16,6 +16,43 @@ const GRIP = '.guide-grip';
 const START = 4; // px before a press becomes a drag
 
 let drag = null;
+let dropped = null;
+
+// A touch or click without a drag offers every destination, including
+// rows outside the viewport. The same move function handles all inputs.
+function pickPosition(event, place) {
+  const grip = event.target.closest(GRIP);
+  const row = grip?.closest('li[data-index]');
+  if (!row || (event.detail && grip === dropped)) return;
+  const rows = rowsOf(row.parentElement);
+  const sheet = document.createElement('dialog');
+  sheet.className = 'song-position';
+  sheet.setAttribute('aria-label', 'Move song');
+  const label = document.createElement('label');
+  label.textContent = 'Move ' + row.querySelector('.guide-song').textContent + ' to';
+  const select = document.createElement('select');
+  rows.forEach((item, i) => select.add(new Option('Position ' + (i + 1), item.dataset.index, false, item === row)));
+  label.append(select);
+  const actions = document.createElement('div');
+  actions.className = 'action-pair';
+  for (const [name, style] of [['Move', 'primary'], ['Cancel', 'ghost']]) {
+    const button = document.createElement('button');
+    button.textContent = name;
+    button.className = style;
+    button.onclick = () => sheet.close(name);
+    actions.append(button);
+  }
+  sheet.append(label, actions);
+  sheet.onclose = () => {
+    sheet.remove();
+    if (sheet.returnValue === 'Move' && select.value !== row.dataset.index) {
+      place(grip.dataset.list, Number(row.dataset.index), Number(select.value));
+      document.querySelectorAll(`${GRIP}[data-list="${CSS.escape(grip.dataset.list)}"]`)[select.selectedIndex]?.focus();
+    } else grip.focus();
+  };
+  document.body.append(sheet);
+  sheet.showModal();
+}
 
 function rowsOf(list) {
   return Array.from(list.children).filter(item => item.matches('li[data-index]'));
@@ -54,6 +91,7 @@ function finish(commit) {
   d.list.classList.remove('is-reordering');
   d.row.classList.remove('is-lifted');
   d.rows.forEach(row => { row.style.transform = ''; });
+  dropped = d.moved ? d.grip : null;
   if (commit && d.moved && d.at !== d.from) {
     d.place(d.listId, Number(d.rows[d.from].dataset.index), Number(d.rows[d.at].dataset.index));
   }
@@ -111,11 +149,10 @@ function key(event, place) {
   if (to < 0 || to >= rows.length) return;
   const listId = grip.dataset.list;
   place(listId, Number(row.dataset.index), Number(rows[to].dataset.index));
-  // Keep focus on the song that moved, now in its new place.
-  requestAnimationFrame(() => {
-    const again = document.querySelectorAll(`${GRIP}[data-list="${CSS.escape(listId)}"]`)[to];
-    if (again) again.focus();
-  });
+  // place() redraws synchronously. Move focus before the next keydown,
+  // even when several key presses arrive within one animation frame.
+  const again = document.querySelectorAll(`${GRIP}[data-list="${CSS.escape(listId)}"]`)[to];
+  again?.focus();
 }
 
 let ending = false;
@@ -125,6 +162,7 @@ let ending = false;
    the planner or a live update redraws the list under it; a drop only
    counts while the grip it started on is still on the page. */
 export function wireReorder(element, place) {
+  element.addEventListener('click', event => pickPosition(event, place));
   element.addEventListener('pointerdown', event => down(event, place));
   element.addEventListener('keydown', event => key(event, place));
   if (ending) return;

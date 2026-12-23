@@ -595,10 +595,10 @@ test('when Approve can no longer work, the request card offers to close it', asy
   const { context, page, errors } = await as('S. Grace', { viewport: DESKTOP });
   await tab(page, 'manage');
   await section(page, 'manage-section', 'requests');
-  const card = page.locator('#view .request', { has: page.locator('.card-subtitle', { hasText: 'S. Leah' }) });
+  const card = page.locator('#view .request', { has: page.locator('.request-head', { hasText: 'S. Leah' }) });
   await card.locator('select[name="uid"]').selectOption('__open');
   await page.evaluate(() => { window.__fakeFail = { resolveDutyAttention: { code: 'failed-precondition', reason: 'not-holder', message: 'That member is no longer on that duty.' } }; });
-  await card.locator('button[type="submit"]', { hasText: 'Approve and leave it open' }).click();
+  await card.getByRole('button', { name: 'Approve and leave it open' }).click();
   await card.locator('.card-note', { hasText: 'That member is no longer on that duty. Decline the request to close it' }).waitFor();
   await page.evaluate(() => { window.__fakeFail = {}; });
   await card.locator('[data-act="request-close"]').click();
@@ -902,11 +902,12 @@ test('on a phone the month plan is a dated step list; an asked-off duty opens to
   const give = more.locator('[data-act="request-give"]');
   await give.waitFor();
   const top = await give.getAttribute('data-uid');
-  assert.match(await give.innerText(), /^Approve and give to /);
+  assert.match(await give.getAttribute('aria-label'), /^Approve and give to /);
   const other = await more.locator('select[name="uid"] option').evaluateAll((options, top) => options.map(option => option.value).find(value => value && value !== top && value !== '__open'), top);
   await more.locator('select[name="uid"]').selectOption(other);
-  await more.locator('form.request-answer button[type="submit"]', { hasText: /^Approve and give to / }).waitFor();
+  await more.getByRole('button', { name: /^Approve and give to / }).waitFor();
   assert.equal(await more.locator('[data-act="request-give"]').count(), 0);
+  await page.locator('[data-act="plan-filters"]').click();
   assert.match(await page.locator('#view .plan-chip[aria-pressed="true"]').innerText(), /Asked off/);
   // The chip pressed again shows every duty.
   await page.locator('#view .plan-chip[data-filter="asked"]').click();
@@ -1001,19 +1002,17 @@ test('on a phone Manage home is a summary: numbers, what needs the leader, the d
   const { context, page, errors } = await as('B. Adam');
   await tab(page, 'manage');
   assert.equal(await page.locator('#view .manage-feature').count(), 0, 'the featured card is for wider screens');
-  const lede = await page.locator('#view .manage-lede').innerText();
-  assert.match(lede, /^(\d+ open items need|One open item needs) you this week\.$/);
+  assert.equal(await page.locator('#view .manage-lede').count(), 0, 'only the tile reports the open count');
   assert.deepEqual(await page.locator('#view .manage-stat span').allInnerTexts(), ['Services left', 'Members', 'Open this week']);
-  // The lede and the tile count the same items.
   const open = await page.locator('#view .manage-stat strong').nth(2).innerText();
-  assert.equal(lede.startsWith('One ') ? '1' : lede.split(' ')[0], open);
+  assert.ok(Number(open) > 0, 'the weekly summary includes the pending request');
   const queue = await page.locator('#view .manage-queue').boundingBox();
   const grid = await page.locator('#view .manage-grid').boundingBox();
   const tools = await page.locator('#view .manage-tools').boundingBox();
   assert.ok(queue.y < grid.y && grid.y < tools.y);
   // A change request is answered in its card, in one tap.
   const request = page.locator('#view .manage-queue-card.is-request', { hasText: 'S. Leah asked off' });
-  await request.locator('[data-act="request-give"]', { hasText: /^Approve and give to / }).waitFor();
+  await request.getByRole('button', { name: /^Approve and give to / }).waitFor();
   await request.locator('[data-act="request-decline"]').waitFor();
   // Double duties held by several people say how many; once only one
   // person's is left (the others marked OK), the card names them.
@@ -1043,9 +1042,10 @@ test('on a phone Manage home is a summary: numbers, what needs the leader, the d
   await page.locator('#view .manage-bar[data-subpage] .manage-back').waitFor();
   // Fill gaps starts the chip row on a phone, not the top bar.
   assert.equal(await page.locator('#view .manage-bar [data-act="plan-fill"]').count(), 0);
-  await page.locator('#view .plan-chips [data-act="plan-fill"]', { hasText: 'Fill gaps' }).waitFor();
+  await page.locator('#view .plan-tools [data-act="plan-fill"]', { hasText: 'Fill gaps' }).waitFor();
   assert.equal(await page.locator('#view .plan-toolbar .mc-label').innerText(), 'July 2026');
   assert.match(await page.locator('#view .plan-toolbar .mc-sub').innerText(), /^\d+ services · /);
+  await page.locator('[data-act="plan-filters"]').click();
   await page.locator('#view .plan-chip[data-filter="empty"]', { hasText: 'Empty only' }).waitFor();
   await page.locator('#view .plan-chip.is-pick select[data-change="plan-filter-service"]').waitFor({ state: 'attached' });
   await page.locator('#view .plan-chip.is-pick select[data-change="plan-filter-member"]').waitFor({ state: 'attached' });
@@ -1070,7 +1070,7 @@ test('on a phone, Build next month\'s schedule drafts that month with Fill; appr
   const request = page.locator('#view .manage-queue-card.is-request', { hasText: 'S. Leah asked off' });
   const give = request.locator('[data-act="request-give"]');
   await give.waitFor();
-  const name = (await give.innerText()).replace('Approve and give to ', '');
+  const name = (await give.getAttribute('aria-label')).replace('Approve and give to ', '');
   await give.click();
   await banner(page, 'Approved. ' + name + ' has ');
   await request.waitFor({ state: 'detached' });
@@ -1102,4 +1102,25 @@ test('Leaders is one compact row per department, with remove and an inline add',
   await page.waitForFunction(() => window.__fakeCalls.filter(call => call.name === 'updateRoleConfiguration').length === 2);
   assert.deepEqual(errors, []);
   await context.close();
+});
+
+test('Little clears Fill decisions and the last department shortcuts', async t => {
+  const {context, page, errors} = await as('B. Adam', {fixture:{patch:emptyMornings}});
+  t.after(() => context.close());
+  await tab(page, 'manage');
+  await pick(page, 'Usher Sisters');
+  await page.locator('[data-act="plan-fill"]').click();
+  await page.locator('.sticky-actions.plan-actions').waitFor();
+  await page.waitForFunction(() => {
+    const box = s => document.querySelector(s).getBoundingClientRect();
+    return box('.assistant-launch').bottom <= box('.plan-actions').top &&
+      box('.plan-actions').bottom <= box('nav.tabs').top + 1;
+  }, null, { timeout: 5000 });
+  await page.evaluate(() => window.scrollTo({top: document.documentElement.scrollHeight, behavior:'instant'}));
+  await page.waitForFunction(() => {
+    const sheep = document.querySelector('.assistant-launch').getBoundingClientRect();
+    const links = [...document.querySelectorAll('.manage-tool')];
+    return links.length && links.every(link=>link.getBoundingClientRect().bottom <= sheep.top);
+  }, null, { timeout: 5000 });
+  assert.deepEqual(errors, []);
 });

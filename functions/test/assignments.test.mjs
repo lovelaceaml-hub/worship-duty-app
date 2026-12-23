@@ -19,7 +19,7 @@ const sister = name => ({
   memberName: name, status: 'active', schedulable: true, eligibleDuties: SISTERS, availability: { recurring: {}, exceptions: {} }
 });
 const leader = { uid: 'uid-grace', token: { uid: 'uid-grace', roles: ['departmentLeader'], departments: ['Usher Sisters'], memberUid: 'uid-grace', memberName: 'S. Grace' } };
-const admin = { uid: 'uid-admin', token: { uid: 'uid-admin', roles: ['admin'], memberUid: 'uid-admin', memberName: 'B. Anthony' } };
+const admin = { uid: 'uid-admin', token: { uid: 'uid-admin', roles: ['admin'], memberUid: 'uid-admin', memberName: 'B. Ansel' } };
 const LATER = 'schedule/2026-10-10_morning';
 const PAST = 'schedule/2026-09-26_morning';
 
@@ -29,7 +29,7 @@ function setup(extra = {}) {
     [PAST]: { date: '2026-09-26', service: 'Morning', time: '10:00', assignments: { 'Usher Door': 'S. Leah' } },
     'departments/Usher Sisters/members/uid-S. Leah': sister('S. Leah'),
     'departments/Usher Sisters/members/uid-S. Naomi': sister('S. Naomi'),
-    'departments/Usher Sisters/members/uid-S. Melissa': sister('S. Melissa')
+    'departments/Usher Sisters/members/uid-S. Meriel': sister('S. Meriel')
   }, extra));
   const handlers = createDepartmentHandlers({ db, now: () => NOW });
   const slot = (id, date, extraData = {}) => Object.assign({ departmentId: 'Usher Sisters', serviceId: id, serviceDate: date, serviceTime: 'morning' }, extraData);
@@ -77,15 +77,16 @@ test('duty names go in their stored spelling, and other names are refused', asyn
 
 test('names are compared in their current spelling', async () => {
   const { db, handlers } = setup({
-    [LATER]: { date: '2026-10-10', service: 'Morning', time: '10:00', assignments: { 'Usher Door': 'S. Melisaa' } }
+    'app/nameMap': { map: { 'S. Merielle': 'S. Meriel' } },
+    [LATER]: { date: '2026-10-10', service: 'Morning', time: '10:00', assignments: { 'Usher Door': 'S. Merielle' } }
   });
   // The app shows and sends the current spelling.
   const blocked = await handlers.saveDepartmentAssignments({ auth: leader, data: { departmentId: 'Usher Sisters', changes: [
-    { serviceId: '2026-10-10_morning', duty: 'Usher Front', memberUid: 'uid-S. Melissa' }
+    { serviceId: '2026-10-10_morning', duty: 'Usher Front', memberUid: 'uid-S. Meriel' }
   ] } });
   assert.deepEqual(blocked.skipped.map(item => [item.reason, item.duties]), [['already-serving', ['Usher Door']]]);
   const cleared = await handlers.saveDepartmentAssignments({ auth: leader, data: { departmentId: 'Usher Sisters', changes: [
-    { serviceId: '2026-10-10_morning', duty: 'Usher Door', memberUid: '', expectedMemberName: 'S. Melissa' }
+    { serviceId: '2026-10-10_morning', duty: 'Usher Door', memberUid: '', expectedMemberName: 'S. Meriel' }
   ] } });
   assert.deepEqual([cleared.saved.length, cleared.skipped.length], [1, 0]);
   assert.equal(db.store.get(LATER).assignments['Usher Door'], '');

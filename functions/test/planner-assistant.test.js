@@ -33,7 +33,7 @@ test('imports long CSV and pasted wide ranges with quoted, tab-delimited cells',
   assert.deepEqual(projected(delimitedRows('Date\tService Time\tOpening Prayer\tClosing Prayer\n7/18/2026\tMorning\tMember, A.\t')),
     [{ ...expected[0], date: '2026-07-18', duty: 'Sermon', memberName: 'Member, A.' }]);
   assert.deepEqual(delimitedRows('Worship Schedule\nDate,Service,Duty,Member\n7/18/26,Morning,Opening Prayer,A. Member').map(row => row.duty), ['Opening Prayer']);
-  assert.deepEqual(delimitedRows('Date,Service,Usher #1,Ushers #2,Lobby Security\n12/12/2026,A,D. Chris K,B. Davidson,B. Irvin').map(row => row.duty),
+  assert.deepEqual(delimitedRows('Date,Service,Usher #1,Ushers #2,Lobby Security\n12/12/2026,A,D. Crispin K,B. Dunstan,B. Ivor').map(row => row.duty),
     ['Usher #1', 'Usher #2', 'Lobby Security']);
   assert.throws(() => delimitedRows('Date,Member\n7/18/2026,Nobody'), { code: 'invalid-argument' });
 });
@@ -99,9 +99,9 @@ test('limits month-title inference to the title preamble and clears invalid merg
   const invalidDutyDate = parseDelimitedDocument([
     'December 2026',
     'Date,Service,Usher #1',
-    '12/1,Evening Service,B. Davidson',
-    'not a date,Morning Service,D. Chris K',
-    ',Afternoon Service,B. Anthony'
+    '12/1,Evening Service,B. Dunstan',
+    'not a date,Morning Service,D. Crispin K',
+    ',Afternoon Service,B. Ansel'
   ].join('\n'));
   assert.deepEqual(invalidDutyDate.rows.map(row => row.date), ['2026-12-01', '', '']);
 });
@@ -111,11 +111,11 @@ test('accepts alternate duty headers, carries merged dates, and never moves a Tu
     'August 2026',
     'Service Date,Period,Role,Volunteer',
     '08/04 Tuesday,Evening Service,Closing Prayer,D. James',
-    ',Morning Service,Usher #1,B. Jason'
+    ',Morning Service,Usher #1,B. Jethro'
   ].join('\n'), { selectedMonth: '2026-12' });
   assert.deepEqual(document.rows.map(row => [row.date, row.service, row.duty, row.memberName]), [
     ['2026-08-04', 'Evening Service', 'Closing Prayer', 'D. James'],
-    ['2026-08-04', 'Morning Service', 'Usher #1', 'B. Jason']
+    ['2026-08-04', 'Morning Service', 'Usher #1', 'B. Jethro']
   ]);
   assert.equal(document.rows[1].source.mergedDate, '08/04 Tuesday');
   const services = [
@@ -131,26 +131,26 @@ test('accepts alternate duty headers, carries merged dates, and never moves a Tu
 test('uses a centered Saturday afternoon date for blank morning only in a Third Day bracketed cycle', () => {
   const document = parseDelimitedDocument([
     'Date,Service,Usher #1',
-    'Third Day 12/01/2026,Evening Service,B. Delvin',
-    ',Morning Service,D. Chris K',
-    'Sabbath Day 12/05/2026,Afternoon Service,D. Chris K',
-    ',Evening Service,B. Giamar',
-    'Third Day 12/08/2026,Evening Service,B. Davidson'
+    'Third Day 12/01/2026,Evening Service,B. Delmar',
+    ',Morning Service,D. Crispin K',
+    'Sabbath Day 12/05/2026,Afternoon Service,D. Crispin K',
+    ',Evening Service,B. Gilbart',
+    'Third Day 12/08/2026,Evening Service,B. Dunstan'
   ].join('\n'), { sourceScopeMonth: '2026-12' });
   assert.deepEqual(document.rows.map(row => [row.date, row.service, row.memberName]), [
-    ['2026-12-01', 'Evening Service', 'B. Delvin'],
-    ['2026-12-05', 'Morning Service', 'D. Chris K'],
-    ['2026-12-05', 'Afternoon Service', 'D. Chris K'],
-    ['2026-12-05', 'Evening Service', 'B. Giamar'],
-    ['2026-12-08', 'Evening Service', 'B. Davidson']
+    ['2026-12-01', 'Evening Service', 'B. Delmar'],
+    ['2026-12-05', 'Morning Service', 'D. Crispin K'],
+    ['2026-12-05', 'Afternoon Service', 'D. Crispin K'],
+    ['2026-12-05', 'Evening Service', 'B. Gilbart'],
+    ['2026-12-08', 'Evening Service', 'B. Dunstan']
   ]);
   assert.equal(document.rows[1].source.rawDate, '');
   assert.equal(document.rows[1].source.mergedDate, 'Sabbath Day 12/05/2026');
 
   const unsafe = parseDelimitedDocument([
     'Date,Service,Usher #1',
-    'Third Day 12/01,Evening Service,B. Delvin',
-    ',Morning Service,D. Chris K'
+    'Third Day 12/01,Evening Service,B. Delmar',
+    ',Morning Service,D. Crispin K'
   ].join('\n'), { source: { scope: { month: '2026-12' } } });
   assert.equal(unsafe.rows[1].date, '2026-12-01');
   assert.equal(unsafe.rows[0].date, '2026-12-01');
@@ -160,7 +160,7 @@ test('does not infer a missing year from the selected month when it conflicts wi
   const document = parseDelimitedDocument([
     'December 2026',
     'Date,Service,Usher #1',
-    '08/01 Saturday,Morning Service,B. Davidson'
+    '08/01 Saturday,Morning Service,B. Dunstan'
   ].join('\n'), { selectedMonth: '2026-08' });
   const result = matchRows(document.rows, [
     { id: '2026-08-01_morning', date: '2026-08-01', service: 'Morning', assignments: {} }
@@ -171,7 +171,7 @@ test('does not infer a missing year from the selected month when it conflicts wi
 });
 
 test('filters dash placeholders before creating CSV assignments and skipped-row counts', () => {
-  const document = parseDelimitedDocument('Date,Service,Usher #1,Usher #2\n12/12/2026,Afternoon,-,B. Davidson');
+  const document = parseDelimitedDocument('Date,Service,Usher #1,Usher #2\n12/12/2026,Afternoon,-,B. Dunstan');
   assert.deepEqual(document.rows.map(row => row.duty), ['Usher #2']);
   const result = matchRows([
     { date: '2026-07-18', service: 'Morning', duty: 'Closing Prayer', memberName: '-' }
@@ -181,17 +181,17 @@ test('filters dash placeholders before creating CSV assignments and skipped-row 
 });
 
 test('reports ambiguous fallback columns rather than guessing', () => {
-  assert.throws(() => parseDelimitedDocument('Date,Service Date,Service,Role,Volunteer\n12/12/2026,12/12/2026,Afternoon,Usher #1,B. Davidson'),
+  assert.throws(() => parseDelimitedDocument('Date,Service Date,Service,Role,Volunteer\n12/12/2026,12/12/2026,Afternoon,Usher #1,B. Dunstan'),
     { code: 'invalid-argument' });
 });
 
 test('preserves populated unfamiliar duty columns for explicit unmatched review', () => {
   const document = parseDelimitedDocument([
     'Date,Service,Announcer,Player of Thanks,Closing Prayer',
-    '08/01 Saturday,Morning,B. Davidson,B. Brent,D. Chloe'
+    '08/01 Saturday,Morning,B. Dunstan,B. Brock,D. Clio'
   ].join('\n'), { selectedMonth: '2026-08' });
   assert.deepEqual(document.rows.map(row => [row.duty, row.memberName]), [
-    ['Announcer', 'B. Davidson'], ['Player of Thanks', 'B. Brent'], ['Closing Prayer', 'D. Chloe']
+    ['Announcer', 'B. Dunstan'], ['Player of Thanks', 'B. Brock'], ['Closing Prayer', 'D. Clio']
   ]);
   const result = matchRows(document.rows, [
     { id: '2026-08-01_morning', date: '2026-08-01', service: 'Morning', assignments: {} }
@@ -240,13 +240,13 @@ test('normalizes common service labels while requiring an exact available servic
   const services = ['Morning', 'Afternoon', 'Evening'].map(label => ({ ...service,
     id: '2026-07-18_' + label.toLowerCase(), service: label, assignments: {} }));
   const rows = [
-    { ...entry, date: '7/18/26', service: 'Morning Service', duty: 'Opening Prayer', memberName: 'D. Chris K' },
-    { ...entry, date: '7/18/26', service: 'A', duty: 'Usher #1', memberName: 'B. Davidson' },
-    { ...entry, date: '7/18/26', service: 'E', duty: 'Ushers #2', memberName: 'B. Irvin' }
+    { ...entry, date: '7/18/26', service: 'Morning Service', duty: 'Opening Prayer', memberName: 'D. Crispin K' },
+    { ...entry, date: '7/18/26', service: 'A', duty: 'Usher #1', memberName: 'B. Dunstan' },
+    { ...entry, date: '7/18/26', service: 'E', duty: 'Ushers #2', memberName: 'B. Ivor' }
   ];
-  const result = matchRows(rows, services, new Set(['Sermon', 'Usher #1', 'Usher #2']), {}, '2026-07');
+  const result = matchRows(rows, services, new Set(['Sermon', 'Usher #1', 'Usher #2']), { 'D. Crispin K': 'D. Crispin' }, '2026-07');
   assert.equal(result.rows.length, 3);
-  assert.equal(result.rows[0].memberName, 'D. Chris');
+  assert.equal(result.rows[0].memberName, 'D. Crispin');
   assert.deepEqual(result.rows.map(row => row.serviceId), ['2026-07-18_morning', '2026-07-18_afternoon', '2026-07-18_evening']);
 });
 
@@ -269,6 +269,8 @@ test('AI questions use scoped upcoming services and mask assignment names before
     assert.equal(context.signedInMember, 'MEMBER_2');
     assert.deepEqual(context.schedule, ['2026-07-18 Morning 09:00 · Presider MEMBER_1']);
     assert.equal(context.access.canDraftDuties, true);
+    assert.ok(context.access.dutiesTheyCanEdit.includes('Opening Prayer'));
+    assert.ok(context.access.dutiesTheyCanEdit.includes('Thanks Prayer'));
     assert.equal(schema.type, 'object');
     assert.equal(schema.additionalProperties, false);
     return { answer: 'MEMBER_1 is the presider.', action: 'draft', date: '2026-07-18', service: 'Morning', duty: 'Closing Prayer' };
@@ -356,7 +358,7 @@ test('uses only the image document sourceMonth to classify month-only OCR dates'
   const { run } = assistant(async (_parts, _instructions, schema) => {
     assert.ok(schema.properties.sourceMonth);
     return { documentType: 'duties', documentNote: 'August 2026', sourceMonth: '2026-08', items: [],
-      rows: [{ date: '08/01 Saturday', service: 'Morning Service', duty: 'Announcer', memberName: 'B. Davidson' }] };
+      rows: [{ date: '08/01 Saturday', service: 'Morning Service', duty: 'Announcer', memberName: 'B. Dunstan' }] };
   });
   const source = { mimeType: 'image/png', data: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j/BsAAAAASUVORK5CYII=', 'base64').toString('base64') };
   const result = await run({ kind: 'image', source });
@@ -440,7 +442,7 @@ test('follows only the bounded public Google Sheets CSV redirect and preserves l
   const { publicSheetRows } = require('../planner-assistant');
   const id = '1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms';
   const calls = [];
-  const fakeFetch = async (url, options) => {
+  const fakeFetch = async url => {
     calls.push(String(url));
     if (calls.length === 1) return { status: 307, ok: false, headers: { get: name => name === 'location'
       ? 'https://doc-08-4o-sheets.googleusercontent.com/export.csv' : null } };
@@ -598,4 +600,24 @@ test('conversation history loads the last three days, notes are kept, and older 
   await ask({ kind: 'question', question: 'Which Passover songs did you suggest last month?' }, usher);
   assert.equal(contexts[1].archive.length, 1);
   assert.match(contexts[1].archive[0], /^\[Mon, Jun 1, 2026, 11:00 AM\] Member: Which songs for Passover\?/);
+});
+
+test('CSV keeps quoted tabs, escaped quotes and newlines, and TSV preserves an empty leading column', () => {
+  const csv = 'Date,Service,Duty,Member\r\n7/18/26,Morning,Presider,"A\t""quoted""\nname"';
+  assert.equal(delimitedRows(csv)[0].memberName, 'A\t"quoted"\nname');
+  const tsv = '\uFEFF\tDate\tService\tDuty\tMember\n\t7/18/26\tMorning\tPresider\tA. Member';
+  const [row] = delimitedRows(tsv);
+  assert.deepEqual([row.date, row.service, row.duty, row.memberName], ['2026-07-18', 'Morning', 'Presider', 'A. Member']);
+  assert.throws(() => delimitedRows(csv.slice(0, -1)), /incomplete/);
+});
+
+test('wide tables reject duplicate duties after normalizing their aliases', () => {
+  assert.throws(() => delimitedRows('Date,Service,Opening Prayer,Sermon\n7/18/26,Morning,A,B'), /repeats a duty/);
+});
+
+test('the limit counts assignments across columns and excludes banners and headings', () => {
+  const header = 'July 2026\nDate,Service,Sermon,Presider\n';
+  const row = '7/18/26,Morning,A,B\n';
+  assert.equal(delimitedRows(header + row.repeat(60)).length, 120);
+  assert.throws(() => delimitedRows(header + row.repeat(60) + '7/18/26,Evening,C,'), /120 assignments/);
 });

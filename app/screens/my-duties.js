@@ -4,8 +4,8 @@
    and a chevron) that opens in place to show its song row (for a Presider),
    the team and any note, then Can't make it and Swap (Swap only when Swaps
    is on). A request already sent shows Request sent and Withdraw instead.
-   On a computer the card has Can't make it; on a phone a swipe left offers
-   it. A duty shows "Now" for its first 20 minutes. The next duty opens and
+   On a phone, swiping left offers the same action as opening the card.
+   A duty shows "Now" for its first 20 minutes. The next duty opens and
    shines from 24 hours before its service until 15 minutes after it starts.
    Duties already served (where the app shows past services) sit on the same
    timeline as slim grey rows. Cover asks, swap offers and requests still
@@ -23,7 +23,7 @@ import { syncSheet } from '../ui/sheet.js';
 import { dutyGroups, statusChip, empty, isCurrent, nowTag } from '../ui/components.js';
 import { dutiesOf, serviceId, serviceClock, isUpcoming, isNow, isSpotlit, startsAt, startTime } from '../lib/services.js';
 import { longDate, dayOfMonth, weekdayShort, shortDate, monthName, addDays, todayISO, dayOfWeek } from '../lib/dates.js';
-import { openRequestFor, shownStatus } from '../lib/requests.js';
+import { openRequestFor, shownStatus, requestAction } from '../lib/requests.js';
 import { sendRequest, withdrawRequest } from '../services/requests.js';
 import { recentUpdates, clearRecentUpdates, lastDutyVisit, recordDutyVisit, turnOn, turnOff } from '../services/notifications.js';
 import { canEditSongsFor, onlyDepartment } from '../services/access.js';
@@ -149,7 +149,7 @@ function canAsk(item) {
 function cantMakeIt(item) {
   if (!canAsk(item)) return '';
   return html`<button type="button" class="duty-pill duty-ask" data-act="request-open" data-key="${requestKey(item)}"
-    aria-label="Can't make it: ${dutyName(item.duty)}, ${shortDate(item.service.date)}, ${serviceClock(item.service)}">Can't make it</button>`;
+    aria-label="${requestAction}: ${dutyName(item.duty)}, ${shortDate(item.service.date)}, ${serviceClock(item.service)}">${requestAction}</button>`;
 }
 
 function draftItem() {
@@ -159,38 +159,20 @@ function draftItem() {
   return item && (draft.busy || canAsk(item)) ? item : null;
 }
 
-/* Each reason chip writes a short line at the start of the note, which the
-   member can keep, change or add to. "Other" leaves the note to them. */
-const REASONS = [
-  ['Traveling', 'I will be traveling.'],
-  ['Work', 'I have work at that time.'],
-  ['Not feeling well', 'I am not feeling well.'],
-  ['Other', '']
-];
-
-function withReason(note, reason) {
-  let rest = String(note || '');
-  REASONS.forEach(([, line]) => { if (line && rest.startsWith(line)) rest = rest.slice(line.length).trimStart(); });
-  const line = (REASONS.find(([name]) => name === reason) || [])[1] || '';
-  return line ? line + (rest ? ' ' + rest : '') : rest;
-}
-
 function sheetMarkup(item, draft) {
   const key = requestKey(item);
   const department = item.department ? item.department.name : 'your department';
   return html`<form class="request-sheet" data-act="request-send" data-key="${key}" data-service="${serviceId(item.service)}" data-duty="${item.duty}">
     <span class="sheet-grabber" aria-hidden="true"></span>
-    <h2 class="sheet-title" id="request-sheet-title">Can't make ${dutyName(item.duty)}?</h2>
+    <h2 class="sheet-title" id="request-sheet-title" tabindex="-1" autofocus>Can't make ${dutyName(item.duty)}?</h2>
     <p class="sheet-sub">${longDate(item.service.date)} · ${item.service.service} · ${serviceClock(item.service)}</p>
-    <p class="sheet-label" id="request-reason-label">Reason</p>
-    <div class="reason-chips" role="group" aria-labelledby="request-reason-label">
-      ${REASONS.map(([name]) => html`<button type="button" class="reason-chip" data-act="request-reason" data-reason="${name}" aria-pressed="${draft.reason === name}">${name}</button>`)}
-    </div>
     <label class="sr-only" for="request-note">Add a note for your leader (optional)</label>
-    <textarea id="request-note" class="sheet-note" data-input="request-note" rows="3" maxlength="500" placeholder="Add a note for your leader (optional)">${draft.note}</textarea>
+    <textarea id="request-note" class="sheet-note" data-input="request-note" rows="2" maxlength="500" placeholder="Note to your leader (optional)">${draft.note}</textarea>
     <p class="sheet-hint">${department} leaders find someone else. You stay on this duty until they answer.</p>
-    <button type="submit" class="sheet-send"${draft.busy ? ' disabled' : ''}>${draft.busy ? 'Sending…' : 'Send request'}</button>
-    <button type="button" class="sheet-cancel" data-act="request-cancel" data-key="${key}">Cancel</button>
+    <div class="action-pair">
+      <button type="button" class="ghost sheet-cancel" data-act="request-cancel" data-key="${key}"${draft.busy ? ' disabled' : ''}>Cancel</button>
+      <button type="submit" class="primary sheet-send"${draft.busy ? ' disabled' : ''}>${draft.busy ? 'Sending…' : 'Send request'}</button>
+    </div>
   </form>`;
 }
 
@@ -209,7 +191,7 @@ function drawSheet() {
   const key = requestKey(item);
   syncSheet(sheetMarkup(item, ui.requestDraft), {
     label: 'request-sheet-title',
-    focus: '.reason-chip',
+    focus: '#request-sheet-title',
     dismiss: () => { if (!ui.requestDraft?.busy) closeDraft(); },
     returnFocus: () => document.querySelector('#view [data-act="request-open"][data-key="' + CSS.escape(key) + '"]')
   });
@@ -328,16 +310,11 @@ function rowChip(item) {
   return '';
 }
 
-/* An opened row's actions: only a request already sent and its Withdraw. */
+/* The change action stays available without a swipe on every device. */
 function rowChips(item, past) {
-  // Round 7 (Anthony, 2026-12-12): no Add to calendar, Can't make it or +
-  // in the card. Can't make it stays on a swipe left; a request already
-  // sent keeps its Withdraw.
   if (past) return '';
   const request = pending(item);
   if (!request) {
-    // Can't make it shows only where there is no touch to swipe with
-    // (a computer); on a phone it is the swipe left (styles/ux-round7.css).
     const chips = [cantMakeIt(item), swapButton(item, 'duty-pill')].filter(Boolean);
     return chips.length ? html`<div class="duty-row-actions">${chips}</div>` : '';
   }
@@ -354,7 +331,7 @@ function dutyRow(item, past, index) {
   const id = 'duty-' + key.replace(/[^a-z0-9]+/gi, '-').toLowerCase();
   const soon = !past && groupName(item.service.date) === 'This week';
   // A swipe left on a phone offers Can't make it (ui/gestures.js), opening the same sheet.
-  const swipe = !past && canAsk(item) ? html` data-swipe-actions="request-open:Can't make it" data-key="${key}"` : '';
+  const swipe = !past && canAsk(item) ? html` data-swipe-actions="request-open:${requestAction}" data-key="${key}"` : '';
   const head = past
     ? html`<span class="duty-past-date">${shortDate(item.service.date)}</span>
       <span class="duty-item-text"><span class="duty-title">${dutyName(item.duty)}</span><span class="sr-only">, ${whenLine(item.service)}, served</span></span>
@@ -506,7 +483,7 @@ function waiting(duties) {
 
 const mineIn = (current, within) => dutiesOf(ui.me, data.services.filter(service => isCurrent(service) === current && within(service)));
 
-/* The My Duty tab (schedule/calendar.js), within the dates from..to: on the week or month that
+/* The My Duty tab (schedule/calendar.js), within the dates from..to: on the month that
    holds today, what is waiting; the duty cards, then the ones served; then
    the member's past change requests, the changes since their last visit,
    recent updates and the availability link. `empty` stands in for a list
@@ -605,18 +582,10 @@ defineActions({
     run: el => goTo('songs', { service: el.dataset.service })
   },
   'request-open': el => {
-    ui.requestDraft = { owner: ui.me, key: el.dataset.key, note: '', reason: '', busy: false };
+    ui.requestDraft = { owner: ui.me, key: el.dataset.key, note: '', busy: false };
     redraw();
   },
   'request-cancel': () => { if (!ui.requestDraft?.busy) closeDraft(); },
-  'request-reason': el => {
-    const draft = ui.requestDraft;
-    if (!draft || draft.busy) return;
-    draft.reason = draft.reason === el.dataset.reason ? '' : el.dataset.reason;
-    draft.note = withReason(draft.note, draft.reason);
-    redraw();
-    if (draft.reason === 'Other') document.getElementById('request-note')?.focus();
-  },
   'request-note': el => { if (ui.requestDraft) ui.requestDraft.note = el.value; },
   'request-send': {
     allowed: form => {

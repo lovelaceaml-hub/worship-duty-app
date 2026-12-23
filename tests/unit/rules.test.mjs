@@ -19,7 +19,7 @@ test('one duty each in a service; Thanks or Closing Prayer with one usher duty i
   ['Prayer of Thanks', 'Closing Prayer'].forEach(prayer => {
     ['Usher Door', 'Usher Front', 'Usher Back', 'Usher #1', 'Usher #2'].forEach(usher => {
       assert.deepEqual(flagged({ [prayer]: 'B. Adam', [usher]: 'B. Adam' }), [], prayer + ' with ' + usher);
-      assert.deepEqual(flagged({ Sermon: 'E. Simon', [usher]: 'E. Simon' }), [['Sermon', usher]], 'Opening Prayer is never paired: ' + usher);
+      assert.deepEqual(flagged({ Sermon: 'E. Silvan', [usher]: 'E. Silvan' }), [['Sermon', usher]], 'Opening Prayer is never paired: ' + usher);
     });
   });
   assert.deepEqual(flagged({ 'Closing Prayer': 'B. Adam', 'Lobby Security': 'B. Adam' }), [['Closing Prayer', 'Lobby Security']], 'Lobby Security is not an usher duty here');
@@ -32,9 +32,9 @@ test('one duty each in a service; Thanks or Closing Prayer with one usher duty i
 });
 
 test('who may take one more duty in a service', () => {
-  const assignments = { 'Closing Prayer': 'B. Adam', 'Usher #1': 'B. Eli', Presider: 'E. Joseph', Sermon: 'E. Simon' };
+  const assignments = { 'Closing Prayer': 'B. Adam', 'Usher #1': 'B. Eli', Presider: 'E. Joseph', Sermon: 'E. Silvan' };
   assert.equal(canAlsoServe(assignments, 'B. Adam', 'Usher #2'), true, 'praying, so may usher');
-  assert.equal(canAlsoServe(assignments, 'E. Simon', 'Usher #2'), false, 'whoever gives the Opening Prayer does nothing else');
+  assert.equal(canAlsoServe(assignments, 'E. Silvan', 'Usher #2'), false, 'whoever gives the Opening Prayer does nothing else');
   assert.equal(canAlsoServe(assignments, 'B. Adam', 'Lobby Security'), false);
   assert.equal(canAlsoServe(assignments, 'B. Eli', 'Closing Prayer'), true, 'ushering, so may pray');
   assert.equal(canAlsoServe(assignments, 'E. Joseph', 'Usher #2'), false, 'the Presider does not usher too');
@@ -44,7 +44,7 @@ test('who may take one more duty in a service', () => {
   assert.equal(canAlsoServe(assignments, '', 'Usher Door'), true);
   assert.equal(prayerOf(assignments, 'B. Adam'), 'Closing Prayer');
   assert.equal(prayerOf(assignments, 'B. Eli'), '');
-  assert.equal(prayerOf(assignments, 'E. Simon'), '', 'the Opening Prayer is not one of the prayers that pair');
+  assert.equal(prayerOf(assignments, 'E. Silvan'), '', 'the Opening Prayer is not one of the prayers that pair');
   assert.deepEqual(otherDuties(assignments, 'B. Adam', 'Usher #2'), ['Closing Prayer']);
 });
 
@@ -74,7 +74,7 @@ test('the browser and the server allow the same duties together, for every pair 
   [{}, { dutyDefaults: {} }, { dutyDefaults: { Sermon: '' } }, { dutyDefaults: { Sermon: ' P. Paul ' } }].forEach(settings => {
     assert.equal(permissions.dutyDefault(settings, 'Sermon'), dutyDefault(settings, 'Sermon'));
   });
-  assert.equal(dutyDefault({}, 'Sermon'), 'E. Simon', 'the overseer until a leader changes it');
+  assert.equal(dutyDefault({}, 'Sermon'), '', 'no one until a leader chooses');
 });
 
 test('a double duty marked OK stays OK only while the duties stay the same', () => {

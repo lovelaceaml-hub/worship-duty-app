@@ -4,27 +4,17 @@
 import { html } from '../html.js';
 import { ui } from '../store.js';
 import { newerRelease } from '../release.js';
+import { loadPlannerAssets } from '../presider/assets.js';
 import { sheepLoading } from '../ui/sheep-art.js';
 
 let planner = null, loading = null;
-
-function load(tag) {
-  return new Promise((resolve, reject) => {
-    tag.onload = resolve;
-    tag.onerror = () => reject(new Error('Could not load ' + (tag.src || tag.href)));
-    document.head.appendChild(tag);
-  });
-}
 
 function loadPlanner() {
   if (planner) return Promise.resolve(planner);
   if (!loading) {
     loading = newerRelease().then(newer => {
       if (newer) throw Object.assign(new Error('A newer release is live.'), { updated: true });
-      const css = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: 'styles/presider.css?v=DEV' });
-      const songs = Object.assign(document.createElement('script'), { src: 'song-seed.js?v=DEV' });
-      const lib = Object.assign(document.createElement('script'), { src: 'song-lib.js?v=DEV' });
-      return Promise.all([load(css), load(songs), load(lib)]);
+      return loadPlannerAssets();
     })
       .then(() => import('../presider/index.js'))
       .then(module => { planner = module; return module; })

@@ -6,13 +6,13 @@
    later change, from here or from Signal, moves updatedAt ahead of it. */
 import { fb } from '../firebase.js';
 import { draftOnly } from '../preview.js';
-import { data, ui, session, onMemberChange } from '../store.js';
+import { data, ui, session, memberSignal, onMemberChange } from '../store.js';
 import { renderSoon } from '../render.js';
 import { notice } from '../ui/banners.js';
 import { planner } from './state.js';
 import { canEdit, canManageSongs } from './access.js';
 import { serviceId, isUpcoming, isInProgress, byStart } from '../lib/services.js';
-import { todayISO } from '../lib/dates.js';
+import { isCalendarDate, todayISO } from '../lib/dates.js';
 
 export function getSetlist(id) {
   if (draftOnly) {
@@ -30,19 +30,16 @@ const lib = () => window.SongLib;
 /* Lists made on this device that the next snapshot may not include yet. */
 const pending = {};
 const creating = {};
-let memberGeneration = 0;
-const captureOwner = () => ({ generation: memberGeneration, uid: session.user?.uid });
-const ownsCurrentSession = owner => !!owner.uid && owner.generation === memberGeneration && owner.uid === session.user?.uid;
+const captureOwner = () => ({ signal: memberSignal(), uid: session.user?.uid });
+const ownsCurrentSession = owner => !!owner.uid && !owner.signal.aborted && owner.uid === session.user?.uid;
 let listenGeneration = 0;
 
 onMemberChange(() => {
-  memberGeneration += 1;
   listenGeneration += 1;
   stopListening.forEach(stop => stop());
   stopListening = [];
   planner.listening = false;
   planner.setlists = {};
-  data.setlists = {};
   planner.stats = {};
   planner.loaded = { setlists: false, stats: false };
   planner.drafts = { setlists: {} };
@@ -67,6 +64,7 @@ export function listen() {
   const stopped = message => error => {
     if (generation !== listenGeneration) return;
     console.warn(message, error);
+    listenGeneration += 1;
     stopListening.forEach(stop => stop());
     stopListening = [];
     planner.listening = false;
@@ -298,10 +296,7 @@ export async function addPastDate(songId, date) {
 }
 
 function validPastDate(value) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || value > todayISO()) return false;
-  const [year, month, day] = value.split('-').map(Number);
-  const date = new Date(Date.UTC(year, month - 1, day));
-  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+  return isCalendarDate(value) && value <= todayISO();
 }
 
 export async function removePastEntry(songId, service) {

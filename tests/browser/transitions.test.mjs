@@ -5,7 +5,7 @@
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
-import { startServer, launch, unlock, signIn, tab, section, PHONE, TODAY, NOW } from './harness.mjs';
+import { startServer, launch, unlock, signIn, tab, PHONE, TODAY, NOW } from './harness.mjs';
 
 const SHOTS = process.env.WDS_SHOTS || '';
 let server, browser;
@@ -13,7 +13,7 @@ before(async () => { server = await startServer('.'); browser = await launch(); 
 after(async () => { await browser?.close(); server?.stop(); });
 
 /* A touch phone with motion on (the harness pages use Reduce Motion). */
-async function phone(member, { scheduleView = 'week', reducedMotion = 'no-preference' } = {}) {
+async function phone(member, { scheduleView = 'month', reducedMotion = 'no-preference' } = {}) {
   const context = await browser.newContext({ viewport: PHONE, hasTouch: true, timezoneId: 'America/Los_Angeles', reducedMotion, serviceWorkers: 'block' });
   await context.addInitScript(view => {
     try {
@@ -60,10 +60,10 @@ async function shot(page, name) {
   await page.screenshot({ path: SHOTS + '/' + name + '.png' });
 }
 
-test('a week card morphs into the service page title with a view transition', async () => {
+test('a day card morphs into the service page title with a view transition', async () => {
   const { context, page, errors } = await phone('B. Adam');
   await page.locator('#view .sch-card').first().waitFor();
-  await shot(page, '1-week');
+  await shot(page, '1-month');
   const key = await page.locator('#view .sch-card').first().getAttribute('data-vt');
   assert.match(key, /^service-/);
   const supported = await page.evaluate(() => typeof document.startViewTransition === 'function');

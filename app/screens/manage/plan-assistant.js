@@ -18,7 +18,7 @@ import { atService } from './plan-cell.js';
 import { draftEmptyDuties, selectDraftScope } from './plan-fill.js';
 import { currentScope, departmentsShown, serviceById } from './scope.js';
 import { googleSheetFromUrl, SpreadsheetImportError } from '../../services/spreadsheet.js';
-import { attachmentPanel, bindAttachmentEvents, createAttachmentActions, xlsxPicker } from './plan-assistant-attachments.js';
+import { arrow, attachmentPanel, bindAttachmentEvents, createAttachmentActions, xlsxPicker } from './plan-assistant-attachments.js';
 import { prepareSongImportReview } from '../../presider/import-review.js';
 import { draftOnly } from '../../preview.js';
 import { sendRequest } from '../../services/requests.js';
@@ -41,7 +41,6 @@ const emptyState = scope => ({ scope, busy: '', error: '', announcement: '', que
 let state = null;
 let previous = null;
 
-const arrow = html`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M5 12h13m-5-5 5 5-5 5" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 /* The chevron on suggestion rows, and the header's menu, close and send icons. */
 const chevron = html`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="m9 6 6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const menuIcon = html`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M4 8h16M4 16h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`;
@@ -83,31 +82,103 @@ export function syncPlanAssistant(inApp) {
   if (dialog()?.open && (!inApp || !active(state))) close(false);
 }
 
-/* On a phone the keyboard shrinks the visible area but not the layout, so
-   fit the sheet to what is visible while the keyboard is up. */
+/* On a phone the keyboard shrinks the visible area but not the layout, and
+   iOS pans what is visible to keep the text box in view. While the keyboard
+   is up the sheet fills exactly the visible area (top and height from
+   visualViewport), so the composer sits on the keyboard and nothing jumps.
+   Anthony, 2026-12-19: "The screen gets all messed up when I try to message
+   assistant". */
 function fitToViewport() {
   const sheet = dialog();
   const view = window.visualViewport;
   if (!sheet?.open || !view) return;
-  const hidden = window.innerHeight - view.height - view.offsetTop;
-  const keyboard = hidden > 80 && matchMedia('(max-width: 640px)').matches;
+  const keyboard = window.innerHeight - view.height > 120 && matchMedia('(max-width: 640px)').matches;
   sheet.classList.toggle('assistant-keyboard', keyboard);
   if (keyboard) {
-    sheet.style.setProperty('--assistant-top', Math.max(8, view.offsetTop + 8) + 'px');
-    sheet.style.setProperty('--assistant-bottom', Math.max(8, hidden + 8) + 'px');
+    sheet.style.setProperty('--assistant-top', Math.round(view.offsetTop + 6) + 'px');
+    sheet.style.setProperty('--assistant-height', Math.round(Math.max(180, view.height - 12)) + 'px');
   }
   sheet.scrollTop = 0;
+}
+/* The page behind Little never scrolls while Little is open (iOS would
+   otherwise scroll it to "show" the focused box, and a drag in the gaps
+   would move it). The scroll position comes back when Little closes. */
+let lockedAt = null;
+function lockPage(on) {
+  const body = document.body;
+  if (on && lockedAt === null && phoneSheet()) {
+    lockedAt = window.scrollY;
+    Object.assign(body.style, { position: 'fixed', top: -lockedAt + 'px', left: '0', right: '0' });
+  } else if (!on && lockedAt !== null) {
+    Object.assign(body.style, { position: '', top: '', left: '', right: '' });
+    window.scrollTo({ top: lockedAt, behavior: 'instant' });
+    lockedAt = null;
+  }
+}
+let refit = 0;
+function refitSoon() {
+  clearTimeout(refit);
+  fitToViewport();
+  refit = setTimeout(fitToViewport, 350);
 }
 function watchViewport(on) {
   const view = window.visualViewport;
   if (!view) return;
   view[on ? 'addEventListener' : 'removeEventListener']('resize', fitToViewport);
   view[on ? 'addEventListener' : 'removeEventListener']('scroll', fitToViewport);
+  document[on ? 'addEventListener' : 'removeEventListener']('focusin', refitSoon);
+  document[on ? 'addEventListener' : 'removeEventListener']('focusout', refitSoon);
+}
+
+/* A phone sheet puts Little away with a tap on the dimmed page above it or a
+   drag of its header down past a third of the way (or a quick flick). */
+const phoneSheet = () => matchMedia('(max-width: 640px)').matches;
+const outside = (sheet, event) => {
+  const box = sheet.getBoundingClientRect();
+  return event.clientY < box.top || event.clientY > box.bottom || event.clientX < box.left || event.clientX > box.right;
+};
+let backdropDown = false, drag = null, swallowClick = false;
+function bindDismissGestures(sheet) {
+  sheet.onpointerdown = event => {
+    swallowClick = false;
+    backdropDown = event.target === sheet && outside(sheet, event);
+    if (!phoneSheet() || sheet.classList.contains('assistant-keyboard') || !event.isPrimary) return;
+    if (!event.target.closest('.assistant-header') || state?.topics) return;
+    drag = { id: event.pointerId, y: event.clientY, t: performance.now(), dy: 0 };
+  };
+  sheet.onpointermove = event => {
+    if (!drag || event.pointerId !== drag.id) return;
+    drag.dy = Math.max(0, event.clientY - drag.y);
+    if (drag.dy > 8) {
+      sheet.classList.add('assistant-dragging');
+      sheet.style.translate = '0 ' + drag.dy + 'px';
+    }
+  };
+  const end = event => {
+    if (!drag || event.pointerId !== drag.id) return;
+    const { dy, t } = drag;
+    drag = null;
+    sheet.classList.remove('assistant-dragging');
+    if (dy <= 8) { sheet.style.translate = ''; return; }
+    swallowClick = true;
+    const fast = dy / Math.max(1, performance.now() - t) > 0.6 && dy > 40;
+    if (event.type === 'pointerup' && (fast || dy > sheet.getBoundingClientRect().height / 3)) {
+      sheet.style.translate = '';
+      close();
+      return;
+    }
+    sheet.classList.add('assistant-settle');
+    sheet.style.translate = '';
+    setTimeout(() => sheet.classList.remove('assistant-settle'), 260);
+  };
+  sheet.onpointerup = end;
+  sheet.onpointercancel = end;
 }
 
 function close(refocus = true) {
   const sheet = dialog();
   watchViewport(false);
+  lockPage(false);
   sheet?.classList.remove('assistant-keyboard');
   previous = refocus && state ? { ...state, pending: '', busy: '', error: '' } : null;
   state = null;
@@ -137,10 +208,15 @@ export function openPlanAssistant() {
   sheet.showModal();
   markAlertsSeen();
   watchViewport(true);
+  lockPage(true);
   fitToViewport();
   sheet.onscroll = () => { if (sheet.scrollTop) sheet.scrollTop = 0; };
   bindAttachmentEvents(sheet, { ready, importFiles });
+  bindDismissGestures(sheet);
   sheet.onclick = event => {
+    if (swallowClick) { event.preventDefault(); event.stopPropagation(); swallowClick = false; return; }
+    // A tap on the dimmed page around the sheet closes Little.
+    if (backdropDown && event.target === sheet && outside(sheet, event)) { backdropDown = false; close(); return; }
     // Picking a topic or an earlier chat closes the topics sheet; the
     // action itself then runs as usual.
     if (state?.topics && event.target.closest('.assistant-topics [data-act]:not([data-act="assistant-topics"])')) setTopics(false);
@@ -673,7 +749,7 @@ async function perform(result) {
     if (openRequestFor(data.requests, data.services, action.serviceId, action.duty, ui.me)) return { text: 'You already have a request waiting for ' + label + '.' };
     if (draftOnly) return { text: 'This is a draft preview, so the request was not sent.' };
     return await sendRequest(service, action.duty, action.note)
-      ? { text: 'Sent. Your leader will see your request for ' + label + '. You can follow it on the Schedule, in My Duty.' }
+      ? { text: 'Sent. Your leader will see your request for ' + label + '. You can follow it in My Duty.' }
       : { text: 'The request for ' + label + ' was not sent. Check your connection and tap Yes again.', retry: true };
   }
   if (action.type === 'feedback') {

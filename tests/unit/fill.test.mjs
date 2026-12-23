@@ -149,32 +149,32 @@ test('when no one is free, Fill moves its own picks to fill the duty, even both 
 
 test('Opening Prayer goes to its default in every mode, and the default gets no other duty', () => {
   const rosters = {
-    Worship: [profile('Worship', 'E. Simon', ['Presider', 'Sermon', 'Closing Prayer']), profile('Worship', 'B. Adam', ['Sermon', 'Closing Prayer']),
+    Worship: [profile('Worship', 'E. Silvan', ['Presider', 'Sermon', 'Closing Prayer']), profile('Worship', 'B. Adam', ['Sermon', 'Closing Prayer']),
       profile('Worship', 'E. Joseph', ['Presider'])],
-    'Usher Brothers': [profile('Usher Brothers', 'E. Simon', ['Usher #1']), profile('Usher Brothers', 'B. Cal', ['Usher #1'])]
+    'Usher Brothers': [profile('Usher Brothers', 'E. Silvan', ['Usher #1']), profile('Usher Brothers', 'B. Cal', ['Usher #1'])]
   };
-  // Adam is fairer than Simon for the Opening Prayer, and in Rotation it is his turn; Simon gets it anyway.
-  // Simon would be fairest for Presider and Usher #1, but the default gets no other duty.
-  const stats = { 'E. Simon': { past8: 2, upcoming: 0, last: '2026-09-29' }, 'E. Joseph': { past8: 9, upcoming: 9 }, 'B. Cal': { past8: 9, upcoming: 9 } };
-  const history = [service('2026-09-29', 'Evening', { Sermon: 'E. Simon' }, 'Third Day')];
+  // Adam is fairer than Silvan for the Opening Prayer, and in Rotation it is his turn; Silvan gets it anyway.
+  // Silvan would be fairest for Presider and Usher #1, but the default gets no other duty.
+  const stats = { 'E. Silvan': { past8: 2, upcoming: 0, last: '2026-09-29' }, 'E. Joseph': { past8: 9, upcoming: 9 }, 'B. Cal': { past8: 9, upcoming: 9 } };
+  const history = [service('2026-09-29', 'Evening', { Sermon: 'E. Silvan' }, 'Third Day')];
   const services = [service('2026-10-03'), service('2026-10-03', 'Evening'), service('2026-10-06', 'Evening', {}, 'Third Day')];
   for (const mode of ['pattern', 'auto', 'rotation', 'random']) {
     const result = fill(services, ['Presider', 'Sermon', 'Closing Prayer', 'Usher #1'], rostersFor(rosters), stats,
-      { mode, history, random: () => 0, defaults: { Sermon: 'E. Simon' } });
+      { mode, history, random: () => 0, defaults: { Sermon: 'E. Silvan' } });
     const given = picks(result).map(([id, duty, name]) => id.slice(5) + ' ' + duty + ': ' + name);
-    assert.deepEqual(given, ['10-03_morning Presider: E. Joseph', '10-03_morning Sermon: E. Simon', '10-03_morning Closing Prayer: B. Adam', '10-03_morning Usher #1: B. Cal',
-      '10-03_evening Presider: E. Joseph', '10-03_evening Sermon: E. Simon', '10-03_evening Closing Prayer: B. Adam', '10-03_evening Usher #1: B. Cal',
-      '10-06_evening Presider: E. Joseph', '10-06_evening Sermon: E. Simon', '10-06_evening Closing Prayer: B. Adam', '10-06_evening Usher #1: B. Cal'], mode);
+    assert.deepEqual(given, ['10-03_morning Presider: E. Joseph', '10-03_morning Sermon: E. Silvan', '10-03_morning Closing Prayer: B. Adam', '10-03_morning Usher #1: B. Cal',
+      '10-03_evening Presider: E. Joseph', '10-03_evening Sermon: E. Silvan', '10-03_evening Closing Prayer: B. Adam', '10-03_evening Usher #1: B. Cal',
+      '10-06_evening Presider: E. Joseph', '10-06_evening Sermon: E. Silvan', '10-06_evening Closing Prayer: B. Adam', '10-06_evening Usher #1: B. Cal'], mode);
   }
-  // Another preacher gives the Opening Prayer there (put on by hand): Simon is still given nothing else.
-  const guest = fill([service('2026-10-10', 'Morning', { Sermon: 'P. Paul' })], ['Presider', 'Usher #1'], rostersFor(rosters), stats, { defaults: { Sermon: 'E. Simon' } });
+  // Another preacher gives the Opening Prayer there (put on by hand): Silvan is still given nothing else.
+  const guest = fill([service('2026-10-10', 'Morning', { Sermon: 'P. Paul' })], ['Presider', 'Usher #1'], rostersFor(rosters), stats, { defaults: { Sermon: 'E. Silvan' } });
   assert.deepEqual(names(guest), ['E. Joseph', 'B. Cal']);
 });
 
 test('when the default cannot give the Opening Prayer, it stays empty for the leader to fill by hand', () => {
-  const rosters = { Worship: [profile('Worship', 'E. Simon', ['Sermon'], away(['2026-10-10'])), profile('Worship', 'B. Adam', ['Sermon'])] };
-  const result = fill([service('2026-10-03'), service('2026-10-10')], ['Sermon'], rostersFor(rosters), {}, { defaults: { Sermon: 'E. Simon' } });
-  assert.deepEqual(picks(result), [['2026-10-03_morning', 'Sermon', 'E. Simon']]);
+  const rosters = { Worship: [profile('Worship', 'E. Silvan', ['Sermon'], away(['2026-10-10'])), profile('Worship', 'B. Adam', ['Sermon'])] };
+  const result = fill([service('2026-10-03'), service('2026-10-10')], ['Sermon'], rostersFor(rosters), {}, { defaults: { Sermon: 'E. Silvan' } });
+  assert.deepEqual(picks(result), [['2026-10-03_morning', 'Sermon', 'E. Silvan']]);
   assert.deepEqual(result.unfilled, [{ serviceId: '2026-10-10_morning', duty: 'Sermon', reason: 'default' }], 'Adam is not given it');
   // A default who is not on the Worship list for it: nobody is given it.
   const missing = fill([service('2026-10-03')], ['Sermon'], rostersFor(rosters), {}, { defaults: { Sermon: 'P. Paul' } });
@@ -201,13 +201,13 @@ test('Rotation: someone already on later that month waits, and the Presider and 
   const services = [service('2026-10-03'), service('2026-10-10'), service('2026-10-17', 'Morning', { 'Usher Door': 'S. Ada' })];
   assert.deepEqual(names(fill(services, ['Usher Door'], () => sisters, {}, { mode: 'rotation', history: lastMonth })), ['S. Bea', 'S. Cora']);
 
-  const worship = [profile('Worship', 'E. Joseph', ['Presider', 'Sermon', 'Closing Prayer']), profile('Worship', 'E. Simon', ['Presider', 'Sermon']),
+  const worship = [profile('Worship', 'E. Joseph', ['Presider', 'Sermon', 'Closing Prayer']), profile('Worship', 'E. Silvan', ['Presider', 'Sermon']),
     profile('Worship', 'B. Adam', ['Sermon', 'Closing Prayer'])];
-  const history = [service('2026-09-26', 'Morning', { Presider: 'E. Joseph', Sermon: 'E. Simon', 'Closing Prayer': 'B. Adam' })];
+  const history = [service('2026-09-26', 'Morning', { Presider: 'E. Joseph', Sermon: 'E. Silvan', 'Closing Prayer': 'B. Adam' })];
   const result = fill([service('2026-10-03')], ['Presider', 'Sermon', 'Closing Prayer'], () => worship, {}, { mode: 'rotation', history });
-  // Simon gave the Opening Prayer last time but has not presided yet; Joseph presided. Adam's Closing Prayer
+  // Silvan gave the Opening Prayer last time but has not presided yet; Joseph presided. Adam's Closing Prayer
   // is not an Opening Prayer turn, so he gives the Opening Prayer, and Joseph, who has had no prayer turn, closes.
-  assert.deepEqual(picks(result).map(([, duty, name]) => duty + ': ' + name), ['Presider: E. Simon', 'Sermon: B. Adam', 'Closing Prayer: E. Joseph']);
+  assert.deepEqual(picks(result).map(([, duty, name]) => duty + ': ' + name), ['Presider: E. Silvan', 'Sermon: B. Adam', 'Closing Prayer: E. Joseph']);
 });
 
 test('Rotation: an usher duty matched to a prayer is not a turn', () => {

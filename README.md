@@ -6,19 +6,20 @@ answer requests, and keep their department rosters.
 
 Live at https://lv-zion-duties.web.app.
 
+The [approved design](DESIGN-LOCK.md) and [December 17 release record](docs/reviews/2026-12-17-compact-revision.md) cover the compact layouts, fictional-data reviewer and verification. Little floats by default. Drag it onto or away from the phone navigation bar, or choose **Settings → Calendar and help → Assistant position**.
+
 In **Manage → Departments → Add a member**, leaders can create a member in
 their department if a name search finds no exact match. Give the new member
 their temporary PIN privately. They choose a new PIN at first sign-in. Set the
 duties they can take before turning on scheduling for them.
 
-With **Swaps** on (Manage → Features; a switch that is off by default), a
-member can ask a named teammate in the same department to take a duty from My
-Duties, optionally for one of the teammate's duties in return. The teammate
-accepts or declines in My Duties, then a department leader approves or
-declines in Manage → Requests. Approval exchanges the duties through the same
-server write as any replacement (`resolveDutyAttention`), so the Sheet
-write-back and alerts follow. A swap is a `requests` document with
-`type: 'swap'` (`functions/swaps.js`, `app/services/swaps.js`).
+With **Swaps** enabled in Manage → Features (off by default), a member can open
+**My Duty** and ask a named teammate in the same department to take a duty
+or trade for one of theirs. The teammate accepts or declines in **My Duty**.
+A department leader then approves or declines in **Manage → Requests**.
+Approval uses the same server write as a replacement (`resolveDutyAttention`),
+so the Sheet and alerts follow. A swap is a `requests` document with
+`type: 'swap'` (`functions/swaps.js` and `app/services/swaps.js`).
 
 ## Quick links
 
@@ -46,13 +47,13 @@ Functions (Node 22), sign-in (member name and PIN), and push notifications.
 | `app/config/` | Departments and duties (with the names shown for older stored ones: "Sermon" shows as Opening Prayer, "Prayer of Thanks" as Thanks Prayer; the Sheet and database keep the old names), and the feature switches in Manage, Features. |
 | `app/lib/` | The rules, with no side effects: dates, services, availability, double duties, workload, Fill, requests, names. Unit tested. |
 | `app/services/` | Reads, writes and server calls: sign-in, requests, departments, notifications, feedback. |
-| `app/screens/` | One file per screen or Manage section. The Schedule is a week or month calendar with the chosen day's card under it. |
+| `app/screens/` | One file per screen or Manage section. Schedule uses a month calendar with the chosen day’s card beneath it. |
 | `app/ui/` | Pieces used on many screens: header, tabs, banners and toasts, cards. `replace.js` redraws a screen while keeping the member's place: focus, the caret, unsaved field values and scroll. |
 | `app/presider/` | The song planner: each service's prayers, Preparation Songs, Glory (and Thanks) and Choir song, and Copy for Signal. |
 | `styles/base.css` | The layout and structure of every screen. |
 | `styles/prism.css` | Prism, the app's look, drawn over `base.css`. It follows the device's dark mode. |
 | `permissions.js`, `permissions-data.js` | Who may do what: the rules, and the lists they read (departments, duties, default leaders). The server has identical copies in `functions/`; a test keeps them the same. |
-| `song-lib.js`, `song-seed.js` | Song counts and the song list. The Signal song ingest (the song-ingest repository) loads these two files from this folder, so keep them here and keep their behavior. It reads and writes `setlists` and `songStats` through the `songIngest` function with its own token (secret `SONG_INGEST_TOKEN`; the Mac's copy is the Keychain item `worship-duty-song-ingest`), so only signed-in members reach those collections directly. |
+| `song-lib.js`, `song-seed.js` | Song counts and the song list. The Signal song ingest (the song-ingest repository) loads these two files from this folder, so keep them here and keep their behavior. It reads and writes `setlists` and `songStats` through the `songIngest` function with its own token (secret `SONG_INGEST_TOKEN`; the Mac's copy is the Keychain item `worship-duty-song-ingest`), so the ingest runs independently of the browser rules for members. |
 | `functions/` | Cloud Functions. `index.js` only wires each one, through one `callable()` wrapper; the work is in modules by area (`accounts.js` sign-in and PINs, `notify.js` alerts, `schedule-projection.js`, `sheet-io.js`, `public-endpoints.js`, `replacements.js`, ...). Every refusal carries a reason code (`refusals.js`), which `app/lib/reasons.js` turns into plain words. |
 | `firestore.rules` | Database rules. They decide from the member's account document, as the server does. |
 | `scripts/` | Local server, build, release, and the functions deploy. |
@@ -137,7 +138,9 @@ npm run test:rules
 npm run test:browser
 ```
 
-- `check`: every module's imports and exports line up.
+- `check` verifies browser imports, exports and actions. It also checks
+  syntax and follows local CommonJS imports from `functions/index.js` to
+  find missing or unused server modules.
 - `test`: the rules in `app/lib/`, permissions, and that the Firestore rules
   know every document and duty the app writes.
 - `test:rules`: the Firestore rules themselves, on the Firestore emulator,
@@ -150,12 +153,40 @@ npm run test:browser
   change requests, assignments, the month plan and Fill, availability, invite
   links, feedback, the song planner, offline, keyboard focus,
   and the built files (`tests/browser/*.test.mjs`).
-- `npm run screenshots -- --out /tmp/shots` saves every screen.
 
-GitHub runs `check` and `build` on every push to `main` and every pull request.
+The unit tests also build a writable profile and install its service worker
+against a local copy of every Hosting file. The test fails if the worker
+misses any shipped dependency. The release guard runs against clean source
+fixtures. A checkout containing local Functions configuration still fails
+the real release guard by design.
+
+See [the design lock](DESIGN-LOCK.md) for the approval and revision process.
+The [page-by-page design review](docs/reviews/2026-12-15-design-review.md)
+uses fictional data. Switch between Detailed and Mobile at any width,
+compare live pages or the original gallery, and sync decisions and pinned changes privately. The reserved `design/compact-controls` branch name skips automatic Hosting previews
+because the normal branch preview connects to real member records.
+
+To compare the same fake records on a phone and a desktop, run both
+walkthroughs. Each covers 39 screen states including Tasks, Help, View as
+and Your serving.
+
+```bash
+npm run screenshots -- --out /tmp/shots/light
+npm run screenshots -- --out /tmp/shots/dark --dark
+```
+
+Use `--viewport phone` or `--viewport desktop` to limit the device size.
+Use `--only tasks` to save just the matching screenshots. For a stamped
+build, add `--root dist`. The harness serves the files with fake Firebase.
+The [layout tests](tests/browser/design-consistency.test.mjs) also check
+narrow screens, enlarged text, keyboard focus and the tablet breakpoint.
+
+GitHub runs `check`, `build` and the fast tests (`npm test` and
+`npm run test:functions`) on every push to `main` and every pull request.
 Dependabot pull requests also get focused dependency compatibility checks.
-The four full test suites run when **Tests** is started by hand with
-`full_suite_approved` ticked, which needs Anthony's approval for that run.
+The two slow suites (rules on the emulator, browser flows) run when **Tests**
+is started by hand with `full_suite_approved` ticked, which needs Anthony's
+approval for that run.
 The run summary reports which checks ran.
 
 ## Release
@@ -166,11 +197,15 @@ rules) each have their own button; the Mac commands below stay as a fallback.
 **From GitHub** (also works from a cloud session):
 
 - App changes pushed to a working branch get a seven-day preview link in the Actions run summary. Previews use real Firebase sign-in and data, so inspect them read-only. Planner assignment proposals are browser drafts and clear on reload. Dependency-bot branches and documentation-only pushes skip preview deployment.
+- After a branch is merged, retire its preview when review is complete.
+  See [preview and branch cleanup](docs/reviews/2026-12-15-duty-integrity.md#preview-and-branch-cleanup)
+  for the branch mapping and checks to protect active work.
 - To go live, run **Firebase release** on `main`
   (https://github.com/lovelaceaml-hub/worship-duty-app/actions/workflows/firebase-release.yml).
-  It runs the module check first, and the unit and browser tests too when
-  `full_suite_approved` is ticked (the Functions and emulator rules tests
-  belong to the backend release, under the same tick), publishes, then checks
+  It runs the module check and the fast tests (unit, rules and Cloud Functions)
+  first, every time, and the browser tests too when `full_suite_approved` is
+  ticked (the emulator rules tests belong to the backend release, under the
+  same tick), publishes, then checks
   that the calendar feed still answers. Tick "maintenance" to show the "being updated" screen, and
   release again without it to end it.
 - `.github/scripts/deploy-guard.sh` lets these workflows run only the pinned
@@ -183,9 +218,9 @@ rules) each have their own button; the Mac commands below stay as a fallback.
   rules)** on `main`, only when Anthony says to release. `functions` is
   `NONE`, `ALL`, or names separated by commas (only names in
   `.github/functions-pinned.txt`); tick `rules` for `firestore.rules`; type
-  `RELEASE` in `confirm`. It runs `npm run check` first (and `npm test`,
-  `npm run test:functions` and the rules emulator tests when
-  `full_suite_approved` is ticked), then deploys
+  `RELEASE` in `confirm`. It runs `npm run check`, `npm test` and
+  `npm run test:functions` first, every time (and the rules emulator tests
+  when `full_suite_approved` is ticked), then deploys
   through `scripts/deploy-functions.mjs` behind the npx guard. There is no key:
   Google (Workload Identity Federation) gives a short-lived token only to that
   workflow file, started by hand, on `main`. A run with `functions=NONE` and
@@ -275,9 +310,8 @@ suggestion lists and comes last in full ones; a leader still gives them a duty
 by hand.
 
 Opening Prayer is given by whoever delivers the sermon. Fill always gives it
-to its default, the church overseer (E. Simon) unless a Worship leader or an
-administrator chooses someone else, or no default, in Manage, Departments,
-Worship. When the default cannot take it, it stays empty, outlined, for the
+to its default, the member a Worship leader or an administrator chose in
+Manage, Departments, Worship (app/settings `dutyDefaults`), or no one. When the default cannot take it, it stays empty, outlined, for the
 leader to fill by hand; another preacher is always put on by hand. Fill never
 gives the default any other duty. New services, added by hand or by the
 yearly batch, start with the default on Opening Prayer.
@@ -340,9 +374,11 @@ on every pair and three of duties.
 
 ## Change requests and flagged duties
 
-- A member asks for a change from My Duties. The duty then says "Asked. You
-  stay on this duty until your leader answers.", and the member can withdraw
-  the request while it waits. A member can ask only about their own duty.
+- In **My Duty**, open the duty card, or swipe left on a phone.
+  Choose **Can't make it**, add an optional note and
+  select **Send request**. The card shows **Request sent** and **Withdraw**.
+  You remain assigned until a leader answers. You can only request a
+  change for yourself.
 - The department's leaders answer in Manage, Requests: give the duty to
   someone (suggested people first, then everyone who can take it), leave it
   open, or decline (the member stays on). The button says what Approve does.
@@ -386,7 +422,7 @@ Sanctuary #1 and #2. It plans, fills and takes requests like every other
 department. A member whose only department is Children's Teachers (no other
 department list and no other duty in the schedule) sees only Children's
 Teachers duties: the Schedule has no department filter for them, a search
-finds only that department, and "Who else is serving" on My Duties lists only
+finds only that department, and "Who else is serving" on My Duty lists only
 it. Anyone who also serves in another department, and every leader, song
 editor and administrator, sees everything (`onlyDepartment()` in
 `app/services/access.js`; `SEPARATE_DEPARTMENTS` in `app/config/duties.js`).
@@ -437,7 +473,7 @@ everywhere: member list, services, departments, leaders, song lists,
 requests and department profiles, and adds the old spelling to
 `app/nameMap` so a Sheet import maps it too. The member keeps their sign-in
 and PIN, and no duty alerts go out. When the correct name is already a
-member, the two become one. Names shown without a title ("Bridgette") are
+member, the two become one. Names shown without a title ("Briseis") are
 shown as written, never split into "B. ridgette".
 
 Every November 1 the server adds the regular services from December 1
@@ -469,6 +505,13 @@ Sheet's own script copies them into "Raw Data".
   write that fails is tried again at the next import, for the cells it was
   for only, so a cell changed in the Sheet meanwhile is kept. A new row goes
   in with its values in one step, so a failure never leaves an empty row.
+  Edits and retries use the same last matching row within the Entry tab as
+  the import. A deletion waits if several rows match. Remove duplicate
+  rows in the Sheet before retrying. Repeated recognized column headings
+  must also be resolved before the app can identify the correct column.
+- If a service changes during an import, the app keeps the newer record
+  and retries on the next check. Manage reports saved services, failed
+  writes and warnings separately. A warning can cover many rows.
 - Live since 2026-10-02: the Sheet's link is set in Manage, Data and
   **Write changes to the Sheet** is on, so the app writes into the
   "2026 Entry" tab and imports from it.
@@ -515,6 +558,11 @@ Sheet's own script copies them into "Raw Data".
 - Everything else lives in Firestore: `schedule`, `app/*` (settings, members,
   leaders), `requests`, `departments/*/members` (rosters and availability),
   `setlists` and `songStats` (songs), and `feedback`.
+- The rules in this checkout allow signed-in members to read song lists
+  and counts. A presider can edit the planned list for a service currently
+  assigned to them. Administrators and song editors can plan other dates
+  and correct history. Once a list is marked sung, the app preserves that
+  list. The automatic recorder and Signal ingest use server access.
 - Server jobs on a timer: duty reminders every hour, the Sheet import every
   10 minutes, every 30 minutes the songs of each confirmed list are counted as
   sung once 3 hours have passed since its service started (a list planned

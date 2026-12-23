@@ -18,19 +18,19 @@ const refused = (code, reason) => error => {
 
 test('after a name fix the member is added under the new name, not the old account', async () => {
   const db = memoryDb({
-    'app/members': { list: ['S. Bridgette', 'S. Leah'] },
-    'app/nameMap': { map: { Bridgette: 'S. Bridgette' } },
-    'accounts/Bridgette': { memberName: 'Bridgette', active: false, renamedTo: 'S. Bridgette' },
-    'accounts/S. Bridgette': { memberName: 'S. Bridgette', authUid: 'member:Bridgette', active: true, renamedFrom: 'Bridgette' }
+    'app/members': { list: ['S. Briseis', 'S. Leah'] },
+    'app/nameMap': { map: { Briseis: 'S. Briseis' } },
+    'accounts/Briseis': { memberName: 'Briseis', active: false, renamedTo: 'S. Briseis' },
+    'accounts/S. Briseis': { memberName: 'S. Briseis', authUid: 'member:Briseis', active: true, renamedFrom: 'Briseis' }
   });
   const handlers = createDepartmentHandlers({ db, now: () => 5 });
   const result = await handlers.createDepartmentProfile({ auth: grace, data: {
-    departmentId: 'Usher Sisters', memberUid: 'member:Bridgette', memberName: 'S. Bridgette', eligibleDuties: ['Usher Door']
+    departmentId: 'Usher Sisters', memberUid: 'member:Briseis', memberName: 'S. Briseis', eligibleDuties: ['Usher Door']
   } });
-  assert.equal(result.profile.memberName, 'S. Bridgette');
-  assert.equal(db.store.get('departments/Usher Sisters/members/member:Bridgette').memberName, 'S. Bridgette');
+  assert.equal(result.profile.memberName, 'S. Briseis');
+  assert.equal(db.store.get('departments/Usher Sisters/members/member:Briseis').memberName, 'S. Briseis');
   await assert.rejects(handlers.createDepartmentProfile({ auth: grace, data: {
-    departmentId: 'Usher Sisters', memberUid: 'member:Bridgette', memberName: 'S. Bridgette'
+    departmentId: 'Usher Sisters', memberUid: 'member:Briseis', memberName: 'S. Briseis'
   } }), refused('already-exists', 'profile-exists'));
 });
 

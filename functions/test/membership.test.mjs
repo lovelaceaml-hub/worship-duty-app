@@ -27,7 +27,7 @@ const refused = (code, reason) => error => {
 
 function setup(extra = {}) {
   const db = memoryDb(Object.assign({
-    'app/members': { list: ['S. Grace', 'S. Leah', 'S. Leanne', 'Bridgette'] },
+    'app/members': { list: ['S. Grace', 'S. Leah', 'S. Leanne', 'Briseis'] },
     'accounts/S. Grace': account('S. Grace'),
     'accounts/S. Leah': account('S. Leah'),
     'accounts/S. Lea': account('S. Lea', { active: false, renamedTo: 'S. Leah' }),
@@ -91,8 +91,10 @@ test('a department leader can create one ordinary member and matching roster pro
   await assert.rejects(create('S. Hazel', 'Usher Sisters', signedIn('S. Leah')), refused('permission-denied', 'cross-department'));
   await assert.rejects(create('s. LEAH'), refused('already-exists', 'member-name-exists'));
   await assert.rejects(create('S. Lea'), refused('already-exists', 'member-name-exists'));
-  await assert.rejects(create('B. Anthony'), refused('already-exists', 'member-name-exists'));
-  db.store.set('app/leaderConfig', { departmentLeaders: { 'Usher Sisters': ['S. Reserved'] } });
+  db.store.set('app/nameMap', { map: { 'B. Ansel L': 'B. Ansel' } });
+  await assert.rejects(create('B. Ansel'), refused('already-exists', 'member-name-exists'));
+  db.store.set('app/leaderConfig', { admin: ['B. Head'], departmentLeaders: { 'Usher Sisters': ['S. Reserved'] } });
+  await assert.rejects(create('B. Head'), refused('permission-denied', 'member-name-reserved'));
   await assert.rejects(create('S. Reserved'), refused('permission-denied', 'member-name-reserved'));
   const attempts = await Promise.allSettled([create(' S.  Hazel '), create('s. hazel')]);
   assert.equal(attempts.filter(result => result.status === 'fulfilled').length, 1);

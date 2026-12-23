@@ -6,16 +6,14 @@
  * This module deliberately has no DOM, Firebase, localStorage, or network
  * dependency.  The browser and Node consumers use the same API and the same
  * default duty map.  Identities are supplied by the caller's authorization
- * config or verified auth claims. Privileged names only appear in the default
- * role configuration, never in permission branches.
+ * config or verified auth claims. No name appears in this code.
  */
 
 /* The lists the rules below read: departments and their duties, the duties
-   that pair, the default member per duty and the default leaders. They live
-   in permissions-data.js, loaded before this file in the browser. */
+   that pair and the duties with a default member. They live in
+   permissions-data.js, loaded before this file in the browser. */
 const {
-  DEPARTMENT_DUTIES, PRAYER_DUTIES, USHER_DUTIES, DUTY_DEFAULTS,
-  DEFAULT_DEPARTMENT_LEADERS, DEFAULT_SONG_EDITORS, DEFAULT_ADMINS, DEFAULT_GLOBAL_LEADER_MANAGERS
+  DEPARTMENT_DUTIES, PRAYER_DUTIES, USHER_DUTIES, DUTY_DEFAULTS
 } = typeof module !== 'undefined' && module.exports
   ? require('./permissions-data.js')
   : window.WorshipDutyPermissionsData;
@@ -64,7 +62,7 @@ function dutiesAllowedTogether(duties, okPairs) {
 }
 
 /* The default member for `duty` with these app settings: the saved choice
-   ('' when a leader chose none), else the built-in one. */
+   ('' when a leader chose none), else no one. */
 function dutyDefault(settings, duty) {
   const saved = settings && settings.dutyDefaults;
   if (saved && typeof saved === 'object' && Object.prototype.hasOwnProperty.call(saved, duty)) return String(saved[duty] || '').trim();
@@ -112,23 +110,15 @@ const ACTION_CONFIG_KEYS = Object.freeze({
   editSongs: Object.freeze(['editSongs', 'songEditors', 'songEditorNames'])
 });
 
-/* The production role assignment is data, not a name check in a permission
-   branch. Callers may pass a replacement config for tests or another tenant. */
+/* Who holds a role is data (app/leaderConfig), not code. Without that data no
+   one does: a caller that passes no config gets the duties and no roles. */
+const NO_ONE = Object.freeze([]);
 const DEFAULT_PERMISSION_CONFIG = Object.freeze({
-  admin: DEFAULT_ADMINS,
-  globalLeaderManager: DEFAULT_GLOBAL_LEADER_MANAGERS,
-  departmentLeaders: DEFAULT_DEPARTMENT_LEADERS,
-  songEditors: DEFAULT_SONG_EDITORS,
-  roles: Object.freeze({
-    admin: DEFAULT_ADMINS,
-    admins: DEFAULT_ADMINS,
-    globalLeaderManager: DEFAULT_GLOBAL_LEADER_MANAGERS,
-    globalLeaderManagers: DEFAULT_GLOBAL_LEADER_MANAGERS,
-    departmentLeaders: DEFAULT_DEPARTMENT_LEADERS,
-    departmentLeader: DEFAULT_DEPARTMENT_LEADERS,
-    songEditor: DEFAULT_SONG_EDITORS,
-    songEditors: DEFAULT_SONG_EDITORS
-  }),
+  admin: NO_ONE,
+  globalLeaderManager: NO_ONE,
+  departmentLeaders: Object.freeze({}),
+  songEditors: NO_ONE,
+  roles: Object.freeze({}),
   departmentDuties: DEPARTMENT_DUTIES
 });
 

@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
-import { NOTIFY_TYPES, REMINDER_TIMES, DEFAULT_PREFS, normalizePrefs, typesFor, reminderDueAt } from '../../app/lib/notify-prefs.js';
+import { NOTIFY_TYPES, REMINDER_TIMES, DEFAULT_PREFS, normalizePrefs, preferenceRecord, typesFor, reminderDueAt } from '../../app/lib/notify-prefs.js';
 
 const require = createRequire(import.meta.url);
 const server = require('../../functions/notify-prefs.js');
@@ -36,7 +36,9 @@ test('the rules allow exactly the fields the app saves', () => {
   const allowed = rules.match(/function notifyPrefsValid[\s\S]*?hasOnly\(\[([^\]]*)\]\)/)[1].match(/'([^']+)'/g).map(item => item.slice(1, -1));
   assert.deepEqual(allowed.slice().sort(), ['name', 'updatedAt'].concat(NOTIFY_TYPES, ['reminderTime']).sort());
   assert.match(rules, /match \/notifyPrefs\/\{memberId\}/);
-  assert.match(read('app/services/notify-prefs.js'), /\{ name: session\.member\.memberName, updatedAt: Date\.now\(\) \}/);
+  const record = preferenceRecord({ requests: false, extra: 'old' }, { dutyChanges: true, ignored: 1 }, 'A. Member', 123);
+  assert.deepEqual(Object.keys(record).sort(), allowed.slice().sort());
+  assert.deepEqual(record, { ...DEFAULT_PREFS, requests: false, dutyChanges: true, name: 'A. Member', updatedAt: 123 });
 });
 
 test('the app times a reminder like the server: Morning of is 7 AM on the day, an early service keeps the day before', () => {

@@ -21,7 +21,7 @@ const sister = (name, extra = {}) => Object.assign({
 }, extra);
 const as = name => ({ uid: 'uid-' + name, token: { uid: 'uid-' + name, memberName: name, roles: ['member'] } });
 const leader = { uid: 'uid-grace', token: { uid: 'uid-grace', roles: ['departmentLeader'], departments: ['Usher Sisters'], memberName: 'S. Grace' } };
-const outsider = { uid: 'uid-paola', token: { uid: 'uid-paola', roles: ['departmentLeader'], departments: ['Translation'], memberName: 'S. Paola' } };
+const outsider = { uid: 'uid-petra', token: { uid: 'uid-petra', roles: ['departmentLeader'], departments: ['Translation'], memberName: 'S. Petra' } };
 const SERVICE = 'schedule/2026-10-10_morning';
 const ASK = 'coverAsks/' + askIdFor('2026-10-10_morning', 'Usher Door');
 const EMPTY_ASK = 'coverAsks/' + askIdFor('2026-10-10_morning', 'Usher Back');

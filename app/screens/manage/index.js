@@ -73,20 +73,22 @@ const back = target => html`<button type="button" class="manage-back" data-act="
 
 const departmentTitle = () => managedDepartment() === 'All' ? 'All departments' : managedDepartment();
 
-/* The top bar and the big title of a page other than home. */
+/* The subpage bar is also the page heading. */
 function pageHead(page) {
   const [id, title, module, kind] = page;
   const target = backOf(page);
+  const profile = id === 'departments' && ui.departmentView?.department === managedDepartment();
+  const up = profile ? html`<button type="button" class="manage-back" data-act="department-member-back"
+    aria-label="Back to ${departmentTitle()} members">${icon('chevron-left')}</button>` : back(target);
   const small = id === 'services' || kind === 'tool' ? 'Manage' : departmentTitle();
   const big = id === 'services' ? departmentTitle() : title;
   const action = module.action ? module.action() : '';
   // data-subpage: on phones the app header steps aside for this bar.
   return html`<div class="manage-bar" data-subpage>
-      ${back(target)}
-      <span class="manage-bar-title">${big || small}</span>
+      ${up}
+      <h1 class="manage-bar-title manage-page-title" data-vt="${id === 'services' ? 'department-' + managedDepartment() : ''}">${big || small}</h1>
       <span class="manage-bar-action">${action}</span>
-    </div>
-    <h1 class="manage-page-title" data-vt="${id === 'services' ? 'department-' + managedDepartment() : ''}">${big}</h1>`;
+    </div>`;
 }
 
 export function render({ attention } = {}) {
