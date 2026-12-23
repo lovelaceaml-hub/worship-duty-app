@@ -6,6 +6,8 @@ The deployed Hosting commit is available in the [live release record](https://lv
 
 No member name, and no role tied to a member, is written in this repository any more. Administrators, leader managers, department leaders and song editors come only from `app/leaderConfig`, which the server alone writes; spelling corrections come only from `app/nameMap`; the default for Opening Prayer comes only from `app/settings.dutyDefaults`. Tests and examples use made-up names. A role change keeps the two administrator lists as they are.
 
+**Do not release before the first step below is done. Planned for Sunday, December 27, 2026, with the coordinator's go.** Undo: Firebase console, Hosting, Release history, Rollback to `r1797646954158` (commit `ec7c19b`); the saved setting can stay, because the older app reads it too. Release Hosting only; the live Functions and rules keep working unchanged.
+
 **Before releasing:** `app/settings.dutyDefaults.Sermon` must hold the current default, or Opening Prayer starts empty in new services and Fill. It was not saved on December 23, because the default lived in the code. Set it in Manage, Departments, Worship, then check it. The other two documents already hold every value the code held. Restoring a database without `app/leaderConfig` leaves no administrator, so restore that document first.
 
 Compared with the saved settings on December 23: 5,504 role checks and 52,556 name checks, none different.
