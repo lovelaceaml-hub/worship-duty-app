@@ -9,7 +9,7 @@ import { resetDepartments } from './rosters.js';
 import { acceptPendingInvite } from './departments.js';
 import { watchRequests } from './requests.js';
 import { watchCoverAsks } from './cover.js';
-import { watchSetlists } from '../sync.js';
+import { watchDuties, watchSetlists } from '../sync.js';
 import { afterSignIn, unregisterPush, forgetDutyAlerts } from './notifications.js';
 import { countOnce } from './usage.js';
 import { endViewAs, realMember, stopViewAs } from './view-as.js';
@@ -95,6 +95,7 @@ function setMember(member, user) {
   }
   watchRequests();
   watchCoverAsks();
+  watchDuties(session.status === 'verified');
   watchSetlists(session.status === 'verified');
 }
 

@@ -53,12 +53,12 @@ function objectKeys(source, marker) {
   return keys;
 }
 
-test('rules deny every path they do not name, and leave only the schedule open to read', () => {
+test('rules deny every path they do not name, and leave nothing open without a condition', () => {
   assert.match(rules, /^rules_version = '2';/);
   const catchAll = rules.lastIndexOf('match /{document=**}');
   assert.ok(catchAll > rules.lastIndexOf('match /setlists/'), 'the catch-all comes last');
   assert.match(block(rules, 'match /{document=**}'), /^\s*allow read, write: if false;\s*$/);
-  // Only the public schedule is open to everyone, and only to read.
+  // Nothing is open to everyone: the schedule needs a signed-in member.
   const open = [];
   let current = '';
   rules.split('\n').forEach(line => {
@@ -67,7 +67,8 @@ test('rules deny every path they do not name, and leave only the schedule open t
     const allow = line.match(/allow ([a-z, ]+): if true;/);
     if (allow) open.push(current + ' ' + allow[1]);
   });
-  assert.deepEqual(open, ['/schedule/{serviceId} read']);
+  assert.deepEqual(open, []);
+  assert.match(block(rules, 'match /schedule/{serviceId}'), /allow read: if member\(\);/);
 });
 
 test('each department\'s duties in the rules are the ones in permissions.js', () => {

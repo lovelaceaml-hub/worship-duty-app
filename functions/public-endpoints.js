@@ -3,8 +3,8 @@
 /* The two public endpoints: a member's calendar feed (/ics/<name>, served
    through a Hosting rewrite; subscribe once in Apple or Google Calendar and
    duty changes flow in as calendars re-fetch every few hours) and the
-   read-only schedule projection LV Zion's public site fetches. The schedule
-   is world-readable in the rules already, so neither shows anything new.
+   read-only schedule projection LV Zion's public site fetches. These
+   two are the only ways to read the schedule without signing in.
    Each instance keeps what it read for a minute, so repeated or varied
    addresses do not each read the whole schedule, and a name that is no
    member's is refused before any schedule read. */

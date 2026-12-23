@@ -201,14 +201,15 @@ service cloud.firestore {
         && isAdmin();
     }
 
-    // Public on purpose: the schedule shows before sign-in and offline, and
-    // the calendar feed and publicSchedule serve it too. Administrators add
+    // Signed-in members only: the app shows nothing but the sign-in screen
+    // before sign-in. The calendar feed and publicSchedule read it on the
+    // server. Administrators add
     // a service (addService, with the Opening Prayer default filled in) and
     // move one (the whole record under its new id, then the old one
     // deleted). Assignments, needsReplacement and assignmentRevisions
     // change only through the callables.
     match /schedule/{serviceId} {
-      allow read: if true;
+      allow read: if member();
       allow create, delete: if writesOpen() && isAdmin();
       allow update: if writesOpen() && (setsChoirSong() || marksDoubleDuty() || editsService());
     }
@@ -223,12 +224,13 @@ service cloud.firestore {
     }
 
     // Read before sign-in: settings (the lock screen's passcode check),
-    // members (the name picker), departments, leaderConfig and nameMap
-    // (names on the schedule). A document not written yet reads as missing,
-    // so its listener keeps running. Only app/settings is written from the
+    // members (the name picker) and nameMap (its spelling corrections).
+    // departments and leaderConfig need a signed-in member. A document not
+    // written yet reads as missing, so its listener keeps running. Only app/settings is written from the
     // app; the server writes the rest.
     match /app/{document} {
-      allow get: if document in ['settings', 'members', 'departments', 'leaderConfig', 'nameMap']
+      allow get: if (document in ['settings', 'members', 'nameMap']
+          || (document in ['departments', 'leaderConfig'] && member()))
         && (resource == null || document == 'settings' || secretFieldsAbsent(resource.data));
       allow create, update: if writesOpen() && document == 'settings' && isAdmin();
     }

@@ -37,13 +37,14 @@ async function fromMenu(page, action, view = '') {
 
 /* A change to the shared schedule arrives, the way another leader's edit
    would; resolves once the screen was drawn again. */
-async function liveUpdate(page) {
-  await page.evaluate(() => {
+async function liveUpdate(page, { signedIn = true } = {}) {
+  await page.evaluate(signedIn => {
     const view = document.getElementById('view');
     Array.from(view.children).forEach(child => { child.__before = true; });
+    if (!signedIn) { window.__fake.set('app/settings', { ...window.__fake.get('app/settings'), touched: Date.now() }); return; }
     const docPath = window.__fake.paths('schedule/').sort().pop();
     window.__fake.set(docPath, Object.assign(window.__fake.get(docPath), { choirSong: '#' + Date.now() + ' A New Song' }));
-  });
+  }, signedIn);
   await page.waitForFunction(() => Array.from(document.getElementById('view').children).every(child => !child.__before));
 }
 
@@ -92,7 +93,7 @@ test('a live update keeps the sign-in name and PIN a member has started to enter
   await page.locator('#sign-in-member').selectOption('S. Lydia');
   await page.locator('#sign-in-pin').fill('12');
   await page.evaluate(() => document.activeElement.blur());
-  await liveUpdate(page);
+  await liveUpdate(page, { signedIn: false });
   assert.equal(await page.locator('#sign-in-member').inputValue(), 'S. Lydia');
   assert.equal(await page.locator('#sign-in-pin').inputValue(), '12');
   assert.deepEqual(errors, []);

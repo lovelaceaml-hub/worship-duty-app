@@ -426,8 +426,8 @@ finds only that department, and "Who else is serving" on My Duty lists only
 it. Anyone who also serves in another department, and every leader, song
 editor and administrator, sees everything (`onlyDepartment()` in
 `app/services/access.js`; `SEPARATE_DEPARTMENTS` in `app/config/duties.js`).
-This only changes what the app shows: the schedule itself stays readable to
-anyone with the site passcode, as before.
+This only changes what the app shows: every signed-in member can still read the whole
+schedule.
 
 The Sheet's Entry tabs need four columns headed exactly like the duties, under
 a "CHILDREN'S TEACHERS" heading. The app finds columns by their heading; until

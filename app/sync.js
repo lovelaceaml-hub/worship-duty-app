@@ -15,17 +15,48 @@ function listen(path, apply, failed = () => {}) {
     error => { console.warn('Listener stopped: ' + path, error); failed(); renderSoon(); });
 }
 
+/* The schedule, the department lists and who leads what. Only signed-in
+   members read them, so this starts at sign-in (`on` true) and stops at
+   sign-out. What this device has saved of the schedule stays, for offline
+   viewing. A listener that failed starts again at the next sign-in. */
+let dutyWatch = null;
+export function watchDuties(on) {
+  const uid = on && fb.db && session.user?.uid;
+  if (uid && dutyWatch?.uid === uid && !dutyWatch.failed) return;
+  dutyWatch?.stop.forEach(stop => stop());
+  dutyWatch = null;
+  if (!uid) {
+    data.rosters = {};
+    data.leaderConfig = null;
+    loaded.schedule = false;
+    loaded.rosters = false;
+    return;
+  }
+  const watch = { uid, failed: false, stop: [] };
+  dutyWatch = watch;
+  const failed = () => { watch.failed = true; };
+  watch.stop.push(watchSchedule(() => dutyWatch === watch, failed));
+  watch.stop.push(listen('app/departments', snapshot => {
+    data.rosters = snapshot.exists() ? (snapshot.data().map || {}) : {};
+    canonicalizeRosters();
+    loaded.rosters = true;
+  }, failed));
+  watch.stop.push(listen('app/leaderConfig', snapshot => {
+    data.leaderConfig = snapshot.exists() ? snapshot.data() : null;
+  }, failed));
+}
+
 /* Services by document id. A snapshot after the first carries only the
    services that changed, so only those are read and respelled. */
-const services = new Map();
-let scheduleSnapshotSeen = false;
-let lastScheduleFromCache = false;
-
-export function startSync() {
-  fb.onSnapshot(fb.collection(fb.db, 'schedule'), { includeMetadataChanges: true }, snapshot => {
+function watchSchedule(current, failed) {
+  const services = new Map();
+  let seen = false;
+  let lastFromCache = false;
+  return fb.onSnapshot(fb.collection(fb.db, 'schedule'), { includeMetadataChanges: true }, snapshot => {
+    if (!current()) return;
     const fromCache = snapshot.metadata?.fromCache === true;
     const changes = snapshot.docChanges();
-    const sourceChanged = !scheduleSnapshotSeen || fromCache !== lastScheduleFromCache;
+    const sourceChanged = !seen || fromCache !== lastFromCache;
     if (!changes.length && !sourceChanged) return;
     changes.forEach(change => {
       if (change.type === 'removed') services.delete(change.doc.id);
@@ -40,17 +71,24 @@ export function startSync() {
       data.services = received;
       saveCache();
     }
-    scheduleSnapshotSeen = true;
-    lastScheduleFromCache = fromCache;
+    seen = true;
+    lastFromCache = fromCache;
     loaded.schedule = true;
     afterScheduleChange(!fromCache);
     renderSoon();
   }, error => {
+    if (!current()) return;
+    failed();
     afterScheduleChange(false);
     console.warn('Schedule listener stopped:', error);
     notice('The shared schedule could not be reached. Showing the copy saved on this device.', true);
     renderSoon();
   });
+}
+
+/* What the sign-in screen needs: the names to choose from, the settings and
+   the spelling corrections. */
+export function startSync() {
   listen('app/members', snapshot => {
     data.members = snapshot.exists() ? (snapshot.data().list || []) : [];
     canonicalizeNames();
@@ -63,14 +101,6 @@ export function startSync() {
     saveCache();
     afterDutySettings();
   }, () => { loaded.settings = true; afterDutySettings(); });
-  listen('app/departments', snapshot => {
-    data.rosters = snapshot.exists() ? (snapshot.data().map || {}) : {};
-    canonicalizeRosters();
-    loaded.rosters = true;
-  });
-  listen('app/leaderConfig', snapshot => {
-    data.leaderConfig = snapshot.exists() ? snapshot.data() : null;
-  });
   listen('app/nameMap', snapshot => {
     data.nameMap = snapshot.exists() ? (snapshot.data().map || {}) : {};
     canonicalizeNames();

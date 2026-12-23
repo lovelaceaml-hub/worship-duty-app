@@ -1,4 +1,4 @@
-/* schedule/{service}: public reads, administrators' direct edits, the choir
+/* schedule/{service}: members' reads, administrators' direct edits, the choir
    song, and double-duty marks (app/services/schedule.js). Assignments
    themselves change only through the callables. */
 import { after, before, beforeEach, describe, it } from 'node:test';
@@ -15,10 +15,13 @@ beforeEach(() => h.reset());
 const service = (who, id = SVC) => doc(h.as(who), 'schedule', id);
 
 describe('reading the schedule', () => {
-  it('anyone may read it before signing in (lock screen, offline copy, calendar)', async () => {
-    await assertSucceeds(getDoc(service('nobody')));
-    await assertSucceeds(getDocs(collection(h.as('nobody'), 'schedule')));
-    await assertSucceeds(getDocs(collection(h.as('stranger'), 'schedule')));
+  it('signed-in members read it; no one does before signing in', async () => {
+    await assertSucceeds(getDoc(service('S. Leah')));
+    await assertSucceeds(getDocs(collection(h.as('S. Leah'), 'schedule')));
+    for (const who of ['nobody', 'stranger']) {
+      await assertFails(getDoc(service(who)));
+      await assertFails(getDocs(collection(h.as(who), 'schedule')));
+    }
   });
 
   it('no one writes it without an administrator session', async () => {

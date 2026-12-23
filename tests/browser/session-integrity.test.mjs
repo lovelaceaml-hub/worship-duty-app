@@ -18,6 +18,26 @@ async function signedIn(t, member = 'B. Adam') {
   return page;
 }
 
+test('the schedule, department lists and leaders are read only while a member is signed in', async t => {
+  const { page, context, errors } = await openPage(browser, server.url);
+  t.after(async () => {
+    await context.close();
+    assert.deepEqual(errors, []);
+  });
+  const read = () => page.evaluate(() => ['schedule', 'app/departments', 'app/leaderConfig'].map(path => window.__fake.delivered(path)));
+  await unlock(page);
+  await page.locator('#sign-in-member').waitFor();
+  assert.deepEqual(await read(), [false, false, false]);
+  await signIn(page, 'B. Adam');
+  await page.waitForFunction(() => ['schedule', 'app/departments', 'app/leaderConfig'].every(path => window.__fake.delivered(path)));
+  // A fresh sign-in gets its leader tools without a reload.
+  assert.equal(await page.evaluate(async () => (await import('/app/services/access.js')).isAdmin()), true);
+  await page.evaluate(async () => (await import('/app/services/session.js')).signOut());
+  await page.locator('#sign-in-member').waitFor();
+  assert.deepEqual(await read(), [false, false, false]);
+  assert.equal(await page.evaluate(async () => (await import('/app/store.js')).data.leaderConfig), null);
+});
+
 test('a move uses fresh assignments and cannot replace a service missing from a stale screen', async t => {
   const page = await signedIn(t);
   const result = await page.evaluate(async () => {

@@ -173,9 +173,17 @@ describe('the daily usage count (app/services/usage.js)', () => {
 describe('app documents', () => {
   const app = (who, id) => doc(h.as(who), 'app', id);
 
-  it('the lock screen, the name picker and the schedule read five of them before sign-in', async () => {
-    for (const id of ['settings', 'members', 'departments', 'leaderConfig', 'nameMap']) {
+  it('the lock screen and the name picker read three of them before sign-in', async () => {
+    for (const id of ['settings', 'members', 'nameMap']) {
       await assertSucceeds(getDoc(app('nobody', id)));
+    }
+  });
+
+  it('department lists and leaders need a signed-in member', async () => {
+    for (const id of ['departments', 'leaderConfig']) {
+      await assertFails(getDoc(app('nobody', id)));
+      await assertFails(getDoc(app('stranger', id)));
+      await assertSucceeds(getDoc(app('S. Leah', id)));
     }
   });
 
