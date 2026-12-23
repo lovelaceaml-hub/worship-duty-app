@@ -17,6 +17,16 @@ Use the shared `design-pass` workflow. Start with [the design lock](DESIGN-LOCK.
 - Use fake data for agent walkthroughs. Use real production member sign-ins and
   records when the requested work calls for it.
 
+## Do not release before this is saved (December 23, 2026)
+
+- Do not release this app (Hosting or backend) until `app/settings.dutyDefaults.Sermon` holds the
+  current default in the live database. The default used to live in the code and no longer does, so
+  a release without it leaves Opening Prayer empty in new services. The release is planned for
+  Sunday, December 27, 2026, after the coordinator's go. Steps and undo: "Before releasing" in
+  [docs/HANDOFF.md](docs/HANDOFF.md). Remove this section once the setting is saved and released.
+- Names, roles and spellings come from the saved settings. Never put a member's name in this
+  repository: tests and docs use made-up names.
+
 ## Technical notes and conventions
 
 - Prefer a feature branch and carry merges and releases through when the request covers them.
