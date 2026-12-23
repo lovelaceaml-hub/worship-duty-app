@@ -18,8 +18,8 @@ const brother = (name, extra = {}) => ({
   role: 'member', memberName: name, status: 'active', schedulable: true, eligibleDuties: BROTHERS,
   availability: { recurring: {}, exceptions: {} }, ...extra
 });
-const leader = { uid: 'uid-leader', token: { uid: 'uid-leader', roles: ['departmentLeader'], departments: ['Usher Brothers'], memberUid: 'uid-leader', memberName: 'D. Chris' } };
-const admin = { uid: 'uid-admin', token: { uid: 'uid-admin', roles: ['admin'], memberUid: 'uid-admin', memberName: 'B. Anthony' } };
+const leader = { uid: 'uid-leader', token: { uid: 'uid-leader', roles: ['departmentLeader'], departments: ['Usher Brothers'], memberUid: 'uid-leader', memberName: 'D. Crispin' } };
+const admin = { uid: 'uid-admin', token: { uid: 'uid-admin', roles: ['admin'], memberUid: 'uid-admin', memberName: 'B. Ansel' } };
 const SERVICE = 'schedule/2026-10-03_morning';
 
 /* B. Adam gives the Closing Prayer, B. Eli ushers, E. Joseph presides and

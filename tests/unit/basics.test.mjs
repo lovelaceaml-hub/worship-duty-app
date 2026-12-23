@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
-import { displayName, canonicalName, byTitle, initials, BUILT_IN_NAME_MAP } from '../../app/lib/names.js';
+import { displayName, canonicalName, byTitle, initials } from '../../app/lib/names.js';
 import { clockTime, dayBadge, addMonths, pacificNow, daysSince, daysUntil, relativeDay, longDate, shortDate, monthName } from '../../app/lib/dates.js';
 import { html, raw, esc } from '../../app/html.js';
 import { DEPARTMENTS, DEFAULT_TIMES, DUTY_DEFAULTS, DUTY_NAMES, dutyName } from '../../app/config/duties.js';
@@ -13,39 +13,38 @@ import { FEATURES, featureOn } from '../../app/config/features.js';
 const require = createRequire(import.meta.url);
 
 test('names show as title and first name, with a last initial only when two members share it', () => {
-  const members = ['S. Monica Castro', 'S. Monica Salinas', 'B. Adam Hill'];
-  assert.equal(displayName('S. Monica Castro', members), 'S. Monica C.');
+  const members = ['S. Minerva Cardew', 'S. Minerva Santoro', 'B. Adam Hill'];
+  assert.equal(displayName('S. Minerva Cardew', members), 'S. Minerva C.');
   assert.equal(displayName('B. Adam Hill', members), 'B. Adam');
-  assert.equal(displayName('BJason'), 'B. Jason');
-  assert.equal(displayName('Bridgette'), 'Bridgette', 'a name with no title is not split');
-  assert.equal(displayName('M.Chad'), 'M. Chad');
-  assert.equal(canonicalName('B. Anthony L', {}), 'B. Anthony');
+  assert.equal(displayName('B,Jarvis'), 'B. Jarvis');
+  assert.equal(displayName('Briseis'), 'Briseis', 'a name with no title is not split');
+  assert.equal(displayName('M.Cedric'), 'M. Cedric');
+  assert.equal(canonicalName('B. Ansel L', { 'B. Ansel L': 'B. Ansel' }), 'B. Ansel');
   assert.equal(canonicalName('B. Old', { 'B. Old': 'B. New' }), 'B. New');
-  assert.equal(initials('S. Monica C.'), 'SM');
+  assert.equal(initials('S. Minerva C.'), 'SM');
 });
 
 test('two people who share a title, first name and last initial show their whole last name', () => {
   assert.deepEqual(['B. Adam Hill', 'B. Adam Hart'].map(name => displayName(name, ['B. Adam Hill', 'B. Adam Hart'])), ['B. Adam Hill', 'B. Adam Hart']);
-  assert.deepEqual(['S. Monica Castro', 'S. Monica Cruz', 'S. Monica Salinas'].map(name => displayName(name, ['S. Monica Castro', 'S. Monica Cruz', 'S. Monica Salinas'])),
-    ['S. Monica Castro', 'S. Monica Cruz', 'S. Monica S.']);
+  assert.deepEqual(['S. Minerva Cardew', 'S. Minerva Corwin', 'S. Minerva Santoro'].map(name => displayName(name, ['S. Minerva Cardew', 'S. Minerva Corwin', 'S. Minerva Santoro'])),
+    ['S. Minerva Cardew', 'S. Minerva Corwin', 'S. Minerva S.']);
   // Someone who holds a duty but is not on the member list never looks like the member who is.
-  assert.equal(displayName('S. Monica Cruz', ['S. Monica Castro']), 'S. Monica Cruz');
+  assert.equal(displayName('S. Minerva Corwin', ['S. Minerva Cardew']), 'S. Minerva Corwin');
   assert.equal(displayName('B. Adam Hart', ['B. Adam Hill', 'S. Leah']), 'B. Adam Hart');
-  assert.equal(displayName('S. Monica', ['S. Monica', 'S. Monica Castro']), 'S. Monica', 'no last name to add');
-  const members = ['S. Monica Castro', 'S. Monica Salinas'];
-  assert.equal(displayName('S. Monica Castro', members), displayName('S. Monica Castro', members), 'the same answer from the kept index');
-  assert.equal(displayName('  S.  Monica   Castro ', members), 'S. Monica C.');
+  assert.equal(displayName('S. Minerva', ['S. Minerva', 'S. Minerva Cardew']), 'S. Minerva', 'no last name to add');
+  const members = ['S. Minerva Cardew', 'S. Minerva Santoro'];
+  assert.equal(displayName('S. Minerva Cardew', members), displayName('S. Minerva Cardew', members), 'the same answer from the kept index');
+  assert.equal(displayName('  S.  Minerva   Cardew ', members), 'S. Minerva C.');
 });
 
-test('stored names follow the server: app/nameMap, else the built-in spelling, until the name stops changing', () => {
-  assert.equal(canonicalName('B. Anthony L', {}), 'B. Anthony');
-  assert.equal(canonicalName('B. Gio', { 'B. Giomar': 'B. Giomar R' }), 'B. Giomar R', 'a built-in spelling of a renamed member');
-  assert.equal(canonicalName('B. Gio', { 'B. Gio': 'B. Gio Smith' }), 'B. Gio Smith', 'the name map comes before the built-in list');
+test('stored names follow the server: app/nameMap, until the name stops changing', () => {
+  assert.equal(canonicalName('B. Ansel L', {}), 'B. Ansel L', 'no spelling is built in');
+  assert.equal(canonicalName('B. Gil', { 'B. Gil': 'B. Gilbert', 'B. Gilbert': 'B. Gilbert R' }), 'B. Gilbert R', 'an old spelling of a renamed member');
   assert.equal(canonicalName('B. One', { 'B. One': 'B. Two', 'B. Two': 'B. Three' }), 'B. Three', 'renamed twice');
   assert.equal(canonicalName('B. One', { 'B. One': 'B. Two', 'B. Two': 'B. One' }), 'B. Two', 'a loop stops at the last new name');
-  const salazar = { 'S. Monica S': 'S. Monica Salazar' };
-  assert.equal(canonicalName('S. Monica S', salazar), 'S. Monica Salazar', 'a rename to a built-in spelling holds');
-  assert.equal(canonicalName('S. Monica Salazar', salazar), 'S. Monica Salazar', 'and is not changed back');
+  const sandoval = { 'S. Minerva S': 'S. Minerva Sandoval' };
+  assert.equal(canonicalName('S. Minerva S', sandoval), 'S. Minerva Sandoval', 'a rename holds');
+  assert.equal(canonicalName('S. Minerva Sandoval', sandoval), 'S. Minerva Sandoval', 'and is not changed back');
   assert.equal(canonicalName('  S.  Leah ', {}), 'S. Leah');
   assert.equal(canonicalName('constructor', {}), 'constructor');
   assert.equal(canonicalName(null, null), '');
@@ -55,12 +54,12 @@ const server = require('../../functions/names.js');
 test('the app and the server give every stored name the same spelling', () => {
   const maps = [
     {},
-    { 'S. Monica S': 'S. Monica Salinas' },
-    { 'S. Monica S': 'S. Monica Salazar' },
-    { 'B. Giomar': 'B. Giomar R', 'M. Chloe': 'M. Chloe Park' },
-    { 'B. Gio': 'B. Gio Smith', 'B. One': 'B. Two', 'B. Two': 'B. Three' }
+    { 'S. Minerva S': 'S. Minerva Santoro' },
+    { 'S. Minerva S': 'S. Minerva Sandoval' },
+    { 'B. Gilbert': 'B. Gilbert R', 'M. Clio': 'M. Clio Penn' },
+    { 'B. Gil': 'B. Gil Sorrel', 'B. One': 'B. Two', 'B. Two': 'B. Three' }
   ];
-  const names = Object.keys(BUILT_IN_NAME_MAP).concat(['S. Monica S', 'B. Giomar', 'B. One', 'S. Leah', ' E.  Simon ', 'Bridgette', '']);
+  const names = ['S. Minerva S', 'S. Minerva Sandoval', 'M. Clio', 'B. Gil', 'B. Gilbert', 'B. Two', 'B. One', 'S. Leah', ' E.  Silvan ', 'Briseis', ''];
   for (const nameMap of maps) {
     for (const name of names) assert.equal(canonicalName(name, nameMap), server.canonicalName(name, nameMap), JSON.stringify([name, nameMap]));
   }
@@ -146,10 +145,6 @@ test('the server fills in the same usual service times as the app', () => {
   for (const [label, time] of Object.entries(DEFAULT_TIMES)) {
     assert.equal(serviceStart({ date: '2026-10-06', service: label }), pacificTime('2026-10-06', time), label);
   }
-});
-
-test('the server cleans Sheet names with the same list of old spellings as the app', () => {
-  assert.deepEqual(require('../../functions/names.js').BUILT_IN_NAME_MAP, BUILT_IN_NAME_MAP);
 });
 
 test('Sermon shows as Opening Prayer and Prayer of Thanks as Thanks Prayer, the same on the server', () => {

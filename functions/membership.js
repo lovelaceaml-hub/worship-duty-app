@@ -15,7 +15,7 @@ const { refusal, DEFAULT_REASONS } = require('./refusals.js');
 const permissions = require('./permissions.js');
 const { isPlainObject } = require('./util.js');
 const { memberListOf } = require('./app-docs.js');
-const { BUILT_IN_NAME_MAP, canonicalName, usableMemberName, memberNameKey } = require('./names.js');
+const { canonicalName, usableMemberName, memberNameKey } = require('./names.js');
 const { hashPin } = require('./member-auth.js');
 
 const PAGE_SIZE = 10;
@@ -343,8 +343,7 @@ function createMembershipHandlers({ db, now = () => Date.now(), randomBytes = cr
       const requestedKey = memberNameKey(memberName);
       const matches = name => memberNameKey(name) === requestedKey;
       const recordedName = name => matches(name) || matches(canonicalName(name, nameMap));
-      const aliases = { ...BUILT_IN_NAME_MAP, ...nameMap };
-      const reservedAlias = Object.entries(aliases).some(([from, to]) => matches(from) || matches(to));
+      const reservedAlias = Object.entries(nameMap).some(([from, to]) => matches(from) || matches(to));
       if (existingProfile.exists || reservedAlias || names.some(recordedName) || accounts.docs.some(document => {
         const account = document.data() || {};
         return [document.id, accountName(account, document.id), account.memberId, account.renamedTo]
@@ -352,10 +351,7 @@ function createMembershipHandlers({ db, now = () => Date.now(), randomBytes = cr
       })) {
         throw errorWithCode('already-exists', 'That name is already in use. Search again or ask an administrator.', 'member-name-exists');
       }
-      const defaults = permissions.DEFAULT_PERMISSION_CONFIG;
-      const config = leaders.exists
-        ? { ...leaders.data(), admin: defaults.admin, globalLeaderManager: defaults.globalLeaderManager }
-        : defaults;
+      const config = leaders.exists ? leaders.data() || {} : permissions.DEFAULT_PERMISSION_CONFIG;
       const identity = { name: memberName, uid: memberUid };
       if (permissions.canManageLeaders(identity, config) || permissions.departmentsForLeader(identity, config).length ||
           permissions.canEditSongs(identity, {}, config)) {

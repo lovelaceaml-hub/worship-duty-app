@@ -310,9 +310,8 @@ suggestion lists and comes last in full ones; a leader still gives them a duty
 by hand.
 
 Opening Prayer is given by whoever delivers the sermon. Fill always gives it
-to its default, the church overseer (E. Simon) unless a Worship leader or an
-administrator chooses someone else, or no default, in Manage, Departments,
-Worship. When the default cannot take it, it stays empty, outlined, for the
+to its default, the member a Worship leader or an administrator chose in
+Manage, Departments, Worship (app/settings `dutyDefaults`), or no one. When the default cannot take it, it stays empty, outlined, for the
 leader to fill by hand; another preacher is always put on by hand. Fill never
 gives the default any other duty. New services, added by hand or by the
 yearly batch, start with the default on Opening Prayer.
@@ -474,7 +473,7 @@ everywhere: member list, services, departments, leaders, song lists,
 requests and department profiles, and adds the old spelling to
 `app/nameMap` so a Sheet import maps it too. The member keeps their sign-in
 and PIN, and no duty alerts go out. When the correct name is already a
-member, the two become one. Names shown without a title ("Bridgette") are
+member, the two become one. Names shown without a title ("Briseis") are
 shown as written, never split into "B. ridgette".
 
 Every November 1 the server adds the regular services from December 1

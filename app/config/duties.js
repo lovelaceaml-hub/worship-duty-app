@@ -29,15 +29,14 @@ export const PRAYER_DUTIES = ['Prayer of Thanks', 'Closing Prayer'];
 export const USHER_DUTIES = ['Usher Door', 'Usher Front', 'Usher Back', 'Usher #1', 'Usher #2'];
 
 /* Duties with a default member, who Fill always gives the duty to when they
-   can take it and who new services start with. Opening Prayer goes to the
-   church overseer unless a Worship leader or an administrator chooses
-   someone else, or no one, in Manage (app/settings dutyDefaults). Another
-   preacher is put on by hand. permissions.js holds the same for the server;
+   can take it and who new services start with. The member is the one a Worship
+   leader or an administrator chose in Manage (app/settings dutyDefaults), or
+   no one. Another preacher is put on by hand. permissions.js holds the same for the server;
    tests/unit/basics.test.mjs keeps the two identical. */
-export const DUTY_DEFAULTS = { Sermon: 'E. Simon' };
+export const DUTY_DEFAULTS = { Sermon: '' };
 
 /* The default member for `duty` with these app settings: the saved choice
-   ('' when a leader chose none), else the built-in one. */
+   ('' when a leader chose none), else no one. */
 export function dutyDefault(settings, duty) {
   const saved = settings && settings.dutyDefaults;
   if (saved && typeof saved === 'object' && Object.prototype.hasOwnProperty.call(saved, duty)) return String(saved[duty] || '').trim();

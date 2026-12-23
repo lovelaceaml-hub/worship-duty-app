@@ -16,7 +16,7 @@ const worship = (name, duties, extra = {}) => ({ memberUid: 'uid-' + name, depar
 function setup() {
   return memoryDb({
     'app/settings': { features: {} },
-    'departments/Worship/members/uid-E. Simon': worship('E. Simon', ['Sermon', 'Presider']),
+    'departments/Worship/members/uid-E. Silvan': worship('E. Silvan', ['Sermon', 'Presider']),
     'departments/Worship/members/uid-B. Adam': worship('B. Adam', ['Closing Prayer']),
     'departments/Worship/members/uid-D. Old': worship('D. Old', ['Sermon'], { status: 'inactive' })
   });
@@ -25,8 +25,8 @@ function setup() {
 test('a Worship leader or an administrator sets the default, or none', async () => {
   const db = setup();
   const set = (who, memberName) => setDutyDefault({ db, actor: actor(who), config, data: { duty: 'Sermon', memberName } });
-  assert.deepEqual(await set('E. Lead', 'E. Simon'), { ok: true, duty: 'Sermon', memberName: 'E. Simon' });
-  assert.deepEqual(db.store.get('app/settings').dutyDefaults, { Sermon: 'E. Simon' });
+  assert.deepEqual(await set('E. Lead', 'E. Silvan'), { ok: true, duty: 'Sermon', memberName: 'E. Silvan' });
+  assert.deepEqual(db.store.get('app/settings').dutyDefaults, { Sermon: 'E. Silvan' });
   await set('B. Admin', '');
   assert.deepEqual(db.store.get('app/settings').dutyDefaults, { Sermon: '' }, 'no default');
   assert.deepEqual(db.store.get('app/settings').features, {}, 'other settings stay');
@@ -36,19 +36,19 @@ test('a Worship leader or an administrator sets the default, or none', async () 
 test('others may not change it, and the default must take Opening Prayer', async () => {
   const db = setup();
   const set = (who, data) => setDutyDefault({ db, actor: actor(who), config, data });
-  await assert.rejects(set('D. Media', { duty: 'Sermon', memberName: 'E. Simon' }), { code: 'permission-denied' });
-  await assert.rejects(set('S. Member', { duty: 'Sermon', memberName: 'E. Simon' }), { code: 'permission-denied' });
-  await assert.rejects(set('E. Lead', { duty: 'Presider', memberName: 'E. Simon' }), { code: 'invalid-argument' }, 'only duties that have a default');
+  await assert.rejects(set('D. Media', { duty: 'Sermon', memberName: 'E. Silvan' }), { code: 'permission-denied' });
+  await assert.rejects(set('S. Member', { duty: 'Sermon', memberName: 'E. Silvan' }), { code: 'permission-denied' });
+  await assert.rejects(set('E. Lead', { duty: 'Presider', memberName: 'E. Silvan' }), { code: 'invalid-argument' }, 'only duties that have a default');
   await assert.rejects(set('E. Lead', { duty: 'Sermon', memberName: 'B. Adam' }), { code: 'failed-precondition' }, 'does not take Opening Prayer');
   await assert.rejects(set('E. Lead', { duty: 'Sermon', memberName: 'D. Old' }), { code: 'failed-precondition' }, 'inactive in Worship');
   await assert.rejects(set('E. Lead', { duty: 'Sermon', memberName: 'S. Nobody' }), { code: 'failed-precondition' });
   assert.equal(db.store.get('app/settings').dutyDefaults, undefined, 'nothing saved');
 });
 
-test('the default is the overseer until a leader changes it', () => {
-  assert.equal(permissions.dutyDefault({}, 'Sermon'), 'E. Simon');
+test('there is no default until a leader chooses one', () => {
+  assert.equal(permissions.dutyDefault({}, 'Sermon'), '');
   assert.equal(permissions.dutyDefault({ dutyDefaults: { Sermon: 'P. Paul' } }, 'Sermon'), 'P. Paul');
-  assert.equal(permissions.dutyDefault({ dutyDefaults: {} }, 'Sermon'), 'E. Simon');
+  assert.equal(permissions.dutyDefault({ dutyDefaults: {} }, 'Sermon'), '');
   assert.equal(permissions.dutyDefault({}, 'Presider'), '');
 });
 
@@ -72,11 +72,11 @@ test('Manual only: that department\'s leader or an administrator, per department
   const { setManualOnly } = require('../duty-defaults.js');
   const db = setup();
   const set = (who, department, memberName, on) => setManualOnly({ db, actor: actor(who), config, data: { department, memberName, on } });
-  assert.deepEqual((await set('D. Media', 'Media', 'M. Chad')).names, ['M. Chad']);
-  await set('B. Admin', 'Worship', 'M. Chad');
-  assert.deepEqual(db.store.get('app/settings').manualOnly, { Media: ['M. Chad'], Worship: ['M. Chad'] });
-  await assert.rejects(set('D. Media', 'Worship', 'M. Chad', false), { code: 'permission-denied' });
-  await assert.rejects(set('D. Media', 'Nowhere', 'M. Chad'), { code: 'invalid-argument' });
-  await set('D. Media', 'Media', 'M. Chad', false);
-  assert.deepEqual(db.store.get('app/settings').manualOnly, { Media: [], Worship: ['M. Chad'] });
+  assert.deepEqual((await set('D. Media', 'Media', 'M. Cedric')).names, ['M. Cedric']);
+  await set('B. Admin', 'Worship', 'M. Cedric');
+  assert.deepEqual(db.store.get('app/settings').manualOnly, { Media: ['M. Cedric'], Worship: ['M. Cedric'] });
+  await assert.rejects(set('D. Media', 'Worship', 'M. Cedric', false), { code: 'permission-denied' });
+  await assert.rejects(set('D. Media', 'Nowhere', 'M. Cedric'), { code: 'invalid-argument' });
+  await set('D. Media', 'Media', 'M. Cedric', false);
+  assert.deepEqual(db.store.get('app/settings').manualOnly, { Media: [], Worship: ['M. Cedric'] });
 });
