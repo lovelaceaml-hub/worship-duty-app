@@ -268,8 +268,8 @@ Previously updated 2026-11-06 (leader added, release verified).
   full suite was not rerun.
 - Sheet: both "2026 Entry" and "2027 Entry" have the four columns (AG to AJ)
   under a merged "CHILDREN'S TEACHERS" heading. The "Header" and "Dates"
-  locks on 2026 Entry let only alovelace144 through: heading or column
-  changes there go through alovelace144 in Chrome. The Sheet's script lists
+  locks on 2026 Entry let only the owner's church account through: heading or column
+  changes there go through that account in Chrome. The Sheet's script lists
   Children's Teachers in GROUPS.
 - Leader: one member, named by Anthony on 2026-11-06. Added on 2026-11-06 with
   Anthony's approval by running the server's own updateRoleConfiguration
