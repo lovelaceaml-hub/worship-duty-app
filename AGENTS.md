@@ -37,5 +37,7 @@ Use the shared `design-pass` workflow. Start with [the design lock](DESIGN-LOCK.
 - The Google Sheet is the schedule master, updated through the documented server write-back path.
 - Preserve `song-lib.js` and `song-seed.js` behavior, which the external Signal ingest depends on.
 - Keep credentials in provider secret stores rather than code, logs, or docs.
+- This repository is public. Keep the details of any open weakness out of pull requests, commits, comments
+  and docs. Record them in the project's private register and describe the change in neutral words here.
 - Preserve unrelated edits. Handle data deletion, account changes, and deployment within the scope
   of the request.
