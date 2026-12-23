@@ -19,20 +19,20 @@ function response() {
 }
 
 const docs = () => ({
-  'app/members': { list: ['M. Chloe', 'S. Leah'] },
-  'app/nameMap': { map: {} },
-  'schedule/2030-10-05_morning': { date: '2030-10-05', service: 'Morning', worship: 'Sabbath Day', assignments: { 'Usher Door': 'D. Chloe', 'Prayer of Thanks': 'S. Leah' } },
-  'schedule/2030-10-08_evening': { date: '2030-10-08', service: 'Evening', worship: 'Third Day', time: '9:30', assignments: { 'Usher Front': 'M. Chloe' } }
+  'app/members': { list: ['M. Clio', 'S. Leah'] },
+  'app/nameMap': { map: { 'D. Clio': 'M. Clio' } },
+  'schedule/2030-10-05_morning': { date: '2030-10-05', service: 'Morning', worship: 'Sabbath Day', assignments: { 'Usher Door': 'D. Clio', 'Prayer of Thanks': 'S. Leah' } },
+  'schedule/2030-10-08_evening': { date: '2030-10-08', service: 'Evening', worship: 'Third Day', time: '9:30', assignments: { 'Usher Front': 'M. Clio' } }
 });
 
 test('a member\'s feed lists their duties under any spelling, at the service\'s usual time', async () => {
   const { functions } = loadIndex(docs());
   const res = response();
-  await functions.ics({ path: '/ics/M.%20Chloe', method: 'GET', headers: {} }, res);
+  await functions.ics({ path: '/ics/M.%20Clio', method: 'GET', headers: {} }, res);
   assert.equal(res.statusCode, 200);
-  assert.match(res.body, /DTSTART;TZID=America\/Los_Angeles:20301005T100000/, 'the stored D. Chloe is M. Chloe; Morning starts at 10:00');
+  assert.match(res.body, /DTSTART;TZID=America\/Los_Angeles:20301005T100000/, 'the stored D. Clio is M. Clio; Morning starts at 10:00');
   assert.match(res.body, /DTSTART;TZID=America\/Los_Angeles:20301008T193000/, 'a time that cannot be read ("9:30") is the Evening\'s usual time, as in the app');
-  assert.match(res.body, /X-WR-CALNAME:LV Zion Duties for M\. Chloe/);
+  assert.match(res.body, /X-WR-CALNAME:LV Zion Duties for M\. Clio/);
   assert.ok(res.body.split('\r\n').every(line => Buffer.byteLength(line, 'utf8') <= 75));
 });
 
@@ -50,6 +50,6 @@ test('a bad address is refused, an unknown name is a 404, and the schedule is re
   assert.equal((await call('/ics/Nobody')).statusCode, 404);
   assert.equal(reads, 0);
   await call('/ics/S.%20Leah');
-  await call('/ics/M.%20Chloe');
+  await call('/ics/M.%20Clio');
   assert.equal(reads, 1);
 });

@@ -10,7 +10,7 @@ test('keeps only schedule-tab fields in the public Worship projection', () => {
     time: '09:00',
     worship: 'First Service',
     service: 'Morning',
-    assignments: { Presider: 'Brother Anthony Lovelace', Usher: 'Sister Maria Rivera' },
+    assignments: { Presider: 'Brother Example Person', Usher: 'Sister Maria Rivera' },
     editorNote: 'Private planning detail',
     members: ['Private roster'],
     tokens: ['Private notification token'],
@@ -21,7 +21,7 @@ test('keeps only schedule-tab fields in the public Worship projection', () => {
     time: '09:00',
     worship: 'First Service',
     service: 'Morning',
-    assignments: { Presider: 'Brother Anthony Lovelace', Usher: 'Sister Maria Rivera' },
+    assignments: { Presider: 'Brother Example Person', Usher: 'Sister Maria Rivera' },
   });
 });
 

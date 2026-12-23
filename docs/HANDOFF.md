@@ -2,6 +2,14 @@
 
 The deployed Hosting commit is available in the [live release record](https://lv-zion-duties.web.app/release.json). For backend versions, use the [Functions drift reports](https://github.com/lovelaceaml-hub/worship-duty-app/actions/workflows/functions-drift.yml). The dated notes below describe earlier releases.
 
+## December 23, 2026 no member names in the code (merged, not released)
+
+No member name, and no role tied to a member, is written in this repository any more. Administrators, leader managers, department leaders and song editors come only from `app/leaderConfig`, which the server alone writes; spelling corrections come only from `app/nameMap`; the default for Opening Prayer comes only from `app/settings.dutyDefaults`. Tests and examples use made-up names. A role change keeps the two administrator lists as they are.
+
+**Before releasing:** `app/settings.dutyDefaults.Sermon` must hold the current default, or Opening Prayer starts empty in new services and Fill. It was not saved on December 23, because the default lived in the code. Set it in Manage, Departments, Worship, then check it. The other two documents already hold every value the code held. Restoring a database without `app/leaderConfig` leaves no administrator, so restore that document first.
+
+Compared with the saved settings on December 23: 5,504 role checks and 52,556 name checks, none different.
+
 ## December 19, 2026 Little keyboard fix (live)
 
 Anthony: "The screen gets all messed up when I try to message assistant". Typing to Little on a phone made the sheet jump and the page behind scroll, because two rules sized the sheet for the keyboard differently. Now, while the keyboard is up, the sheet fills exactly the visible area (`fitToViewport` from visualViewport, the old `base.css` keyboard rule removed) and the page behind is held still while Little is open. Check: `tests/browser/little-sheet.test.mjs`. Released with the coordinator's approval on December 19, 2026 as `r1797646954158` from `ec7c19b` ([Hosting release](https://github.com/lovelaceaml-hub/worship-duty-app/actions/runs/50431080622) passed); the live `styles/assistant.css` carries the keyboard rules and the old `base.css` rule is gone. Physical phone check pending.
@@ -263,10 +271,10 @@ Previously updated 2026-11-06 (leader added, release verified).
   locks on 2026 Entry let only alovelace144 through: heading or column
   changes there go through alovelace144 in Chrome. The Sheet's script lists
   Children's Teachers in GROUPS.
-- Leader: D. Kenya (Anthony, 2026-11-06). Added on 2026-11-06 with
+- Leader: one member, named by Anthony on 2026-11-06. Added on 2026-11-06 with
   Anthony's approval by running the server's own updateRoleConfiguration
-  as B. Anthony (no PIN sign-in), the same step as Manage, Leaders, Add.
-  Read back: app/leaderConfig has Children's Teachers: D. Kenya and nothing
+  as the administrator (no PIN sign-in), the same step as Manage, Leaders, Add.
+  Read back: app/leaderConfig has that leader for Children's Teachers and nothing
   else changed; her account is a departmentLeader for Children's Teachers
   and must choose a new PIN at her next sign-in; the audit record exists.
 - Verified live on 2026-11-06: the site serves release r1794011505918
@@ -346,8 +354,8 @@ Previously updated 2026-11-04.
   shows Import now at the top, with the time the app last imported.
   [PR #42](https://github.com/lovelaceaml-hub/worship-duty-app/pull/42):
   Fill's Usual mode (the default) learns each department's last 2 months of
-  habits, shared in proportion; Manual only per member in each department
-  (for M. Chad); two duties can be marked always OK together for anyone.
+  habits, shared in proportion; Manual only per member in each department;
+  two duties can be marked always OK together for anyone.
 - Live at https://lv-zion-duties.web.app. On 2026-10-02
   [PR #35](https://github.com/lovelaceaml-hub/worship-duty-app/pull/35)
   (leaders: Import now and Check the Sheet) and

@@ -60,6 +60,7 @@ test('a planner save sends no per-service alert; the planner sends one per membe
 test('a planning year adds the missing services, their Sheet rows, and the feast reminder', async () => {
   const sheets = sheet();
   const docs = Object.assign({ 'schedule/2026-12-05_morning': { date: '2026-12-05', service: 'Morning', assignments: { Presider: 'B. Adam' } } }, writing);
+  docs['app/settings'] = Object.assign({}, docs['app/settings'], { dutyDefaults: { Sermon: 'E. Silvan' } });
   const { functions } = loadIndex(docs, { sheets });
   const realNow = Date.now;
   Date.now = () => Date.parse('2026-11-01T14:00:00Z');
@@ -68,14 +69,14 @@ test('a planning year adds the missing services, their Sheet rows, and the feast
   assert.equal(services.length, 56 * 3 + 57);
   assert.deepEqual(docs['schedule/2026-12-05_morning'].assignments, { Presider: 'B. Adam' }, 'an existing service is kept');
   assert.equal(docs['schedule/2027-01-02_evening'].worship, 'Sabbath Day');
-  assert.deepEqual(docs['schedule/2027-01-02_evening'].assignments, { Sermon: 'E. Simon' }, 'new services start with the default for Opening Prayer');
-  assert.deepEqual(docs['schedule/2027-01-05_evening'].assignments, { Sermon: 'E. Simon' });
+  assert.deepEqual(docs['schedule/2027-01-02_evening'].assignments, { Sermon: 'E. Silvan' }, 'new services start with the default for Opening Prayer');
+  assert.deepEqual(docs['schedule/2027-01-05_evening'].assignments, { Sermon: 'E. Silvan' });
   assert.ok(docs['schedule/2027-01-02_evening'].sheetSyncedAt);
   assert.equal(docs['app/settings'].feastNotice.year, 2027);
   assert.deepEqual(sheets.tab('2026 Entry').slice(4, 6).map(row => row[0]), ['DECEMBER 2026', serial('2026-12-01')]);
   const next = sheets.tab('2027 Entry');
   assert.equal(next.filter(row => typeof row[0] === 'number').length, 52 * 3 + 52);
-  assert.ok(next.filter(row => typeof row[0] === 'number').every(row => row[HEADER.indexOf('Sermon')] === 'E. Simon'), 'and so do their Sheet rows');
+  assert.ok(next.filter(row => typeof row[0] === 'number').every(row => row[HEADER.indexOf('Sermon')] === 'E. Silvan'), 'and so do their Sheet rows');
   assert.equal(next.filter(row => typeof row[0] === 'string' && /2027$/.test(row[0])).length, 12);
 });
 
@@ -239,7 +240,7 @@ test('the timed import does not clear many filled duties at once; Import now doe
     const days = { '2026-10-03': 'Oct 3', '2026-10-10': 'Oct 10', '2026-10-17': 'Oct 17', '2026-10-24': 'Oct 24' };
     const docs = {
       'app/settings': {}, 'app/members': { list: ['S. Leah'] },
-      'accounts/B. Anthony': { memberName: 'B. Anthony', active: true, roleVersion: 1, roles: ['admin'], role: 'admin', departments: [], mustChangePin: false }
+      'accounts/B. Ansel': { memberName: 'B. Ansel', active: true, roleVersion: 1, roles: ['admin'], role: 'admin', departments: [], mustChangePin: false }
     };
     dates.forEach(date => { docs['schedule/' + date + '_morning'] = upcoming(date); });
     const filled = dates.flatMap(date => duties.map(duty => rawRow('"Sat, ' + days[date] + '"', duty, 'S. Leah')));
@@ -261,7 +262,7 @@ test('the timed import does not clear many filled duties at once; Import now doe
       assert.equal(docs['app/settings'].sheetImport.held, 0);
       // Import now clears however many the Sheet says.
       rows = dates.flatMap(date => duties.map(duty => rawRow('"Sat, ' + days[date] + '"', duty, '')));
-      await loaded.functions.syncSheetNow.run({ auth: { uid: 'member:B. Anthony', token: { memberId: 'B. Anthony', memberName: 'B. Anthony', roleVersion: 1 } }, data: {} });
+      await loaded.functions.syncSheetNow.run({ auth: { uid: 'member:B. Ansel', token: { memberId: 'B. Ansel', memberName: 'B. Ansel', roleVersion: 1 } }, data: {} });
       assert.deepEqual(names(), Array(12).fill(''));
     } finally {
       loaded.restore();

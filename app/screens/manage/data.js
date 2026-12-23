@@ -105,7 +105,7 @@ function yearCard() {
   </section>`;
 }
 
-/* Names written without a title, such as "Bridgette", come first. */
+/* Names written without a title, such as "Briseis", come first. */
 const untitled = name => !/^[A-Za-z][.,]\s*\S/.test(name) && !/^[A-Za-z]\s+\S/.test(name);
 
 function renameCard() {

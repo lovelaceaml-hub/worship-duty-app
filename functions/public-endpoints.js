@@ -45,7 +45,7 @@ function createPublicEndpoints({ db, now = () => Date.now() }) {
       return;
     }
     if (!member) {
-      res.status(400).type('text/plain').send('Usage: /ics/<member name>, e.g. /ics/B.%20Anthony');
+      res.status(400).type('text/plain').send('Usage: /ics/<member name>, e.g. /ics/B.%20Ansel');
       return;
     }
     const { nameMap, members } = await people();

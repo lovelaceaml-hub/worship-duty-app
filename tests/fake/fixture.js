@@ -25,7 +25,7 @@
     Translation: ['S. Priscilla', 'B. Silas'],
     Media: ['B. Titus', 'S. Tabitha', 'E. Joseph'],
     'Parking Lot': ['B. Jonah', 'B. Amos'],
-    Offering: ['S. Dorcas', 'S. Martha']
+    Offering: ['S. Dorcas', 'S. Maren']
   };
   // Only when a test asks: Children's Teachers, where S. Abigail serves in
   // no other department and S. Hannah also serves in Worship.

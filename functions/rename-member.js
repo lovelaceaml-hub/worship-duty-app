@@ -1,7 +1,7 @@
 'use strict';
 
 /* Fix a member's name everywhere (Manage, Data, administrators only):
-   "Bridgette" becomes "S. Bridgette" in the member list, the department
+   "Briseis" becomes "S. Briseis" in the member list, the department
    lists and leader settings, every service's duties, song lists, change
    requests, device tokens and department profiles. The old spelling goes
    into app/nameMap so a later Sheet import maps it too. The member keeps

@@ -5,15 +5,15 @@ const assert = require('node:assert/strict');
 const { answerPersonalSchedule } = require('../personal-schedule');
 
 const services = [
-  { date: '2026-12-12', service: 'Morning', time: '09:00', assignments: { 'Usher #1': 'B. Davidson', 'Usher #2': 'B. Anthony' } },
-  { date: '2026-12-12', service: 'Afternoon', time: '14:30', assignments: { 'Opening Prayer': 'B. Anthony' } },
-  { date: '2026-12-15', service: 'Evening', time: '19:00', assignments: { Presider: 'B. Anthony' } },
-  { date: '2026-12-19', service: 'Morning', time: '09:00', assignments: { 'Closing Prayer': 'B. Anthony' } }
+  { date: '2026-12-12', service: 'Morning', time: '09:00', assignments: { 'Usher #1': 'B. Dunstan', 'Usher #2': 'B. Ansel' } },
+  { date: '2026-12-12', service: 'Afternoon', time: '14:30', assignments: { 'Opening Prayer': 'B. Ansel' } },
+  { date: '2026-12-15', service: 'Evening', time: '19:00', assignments: { Presider: 'B. Ansel' } },
+  { date: '2026-12-19', service: 'Morning', time: '09:00', assignments: { 'Closing Prayer': 'B. Ansel' } }
 ];
 
 function answer(question, additions = {}) {
   return answerPersonalSchedule({ question, context: {
-    memberName: 'B. Anthony', today: '2026-12-08', month: '2026-12', services, ...additions
+    memberName: 'B. Ansel', today: '2026-12-08', month: '2026-12', services, ...additions
   } });
 }
 
@@ -33,16 +33,16 @@ test('today and tomorrow return grounded no-assignment answers when the member h
 test('next service and selected month list the signed-in member exact upcoming assignments', () => {
   const next = answer('When is my next service?');
   assert.match(next.answer, /Usher #2 at Morning Service on Saturday, December 12/);
-  assert.doesNotMatch(next.answer, /Usher #1|B\. Davidson|Opening Prayer/);
+  assert.doesNotMatch(next.answer, /Usher #1|B\. Dunstan|Opening Prayer/);
   const month = answer('Show me my schedule this month.');
   assert.match(month.answer, /4 upcoming duties in the selected month/);
-  assert.doesNotMatch(month.answer, /B\. Davidson/);
+  assert.doesNotMatch(month.answer, /B\. Dunstan/);
 });
 
 test('at the next service checks that exact service, not a later service the member serves', () => {
-  const context = { memberName: 'B. Anthony', today: '2026-12-08', month: '2026-12', services: [
-    { date: '2026-12-12', service: 'Morning', time: '09:00', assignments: { Presider: 'B. Davidson' } },
-    { date: '2026-12-12', service: 'Afternoon', time: '14:30', assignments: { 'Usher #2': 'B. Anthony' } }
+  const context = { memberName: 'B. Ansel', today: '2026-12-08', month: '2026-12', services: [
+    { date: '2026-12-12', service: 'Morning', time: '09:00', assignments: { Presider: 'B. Dunstan' } },
+    { date: '2026-12-12', service: 'Afternoon', time: '14:30', assignments: { 'Usher #2': 'B. Ansel' } }
   ] };
   assert.match(answerPersonalSchedule({ question: 'Am I assigned at the next service?', context }).answer,
     /You have no assignment at the next service, Morning Service on Saturday, December 12/);
@@ -50,19 +50,19 @@ test('at the next service checks that exact service, not a later service the mem
 
 test('unrelated questions and questions about other people fall through to the model', () => {
   assert.equal(answerPersonalSchedule({ question: 'Who am I serving with this Saturday?', context: {
-    memberName: 'B. Anthony', today: '2026-12-08', month: '2026-12', services
+    memberName: 'B. Ansel', today: '2026-12-08', month: '2026-12', services
   } }), null);
   assert.equal(answerPersonalSchedule({ question: 'Who is serving this Saturday?', context: {
-    memberName: 'B. Anthony', today: '2026-12-08', month: '2026-12', services
+    memberName: 'B. Ansel', today: '2026-12-08', month: '2026-12', services
   } }), null);
   assert.equal(answerPersonalSchedule({ question: 'Can you draft my department’s service?', context: {
-    memberName: 'B. Anthony', today: '2026-12-08', month: '2026-12', services
+    memberName: 'B. Ansel', today: '2026-12-08', month: '2026-12', services
   } }), null);
   assert.equal(answerPersonalSchedule({ question: 'Am I available this Friday?', context: {
-    memberName: 'B. Anthony', today: '2026-12-08', month: '2026-12', services
+    memberName: 'B. Ansel', today: '2026-12-08', month: '2026-12', services
   } }), null);
   assert.equal(answerPersonalSchedule({ question: 'When am I serving next month?', context: {
-    memberName: 'B. Anthony', today: '2026-12-08', month: '2026-12', services
+    memberName: 'B. Ansel', today: '2026-12-08', month: '2026-12', services
   } }), null);
 });
 
@@ -73,7 +73,7 @@ test('explicit personal dates outside the selected month explain the scope', () 
 });
 
 test('Little uses the same missing and invalid start times as the schedule and skips impossible dates', () => {
-  const row = { date: '2026-12-10', assignments: { Presider: 'B. Anthony' } };
+  const row = { date: '2026-12-10', assignments: { Presider: 'B. Ansel' } };
   const result = answer('When is my next service?', { services: [
     { ...row, service: 'Evening' }, { ...row, service: 'Morning', time: '29:00' },
     { ...row, date: '2026-12-01', service: 'Afternoon' }
@@ -86,7 +86,7 @@ test('Little uses the same missing and invalid start times as the schedule and s
 
 test('personal answers use the same prayer names members see on the schedule', () => {
   const result = answer('When am I serving this Saturday?', { services: [
-    { date: '2026-12-12', service: 'Morning', assignments: { Sermon: 'B. Anthony', 'Prayer of Thanks': 'B. Anthony' } }
+    { date: '2026-12-12', service: 'Morning', assignments: { Sermon: 'B. Ansel', 'Prayer of Thanks': 'B. Ansel' } }
   ] });
   assert.match(result.answer, /Opening Prayer/);
   assert.match(result.answer, /Thanks Prayer/);

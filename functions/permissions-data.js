@@ -2,9 +2,10 @@
 
 /*
  * The lists permissions.js decides from: the departments and their duties,
- * the duties that may be held together, the default member per duty, and
- * who leads what before Manage, Leaders has saved anything. Data only, no
- * rules. The browser loads this file before permissions.js; the server has
+ * the duties that may be held together and the duties with a default member.
+ * Data only, no rules. No member is named here: who leads what, who edits
+ * songs and who administers are read from app/leaderConfig, and the default
+ * members from app/settings, so with nothing saved no one holds a role. The browser loads this file before permissions.js; the server has
  * an identical copy in functions/, and a test keeps the two the same.
  */
 (function () {
@@ -31,38 +32,13 @@
   const USHER_DUTIES = Object.freeze(['Usher Door', 'Usher Front', 'Usher Back', 'Usher #1', 'Usher #2']);
 
   /* Duties with a default member: Fill always gives the duty to its default
-     when they can take it, and new services start with them on it. Opening
-     Prayer goes to the church overseer unless a Worship leader or an
-     administrator chooses someone else, or no one (app/settings dutyDefaults);
-     another preacher is put on by hand. app/config/duties.js holds the same. */
-  const DUTY_DEFAULTS = Object.freeze({ Sermon: 'E. Simon' });
-
-  const DEFAULT_DEPARTMENT_LEADERS = {
-    Worship: ['E. Simon', 'D. Armani', 'B. Brent'],
-    'Usher Sisters': ['M. Chloe'],
-    'Usher Brothers': ['D. Chris'],
-    Lobby: ['S. Anessa'],
-    Translation: ['S. Paola'],
-    Media: ['D. Aaron', 'D. Armani', 'B. Brent'],
-    'Parking Lot': ['D. Aaron'],
-    Offering: ['S. Elisa'],
-    "Children's Teachers": ['D. Kenya']
-  };
-  Object.keys(DEFAULT_DEPARTMENT_LEADERS).forEach(department => {
-    Object.freeze(DEFAULT_DEPARTMENT_LEADERS[department]);
-  });
-  Object.freeze(DEFAULT_DEPARTMENT_LEADERS);
-
-  const DEFAULT_SONG_EDITORS = Object.freeze([
-    'D. Danielle', 'B. James', 'D. Aaron', 'D. Armani', 'B. Brent'
-  ]);
-
-  const DEFAULT_ADMINS = Object.freeze(['B. Anthony']);
-  const DEFAULT_GLOBAL_LEADER_MANAGERS = Object.freeze(['B. Anthony', 'E. Simon']);
+     when they can take it, and new services start with them on it. The member
+     is the one a Worship leader or an administrator saved (app/settings
+     dutyDefaults), or no one; another preacher is put on by hand. app/config/duties.js holds the same. */
+  const DUTY_DEFAULTS = Object.freeze({ Sermon: '' });
 
   const DATA = Object.freeze({
-    DEPARTMENT_DUTIES, PRAYER_DUTIES, USHER_DUTIES, DUTY_DEFAULTS,
-    DEFAULT_DEPARTMENT_LEADERS, DEFAULT_SONG_EDITORS, DEFAULT_ADMINS, DEFAULT_GLOBAL_LEADER_MANAGERS
+    DEPARTMENT_DUTIES, PRAYER_DUTIES, USHER_DUTIES, DUTY_DEFAULTS
   });
   if (typeof module !== 'undefined' && module.exports) module.exports = DATA;
   if (typeof window !== 'undefined') window.WorshipDutyPermissionsData = DATA;
