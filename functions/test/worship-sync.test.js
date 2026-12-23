@@ -1865,3 +1865,45 @@ test('malformed private queue, chunk, revision, index, and lease state fails clo
     throw new Error('must not send');
   })), /invalid private reconcile lease/);
 });
+
+// A Worship Duty service can exist before it has a time (the Sheet import makes
+// one when a label has no usual time). Production failed every 15 minutes with
+// "time must not be empty" because one such service stopped the whole snapshot.
+test('reconcile leaves out services with no time instead of failing every run', async () => {
+  const untimed = { date: '2026-09-07', time: '', service: 'Special Service', worship: 'Evening Worship', assignments: {} };
+  const db = fakeDb([snapshotDoc(eventService.id, eventService), snapshotDoc('2026-09-07_special', untimed)]);
+  const outbound = [];
+  const logged = [];
+  const result = await sync.handleReconcile(senderDependencies(db, async request => {
+    outbound.push(JSON.parse(request.rawBody));
+    return { status: 200 };
+  }, { logger: { info: (message, fields) => logged.push([message, fields]) } }));
+  assert.equal(result.status, 'accepted');
+  const sent = outbound.flatMap(payload => payload.services || []).map(service => service.id);
+  assert.deepEqual(sent, [eventService.id]);
+  const skipped = logged.find(([message]) => message === 'worship sync skipped services without a time');
+  assert.deepEqual(skipped[1], { count: 1, serviceIds: ['2026-09-07_special'] });
+});
+
+test('projection skips only a missing time; a malformed time still fails loudly', () => {
+  for (const time of ['', null, undefined]) {
+    const skipped = [];
+    const services = sync.projectSchedule([snapshotDoc(eventService.id, eventService), snapshotDoc('untimed', { ...eventService, id: 'untimed', time })], { skipped, fallbackUpdatedAt: FIXTURE_TIMESTAMP });
+    assert.deepEqual(services.map(service => service.id), [eventService.id]);
+    assert.deepEqual(skipped, ['untimed']);
+  }
+  assert.throws(() => sync.projectSchedule([snapshotDoc('bad', { ...eventService, id: 'bad', time: '9am' })]), /time is not 24-hour format/);
+  assert.throws(() => sync.projectSchedule([snapshotDoc('bad', { ...eventService, id: 'bad', date: '' })]), /date must not be empty/);
+});
+
+test('a schedule write for a service with no time sends nothing', async () => {
+  const db = fakeDb();
+  let outbound = 0;
+  const result = await sync.handleScheduleWrite({
+    id: 'untimed-event',
+    data: { before: null, after: snapshotDoc('untimed', { ...eventService, id: 'untimed', time: '' }) },
+    params: { id: 'untimed' },
+  }, senderDependencies(db, async () => { outbound += 1; return { status: 200 }; }));
+  assert.equal(result.status, 'skipped_untimed');
+  assert.equal(outbound, 0);
+});

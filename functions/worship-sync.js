@@ -279,11 +279,25 @@ function compareServices(left, right) {
     compareText(left.id, right.id);
 }
 
+/* Worship Duty allows a service with no time yet (the Sheet import creates
+   one when a label has no usual time). The contract needs a time, so such a
+   service is left out of the projection until it gets one, instead of
+   failing every snapshot. Any other invalid field still fails loudly. */
+function isUntimedSchedule(documentOrData) {
+  const time = documentData(documentOrData).time;
+  return time === undefined || time === null || time === '';
+}
+
 function projectSchedule(documents, options = {}) {
   if (!Array.isArray(documents)) throw new Error('schedule documents must be an array');
-  if (documents.length > MAX_SNAPSHOT_SERVICES) throw new Error('snapshot has too many services');
   const fallbackUpdatedAt = options.fallbackUpdatedAt || String(Date.now());
-  const services = documents.map(document => serviceFromSchedule(document, { fallbackUpdatedAt }));
+  const timed = documents.filter(document => {
+    if (!isUntimedSchedule(document)) return true;
+    if (Array.isArray(options.skipped)) options.skipped.push(documentId(document, documentData(document).id || ''));
+    return false;
+  });
+  if (timed.length > MAX_SNAPSHOT_SERVICES) throw new Error('snapshot has too many services');
+  const services = timed.map(document => serviceFromSchedule(document, { fallbackUpdatedAt }));
   services.sort(compareServices);
   const seen = new Set();
   const memberLabels = [];
@@ -1984,6 +1998,10 @@ async function handleScheduleWrite(event, deps = {}) {
   const id = documentId(sourceDocument, event && event.params && event.params.id);
   const fallback = documentUpdatedAt(sourceDocument, eventFallbackUpdatedAt(event));
   let service;
+  if (operation === 'upsert' && isUntimedSchedule(sourceDocument)) {
+    // The next snapshot leaves it out too; it is sent once it has a time.
+    return { status: 'skipped_untimed' };
+  }
   if (operation === 'upsert') {
     service = serviceFromSchedule(sourceDocument, { fallbackUpdatedAt: fallback });
   } else {
@@ -2065,7 +2083,11 @@ async function handleReconcile(deps = {}) {
       const scheduleSnap = await deps.db.collection('schedule').get();
       const documents = scheduleSnap.docs || [];
       const fallback = String(Number(now()));
-      services = projectSchedule(documents, { fallbackUpdatedAt: fallback });
+      const skipped = [];
+      services = projectSchedule(documents, { fallbackUpdatedAt: fallback, skipped });
+      if (skipped.length && deps.logger && typeof deps.logger.info === 'function') {
+        deps.logger.info('worship sync skipped services without a time', { count: skipped.length, serviceIds: skipped.slice(0, 20) });
+      }
       generatedAt = snapshotGeneratedAt(services, fallback);
       fullSha256 = fullServicesHash(services);
 
@@ -2219,6 +2241,7 @@ module.exports = {
   hmacSignature,
   asciiSlug,
   serviceFromSchedule,
+  isUntimedSchedule,
   projectSchedule,
   buildEventPayload,
   buildEventBody,
