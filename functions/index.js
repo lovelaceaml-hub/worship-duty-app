@@ -198,7 +198,9 @@ function callable(access, handler, { unavailable = 'The server could not finish 
     }
     return handler(request);
   };
-  return onCall({ region: REGION, secrets, ...options }, async request => {
+  // A ceiling on instances, so an unauthenticated burst (sign-in is open to
+  // anyone) cannot scale the bill without limit. A callable may set its own.
+  return onCall({ region: REGION, maxInstances: 10, secrets, ...options }, async request => {
     try {
       if (access === 'anyone') return await invoke(request);
       if (access === 'session') {
