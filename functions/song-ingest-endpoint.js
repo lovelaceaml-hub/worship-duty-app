@@ -23,7 +23,7 @@ function sameToken(given, expected) {
   return crypto.timingSafeEqual(hash(given), hash(expected));
 }
 
-function createSongIngestEndpoint({ db, logger, token }) {
+function createSongIngestEndpoint({ db, logger, token, writesPaused = async () => false }) {
   return async function songIngest(request, response) {
     const reply = (status, body) => response.status(status).json(body);
     try {
@@ -50,6 +50,7 @@ function createSongIngestEndpoint({ db, logger, token }) {
         if (!names.length || names.length > 50 || names.some(name => !/^[A-Za-z_][A-Za-z0-9_]{0,99}$/.test(name))) {
           return reply(400, { error: 'invalid-fields' });
         }
+        if (await writesPaused()) return reply(503, { error: 'writer-paused' });
         await reference.set(fields, { mergeFields: names });
         logger.info('songIngest: patched', { collection, id, fields: names });
         return reply(200, { ok: true });

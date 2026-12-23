@@ -45,10 +45,10 @@ test('others may not change it, and the default must take Opening Prayer', async
   assert.equal(db.store.get('app/settings').dutyDefaults, undefined, 'nothing saved');
 });
 
-test('the default is the overseer until a leader changes it', () => {
-  assert.equal(permissions.dutyDefault({}, 'Sermon'), 'E. Silvan');
+test('there is no default until a leader chooses one', () => {
+  assert.equal(permissions.dutyDefault({}, 'Sermon'), '');
   assert.equal(permissions.dutyDefault({ dutyDefaults: { Sermon: 'P. Paul' } }, 'Sermon'), 'P. Paul');
-  assert.equal(permissions.dutyDefault({ dutyDefaults: {} }, 'Sermon'), 'E. Silvan');
+  assert.equal(permissions.dutyDefault({ dutyDefaults: {} }, 'Sermon'), '');
   assert.equal(permissions.dutyDefault({}, 'Presider'), '');
 });
 

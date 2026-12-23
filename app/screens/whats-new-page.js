@@ -5,13 +5,14 @@ import { html } from '../html.js';
 import { defineActions } from '../actions.js';
 import { goTo } from '../render.js';
 import { openPlanAssistant, planAssistantAvailable } from './manage/plan-assistant.js';
+import { requestAction, requestPath } from '../lib/requests.js';
 import { setMenu } from '../ui/header.js';
 
 const SECTIONS = [
   { color: 'lavender', title: 'A calmer, cleaner look',
     text: 'Fewer lines and boxes, light and dark that follow your phone, and gentle motion. Changing tabs is one quick crossfade, and Reduce Motion on your phone turns the motion off.' },
   { color: 'peach', title: 'My Duty as a timeline',
-    text: 'Your duties line up by day along a thin line, like a calendar you scroll. Each service has its own soft color: peach for morning, mint for afternoon and lavender for evening. This week\'s days are filled in.',
+    text: 'Your duties are grouped by day and color-coded by service. Your next duty opens and lights up 24 hours before the service starts.',
     action: ['my', 'See My Duty'] },
   { color: 'mint', title: 'Your own color',
     text: 'Everyone has a soft color of their own, on their initials in the menu and Settings. You can pick a different one in Settings. On a service, your own duty is highlighted in that service\'s color.',
@@ -20,10 +21,10 @@ const SECTIONS = [
     text: 'Tap the sheep above the tabs to ask a question, ask for a change or send feedback. It changes color when something is waiting for you, and it always asks before it saves anything.',
     action: ['little', 'Say hello to Little'] },
   { color: 'sky', title: 'Swipe to open the menu',
-    text: 'Swipe right from the left side of any screen to open the menu, with Home, your serving, Help and Settings.',
+    text: 'Swipe right from the left edge to open the menu. Find your availability, Help and Settings there.',
     action: ['menu', 'Open the menu'] },
-  { color: 'rose', title: 'Can\'t make it, in one tap',
-    text: 'Open a duty and choose Can\'t make it or Swap, or swipe the duty card to the left. You stay on the duty until your leader answers.' },
+  { color: 'rose', title: 'Ask for a change',
+    text: requestPath + ' Choose “' + requestAction + '” to ask your leader for a change. You stay assigned until your leader answers.' },
   { color: 'sage', title: 'A smaller calendar',
     text: 'The Schedule\'s month calendar takes less room, so the day you pick shows sooner.' }
 ];

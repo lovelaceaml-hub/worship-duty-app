@@ -131,11 +131,15 @@ html[data-appearance="prism"] .cover-control {
 }
 
 html[data-appearance="prism"] .cover-buttons {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
+  display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); width: 100%; gap: 8px;
 }
+html[data-appearance="prism"] .cover-buttons > button:only-child { grid-column: 1 / -1; }
+html[data-appearance="prism"] .cover-buttons :is(.cover-ask,.cover-link) {
+  white-space: normal; min-height: var(--action-size); padding: 4px 8px;
+  font-size: .8125rem; line-height: 1.25; text-decoration: none; overflow-wrap: anywhere;
+  background: var(--pill); color: var(--ink); border: 1px solid var(--line); border-radius: var(--r-pill);
+}
+html[data-appearance="prism"] .cover-buttons button:hover:not(:disabled) { background: var(--pill-hover); color: var(--ink); }
 
 html[data-appearance="prism"] .cover-link {
   min-height: 44px;

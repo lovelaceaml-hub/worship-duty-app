@@ -6,7 +6,7 @@
    Functions that take `now` accept a Date or a Pacific wall time already
    read (pacificNow().wall), so a list is checked against one clock reading. */
 import { DEPARTMENTS, DEFAULT_TIMES, SERVICE_LABELS } from '../config/duties.js';
-import { clockTime, pacificNow, wallTime, addDays } from './dates.js';
+import { isCalendarDate, clockTime, pacificNow, wallTime, addDays } from './dates.js';
 
 const IN_PROGRESS_MS = 3 * 60 * 60 * 1000;
 const NOW_MS = 20 * 60 * 1000;
@@ -22,8 +22,8 @@ export function serviceId(service) {
 }
 
 export function startTime(service) {
-  if (/^([01]\d|2[0-3]):[0-5]\d$/.test(service.time || '')) return service.time;
-  return DEFAULT_TIMES[service.service] || '12:00';
+  if (typeof service.time === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(service.time)) return service.time;
+  return Object.hasOwn(DEFAULT_TIMES, service.service) && DEFAULT_TIMES[service.service] || '12:00';
 }
 
 /* "9:00 AM": the start shown for a service, its usual time when the stored
@@ -42,7 +42,7 @@ export function startsAt(service) {
   if (!service || typeof service !== 'object') return NaN;
   const known = starts.get(service);
   if (known && known.date === service.date && known.time === service.time && known.label === service.service) return known.at;
-  const at = /^\d{4}-\d{2}-\d{2}$/.test(service.date || '') ? wallTime(service.date, startTime(service)) : NaN;
+  const at = isCalendarDate(service.date) ? wallTime(service.date, startTime(service)) : NaN;
   starts.set(service, { date: service.date, time: service.time, label: service.service, at });
   return at;
 }

@@ -33,7 +33,7 @@ test('servingStats counts only duties served, by week streaks', () => {
   assert.deepEqual(result.next, { date: '2026-07-11', duty: 'Usher Door', service: 'Morning' });
   const insights = Object.fromEntries(result.insights.map(row => [row.label, row.value]));
   assert.equal(insights['Most served'], 'Usher Door · 75%');
-  assert.equal(insights['Favourite time of day'], 'Evening · 75%');
+  assert.equal(insights['Usual time of day'], 'Evening · 75%');
   assert.equal(insights['Next duty'], 'Sat, Jul 11 · Usher Door');
   assert.equal(result.hasHistory, true);
 });

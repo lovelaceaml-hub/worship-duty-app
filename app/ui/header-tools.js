@@ -1,10 +1,12 @@
 /* The header's right-hand icons (index.html, .header-tools):
    - On the Schedule only, View options (the sliders): it opens the
-     Schedule's popover of Week or Month and departments
+     Schedule's department filters
      (screens/schedule/calendar.js).
    - The Tasks button (screens/tasks.js; search, ui/search.js, on the Tasks
      page itself). Settings is in the side menu only.
    Recent activity, once a sheet here, is part of the Tasks page. */
+import { onlyDepartment } from '../services/access.js';
+import { departments, picksChanged } from '../screens/schedule/index.js';
 import { ui } from '../store.js';
 import { icon } from './icons.js';
 
@@ -21,11 +23,17 @@ function drawIcons(root = document) {
 export function paintHeaderTools(appShown) {
   inApp = appShown && !!ui.me;
   drawIcons();
-  // View options: on the Schedule only (Week or Month, and the departments);
+  // View options: on the Schedule only;
   // My Duty's cards step through their own views.
-  const viewing = inApp && ui.tab === 'schedule' && !ui.schedule.detail;
+  const viewing = inApp && ui.tab === 'schedule' && !ui.schedule.detail && !onlyDepartment();
   all('[data-slot="header-view"]').forEach(button => {
     button.hidden = !viewing;
+    const count = viewing && picksChanged() ? departments().length : null;
+    if (count === null) delete button.dataset.count;
+    else button.dataset.count = count;
+    const label = count === null ? 'View options' : 'View options, ' + count + ' departments selected';
+    button.setAttribute('aria-label', label);
+    button.title = label;
     button.setAttribute('aria-expanded', viewing && ui.schedule.filters ? 'true' : 'false');
   });
   if (!inApp) document.documentElement.removeAttribute('data-header-compact');

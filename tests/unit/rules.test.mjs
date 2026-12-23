@@ -32,18 +32,18 @@ test('one duty each in a service; Thanks or Closing Prayer with one usher duty i
 });
 
 test('who may take one more duty in a service', () => {
-  const assignments = { 'Closing Prayer': 'B. Adam', 'Usher #1': 'B. Nell', Presider: 'E. Joseph', Sermon: 'E. Silvan' };
+  const assignments = { 'Closing Prayer': 'B. Adam', 'Usher #1': 'B. Eli', Presider: 'E. Joseph', Sermon: 'E. Silvan' };
   assert.equal(canAlsoServe(assignments, 'B. Adam', 'Usher #2'), true, 'praying, so may usher');
   assert.equal(canAlsoServe(assignments, 'E. Silvan', 'Usher #2'), false, 'whoever gives the Opening Prayer does nothing else');
   assert.equal(canAlsoServe(assignments, 'B. Adam', 'Lobby Security'), false);
-  assert.equal(canAlsoServe(assignments, 'B. Nell', 'Closing Prayer'), true, 'ushering, so may pray');
+  assert.equal(canAlsoServe(assignments, 'B. Eli', 'Closing Prayer'), true, 'ushering, so may pray');
   assert.equal(canAlsoServe(assignments, 'E. Joseph', 'Usher #2'), false, 'the Presider does not usher too');
   assert.equal(canAlsoServe(assignments, 'B. Adam', 'Closing Prayer'), true, 'the duty they already hold');
   assert.equal(canAlsoServe(Object.assign({ 'Usher #2': 'B. Adam' }, assignments), 'B. Adam', 'Usher Door'), false, 'one usher duty with a prayer');
   assert.equal(canAlsoServe(assignments, 'S. Leah', 'Usher Door'), true, 'no duty there yet');
   assert.equal(canAlsoServe(assignments, '', 'Usher Door'), true);
   assert.equal(prayerOf(assignments, 'B. Adam'), 'Closing Prayer');
-  assert.equal(prayerOf(assignments, 'B. Nell'), '');
+  assert.equal(prayerOf(assignments, 'B. Eli'), '');
   assert.equal(prayerOf(assignments, 'E. Silvan'), '', 'the Opening Prayer is not one of the prayers that pair');
   assert.deepEqual(otherDuties(assignments, 'B. Adam', 'Usher #2'), ['Closing Prayer']);
 });
@@ -74,7 +74,7 @@ test('the browser and the server allow the same duties together, for every pair 
   [{}, { dutyDefaults: {} }, { dutyDefaults: { Sermon: '' } }, { dutyDefaults: { Sermon: ' P. Paul ' } }].forEach(settings => {
     assert.equal(permissions.dutyDefault(settings, 'Sermon'), dutyDefault(settings, 'Sermon'));
   });
-  assert.equal(dutyDefault({}, 'Sermon'), 'E. Silvan', 'the overseer until a leader changes it');
+  assert.equal(dutyDefault({}, 'Sermon'), '', 'no one until a leader chooses');
 });
 
 test('a double duty marked OK stays OK only while the duties stay the same', () => {

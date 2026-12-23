@@ -14,7 +14,7 @@ export function openTab(tab) {
   // My Duty and the Schedule share their place in time; moving between
   // them starts again from the next service.
   const across = SCHEDULE_TABS.includes(tab) && SCHEDULE_TABS.includes(ui.tab) && tab !== ui.tab;
-  if (across) Object.assign(ui.schedule, { week: '', month: '', date: '', time: '', detail: '', cantPick: '', filters: false });
+  if (across) Object.assign(ui.schedule, { month: '', date: '', time: '', detail: '', cantPick: '', filters: false });
   transitionView(() => goTo(tab, { asked: true }));
 }
 

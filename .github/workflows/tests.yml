@@ -1,5 +1,6 @@
-# Full suites run only on manual dispatch with explicit approval for this run.
-# Automatic runs retain focused checks; a generic release request is not full-suite approval.
+# The fast suite (unit and rules tests, Cloud Functions tests) runs every time.
+# The slow suites (Firestore rules on the emulator, browser flows) run only on a
+# manual run with full_suite_approved ticked.
 name: Tests
 on:
   workflow_dispatch:
@@ -39,9 +40,10 @@ jobs:
       - name: Dependabot Functions compatibility checks
         if: github.event_name == 'pull_request' && github.event.pull_request.user.login == 'dependabot[bot]'
         run: node --test functions/test/index.test.js functions/test/sheet-sync.test.js
-      - name: Unit and rules tests
-        if: github.event_name == 'workflow_dispatch' && inputs.full_suite_approved
+      - name: Unit and rules tests (fast, always)
         run: npm test
+      - name: Cloud Functions tests (fast, always)
+        run: npm run test:functions
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         if: github.event_name == 'workflow_dispatch' && inputs.full_suite_approved
         with:
@@ -50,9 +52,6 @@ jobs:
       - name: Firestore rules on the emulator
         if: github.event_name == 'workflow_dispatch' && inputs.full_suite_approved
         run: npm run test:rules
-      - name: Cloud Functions tests
-        if: github.event_name == 'workflow_dispatch' && inputs.full_suite_approved
-        run: npm run test:functions
       - name: Install Chromium for browser tests
         if: github.event_name == 'workflow_dispatch' && inputs.full_suite_approved
         run: npx playwright install --with-deps chromium
@@ -69,7 +68,7 @@ jobs:
             echo "### Full-suite mode explicitly authorized" >> "$GITHUB_STEP_SUMMARY"
             echo "Authorization is not a pass: inspect every suite step's outcome. Skipped or failed suites are not passes." >> "$GITHUB_STEP_SUMMARY"
           else
-            echo "### Focused checks only: full suites NOT RUN" >> "$GITHUB_STEP_SUMMARY"
-            echo "A successful job does not indicate a full-suite pass. Full suites require Anthony's explicit request or immediate approval for this run." >> "$GITHUB_STEP_SUMMARY"
+            echo "### Fast tests scheduled; slow suites NOT RUN" >> "$GITHUB_STEP_SUMMARY"
+            echo "The unit, rules and Cloud Functions tests are part of every run (a failed or skipped step above is not a pass). The emulator and browser suites did not; they need full_suite_approved ticked on a manual run." >> "$GITHUB_STEP_SUMMARY"
           fi
 

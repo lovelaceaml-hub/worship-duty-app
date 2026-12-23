@@ -23,7 +23,7 @@ const TIMES = [['dayBefore', 'Day before'], ['morningOf', 'Morning of']];
 function typeRow(type, on) {
   const [name, detail] = LABELS[type]();
   return html`<label class="settings-row switch-row notify-type"><span class="row-text"><span class="row-name">${name}</span><span class="row-detail">${detail}</span></span>
-    <input type="checkbox" role="switch" class="notify-toggle" data-change="notify-type" data-type="${type}" aria-label="${name}"${on ? ' checked' : ''}></label>`;
+    <input type="checkbox" role="switch" class="notify-toggle" data-change="notify-type" data-type="${type}" aria-label="${name}"${notifyPrefs.loading ? ' disabled' : ''}${on ? ' checked' : ''}></label>`;
 }
 
 function timeRow(choice) {
@@ -32,7 +32,7 @@ function timeRow(choice) {
       <span class="row-detail">${choice === 'morningOf' ? '7:00 AM on the day of each duty' : 'In the 24 hours before each duty'}</span></span>
     <div class="notify-segmented" role="radiogroup" aria-label="Reminder time" data-choice="${index}">
       <span class="notify-segmented-thumb" aria-hidden="true"></span>
-      ${TIMES.map(([value, label]) => html`<button type="button" role="radio" aria-checked="${value === choice ? 'true' : 'false'}" data-act="notify-time" data-value="${value}">${label}</button>`)}
+      ${TIMES.map(([value, label]) => html`<button type="button" role="radio" aria-checked="${value === choice ? 'true' : 'false'}" data-act="notify-time" data-value="${value}"${notifyPrefs.loading ? ' disabled' : ''}>${label}</button>`)}
     </div></div>`;
 }
 

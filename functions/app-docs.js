@@ -44,12 +44,12 @@ async function loadMemberNames(db, nameMap) {
 }
 
 /* The leader settings as Manage, Leaders saves them in app/leaderConfig. The
-   administrators and leader managers always come from the built-in config. */
+   administrators and leader managers are kept there too: only the server
+   writes that document (firestore.rules), and Manage, Leaders never changes
+   those two lists. With no document, no one holds a role. */
 async function runtimePermissionConfig(db) {
   const snapshot = await db.collection('app').doc('leaderConfig').get();
-  return snapshot.exists
-    ? Object.assign({}, snapshot.data(), { admin: DEFAULT_CONFIG.admin, globalLeaderManager: DEFAULT_CONFIG.globalLeaderManager })
-    : DEFAULT_CONFIG;
+  return snapshot.exists ? Object.assign({}, snapshot.data()) : DEFAULT_CONFIG;
 }
 
 module.exports = { loadSettings, switchOn, loadNameMap, memberListOf, loadMemberNames, runtimePermissionConfig };

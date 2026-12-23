@@ -1,7 +1,7 @@
 import { html } from '../../html.js';
-import { parseXlsx, SpreadsheetImportError } from '../../services/spreadsheet.js';
+import { MAX_COMPRESSED_BYTES, MAX_TABLE_CHARS, parseXlsx, SpreadsheetImportError } from '../../services/spreadsheet.js';
 
-const arrow = html`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M5 12h13m-5-5 5 5-5 5" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+export const arrow = html`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M5 12h13m-5-5 5 5-5 5" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
 function fileOption(label, id, accept, path, camera = false) {
   return html`<label class="assistant-option"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="${path}"/></svg>${label}
@@ -75,7 +75,7 @@ export function createAttachmentActions({ ready, active, getState, paint, reques
       snapshot.error = '';
       paint();
       try {
-        if (file.size > 4 * 1024 * 1024) throw new SpreadsheetImportError('Choose an Excel workbook under 4 MB.');
+        if (file.size > MAX_COMPRESSED_BYTES) throw new SpreadsheetImportError('Choose an Excel workbook under 4 MB.');
         const buffer = await file.arrayBuffer();
         const workbook = await parseXlsx(buffer);
         if (!active(snapshot)) return;
@@ -101,7 +101,7 @@ export function createAttachmentActions({ ready, active, getState, paint, reques
       return request('table', async () => {
         if (file.size > 180_000) throw new SpreadsheetImportError('Choose a CSV or TSV up to 180 KB.');
         const source = await file.text();
-        if (source.length > 60_000) throw new SpreadsheetImportError('Choose a CSV or TSV under 60,000 characters.');
+        if (source.length > MAX_TABLE_CHARS) throw new SpreadsheetImportError('Choose a CSV or TSV under 60,000 characters.');
         return { source, sourceName: file.name };
       }, 'Reading the sheet file…', file.name);
     }

@@ -28,8 +28,7 @@ function card(ask) {
 }
 
 /* The member's asks waiting for an answer, or ''. */
-export function coverCards() {
-  const list = incomingAsks();
+export function coverCards(list = incomingAsks()) {
   return list.length ? html`<section class="cover-cards" aria-label="Asked to cover">${list.map(card)}</section>` : '';
 }
 

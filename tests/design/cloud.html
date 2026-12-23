@@ -1,0 +1,18 @@
+<dialog id="cloud-panel" aria-labelledby="cloud-title">
+  <div class="split"><h2 id="cloud-title">Save your review</h2><button id="cloud-close">Close</button></div>
+  <p id="cloud-help">Sign in with your reviewer email to save approvals and adjustments to Firebase. Existing decisions on this device will sync too.</p>
+  <form id="cloud-form">
+    <label for="cloud-email">Reviewer email</label>
+    <input type="email" id="cloud-email" required autocomplete="email" autocapitalize="none" placeholder="Your email address">
+    <button class="solid" id="cloud-submit">Email me a sign-in link</button>
+  </form>
+  <p id="cloud-message" role="status"></p>
+  <div id="cloud-conflict" hidden>
+    <h3 id="cloud-page"></h3>
+    <p>Two versions of this page need your decision.</p>
+    <div id="mine"></div><button id="keep-mine">Keep this device’s version</button>
+    <div id="theirs"></div><button id="keep-theirs">Use the Firebase version</button>
+  </div>
+  <button id="cloud-retry" hidden>Retry sync</button>
+  <button id="cloud-logout" hidden>Sign out and clear synced copies</button>
+</dialog>

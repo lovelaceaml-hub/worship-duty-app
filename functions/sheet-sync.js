@@ -177,7 +177,7 @@ async function writeService(sheets, before, after, options = {}) {
   if (!after) {
     const meta = metas.find(item => item.title === grid.yearTab(before.date));
     const tab = meta && await readTab(sheets, meta);
-    const row = tab && grid.findRow(tab, before.date, before.service);
+    const row = tab && grid.findRow(tab, before.date, before.service, { deleting: true });
     if (!row) return 'not in the Sheet';
     await sheets.update([{ deleteDimension: { range: { sheetId: tab.sheetId, dimension: 'ROWS', startIndex: row.row - 1, endIndex: row.row } } }]);
     return 'row deleted';

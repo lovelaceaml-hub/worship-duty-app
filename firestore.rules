@@ -14,6 +14,13 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    // The operator controls this private document. Missing or false keeps
+    // the existing permissions. Account sign-in and push tokens stay usable.
+    function writesOpen() {
+      let pause = /databases/$(database)/documents/app/writerPause;
+      return !exists(pause) || get(pause).data.get('paused', false) != true;
+    }
+
     // ---- who is asking ----
 
     function accountPath() {
@@ -202,8 +209,8 @@ service cloud.firestore {
     // change only through the callables.
     match /schedule/{serviceId} {
       allow read: if true;
-      allow create, delete: if isAdmin();
-      allow update: if setsChoirSong() || marksDoubleDuty() || editsService();
+      allow create, delete: if writesOpen() && isAdmin();
+      allow update: if writesOpen() && (setsChoirSong() || marksDoubleDuty() || editsService());
     }
 
     // ---- app documents ----
@@ -223,7 +230,7 @@ service cloud.firestore {
     match /app/{document} {
       allow get: if document in ['settings', 'members', 'departments', 'leaderConfig', 'nameMap']
         && (resource == null || document == 'settings' || secretFieldsAbsent(resource.data));
-      allow create, update: if document == 'settings' && isAdmin();
+      allow create, update: if writesOpen() && document == 'settings' && isAdmin();
     }
 
     // ---- change requests ----
@@ -347,8 +354,8 @@ service cloud.firestore {
       allow read: if (resource.data.requesterUid == request.auth.uid && member())
         || (resource.data.get('partnerUid', '') == request.auth.uid && member())
         || leads(resource.data.department);
-      allow create: if asksForOwnDuty(requestId) || asksForSwap(requestId);
-      allow update: if withdrawsOwnRequest() || answersSwap();
+      allow create: if writesOpen() && (asksForOwnDuty(requestId) || asksForSwap(requestId));
+      allow update: if writesOpen() && (withdrawsOwnRequest() || answersSwap());
     }
 
     // ---- asks to cover a duty ----
@@ -410,7 +417,7 @@ service cloud.firestore {
 
     match /notifyPrefs/{memberId} {
       allow get: if member() && memberId == request.auth.token.memberId;
-      allow create, update: if notifyPrefsValid(memberId);
+      allow create, update: if writesOpen() && notifyPrefsValid(memberId);
     }
 
     // Feedback notes: any member sends one under their own uid; the name on
@@ -418,7 +425,7 @@ service cloud.firestore {
     // display form), and the "marked done" alert goes to the member the uid
     // belongs to. Administrators read them, mark them done and delete them.
     match /feedback/{feedbackId} {
-      allow create: if request.resource.data.keys().hasOnly(['uid', 'name', 'kind', 'message', 'screen', 'appearance', 'createdAt', 'status'])
+      allow create: if writesOpen() && request.resource.data.keys().hasOnly(['uid', 'name', 'kind', 'message', 'screen', 'appearance', 'createdAt', 'status'])
         && request.resource.data.kind in ['feedback', 'bug', 'suggestion']
         && request.resource.data.message is string
         && request.resource.data.message.size() > 0
@@ -433,8 +440,9 @@ service cloud.firestore {
         && request.resource.data.name.size() <= 80
         && request.resource.data.uid == request.auth.uid
         && member();
-      allow read, delete: if isAdmin();
-      allow update: if changes().hasOnly(['status'])
+      allow read: if isAdmin();
+      allow delete: if writesOpen() && isAdmin();
+      allow update: if writesOpen() && changes().hasOnly(['status'])
         && request.resource.data.status in ['new', 'done']
         && isAdmin();
     }
@@ -456,20 +464,48 @@ service cloud.firestore {
 
     match /pulse/{day} {
       allow read: if isAdmin();
-      allow create, update: if countsOne(day) && member();
+      allow create, update: if writesOpen() && countsOne(day) && member();
     }
 
     // ---- songs ----
 
-    // Signed-in members only: song planners read and write these from the
-    // song planner. The Signal song ingest does not sign in; it reads and
-    // writes them through the songIngest function, with its own token.
+    // Members can see lists and history. Only song editors and admins
+    // correct history. Signal and the automatic recorder use server writes.
     match /songStats/{songId} {
-      allow read, write: if member();
+      allow read: if member();
+      allow write: if writesOpen() && member() && songEditorAccount(account());
+    }
+
+    // Use the actual assignment, including a renamed presider. A list's
+    // stored presider may be out of date. Only editors plan unscheduled dates.
+    function plansSongs(id) {
+      let path = /databases/$(database)/documents/schedule/$(id);
+      return member() && (songEditorAccount(account())
+        || (exists(path) && isMe(get(path).data.get('assignments', {}).get('Presider', ''))));
+    }
+
+    function newSongList(id) {
+      let item = request.resource.data;
+      let path = /databases/$(database)/documents/schedule/$(id);
+      return item.id == id && item.date is string
+        && item.date.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
+        && id.matches(item.date + '_.+')
+        && item.get('status', 'planned') in ['draft', 'planned']
+        && item.get('sungAt', null) == null && item.songs is list
+        && (!exists(path) || (item.date == get(path).data.date
+          && item.get('serviceLabel', get(path).data.get('service', '')) == get(path).data.get('service', '')
+          && item.get('noService', false) == false));
     }
 
     match /setlists/{setlistId} {
-      allow read, write: if member();
+      allow read: if member();
+      allow create: if writesOpen() && plansSongs(setlistId) && newSongList(setlistId);
+      allow update: if writesOpen() && plansSongs(setlistId)
+        && resource.data.get('status', '') != 'sung'
+        && request.resource.data.get('songs', []) is list
+        && changes().hasOnly(['songs', 'glorySong', 'thanksSong', 'notes', 'presider',
+          'confirmedBy', 'confirmedAt', 'updatedAt', 'updatedBy']);
+      allow delete: if writesOpen() && plansSongs(setlistId) && resource.data.get('status', '') != 'sung';
     }
 
     // Everything else is server-only or unused: accounts (PIN hashes and

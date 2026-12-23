@@ -1,0 +1,132 @@
+/* Shared dimensions belong to the control. Groups own layout and may
+   grow for large text. Never clip a consequential action to fit a line. */
+:root[data-appearance="prism"] :is(#view, dialog) :is(button.primary, button.ghost, .duty-pill) {
+  min-width: 0; max-width: 100%; min-height: var(--action-size); height: auto;
+  border-radius: var(--r-pill); padding: 8px 16px;
+  font-size: var(--action-text); line-height: 1.25; text-align: center;
+  white-space: normal; overflow-wrap: anywhere;
+}
+:root[data-appearance="prism"] form > button.primary[type="submit"] { min-height: var(--submit-size); }
+:root[data-appearance="prism"] :is(#view,dialog) button.ghost.danger { color: var(--danger); border-color: var(--line); }
+:root[data-appearance="prism"] :is(#view, dialog) .action-pair,
+:root[data-appearance="prism"] :is(#view, dialog) .button-row:has(> button:first-child + button:last-child):not(.sticky-actions) {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; gap: var(--s-2);
+}
+:root[data-appearance="prism"] .action-pair button:only-child { grid-column: 2; }
+:root[data-appearance="prism"] :is(#view,dialog) .action-pair > button { margin: 0; padding-inline: 8px; }
+:root[data-appearance="prism"] #view .tool-button {
+  position: relative; flex: none; align-self: center; display: inline-grid; place-items: center;
+  width: var(--action-size); height: var(--action-size); min-height: var(--action-size);
+  border: 0; border-radius: 50%; padding: 0; color: var(--ink); cursor: pointer; list-style: none;
+  background: radial-gradient(circle closest-side, var(--pill) calc(var(--tool-face) / 2 - 1px), transparent calc(var(--tool-face) / 2));
+}
+:root[data-appearance="prism"] #view .tool-button:is(:hover, [aria-expanded="true"], details[open] > summary) {
+  background: var(--pill-hover);
+}
+.tool-button::-webkit-details-marker { display: none; }
+:root[data-appearance="prism"] #view .tool-button .ic { width: 20px; height: 20px; }
+:root[data-appearance="prism"] :is(button, summary, a, input, select, textarea):focus-visible {
+  outline: 2px solid var(--focus, currentColor); outline-offset: 2px;
+}
+:root[data-appearance="prism"] :is(button, summary, input, select, textarea, a) { scroll-margin-block: 88px 152px; }
+:root[data-appearance="prism"] .song-position { width: min(24rem, 92vw); padding: 20px; }
+.song-position label { display: grid; gap: 8px; margin-bottom: 16px; overflow-wrap: anywhere; }
+.song-position select { min-height: var(--action-size); }
+:root[data-appearance="prism"] #view :is(.inline-form, .exception-form) {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 8px; align-items: end;
+}
+:root[data-appearance="prism"] #view :is(.inline-form, .exception-form) > :is(select,input,button,label) {
+  width: 100%; min-width: 0; max-width: 100%; min-height: var(--action-size); margin: 0;
+}
+:root[data-appearance="prism"] #view .exception-form { grid-template-columns: repeat(2,minmax(0,1fr)); }
+:root[data-appearance="prism"] #view .exception-form select { padding-inline: 8px 24px; }
+:root[data-appearance="prism"] #view .data-tools { display: grid; gap: 8px; align-items: start; }
+:root[data-appearance="prism"] #view .data-tools .card { display: grid; gap: 8px; margin: 0; padding: 12px; min-width: 0; }
+:root[data-appearance="prism"] #view .data-tools .card > * { margin: 0; min-width: 0; }
+:root[data-appearance="prism"] #view .data-tools > section:first-child { grid-template-columns: repeat(auto-fit,minmax(min(100%, 10rem),1fr)); align-items: center; }
+:root[data-appearance="prism"] #view .data-tools > section:first-child button { padding-inline: 8px; }
+:root[data-appearance="prism"] #view .data-tools .field { gap: 4px; }
+:root[data-appearance="prism"] #view .data-tools summary { cursor: pointer; padding: 12px 0; }
+@media (max-width: 374px) {
+  :root[data-appearance="prism"] #view .exception-form { grid-template-columns: minmax(0,1fr); }
+}
+@media (min-width: 900px) {
+  :root[data-appearance="prism"] #view :is(.settings-groups, .availability, .duty-groups, .manage-section:is([data-section="requests"],[data-section="feedback"],[data-section="features"],[data-section="leaders"])) {
+    max-width: 46rem; margin-inline: auto;
+  }
+  :root[data-appearance="prism"] #view .data-tools { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  :root[data-appearance="prism"] #view .data-tools > section:first-child { grid-column: 1 / -1; }
+  :root[data-appearance="prism"] #view .exception-form { grid-template-columns: repeat(4,minmax(0,1fr)); }
+}
+
+/* Reserve a tab slot only after an explicit docking choice. */
+@media (max-width: 640px) {
+  :root[data-appearance="prism"] body:has(.assistant-launch.is-docked:not([hidden])) nav.tabs { padding-right: calc(68px + env(safe-area-inset-right)); }
+  :root[data-appearance="prism"] .feedback-button.assistant-launch { width: 44px; height: 44px; }
+  :root[data-appearance="prism"] .feedback-button.assistant-launch .little-motion { width: 44px; height: 44px; }
+}
+:root[data-appearance="prism"] #view .manage-home-head .manage-new { min-height: 52px; padding-inline: 8px; }
+@media (max-width: 640px) {
+  :root[data-appearance="prism"] #view .manage-home-head .manage-new { font-size: .8125rem; }
+}
+:root[data-appearance="prism"] .header-view[data-count]::after {
+  content: attr(data-count); position: absolute; top: 0; right: 0; min-width: 16px; border-radius: 12px;
+  background: var(--ink); color: var(--canvas); font: 600 .75rem/1.4 system-ui;
+}
+:root[data-appearance="prism"] .header-view { position: relative; }
+:root[data-appearance="prism"] #view .plan-detail > .field-grid,
+:root[data-appearance="prism"] #view .plan-detail .duty-group .field-grid {
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,14rem),1fr)); gap: 8px; padding: 8px;
+}
+/* Only the date and time share a row on phones. Give worship names,
+   choir titles and the assignment selects the full line. */
+:root[data-appearance="prism"] #view .plan-detail { container-type: inline-size; }
+:root[data-appearance="prism"] #view .plan-detail > .card-title-row {
+  display: grid; grid-template-columns: minmax(0,1fr) 44px; gap: 4px 8px; align-items: center;
+}
+:root[data-appearance="prism"] #view .plan-detail > .card-title-row .tool-button { grid-area: 1 / 2; }
+:root[data-appearance="prism"] #view .plan-detail > .card-title-row .link { grid-column: 1 / -1; justify-self: start; }
+:root[data-appearance="prism"] #view .plan-detail > .card-title-row .card-subtitle { margin: 0; text-wrap: pretty; }
+:root[data-appearance="prism"] #view .plan-detail .duty-group { margin-top: 8px; padding: 8px; }
+:root[data-appearance="prism"] #view .plan-detail .duty-group-name { margin: 0 0 4px; }
+:root[data-appearance="prism"] #view .plan-detail .duty-group .field-grid { padding: 0; }
+:root[data-appearance="prism"] #view .plan-detail .override { margin: 0; }
+:root[data-appearance="prism"] #view .plan-detail .field { gap: 4px; }
+@container (min-width: 19rem) and (max-width: 29rem) {
+  :root[data-appearance="prism"] #view .plan-detail > .service-fields { grid-template-columns: minmax(0,1.15fr) minmax(0,1fr); }
+  :root[data-appearance="prism"] #view .service-fields > .field:has(:is(input[type="date"],input[type="time"])) input { padding-inline: 6px; width: 100%; }
+  :root[data-appearance="prism"] #view .service-fields > .field:not(:has(:is(input[type="date"],input[type="time"]))) { grid-column: 1 / -1; }
+}
+:root[data-appearance="prism"] #view .plan-detail .field-grid :is(.field,input,select) { min-width: 0; max-width: 100%; margin: 0; }
+:root[data-appearance="prism"] #view .plan-detail .field-grid :is(input,select) { min-height: var(--action-size); }
+:root[data-appearance="prism"] #view .plan-detail .right { border-top: 1px solid var(--line); padding-top: 8px; }
+:root[data-appearance="prism"] #song-root .guide-other-date:has([data-act="song-other-open"]) { background: none; box-shadow: none; border: 0; padding: 0; margin: 0; }
+:root[data-appearance="prism"] #song-root [data-act="song-other-open"] { display: flex; align-items: center; gap: 8px; min-height: var(--action-size); }
+:root[data-appearance="prism"] #song-root .guide-prep .icon-button { height: 44px; width: 44px; min-width: 44px; }
+:root[data-appearance="prism"] #song-root .svc-card { padding: 12px 16px; }
+:root[data-appearance="prism"] #song-root .svc-meta { margin: 4px 0 8px; }
+:root[data-appearance="prism"] #song-root .guide-slot .guide-label { white-space: normal; }
+:root[data-appearance="prism"] .assistant-sheet :is(.assistant-result, .assistant-song-review, .assistant-rows li, .assistant-message) { min-width: 0; overflow-wrap: anywhere; }
+:root[data-appearance="prism"] .assistant-sheet .assistant-primary { max-width: 100%; border-radius: var(--r-pill); min-height: var(--action-size); white-space: normal; }
+:root[data-keyboard="open"] dialog.assistant-sheet[open] .assistant-footer { display: none; }
+
+/* Allow labels and values to occupy separate lines at larger text sizes. */
+:root[data-appearance="prism"] #view :is(.fill-mode, .availability-grid, .availability-row, .availability-row > span) {
+  min-width: 0; max-width: 100%; overflow-wrap: anywhere;
+}
+:root[data-appearance="prism"] #view :is(.fill-mode,.availability-row) { flex-wrap: wrap; }
+:root[data-appearance="prism"] #view :is(.fill-mode,.availability-row) select { min-width: 0; max-width: 100%; min-height: var(--action-size); }
+:root[data-appearance="prism"] #view .availability-row select { flex: 0 1 auto; }
+:root[data-appearance="prism"] #view .manage-section .availability-grid { grid-template-columns: repeat(auto-fit,minmax(min(100%,20rem),1fr)); }
+:root[data-appearance="prism"] #view .manage-section :is(.request, .plan-detail,.card,.card-title-row,.leader-row) { min-width: 0; overflow-wrap: anywhere; }
+:root[data-appearance="prism"] #view .sch-card-title { overflow-wrap: anywhere; }
+:root[data-appearance="prism"] #view .sch-card-head { flex-wrap: wrap; }
+:root[data-appearance="prism"] #view .sch-card-head .sch-card-title { flex-basis: 6rem; }
+:root[data-appearance="prism"] #view .avail-day { font-variant-numeric: tabular-nums; letter-spacing: -.035em; }
+:root[data-appearance="prism"] #song-root :is(.guide-title-row,.guide-row,.guide-pager,.svc-menu) { flex-wrap: wrap; gap: 4px 8px; }
+:root[data-appearance="prism"] #song-root :is(.guide-when,.guide-status,.guide-slot-text,.svc-menu > button,.planner-title) { min-width: 0; max-width: 100%; overflow-wrap: anywhere; white-space: normal; }
+:root[data-appearance="prism"] #song-root .svc-options:not([open]) .svc-menu { display: none; }
+:root[data-appearance="prism"] #song-root .svc-options { flex: none; }
+:root[data-appearance="prism"] #song-root .svc-actions { align-items: center; }
+:root[data-appearance="prism"] #song-root .svc-actions > button:not(.tool-button) { align-self: stretch; }

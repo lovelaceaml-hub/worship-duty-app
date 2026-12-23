@@ -77,6 +77,7 @@ test('duty names go in their stored spelling, and other names are refused', asyn
 
 test('names are compared in their current spelling', async () => {
   const { db, handlers } = setup({
+    'app/nameMap': { map: { 'S. Merielle': 'S. Meriel' } },
     [LATER]: { date: '2026-10-10', service: 'Morning', time: '10:00', assignments: { 'Usher Door': 'S. Merielle' } }
   });
   // The app shows and sends the current spelling.

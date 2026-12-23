@@ -13,7 +13,7 @@ export const fb = {
   // Filled by connect(): Firestore, Auth and Messaging functions.
   doc: null, collection: null, query: null, where: null, orderBy: null, limit: null,
   onSnapshot: null, getDoc: null, getDocs: null, setDoc: null, updateDoc: null, deleteDoc: null,
-  writeBatch: null, runTransaction: null, arrayUnion: null, arrayRemove: null, increment: null,
+  runTransaction: null, increment: null,
   signInWithCustomToken: null, signOut: null, onAuthStateChanged: null,
   getToken: null, deleteToken: null,
   callable: null
@@ -49,9 +49,8 @@ export async function connect(config) {
     onSnapshot: firestore.onSnapshot, getDoc: firestore.getDoc, getDocs: firestore.getDocs,
     setDoc: draftOnly ? testBlocked : firestore.setDoc, updateDoc: draftOnly ? testBlocked : firestore.updateDoc,
     deleteDoc: draftOnly ? testBlocked : firestore.deleteDoc,
-    writeBatch: draftOnly ? () => { throw testOnly(); } : firestore.writeBatch,
     runTransaction: draftOnly ? testBlocked : firestore.runTransaction,
-    arrayUnion: firestore.arrayUnion, arrayRemove: firestore.arrayRemove, increment: firestore.increment,
+    increment: firestore.increment,
     signInWithCustomToken: auth.signInWithCustomToken, signOut: auth.signOut,
     onAuthStateChanged: auth.onAuthStateChanged,
     callable: name => !draftOnly || testReads.has(name) ? functions.httpsCallable(cloud, name) : testBlocked

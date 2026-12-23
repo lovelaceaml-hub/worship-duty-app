@@ -34,7 +34,7 @@ html .toast.is-error, html[data-appearance] .toast.is-error { background: var(--
 .save-marker[data-state="saving"] .save-marker-spin { display: inline-block; }
 .save-marker[data-state="offline"]::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--warn, #b26a00); }
 .save-marker.is-floating {
-  order: -1; margin: 0; padding: 6px 12px; pointer-events: none;
+  order: -1; max-width: 100%; white-space: normal; text-align: center; margin: 0; padding: 6px 12px; pointer-events: none;
   border: 1px solid var(--line, #e7e7ea); background: var(--surface, #fff); color: var(--muted, #6e6e73);
   box-shadow: 0 6px 18px rgba(0, 0, 0, .08);
   animation: save-in .35s var(--ease-rise, cubic-bezier(.16, 1, .3, 1)) both;

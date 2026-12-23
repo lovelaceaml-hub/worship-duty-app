@@ -37,24 +37,38 @@ test('exports the complete department and duty configuration', () => {
   assert.equal(permissions.departmentForDuty('unknown duty', config), '');
 });
 
-test('default production role data encodes the requested scopes', () => {
-  assert.equal(permissions.isAdmin('B. Ansel'), true);
-  assert.equal(permissions.canManageLeaders('B. Ansel'), true);
-  assert.equal(permissions.canManageLeaders('E. Silvan'), true);
-  assert.deepEqual(permissions.departmentsForLeader('E. Silvan'), ['Worship']);
-  assert.deepEqual(permissions.departmentsForLeader('D. Abner'), ['Media', 'Parking Lot']);
-  assert.deepEqual(permissions.departmentsForLeader('D. Arvid'), ['Worship', 'Media']);
-  assert.deepEqual(permissions.departmentsForLeader('B. Brock'), ['Worship', 'Media']);
-  assert.equal(permissions.canEditSongs('D. Delphine'), true);
-  assert.equal(permissions.canEditDuty('D. Delphine', 'Presider'), false);
-  assert.equal(permissions.canCreateService('E. Silvan'), false);
-  assert.equal(permissions.canCreateService('B. Ansel'), true);
-  assert.equal(permissions.canResetPin('E. Silvan', { name: 'Member' }), true);
-  assert.equal(permissions.canResetPin('S. Petra', { departments: ['Translation'] }), true);
-  assert.equal(permissions.canResetPin('S. Petra', { departments: ['Lobby'] }), false);
-  assert.equal(permissions.canResetPin('S. Petra', { departments: ['Translation', 'Lobby'] }), true);
-  assert.equal(permissions.canResolveRequest('E. Silvan', { duty: 'Sermon' }), true);
-  assert.equal(permissions.canResolveRequest('E. Silvan', { duty: 'Media Booth #1' }), false);
+test('no role is built in: without the saved leader settings no one holds one', () => {
+  for (const name of ['B. Ansel', 'E. Silvan']) {
+    assert.equal(permissions.isAdmin(name), false);
+    assert.equal(permissions.canManageLeaders(name), false);
+    assert.deepEqual(permissions.departmentsForLeader(name), []);
+    assert.equal(permissions.canEditSongs(name), false);
+    assert.equal(permissions.canCreateService(name), false);
+  }
+});
+
+test('saved leader settings decide every role', () => {
+  const saved = {
+    admin: ['B. Ansel'], globalLeaderManager: ['B. Ansel', 'E. Silvan'],
+    departmentLeaders: { Worship: ['E. Silvan', 'D. Arvid'], Media: ['D. Abner', 'D. Arvid'], 'Parking Lot': ['D. Abner'], Translation: ['S. Petra'] },
+    songEditors: ['D. Delphine']
+  };
+  assert.equal(permissions.isAdmin('B. Ansel', saved), true);
+  assert.equal(permissions.canManageLeaders('B. Ansel', saved), true);
+  assert.equal(permissions.canManageLeaders('E. Silvan', saved), true);
+  assert.deepEqual(permissions.departmentsForLeader('E. Silvan', saved), ['Worship']);
+  assert.deepEqual(permissions.departmentsForLeader('D. Abner', saved), ['Media', 'Parking Lot']);
+  assert.deepEqual(permissions.departmentsForLeader('D. Arvid', saved), ['Worship', 'Media']);
+  assert.equal(permissions.canEditSongs('D. Delphine', saved), true);
+  assert.equal(permissions.canEditDuty('D. Delphine', 'Presider', saved), false);
+  assert.equal(permissions.canCreateService('E. Silvan', saved), false);
+  assert.equal(permissions.canCreateService('B. Ansel', saved), true);
+  assert.equal(permissions.canResetPin('E. Silvan', { name: 'Member' }, saved), true);
+  assert.equal(permissions.canResetPin('S. Petra', { departments: ['Translation'] }, saved), true);
+  assert.equal(permissions.canResetPin('S. Petra', { departments: ['Lobby'] }, saved), false);
+  assert.equal(permissions.canResetPin('S. Petra', { departments: ['Translation', 'Lobby'] }, saved), true);
+  assert.equal(permissions.canResolveRequest('E. Silvan', { duty: 'Sermon' }, saved), true);
+  assert.equal(permissions.canResolveRequest('E. Silvan', { duty: 'Media Booth #1' }, saved), false);
 });
 
 test('admin has global controls while the global leader manager stays operationally scoped', () => {

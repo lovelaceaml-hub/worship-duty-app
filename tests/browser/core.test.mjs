@@ -504,7 +504,9 @@ test('on a phone, the round assistant button floats above the tabs, the account 
   const { context, page, errors } = await as('S. Naomi');
   const button = await page.locator('.feedback-button').boundingBox();
   const bar = await page.locator('nav.tabs').boundingBox();
-  assert.ok(button && button.y + button.height <= bar.y, 'the assistant button floats above the bar without covering a tab');
+  const last = await page.locator('nav.tabs .tab:visible').last().boundingBox();
+  assert.ok(button.width >= 44 && button.y + button.height <= bar.y);
+  assert.ok(last.x + last.width <= bar.x + bar.width, 'tabs fit the bar');
   await page.locator('.header [data-act="open-side-menu"]').click();
   await page.locator('[data-slot="menu"] [data-view="availability"]').waitFor();
   assert.equal(await page.locator('[data-slot="menu"] [data-act="feedback-open"]').count(), 0);
@@ -591,8 +593,10 @@ test('a song editor with no Presider duty sees a clear empty Home, and history d
   assert.equal(await page.locator('#song-root .hist-month.is-picked').count(), 1);
   const table = page.locator('#song-root .hist-card', { has: page.locator('.card-subtitle', { hasText: 'Every song' }) });
   await table.locator('.hint', { hasText: 'never been sung' }).waitFor();
-  await table.locator('[data-act="song-history-sort"][data-key="times"][data-dir="desc"]').click();
-  await table.locator('th[aria-sort="descending"]').waitFor();
+  const sort = table.locator('[data-change="song-history-order"]');
+  if (await sort.isVisible()) await sort.selectOption('times:desc');
+  else await table.locator('[data-act="song-history-sort"][data-key="times"][data-dir="desc"]').click();
+  await table.locator('th[aria-sort="descending"]').waitFor({ state: 'attached' });
   const most = await table.locator('tbody td.times').allInnerTexts();
   const counts = most.map(text => parseInt(text, 10));
   assert.ok(counts.length && counts.every((count, index) => index === 0 || counts[index - 1] >= count), 'most sung first: ' + most.join(', '));
@@ -602,6 +606,26 @@ test('a song editor with no Presider duty sees a clear empty Home, and history d
   await table.locator('.guide-filter-on', { hasText: 'songs only' }).waitFor();
   await table.locator('[data-act="song-history-category"]', { hasText: 'Show all' }).click();
   await table.locator('.guide-filter-on').waitFor({ state: 'detached' });
+  await page.setViewportSize({width:390, height:796});
+  await sort.waitFor();
+  for (const [px, expectedRows] of [[16,1],[32,5]]) {
+    await page.evaluate(px => { document.documentElement.style.fontSize = px + 'px'; }, px);
+    // Live updates can replace the strip between Playwright calls. Read
+    // the current visible layout and its rectangles in the same frame.
+    const sample = await page.waitForFunction(({px, flow}) => {
+      const strip = document.querySelector('#song-root .stats-strip');
+      if (!strip || !strip.offsetHeight || innerWidth !== 390 ||
+          parseFloat(getComputedStyle(document.documentElement).fontSize) !== px ||
+          getComputedStyle(strip).gridAutoFlow !== flow) return false;
+      const cells = [...strip.querySelectorAll('.stat')].map(c => c.getBoundingClientRect());
+      if (!cells.length || cells.some(rect => !rect.height || !rect.width)) return false;
+      return { cells: cells.length, rows: new Set(cells.map(c => Math.round(c.top))).size,
+        scroll: strip.scrollWidth > strip.clientWidth };
+    }, {px, flow:expectedRows === 1 ? 'column' : 'row'}, {timeout:5000});
+    assert.deepEqual(await sample.jsonValue(), {cells:5, rows:expectedRows, scroll:false},
+      'no stranded or scrolling statistics at ' + px + 'px');
+    await sample.dispose();
+  }
   assert.deepEqual(errors, []);
   await context.close();
 });

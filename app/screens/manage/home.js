@@ -221,13 +221,6 @@ const PHONE = '(max-width: 640px)';
 const isPhone = () => !!window.matchMedia && window.matchMedia(PHONE).matches;
 if (window.matchMedia) window.matchMedia(PHONE).addEventListener('change', () => { if (ui.tab === 'manage' && ui.manage === 'home') renderSoon(); });
 
-/* "3 open items need you this week." The same count, for the same days,
-   as the "Open this week" tile beside it. */
-function lede(count, when) {
-  if (!count) return 'Nothing needs you ' + when + '.';
-  return (count === 1 ? 'One open item needs' : count + ' open items need') + ' you ' + when + '.';
-}
-
 /* Who holds the double duties: named when it is one person. */
 function doublesBody(item, when) {
   const [name] = item.doubled;
@@ -324,7 +317,6 @@ function phoneSummary({ items, slides, when, names }) {
   const build = buildTarget(names);
   const open = slides.reduce((sum, item) => sum + needsYou(item), 0);
   return html`
-    <p class="manage-lede">${lede(open, when)}</p>
     ${statTiles([[services.length, 'Services left'], [people.size, 'Members'], [open, 'Open ' + when]])}
     ${cards.length ? html`<section class="manage-queue" aria-label="Needs you">
       <h2 class="section-heading">Needs you</h2>
@@ -346,7 +338,7 @@ function addForm() {
       <select name="service" aria-label="Service">${SERVICE_LABELS.map(label => html`<option${label === 'Morning' ? ' selected' : ''}>${label}</option>`)}</select>
       <span class="plan-worship">${worshipControl('Sabbath Day', html`name="worship" aria-label="Worship" data-change="plan-worship"`)}</span>
       <div class="button-row"><button type="submit" class="primary">Add service</button>
-        <button type="button" class="soft" data-act="manage-new-service">Cancel</button></div>
+        <button type="button" class="ghost" data-act="manage-new-service">Cancel</button></div>
     </form>
   </section>`;
 }
@@ -355,7 +347,7 @@ function addForm() {
 
 function scopeSwitch() {
   return canSwitch() ? html`<div class="manage-switch" role="group" aria-label="Departments shown">
-      ${[['mine', 'My departments'], ['all', 'All']].map(([id, label]) => html`<button type="button" data-act="manage-scope" data-scope="${id}" aria-pressed="${scope() === id}">${label}</button>`)}
+      ${[['mine', isPhone() ? 'My depts' : 'My departments'], ['all', 'All']].map(([id, label]) => html`<button type="button" data-act="manage-scope" data-scope="${id}" aria-pressed="${scope() === id}">${label}</button>`)}
     </div>` : '';
 }
 
@@ -383,8 +375,8 @@ export function render({ tools = [] } = {}) {
   return html`
     <header class="manage-home-head">
       <h1 class="manage-title">Manage</h1>
-      ${adding ? html`<button type="button" class="primary manage-new" data-act="manage-new-service" aria-expanded="${!!ui.plan.adding}">+ New service</button>` : ''}
       ${switcher}
+      ${adding ? html`<button type="button" class="primary manage-new" data-act="manage-new-service" aria-expanded="${!!ui.plan.adding}">+ New service</button>` : ''}
     </header>
     ${adding ? addForm() : ''}
     ${isPhone() ? html`${phoneSummary({ items, slides: weekly ? week : items, when: weekly ? 'this week' : 'this month', names })}

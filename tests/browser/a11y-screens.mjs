@@ -25,28 +25,23 @@ export async function axe(page) {
   });
 }
 
-async function account(page, view) {
+export async function account(page, view) {
   await page.locator('[data-act="open-side-menu"]').click();
   await page.locator(`nav.side-menu [data-view="${view}"]`).click();
   await page.waitForTimeout(300);
 }
 
-/* The Schedule tab in Week or Month (View options), left open when
-   `open`. */
-async function scheduleView(page, name, ready, open = false) {
+async function scheduleView(page, ready, open = false) {
   await tab(page, 'schedule');
-  await page.locator('.header [data-act="schedule-filters"]').click();
-  await page.getByRole('group', { name: 'View' }).getByRole('button', { name }).click();
-  if (!open) await page.keyboard.press('Escape');
+  if (open) await page.locator('.header [data-act="schedule-filters"]').click();
   await page.locator(ready).first().waitFor();
   await page.waitForTimeout(300);
 }
 
 /* Each screen: a name and how to get there from a signed-in admin. */
 export const SCREENS = [
-  ['Schedule week', page => scheduleView(page, 'Week', '.sch-card')],
-  ['Schedule month', page => scheduleView(page, 'Month', '.sch-daycard')],
-  ['Schedule view options', page => scheduleView(page, 'Month', '#schedule-departments', true)],
+  ['Schedule month', page => scheduleView(page, '.sch-daycard')],
+  ['Schedule view options', page => scheduleView(page, '#schedule-departments', true)],
   ['My Duties', async page => { await tab(page, 'my'); await page.locator('#view .schedule-calendar.is-mine').waitFor(); }],
   ['Presider', async page => { await tab(page, 'songs'); await page.locator('#song-root').waitFor({ state: 'attached' }); await page.waitForTimeout(300); }],
   ['Manage home', async page => { await tab(page, 'manage'); await section(page, 'manage-section', 'home'); }],

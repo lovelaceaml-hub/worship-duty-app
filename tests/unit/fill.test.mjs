@@ -85,7 +85,7 @@ test('Auto counts the duties already served earlier in the month and earlier tha
 function brothers() {
   const brothersDuties = ['Usher #1', 'Usher #2', 'Lobby Security'];
   return {
-    Worship: [profile('Worship', 'B. Adam', ['Prayer of Thanks', 'Closing Prayer']), profile('Worship', 'B. Nell', ['Prayer of Thanks', 'Closing Prayer']),
+    Worship: [profile('Worship', 'B. Adam', ['Prayer of Thanks', 'Closing Prayer']), profile('Worship', 'B. Eli', ['Prayer of Thanks', 'Closing Prayer']),
       profile('Worship', 'E. Joseph', ['Presider'])],
     'Usher Brothers': [profile('Usher Brothers', 'B. Adam', brothersDuties), profile('Usher Brothers', 'B. Cal', brothersDuties),
       profile('Usher Brothers', 'B. Dan', brothersDuties)]
@@ -111,7 +111,7 @@ test('in every mode, an usher duty goes first to the member praying in that serv
 test('a prayer Fill proposes is matched too, and the prayers come first whatever order the duties are given', () => {
   const rosters = brothers();
   const result = fill([service('2026-10-03', 'Evening', {}, 'Third Day')], ['Usher #1', 'Closing Prayer'], rostersFor(rosters), {
-    'B. Nell': { past8: 9, upcoming: 0, last: '2026-09-29' }
+    'B. Eli': { past8: 9, upcoming: 0, last: '2026-09-29' }
   });
   assert.deepEqual(picks(result), [
     ['2026-10-03_evening', 'Closing Prayer', 'B. Adam'],
@@ -126,20 +126,20 @@ test('a member praying is not matched when they cannot usher then, and the praye
   assert.notEqual(names(result)[0], 'B. Adam', 'away for ushering that day');
   // Someone already ushering in a service is not preferred for its prayer: Eli, with no duty that day, prays.
   const prayers = fill([service('2026-10-10', 'Morning', { 'Usher #1': 'B. Adam' })], ['Closing Prayer'], rostersFor(brothers()), {});
-  assert.deepEqual(names(prayers), ['B. Nell']);
+  assert.deepEqual(names(prayers), ['B. Eli']);
 });
 
 test('when no one is free, Fill moves its own picks to fill the duty, even both duties of a pair', () => {
   const rosters = {
-    Worship: [profile('Worship', 'B. Adam', ['Closing Prayer']), profile('Worship', 'B. Nell', ['Closing Prayer'])],
+    Worship: [profile('Worship', 'B. Adam', ['Closing Prayer']), profile('Worship', 'B. Eli', ['Closing Prayer'])],
     'Usher Brothers': [profile('Usher Brothers', 'B. Adam', ['Usher #1']), profile('Usher Brothers', 'B. Cal', ['Usher #1'])],
     Lobby: [profile('Lobby', 'B. Adam', ['Lobby Desk #1']), profile('Lobby', 'B. Dan', ['Lobby Desk #1', 'Lobby Desk #2'])]
   };
-  const stats = { 'B. Nell': { past8: 9 }, 'B. Cal': { past8: 9 }, 'B. Dan': { past8: 9 } };
+  const stats = { 'B. Eli': { past8: 9 }, 'B. Cal': { past8: 9 }, 'B. Dan': { past8: 9 } };
   // Adam is fairest for the prayer and then ushers with it; only he and Dan take Lobby Desk #1, and
   // Dan is needed at Lobby Desk #2. So Adam leaves both, Eli prays and Cal ushers.
   const result = fill([service('2026-10-03')], ['Closing Prayer', 'Usher #1', 'Lobby Desk #1', 'Lobby Desk #2'], rostersFor(rosters), stats);
-  assert.deepEqual(picks(result).map(([, duty, name]) => duty + ': ' + name), ['Closing Prayer: B. Nell', 'Usher #1: B. Cal', 'Lobby Desk #1: B. Adam', 'Lobby Desk #2: B. Dan']);
+  assert.deepEqual(picks(result).map(([, duty, name]) => duty + ': ' + name), ['Closing Prayer: B. Eli', 'Usher #1: B. Cal', 'Lobby Desk #1: B. Adam', 'Lobby Desk #2: B. Dan']);
   assert.deepEqual(result.unfilled, []);
   // One move: Ada, the fairest, took the door; the front needs her, so she moves and Bea takes the door.
   const sisters = { 'Usher Sisters': [profile('Usher Sisters', 'S. Ada', ['Usher Door', 'Usher Front']), profile('Usher Sisters', 'S. Bea', ['Usher Door'])] };

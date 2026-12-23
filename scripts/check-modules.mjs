@@ -1,4 +1,4 @@
-/* Checks the browser modules in app/ without a browser:
+/* Checks app/ and the Functions dependency graph without starting Firebase:
    - each file parses as a module;
    - every imported file exists, and every imported name is exported by the
      file it comes from and is used;
@@ -9,6 +9,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import vm from 'node:vm';
+import Module from 'node:module';
 import { fileURLToPath } from 'node:url';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -142,8 +143,28 @@ for (const [file, source] of sources) {
 for (const name of wanted) if (!handled.has(name)) problems.push('No handler for data-act/change/input "' + name + '"');
 for (const [name, file] of handled) if (!wanted.has(name)) problems.push(file + ': handler "' + name + '" is never used in markup');
 
+/* The Functions codebase is deployed separately. Check its CommonJS
+   entry point without executing initialization, credentials or SDKs. */
+const backend = path.join(repo, 'functions');
+const serverModules = (await fs.readdir(backend)).filter(name => name.endsWith('.js'));
+const required = new Set(['index.js']);
+for (const name of required) {
+  if (!serverModules.includes(name)) continue;
+  const file = path.join(backend, name);
+  const source = await fs.readFile(file, 'utf8');
+  new vm.Script(Module.wrap(source), { filename: file });
+  for (const [, local] of source.matchAll(/\brequire\(\s*['"](\.{1,2}\/[^'"]+)['"]\s*\)/g)) {
+    const target = path.normalize(local.endsWith('.js') ? local : local + '.js');
+    if (!serverModules.includes(target)) problems.push('functions/' + name + ': invalid local dependency ' + local);
+    required.add(target);
+  }
+}
+for (const name of serverModules) {
+  if (!required.has(name)) problems.push('functions/' + name + ': module is unreachable from functions/index.js');
+}
+
 if (problems.length) {
   console.error(problems.join('\n'));
   process.exit(1);
 }
-console.log('Checked ' + sources.size + ' modules and ' + handled.size + ' actions.');
+console.log('Checked ' + sources.size + ' browser modules, ' + handled.size + ' actions and ' + serverModules.length + ' Functions modules.');

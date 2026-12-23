@@ -21,7 +21,7 @@ html[data-appearance="prism"] {
     --glass-shadow: 0 1px 0 rgba(255, 255, 255, .06) inset, 0 8px 24px rgba(0, 0, 0, .3);
   }
 }
-html[data-appearance="prism"] #view :is(.card, .duty-item:not(.is-past), .sch-card, .sch-daycard, .tk-section, .wn-card),
+html[data-appearance="prism"] #view :is(.card, .duty-item:not(.is-past), .sch-card, .sch-daycard, .tk-group, .wn-section),
 html[data-appearance="prism"] #song-root :is(.guide-results, .song-list),
 html[data-appearance="prism"] .wn-card {
   border: 1px solid var(--glass-edge) !important;
@@ -32,7 +32,8 @@ html[data-appearance="prism"] .wn-card {
 /* A box inside a box stays a little clearer, so the layers read. */
 html[data-appearance="prism"] #view :is(.card, .sch-daycard) :is(.card, .sch-card) { background: var(--glass-strong) !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
 @media (prefers-reduced-transparency: reduce) {
-  html[data-appearance="prism"] #view :is(.card, .duty-item:not(.is-past), .sch-card, .sch-daycard),
+  html[data-appearance="prism"] #view :is(.card, .duty-item:not(.is-past), .sch-card, .sch-daycard, .tk-group, .wn-section),
+  html[data-appearance="prism"] .wn-card,
   html[data-appearance="prism"] #song-root :is(.guide-results, .song-list) { background: var(--surface) !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
   html[data-appearance="prism"] { background-image: none; }
 }
@@ -151,8 +152,3 @@ html[data-appearance="prism"] #view .duty-item.is-next::after {
 @keyframes wn-shadow { 0%, 55%, 100% { transform: scaleX(1); opacity: 1; } 20% { transform: scaleX(.6); opacity: .5; } 40% { transform: scaleX(.85); } }
 @keyframes wn-glow { 0%, 100% { opacity: .7; transform: scale(.95); } 50% { opacity: 1; transform: scale(1.08); } }
 @keyframes wn-hi { 0%, 8% { opacity: 0; transform: scale(.4) translateY(6px); } 14%, 70% { opacity: 1; transform: scale(1) translateY(0); } 78%, 100% { opacity: 0; transform: scale(.8) translateY(-4px); } }
-
-/* Large text: a Manage queue card never pushes the page sideways. */
-html[data-appearance="prism"] #view .manage-queue { grid-template-columns: minmax(0, 1fr); }
-html[data-appearance="prism"] #view .manage-queue-card { min-width: 0; }
-html[data-appearance="prism"] #view .manage-queue-card .request-answer { flex-wrap: wrap; }

@@ -20,7 +20,7 @@ function response() {
 
 const docs = () => ({
   'app/members': { list: ['M. Clio', 'S. Leah'] },
-  'app/nameMap': { map: {} },
+  'app/nameMap': { map: { 'D. Clio': 'M. Clio' } },
   'schedule/2030-10-05_morning': { date: '2030-10-05', service: 'Morning', worship: 'Sabbath Day', assignments: { 'Usher Door': 'D. Clio', 'Prayer of Thanks': 'S. Leah' } },
   'schedule/2030-10-08_evening': { date: '2030-10-08', service: 'Evening', worship: 'Third Day', time: '9:30', assignments: { 'Usher Front': 'M. Clio' } }
 });

@@ -87,3 +87,20 @@ test('the import reads every Entry tab and nothing else', async () => {
   assert.deepEqual(result.services.map(item => item.date + ' ' + item.service), ['2026-10-03 Morning', '2026-10-03 Evening', '2026-11-03 Evening', '2027-01-02 Morning']);
   assert.equal(result.services[3].assignments.Presider, 'B. Silas');
 });
+
+test('read, edit and retry agree on the last duplicate row and an ambiguous deletion stays pending', async () => {
+  const sheets = sheet();
+  const rows = sheets.tab('2026 Entry');
+  rows.push([serial('2026-10-03'), 'MORNING', 'Sabbath Day', 'B. Caleb']);
+  const before = service('2026-10-03', 'Morning', { Presider: 'B. Caleb' });
+  const after = service('2026-10-03', 'Morning', { Presider: 'B. Adam' });
+  const read = async () => (await sync.readServices(sheets, {})).services.find(s => s.service.toLowerCase() === 'morning');
+  assert.equal((await read()).assignments.Presider, 'B. Caleb');
+  await sync.writeService(sheets, before, after);
+  assert.equal((await read()).assignments.Presider, 'B. Adam');
+  await sync.writeState(sheets, before, { only: ['Presider'] });
+  assert.equal((await read()).assignments.Presider, 'B. Caleb');
+  assert.equal(rows[3][3], 'B. Adam');
+  await assert.rejects(sync.writeService(sheets, before, null), /Resolve the duplicate/);
+  assert.equal(rows.length, 8);
+});

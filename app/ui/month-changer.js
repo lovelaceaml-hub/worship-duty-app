@@ -1,5 +1,5 @@
 /* The one month changer (styles/ux-month.css), used on every screen that
-   pages by month: My Duty and the Schedule (where it pages weeks too),
+   pages by month: My Duty and the Schedule,
    Availability and Manage's month plan.
 
    It shows the month's name ("July 2026") and two plain round arrows,
@@ -9,7 +9,7 @@
    monthChanger({ act, label, ... }) draws it. `act` is the arrows' action,
    as markup (html`data-act="plan-month"`); they add data-step="-1" or "1",
    so each screen handles the change in its own action. `offset` is how far
-   the shown month (or week) is from this one, so the name knows which side
+   the shown month is from this one, so the name knows which side
    to come from. */
 import { html } from '../html.js';
 import { icon } from './icons.js';
@@ -20,13 +20,13 @@ const NEXT = icon('chevron-right', { className: 'mc-arrow' });
 /* What each changer showed last, so the name slides from that side. */
 const last = new Map();
 
-export function monthChanger({ act, label, sub = '', offset = 0, unit = 'month', canBack = true, canForward = true, id = '', level = 2, className = '' }) {
-  const key = String(act) + unit;
+export function monthChanger({ act, label, sub = '', offset = 0, canBack = true, canForward = true, id = '', level = 2, className = '' }) {
+  const key = String(act);
   const was = last.get(key);
   last.set(key, offset);
   const changed = was !== undefined && was !== offset;
   const dir = changed ? Math.sign(offset - was) : 0;
-  const words = unit === 'week' ? ['Previous week', 'Next week', 'Change week'] : ['Previous month', 'Next month', 'Change month'];
+  const words = ['Previous month', 'Next month', 'Change month'];
   const heading = level === 3
     ? html`<h3 class="mc-label"${id ? html` id="${id}"` : ''}>${label}</h3>`
     : html`<h2 class="mc-label"${id ? html` id="${id}"` : ''}>${label}</h2>`;

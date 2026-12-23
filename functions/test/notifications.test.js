@@ -198,7 +198,7 @@ function notifierFor(docs, { throws = () => null, db = memoryDb(docs, { live: tr
       return { responses: message.tokens.map(() => ({ success: true })) };
     }
   };
-  const logger = { error: (text, details) => errors.push(text), warn() {}, info() {} };
+  const logger = { error: text => errors.push(text), warn() {}, info() {} };
   return { notifier: createNotifier({ db, messaging, logger }), sent, errors };
 }
 
@@ -270,7 +270,7 @@ test('a duty whose reminder could not be marked, or a run that could not read th
 
 test('a reminder already sent is not sent again after the stored name changes to its current spelling', async () => {
   const docs = Object.assign({
-    'app/nameMap': { map: { Briseis: 'S. Briseis' } },
+    'app/nameMap': { map: { Briseis: 'S. Briseis', 'S. Minerva S.': 'S. Minerva S' } },
     'schedule/soon': serviceSoon({ 'Usher Door': 'Briseis', 'Usher Front': 'S. Minerva S.' }),
     'tokens/briseis-phone': { name: 'S. Briseis' },
     'tokens/minerva-phone': { name: 'S. Minerva S' }
@@ -302,6 +302,7 @@ test('a send that fails for one member does not stop the next member\'s new-duty
 
 test('a name fixed after its reminder went out, or a mark from an earlier release, does not remind the member again', async () => {
   const docs = Object.assign({
+    'app/nameMap': { map: { 'S. Minerva S.': 'S. Minerva S' } },
     'schedule/soon': serviceSoon({ 'Usher Door': 'S. Zedd', 'Usher Front': 'S. Minerva S.' }),
     'tokens/zed-phone': { name: 'S. Zedd' },
     'tokens/minerva-phone': { name: 'S. Minerva S' },
@@ -312,7 +313,7 @@ test('a name fixed after its reminder went out, or a mark from an earlier releas
   await notifier.sendReminders();
   assert.deepEqual(recipients(sent), ['zed-phone'], 'S. Minerva S was reminded by the earlier release');
   // The name is fixed as renameMember does: the name map, the duty and the device.
-  docs['app/nameMap'] = { map: { 'S. Zedd': 'S. Zed' } };
+  docs['app/nameMap'] = { map: { 'S. Zedd': 'S. Zed', 'S. Minerva S.': 'S. Minerva S' } };
   docs['schedule/soon'] = Object.assign({}, docs['schedule/soon'], { assignments: { 'Usher Door': 'S. Zed', 'Usher Front': 'S. Minerva S.' } });
   docs['tokens/zed-phone'] = { name: 'S. Zed' };
   await notifier.sendReminders();

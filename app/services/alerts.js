@@ -112,7 +112,7 @@ const clearedKey = () => 'wds-little-cleared-' + (ui.me || '');
    the schedule and the change requests have loaded, so a card missing for
    a moment while the app starts stays cleared. */
 function stillCleared(alerts) {
-  if (!ui.me) return [];
+  if (!ui.me || viewingAs()) return [];
   const cleared = readJSON(clearedKey(), []);
   if (!Array.isArray(cleared) || !cleared.length) return [];
   if (!loaded.schedule || !loaded.requests) return cleared;

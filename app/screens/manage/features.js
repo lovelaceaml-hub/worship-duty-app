@@ -14,13 +14,27 @@ import { saveSettings, sheet } from '../../services/data-tools.js';
 import { isAdmin } from '../../services/access.js';
 import { withUndo } from '../../ui/undo.js';
 
+const sections = [
+  ['Access & notifications', ['siteLock', 'notifications', 'reminders', 'calendarExport']],
+  ['Schedule & songs', ['whoElse', 'choirSong', 'songPicker', 'pastServices', 'emptyDuties', 'conflictWarnings']],
+  ['Changes & swaps', ['changeRequests', 'swaps']],
+  ['Google Sheet', ['sheetSync', 'sheetWrite']]
+];
+
+function switches([title, keys]) {
+  return html`<section class="card">
+    <h3 class="card-subtitle">${title}</h3>
+    ${FEATURES.filter(item => keys.includes(item.id)).map(item => html`<label class="switch-row">
+      <span><strong>${item.label}</strong><small>${item.description}</small></span>
+      <input type="checkbox" role="switch" data-change="feature" data-id="${item.id}"${feature(item.id) ? ' checked' : ''}>
+    </label>`)}
+  </section>`;
+}
+
 export function render() {
   return html`
     <p class="hint">These apply to every member as soon as you change them.</p>
-    <section class="card">${FEATURES.map(item => html`<label class="switch-row">
-      <span><strong>${item.label}</strong><small>${item.description}</small></span>
-      <input type="checkbox" role="switch" data-change="feature" data-id="${item.id}"${feature(item.id) ? ' checked' : ''}>
-    </label>`)}</section>
+    <div class="feature-groups">${sections.map(switches)}</div>
     <section class="card">
       <h3 class="card-subtitle">Site passcode</h3>
       <p class="hint">The 4-digit code a new device needs before the app opens. Every other device asks for the new code as soon as it is changed.</p>

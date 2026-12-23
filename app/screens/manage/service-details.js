@@ -9,6 +9,7 @@ import { html, plural } from '../../html.js';
 import { defineActions } from '../../actions.js';
 import { data, ui, nameOf, canonical } from '../../store.js';
 import { render as redraw, renderSoon } from '../../render.js';
+import { icon } from '../../ui/icons.js';
 import { notice } from '../../ui/banners.js';
 import { withUndo } from '../../ui/undo.js';
 import { WORSHIP_TYPES, departmentOf, dutyName } from '../../config/duties.js';
@@ -59,8 +60,8 @@ function overrideForm(service, duty, context) {
   const others = people.filter(profile => !candidates(service, duty, [profile], planned(service, context)).length);
   if (!others.length) return '';
   return html`<details class="override">
-    <summary>Assign someone else to ${dutyName(duty)}</summary>
-    <p class="hint">For someone who normally could not take this duty now. Give a reason; it is kept with the change.</p>
+    <summary>Assign someone else<span class="sr-only"> to ${dutyName(duty)}</span></summary>
+    <p class="hint">Override availability or eligibility. Your reason is saved with the change.</p>
     <form class="inline-form" data-act="assign-override" data-service="${serviceId(service)}" data-duty="${duty}">
       <select name="uid" aria-label="Member">${others.map(profile => html`<option value="${profile.memberUid}">${nameOf(profile.memberName)}</option>`)}</select>
       <input type="text" name="reason" maxlength="240" placeholder="Why, for example: filling in this week" aria-label="Reason" required>
@@ -118,8 +119,8 @@ function doubleDutyNotes(service) {
     ? html`<p class="card-note">${nameOf(conflict.name)} has ${conflict.duties.map(dutyName).join(' and ')} (marked OK).
         <button type="button" class="link" data-act="double-duty" data-service="${serviceId(service)}" data-name="${conflict.name}" data-ok="false">Show the warning again</button></p>`
     : html`<p class="card-note is-warning">${nameOf(conflict.name)} has ${conflict.duties.map(dutyName).join(' and ')} in this service.
-        <button type="button" class="link" data-act="double-duty" data-service="${serviceId(service)}" data-name="${conflict.name}" data-ok="true">Mark OK</button>
-        ${canBeOkPair(...conflict.duties) && canSetOkPair(conflict.duties) ? html` · <button type="button" class="link" data-act="ok-pair" data-duties="${conflict.duties.join('|')}" data-ok="true">Always OK for anyone with these two</button>` : ''}</p>`);
+        <button type="button" class="ghost" data-act="double-duty" data-service="${serviceId(service)}" data-name="${conflict.name}" data-ok="true">Allow once</button>
+        ${canBeOkPair(...conflict.duties) && canSetOkPair(conflict.duties) ? html`<button type="button" class="link" data-act="ok-pair" data-duties="${conflict.duties.join('|')}" data-ok="true">Always allow this pair for everyone</button>` : ''}</p>`);
 }
 
 export function details(service, context) {
@@ -132,14 +133,15 @@ export function details(service, context) {
     <div class="card-title-row"><h3 class="card-subtitle">${longDate(service.date)} · ${service.worship || 'Service'} ${service.service} · ${serviceClock(service)}</h3>
       ${ui.manageReturn?.serviceId === id && ui.manageReturn.department === managedDepartment() ? html`<button type="button" class="link" data-act="plan-back-checks">Back to checks</button>` : ''}
       ${ui.scheduleReturn?.serviceId === id && ui.scheduleReturn.department === managedDepartment() ? html`<button type="button" class="link" data-act="plan-back-schedule">Back to ${ui.scheduleReturn.tab === 'my' ? 'My Duty' : 'Schedule'}</button>` : ''}
-      <button type="button" class="link" data-act="plan-close">Close</button></div>
-    ${upcoming ? '' : html`<p class="hint">This service has started, so it shows what happened and nothing here can be changed.</p>`}
-    ${upcoming && (admin || songs) ? html`<div class="field-grid">
+      <button type="button" class="tool-button" data-act="plan-close" aria-label="Close" title="Close">${icon('close')}</button></div>
+    ${upcoming ? '' : html`<p class="hint">This service has started. Its details and assignments are read-only.</p>`}
+    ${upcoming && (admin || songs) ? html`<div class="field-grid service-fields">
       ${admin ? html`${input('Date', html`<input type="date" value="${service.date}" data-change="service-field" data-service="${id}" data-field="date">`)}
         ${input('Time', html`<input type="time" value="${service.time}" data-change="service-field" data-service="${id}" data-field="time">`)}
         ${input('Worship', worshipControl(service.worship || 'Sabbath Day', html`data-change="service-field" data-service="${id}" data-field="worship"`))}` : ''}
       ${songs ? input('Choir song', html`<input type="text" value="${service.choirSong || ''}" placeholder="e.g. 311 I Repent of My Sin" data-change="service-field" data-service="${id}" data-field="choirSong">`) : ''}
     </div>` : (service.choirSong ? html`<p class="hint">Choir song: ${service.choirSong}</p>` : '')}
+    ${upcoming && admin ? html`<p class="hint">Only assignments move to a new date. Requests and songs stay on the original date.</p>` : ''}
     ${upcoming && !draftOnly ? replacementPanel(service) : ''}
     ${upcoming && !draftOnly ? doubleDutyNotes(service) : ''}
     ${showsPrayers() && prayers(service) ? html`<p class="plan-praying">Praying: ${prayers(service)}</p>` : ''}
@@ -157,7 +159,7 @@ export function details(service, context) {
 defineActions({
   'service-field': {
     allowed: el => el.dataset.field === 'choirSong' ? canEditSongsFor(serviceById(el.dataset.service)) : isAdmin(),
-    run: el => {
+    run: async el => {
       const service = serviceById(el.dataset.service);
       if (!service || choseOther(el)) return;
       const value = el.value.trim();
@@ -166,10 +168,14 @@ defineActions({
       if (el.dataset.field === 'date') {
         // The planner follows the service to its new month.
         if (!mayShow({ month: value.slice(0, 7) }) || !mayMove(service)) { redraw(); return; }
+        const plan = ui.plan;
         const moved = Object.assign({}, service, { date: value });
+        if (!await updateService(service, 'date', value) || ui.plan !== plan || plan.open !== el.dataset.service) return;
         if (ui.scheduleReturn?.serviceId === el.dataset.service) ui.scheduleReturn = null;
         if (ui.manageReturn?.serviceId === el.dataset.service) ui.manageReturn = null;
         Object.assign(ui.plan, { open: serviceId(moved), month: value.slice(0, 7) });
+        redraw();
+        return;
       }
       updateService(service, el.dataset.field, value);
     }

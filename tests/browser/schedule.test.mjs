@@ -1,8 +1,6 @@
 /* My Duty and the Schedule after Anthony's December 11 passes: four tabs
    (My Duty, Schedule, Presider, Manage); My Duty is My Duties' own list;
-   the Schedule is a month calendar with the chosen day's card; Week or
-   Month (and, on the Schedule, the departments) in View options (the
-   header's sliders button); Month by default; no "Show all" toggles; the
+   the Schedule is a month calendar with the chosen day's card; department filters in View options; the
    month changer (here and on Availability) is a heading and two plain
    arrows; the member's own duties marked everywhere.
    Run: node --test tests/browser/schedule.test.mjs */
@@ -96,7 +94,7 @@ test('the month arrows change the month on My Duty and on the Schedule', async t
     assert.equal(await arrows.count(), 2);
     for (const arrow of await arrows.all()) {
       const box = await arrow.boundingBox();
-      assert.ok(box.width >= 36 && box.width <= 40 && Math.abs(box.width - box.height) < 1, 'round, 36 to 40px: ' + JSON.stringify(box));
+      assert.ok(box.width === 44 && box.height === 44, 'round, 44px: ' + JSON.stringify(box));
       const look = await arrow.evaluate(el => { const css = getComputedStyle(el); return [css.borderTopWidth, css.borderRadius, css.backgroundColor]; });
       assert.equal(look[0], '1px', 'thin outline');
       assert.equal(look[2], 'rgba(0, 0, 0, 0)', 'no fill');
@@ -186,11 +184,14 @@ test('the Schedule shows the month calendar and the chosen day\'s card', async t
   assert.equal(await page.locator('#view .sch-cell.is-outside').first().innerText(), '28', 'June\'s last days, grey');
   assert.equal(await page.locator('#view .sch-cell[aria-pressed="true"]').getAttribute('data-date'), TODAY, 'the next service\'s day');
   const saturday = page.locator('#view .sch-cell[data-date="2026-07-11"]');
-  // Compact: a short ink bar instead of a "You" badge, cells about 28px tall, dots to the right of the number and at least 40px wide, no sideways scroll.
+  // Compact: a short ink bar instead of a "You" badge, 28px calendar rows, dots to the right of the number and at least 40px wide, no sideways scroll.
   assert.equal(await saturday.locator('.sch-you').innerText(), '');
   await page.setViewportSize({ width: 375, height: 812 });
   const box = await saturday.boundingBox();
-  assert.ok(box.height >= 26 && box.height <= 30, 'cell height ' + box.height);
+  assert.equal(box.height, 28, 'compact month grid');
+  const marker = await saturday.locator('.sch-you').boundingBox();
+  const number = await saturday.locator('b').boundingBox();
+  assert.ok(marker.y >= number.y + number.height, 'the duty marker stays below the day number');
   assert.ok(box.width >= 40, 'cell width ' + box.width);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, 'no sideways scroll');
   assert.equal(await saturday.locator('.sch-dots i').count(), 3, 'a dot per service');
@@ -225,7 +226,7 @@ test('the Schedule shows the month calendar and the chosen day\'s card', async t
   assert.deepEqual(errors, []);
 });
 
-test('View options switches Week and Month, and holds the departments checklist', async t => {
+test('View options focuses department filters with no week selector', async t => {
   const { page, errors } = await signedIn(t, 'B. Adam');
   const button = viewButton(page);
   assert.equal(await button.isVisible(), true);
@@ -238,23 +239,15 @@ test('View options switches Week and Month, and holds the departments checklist'
   await viewOptions(page);
   assert.equal(await button.getAttribute('aria-expanded'), 'true');
   const pop = page.locator('#schedule-view-options');
-  assert.deepEqual(await pop.locator('[data-act="schedule-mode"]').allInnerTexts(), ['Week', 'Month']);
-  assert.equal(await pop.locator('[data-act="schedule-mode"][data-mode="month"]').getAttribute('aria-pressed'), 'true');
+  assert.equal(await pop.locator('[data-act="schedule-mode"]').count(), 0);
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'sch-dept-all');
   const popBox = await pop.boundingBox();
   assert.ok(popBox.y >= box.y + box.height - 1 && popBox.y < box.y + box.height + 24, 'under the button');
-  // Week: the same layout, one week of the calendar.
-  await pop.locator('[data-act="schedule-mode"][data-mode="week"]').click();
-  assert.equal(await page.locator('#schedule-view-options [data-mode="week"]').getAttribute('aria-pressed'), 'true', 'open still');
-  assert.equal(await page.locator('#view .sch-grid > .sch-cell').count(), 7);
-  assert.equal(await page.locator('#view .sch-period .mc-label').innerText(), 'This week');
-  assert.equal(await page.locator('#view .sch-daycard .sch-daycard-title').innerText(), 'Tuesday, July 7');
-  assert.equal(await page.evaluate(() => localStorage.getItem('wds-schedule-view')), 'week', 'kept on this device');
   await page.keyboard.press('Escape');
   await pop.waitFor({ state: 'detached' });
   assert.equal(await page.evaluate(() => document.activeElement.dataset.act), 'schedule-filters', 'focus back on the button');
-  await page.locator('#view .sch-period .mc-step[data-step="1"]').click();
-  assert.equal(await page.locator('#view .sch-period .mc-label').innerText(), 'Next week');
-  assert.deepEqual(await page.locator('#view .sch-cell').evaluateAll(cells => [cells[0].dataset.date, cells[6].dataset.date]), ['2026-07-12', '2026-07-18']);
+  assert.equal(await page.locator('#view .sch-cell').count(), 35);
+  assert.equal(await page.locator('#view .sch-daycard .sch-daycard-title').innerText(), 'Tuesday, July 7');
   // Departments: a tap turns one on or off at once; outside closes.
   await viewOptions(page);
   const lobby = pop.locator('[data-department="Lobby"]');
@@ -265,7 +258,6 @@ test('View options switches Week and Month, and holds the departments checklist'
   assert.equal(await pop.locator('[data-act="schedule-department"][aria-pressed="false"]').count(), 0);
   await pop.locator('[data-set="mine"]').click();
   assert.equal(await pop.locator('[data-set="mine"]').getAttribute('aria-pressed'), 'true');
-  await pop.locator('[data-act="schedule-mode"][data-mode="month"]').click();
   await page.mouse.click(30, 640);
   await pop.waitFor({ state: 'detached' });
   assert.equal(await page.evaluate(() => localStorage.getItem('wds-schedule-view')), 'month');

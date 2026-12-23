@@ -7,7 +7,7 @@ import { assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
 import {
   collection, deleteDoc, doc, getDoc, getDocs, increment, limit, orderBy, query, setDoc, updateDoc, where
 } from 'firebase/firestore';
-import { SVC, changeRequest, startRules, uidOf } from './harness.mjs';
+import { SVC, OLD_SPELLING, EVENING, changeRequest, startRules, uidOf } from './harness.mjs';
 
 let h;
 before(async () => { h = await startRules(); });
@@ -215,10 +215,60 @@ describe('app documents', () => {
 });
 
 describe('songs (signed-in members only; the Signal song ingest uses the songIngest function)', () => {
-  it('a signed-in member reads and writes song lists and counts', async () => {
-    await assertSucceeds(getDocs(collection(h.as('S. Leah'), 'setlists')));
-    await assertSucceeds(setDoc(doc(h.as('S. Leah'), 'setlists', SVC), { id: SVC, date: '2026-10-10', songs: [], status: 'draft' }));
-    await assertSucceeds(setDoc(doc(h.as('S. Leah'), 'songStats', 'song-12'), { title: 'Song of the Spirit', count: 1 }));
+  it('members can read songs while changes follow the roles in the planner', async () => {
+    const db = h.as('S. Leah');
+    await assertSucceeds(getDocs(collection(db, 'setlists')));
+    await assertSucceeds(getDocs(collection(db, 'songStats')));
+    await assertFails(updateDoc(doc(db, 'setlists', SVC), { songs: ['311'] }));
+    await assertFails(deleteDoc(doc(db, 'setlists', SVC)));
+    await assertFails(setDoc(doc(db, 'songStats', 'song-12'), { count: 1 }));
+    for (const who of ['M. Ruth', 'B. Adam']) {
+      const editor = h.as(who);
+      await assertSucceeds(updateDoc(doc(editor, 'setlists', SVC), { songs: ['312'] }));
+      await assertSucceeds(setDoc(doc(editor, 'songStats', 'song-12'), { count: 1 }));
+      await assertSucceeds(deleteDoc(doc(editor, 'songStats', 'song-12')));
+      const id = '2026-10-15_evening';
+      await assertSucceeds(setDoc(doc(editor, 'setlists', id), {
+        id, date: '2026-10-15', serviceLabel: 'Evening', status: 'planned', songs: [], source: 'manual', noService: true
+      }));
+      await assertSucceeds(deleteDoc(doc(editor, 'setlists', id)));
+    }
+  });
+
+  it('the assigned presider can plan only their own services, including an old spelling', async () => {
+    const db = h.as('B. Caleb');
+    await assertSucceeds(updateDoc(doc(db, 'setlists', SVC), { songs: ['311'] }));
+    await assertSucceeds(setDoc(doc(db, 'setlists', OLD_SPELLING), { id: OLD_SPELLING, date: '2026-10-13', songs: [] }));
+    await assertFails(setDoc(doc(db, 'setlists', EVENING), { id: EVENING, presider: 'B. Caleb' }));
+    await assertFails(updateDoc(doc(db, 'setlists', SVC), { date: '2026-10-11' }));
+    await assertFails(updateDoc(doc(db, 'setlists', SVC), { status: 'sung' }));
+    await assertFails(updateDoc(doc(db, 'songStats', 'song-311'), { count: 0 }));
+    await assertSucceeds(deleteDoc(doc(db, 'setlists', SVC)));
+  });
+
+  it('a presider can create and confirm a real list but cannot substitute the service or write recording metadata', async () => {
+    const db = h.as('B. Caleb');
+    const ref = doc(db, 'setlists', OLD_SPELLING);
+    const list = { id: OLD_SPELLING, date: '2026-10-13', serviceLabel: 'Evening', songs: [], sungAt: null, status: 'planned' };
+    for (const change of [{ date: '2026-10-01' }, { serviceLabel: 'Morning' }, { noService: true },
+      { sungAt: 123 }, { status: 'sung' }, { songs: '311' }]) {
+      await assertFails(setDoc(ref, { ...list, ...change }));
+    }
+    await assertSucceeds(setDoc(ref, list));
+    await assertSucceeds(updateDoc(ref, { songs: ['311'], glorySong: '311', updatedBy: 'B. Caleb', updatedAt: 2 }));
+    await assertSucceeds(updateDoc(ref, { confirmedBy: 'B. Caleb', confirmedAt: 3, updatedBy: 'B. Caleb', updatedAt: 3 }));
+    await assertFails(updateDoc(ref, { recordedAt: 4 }));
+    await assertFails(updateDoc(ref, { songs: '311' }));
+  });
+
+  it('the stored presider never grants access after reassignment and sung lists stay fixed', async () => {
+    await h.reset({ ['setlists/' + EVENING]: { id: EVENING, presider: 'B. Caleb' },
+      ['setlists/' + SVC]: { id: SVC, status: 'sung' } });
+    await assertFails(updateDoc(doc(h.as('B. Caleb'), 'setlists', EVENING), { songs: [] }));
+    for (const who of ['B. Caleb', 'M. Ruth', 'B. Adam']) {
+      await assertFails(updateDoc(doc(h.as(who), 'setlists', SVC), { songs: [] }));
+      await assertFails(deleteDoc(doc(h.as(who), 'setlists', SVC)));
+    }
   });
 
   it('no one else does', async () => {

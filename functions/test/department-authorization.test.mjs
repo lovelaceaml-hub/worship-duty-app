@@ -616,7 +616,7 @@ test('assigned leaders can add department members without granting a role', asyn
   const addedUid = 'member-uid-fictional-2';
   await db.collection('accounts').doc(addedUid).set({ authUid: addedUid, memberName: 'Morgan Example', active: true });
   await db.collection('accounts').doc('member-uid-fictional-3').set({
-    authUid: 'member-uid-fictional-3', memberName: 'Taylor Example', active: true
+    authUid: 'member-uid-fictional-3', memberName: 'Tamar Example', active: true
   });
   const result = await handlers.createDepartmentProfile({
     auth: leader,

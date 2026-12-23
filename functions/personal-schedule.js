@@ -1,11 +1,13 @@
 'use strict';
 
-const { addDays } = require('./time');
+const { dutyName } = require('./names');
+const { addDays, startClock, clockTime, isCalendarDate } = require('./time');
 
 const clean = value => typeof value === 'string' ? value.trim() : '';
 
 function isoDate(value) {
-  return /^20\d\d-\d\d-\d\d$/.test(clean(value)) ? value : '';
+  const iso = clean(value);
+  return iso.startsWith('20') && isCalendarDate(iso) ? iso : '';
 }
 
 function dateLabel(iso, long = false) {
@@ -24,15 +26,6 @@ function serviceLabel(value) {
   const label = clean(value).replace(/\s+service$/i, '');
   const normalized = ({ m: 'Morning', a: 'Afternoon', e: 'Evening' })[label.toLowerCase()] || label;
   return normalized ? normalized + ' Service' : 'Service';
-}
-
-function timeLabel(value) {
-  const time = clean(value);
-  const match = /^(\d{1,2}):(\d{2})(?::\d{2})?$/.exec(time);
-  if (!match) return time;
-  const hour = Number(match[1]);
-  const minute = match[2];
-  return (hour % 12 || 12) + ':' + minute + ' ' + (hour < 12 ? 'AM' : 'PM');
 }
 
 function personalScheduleIntent(question) {
@@ -61,22 +54,18 @@ function ownRows(services, memberName) {
   const who = clean(memberName).toLocaleLowerCase('en-US');
   return services.flatMap(service => Object.entries(service.assignments || {})
     .filter(([, assigned]) => clean(assigned).toLocaleLowerCase('en-US') === who)
-    .map(([duty]) => ({ service, duty })))
+    .map(([duty]) => ({ service, duty: dutyName(duty) })))
     .sort((a, b) => a.service.date.localeCompare(b.service.date) ||
       startMinutes(a.service) - startMinutes(b.service));
 }
 
 function startMinutes(service) {
-  const time = clean(service.time);
-  const match = /^(\d{1,2}):(\d{2})(?:\s*(AM|PM))?$/i.exec(time);
-  if (!match) return ({ morning: 0, afternoon: 1, evening: 2 })[clean(service.service).toLowerCase()] ?? 99;
-  let hour = Number(match[1]);
-  if (match[3]) hour = hour % 12 + (/PM/i.test(match[3]) ? 12 : 0);
-  return hour * 60 + Number(match[2]);
+  const [hour, minute] = startClock(service).split(':').map(Number);
+  return hour * 60 + minute;
 }
 
 function rowLabel({ service, duty }, longDate = false) {
-  const time = timeLabel(service.time);
+  const time = clockTime(startClock(service));
   return '- ' + duty + ' · ' + serviceLabel(service.service) + ', ' + dateLabel(service.date, longDate) +
     (time ? ' at ' + time : '');
 }
@@ -84,7 +73,7 @@ function rowLabel({ service, duty }, longDate = false) {
 function answerForRows(rows, scope) {
   if (!rows.length) return 'I don’t see any upcoming assignments for you ' + scope + '.';
   if (rows.length === 1) return 'You are assigned to ' + rows[0].duty + ' at ' + serviceLabel(rows[0].service.service) +
-    ' on ' + dateLabel(rows[0].service.date, true) + (rows[0].service.time ? ' at ' + timeLabel(rows[0].service.time) : '') + '.';
+    ' on ' + dateLabel(rows[0].service.date, true) + ' at ' + clockTime(startClock(rows[0].service)) + '.';
   return 'You have ' + rows.length + ' upcoming duties ' + scope + ':\n' + rows.map(row => rowLabel(row, true)).join('\n');
 }
 
@@ -96,7 +85,7 @@ function answerPersonalSchedule({ question, context }) {
   if (!today || !month || !memberName || !personalScheduleIntent(text)) return null;
 
   const services = (Array.isArray(context.services) ? context.services : [])
-    .filter(service => isoDate(service?.date) && service.date.startsWith(month));
+    .filter(service => isoDate(service?.date) && service.date.startsWith(month) && service.date >= today);
   const rows = ownRows(services, memberName);
   const date = selectedDate(text, today);
   const hasUnsupportedTimeScope = /\b(?:yesterday|this\s+week|next\s+week|last\s+week|next\s+month|last\s+month|on\s+\d{1,2}(?:\/|\s)|(?:january|february|march|april|may|june|july|august|september|october|november|december)\s+\d{1,2})\b/i.test(text) ||
@@ -114,7 +103,7 @@ function answerPersonalSchedule({ question, context }) {
     if (!service) return { kind: 'answer', answer: 'There are no upcoming services in the selected month.' };
     const serviceRows = rows.filter(row => row.service.date === service.date && row.service.service === service.service);
     if (!serviceRows.length) return { kind: 'answer', answer: 'You have no assignment at the next service, ' + serviceLabel(service.service) +
-      ' on ' + dateLabel(service.date, true) + (service.time ? ' at ' + timeLabel(service.time) : '') + '.' };
+      ' on ' + dateLabel(service.date, true) + ' at ' + clockTime(startClock(service)) + '.' };
     return { kind: 'answer', answer: answerForRows(serviceRows, 'at the next service') };
   }
 
