@@ -1,29 +1,13 @@
 /* Member names are written "B. Ansel": a title initial, then the name.
    B. Brother, S. Sister, D. Deacon or Deaconess, M. Missionary, E. Elder,
    P. Pastor. The shared document app/nameMap maps old spellings to the
-   current one; BUILT_IN_NAME_MAP covers devices that have not loaded it. */
-
-export const BUILT_IN_NAME_MAP = {
-  'B. Ansel L': 'B. Ansel', 'D. Crispin K': 'D. Crispin', 'D. Crispin Fenwick': 'D. Crispin',
-  'B. Jarvis D': 'B. Jarvis', 'B. Jethro S': 'B. Jethro', 'S. Maren B': 'S. Maren',
-  'S. Minerva Dunmore': 'S. Minerva S', 'M.Cedric': 'M. Cedric', 'B. Gil': 'B. Gilbert',
-  'D. Clio': 'M. Clio', 'B,Jarvis': 'B. Jarvis', 'BJethro': 'B. Jethro',
-  'S. Merielle': 'S. Meriel', 'S. Minerva C.': 'S. Minerva C', 'S. Minerva S.': 'S. Minerva S'
-};
-
-/* Spelling fixes applied when a name is shown. Stored names do not change. */
-const DISPLAY_FIXES = {
-  'B,Jarvis': 'B. Jarvis', 'BJethro': 'B. Jethro', 'D,Arvid': 'D. Arvid',
-  'H.Elspeth': 'H. Elspeth', 'S. Merielle': 'S. Meriel'
-};
+   current one; no name is written in this code. */
 
 /* The current spelling of a stored name, exactly as the server works it out
    (functions/names.js canonicalName), so the app and the server always name
-   a member the same way: spaces tidied, then app/nameMap, else the built-in
-   spellings, again and again until the name stops changing (a member renamed
-   twice is found under their first spelling). A spelling a rename chose (a
-   value in app/nameMap) is kept even when the built-in list would change it
-   back; a loop stops at the last new name. Answers are kept per name map, because every redraw asks for the
+   a member the same way: spaces tidied, then app/nameMap, again
+   and again until the name stops changing (a member renamed twice is found
+   under their first spelling). A loop stops at the last new name. Answers are kept per name map, because every redraw asks for the
    same few hundred names. */
 const canonicals = new WeakMap();
 const NO_MAP = {};
@@ -47,9 +31,8 @@ const has = (map, key) => Object.prototype.hasOwnProperty.call(map, key);
 function currentSpelling(raw, map) {
   let value = oneSpaced(raw);
   const seen = new Set([value]);
-  const chosen = new Set(Object.values(map).map(oneSpaced));
   for (;;) {
-    const next = oneSpaced(has(map, value) ? map[value] : !chosen.has(value) && has(BUILT_IN_NAME_MAP, value) ? BUILT_IN_NAME_MAP[value] : '');
+    const next = oneSpaced(has(map, value) ? map[value] : '');
     if (!next || next === value || seen.has(next)) return value;
     seen.add(next);
     value = next;
@@ -65,11 +48,6 @@ function split(name) {
   return { title: match[1].toUpperCase() + '.', first: (words[0] || '').replace(/[.,]+$/g, ''), words };
 }
 
-function tidy(name) {
-  const raw = String(name == null ? '' : name).trim().replace(/\s+/g, ' ');
-  return DISPLAY_FIXES[raw] || raw;
-}
-
 const shortKey = parts => (parts.title + ' ' + parts.first).toLowerCase();
 const lastWord = parts => parts.words.length > 1 ? parts.words[parts.words.length - 1].replace(/[^A-Za-z]/g, '') : '';
 
@@ -81,7 +59,7 @@ function indexOf(members) {
   if (!index || index.size !== members.length) {
     index = { size: members.length, groups: new Map(), shown: new Map() };
     members.forEach(member => {
-      const name = tidy(member);
+      const name = oneSpaced(member);
       const parts = split(name);
       if (!parts || !parts.first) return;
       const key = shortKey(parts);
@@ -102,7 +80,7 @@ export function displayName(name, members = []) {
   const key = String(name == null ? '' : name);
   let shown = index.shown.get(key);
   if (shown === undefined) {
-    shown = showName(tidy(key), index);
+    shown = showName(oneSpaced(key), index);
     index.shown.set(key, shown);
   }
   return shown;

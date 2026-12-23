@@ -60,6 +60,7 @@ test('a planner save sends no per-service alert; the planner sends one per membe
 test('a planning year adds the missing services, their Sheet rows, and the feast reminder', async () => {
   const sheets = sheet();
   const docs = Object.assign({ 'schedule/2026-12-05_morning': { date: '2026-12-05', service: 'Morning', assignments: { Presider: 'B. Adam' } } }, writing);
+  docs['app/settings'] = Object.assign({}, docs['app/settings'], { dutyDefaults: { Sermon: 'E. Silvan' } });
   const { functions } = loadIndex(docs, { sheets });
   const realNow = Date.now;
   Date.now = () => Date.parse('2026-11-01T14:00:00Z');

@@ -18,12 +18,17 @@ process.env.MEMBER_SETUP_PIN = SETUP_PIN;
 const PINS = {};
 const pinHash = async pin => (PINS[pin] = PINS[pin] || await hashPin(pin));
 
-/* M. Clio leads Usher Sisters in the built-in config and also serves in
+/* M. Clio leads Usher Sisters in the leader settings and also serves in
    Lobby. B. Ansel is the administrator, E. Silvan a leader manager. */
 async function church(extra = {}) {
   return Object.assign({
     'app/members': { list: ['B. Ansel', 'E. Silvan', 'M. Clio', 'S. Leah', 'D. Delphine', 'D. Crispin'] },
     'app/departments': { map: { Lobby: ['M. Clio', 'S. Leah'], 'Usher Sisters': ['M. Clio', 'S. Leah'] } },
+    'app/leaderConfig': {
+      admin: ['B. Ansel'], globalLeaderManager: ['B. Ansel', 'E. Silvan'],
+      departmentLeaders: { Worship: ['E. Silvan'], 'Usher Sisters': ['M. Clio'], 'Usher Brothers': ['D. Crispin'] },
+      songEditors: ['B. Ansel', 'D. Delphine']
+    },
     'accounts/B. Ansel': {
       id: 'B. Ansel', memberId: 'B. Ansel', name: 'B. Ansel', memberName: 'B. Ansel', active: true, roleVersion: 1,
       roles: ['admin', 'globalLeaderManager', 'songEditor'], role: 'admin', departments: [], mustChangePin: false, pinHash: await pinHash('4321')
@@ -68,6 +73,27 @@ test('a removed leader stays removed after signing in and changing their PIN, an
   }
 });
 
+test('a role change keeps the administrators and leader managers, and no settings means no roles', async () => {
+  const docs = await church();
+  const { functions } = loadIndex(docs);
+  await functions.updateRoleConfiguration.run({ auth: as('E. Silvan'), data: { roleType: 'songEditor', memberName: 'S. Leah', enabled: true } });
+  const saved = docs['app/leaderConfig'];
+  assert.deepEqual([saved.admin, saved.globalLeaderManager], [['B. Ansel'], ['B. Ansel', 'E. Silvan']]);
+  assert.deepEqual(saved.songEditors, ['B. Ansel', 'D. Delphine', 'S. Leah']);
+  assert.deepEqual(saved.departmentLeaders.Worship, ['E. Silvan']);
+
+  const { runtimePermissionConfig } = require('../app-docs.js');
+  const permissions = require('../permissions.js');
+  const read = data => runtimePermissionConfig({ collection: () => ({ doc: () => ({ get: async () => ({ exists: !!data, data: () => data }) }) }) });
+  assert.equal(permissions.isAdmin('B. Ansel', await read(saved)), true);
+  for (const data of [null, {}, { departmentLeaders: {} }]) {
+    const config = await read(data);
+    assert.equal(permissions.isAdmin('B. Ansel', config), false);
+    assert.equal(permissions.canManageLeaders('E. Silvan', config), false);
+    assert.deepEqual(permissions.departmentsForLeader('E. Silvan', config), []);
+  }
+});
+
 test('a removed song editor stays removed', async () => {
   const docs = await church({ 'accounts/D. Delphine': { memberName: 'D. Delphine', active: true, roleVersion: 1, pinHash: await pinHash('741983') } });
   const { functions } = loadIndex(docs);
@@ -77,10 +103,9 @@ test('a removed song editor stays removed', async () => {
   assert.ok(!(claims.roles || []).includes('songEditor'));
 });
 
-test('a first sign-in takes roles from the leader settings, not the built-in list', async () => {
-  // D. Crispin leads Usher Brothers in the built-in list; the saved leader
-  // settings name someone else.
-  const docs = await church({ 'app/leaderConfig': { departmentLeaders: { 'Usher Brothers': ['B. Nell'] }, songEditors: [] } });
+test('a first sign-in takes roles from the leader settings', async () => {
+  // The saved leader settings name someone else for Usher Brothers.
+  const docs = await church({ 'app/leaderConfig': { departmentLeaders: { 'Usher Brothers': ['B. Eli'] }, songEditors: [] } });
   const { functions } = loadIndex(docs);
   await rejectsWith(signIn(functions, 'D. Crispin', '741983'), 'unauthenticated');
   assert.equal(docs['accounts/D. Crispin'].pinHash, undefined);

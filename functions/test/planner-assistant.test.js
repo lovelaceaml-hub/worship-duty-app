@@ -244,7 +244,7 @@ test('normalizes common service labels while requiring an exact available servic
     { ...entry, date: '7/18/26', service: 'A', duty: 'Usher #1', memberName: 'B. Dunstan' },
     { ...entry, date: '7/18/26', service: 'E', duty: 'Ushers #2', memberName: 'B. Ivor' }
   ];
-  const result = matchRows(rows, services, new Set(['Sermon', 'Usher #1', 'Usher #2']), {}, '2026-07');
+  const result = matchRows(rows, services, new Set(['Sermon', 'Usher #1', 'Usher #2']), { 'D. Crispin K': 'D. Crispin' }, '2026-07');
   assert.equal(result.rows.length, 3);
   assert.equal(result.rows[0].memberName, 'D. Crispin');
   assert.deepEqual(result.rows.map(row => row.serviceId), ['2026-07-18_morning', '2026-07-18_afternoon', '2026-07-18_evening']);

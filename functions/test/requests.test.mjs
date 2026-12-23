@@ -118,6 +118,7 @@ test('a flagged duty that changed hands, flag and all, is answered only for the 
 
 test('names are compared in their current spelling and a duty in its stored one', async () => {
   const { db, resolve } = setup({
+    'app/nameMap': { map: { 'S. Merielle': 'S. Meriel' } },
     [LATER]: { date: '2026-10-10', service: 'Morning', time: '10:00', assignments: { 'Usher Door': 'S. Merielle' } },
     'requests/r1': { svcId: '2026-10-10_morning', duty: 'Usher Door', name: 'S. Meriel', department: 'Usher Sisters', status: 'pending' }
   });

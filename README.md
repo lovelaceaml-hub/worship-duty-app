@@ -310,9 +310,8 @@ suggestion lists and comes last in full ones; a leader still gives them a duty
 by hand.
 
 Opening Prayer is given by whoever delivers the sermon. Fill always gives it
-to its default, the church overseer (E. Silvan) unless a Worship leader or an
-administrator chooses someone else, or no default, in Manage, Departments,
-Worship. When the default cannot take it, it stays empty, outlined, for the
+to its default, the member a Worship leader or an administrator chose in
+Manage, Departments, Worship (app/settings `dutyDefaults`), or no one. When the default cannot take it, it stays empty, outlined, for the
 leader to fill by hand; another preacher is always put on by hand. Fill never
 gives the default any other duty. New services, added by hand or by the
 yearly batch, start with the default on Opening Prayer.

@@ -33,7 +33,7 @@ test('a tab is read by its header names; banner rows are skipped', () => {
 
 test('services come out as the Raw Data import made them', () => {
   const tab = grid.parseTab('2026 Entry', values);
-  const { services, members } = grid.servicesFromTabs([tab], { 'S. Naomi': 'S. Naomi R' });
+  const { services, members } = grid.servicesFromTabs([tab], { 'S. Naomi': 'S. Naomi R', 'B. Ansel L': 'B. Ansel' });
   const morning = services[0];
   assert.deepEqual(morning.assignments, { Presider: 'B. Ansel', Sermon: 'S. Hannah', 'Usher Door': 'S. Leah', 'Usher Back': 'S. Naomi R' });
   assert.deepEqual([morning.time, morning.choirSong, morning._sheetChoirSongSeen], ['10:00', '#311 I Repent of My Sin', true]);
@@ -68,7 +68,7 @@ test('row values and changed cells line up with the header', () => {
 
 test('A1 addresses quote the tab name and count columns past Z', () => {
   assert.equal(grid.a1('2026 Entry', 4, 0), "'2026 Entry'!A4");
-  assert.equal(grid.a1("Anthony's Entry", 9, 27), "'Anthony''s Entry'!AB9");
+  assert.equal(grid.a1("Someone's Entry", 9, 27), "'Someone''s Entry'!AB9");
 });
 
 test('a planning year runs from December 1 through the next December', () => {
