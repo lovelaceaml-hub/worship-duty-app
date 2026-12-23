@@ -6,7 +6,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { repo, startServer, launch, openPage, unlock, signIn, tab, openDuty, section, scheduleDepartment, DESKTOP, manageDepartment, openAssistant } from './harness.mjs';
+import { repo, startServer, launch, openPage, unlock, signIn, tab, openDuty, section, scheduleDepartment, DESKTOP, manageDepartment, openAssistant, PIN } from './harness.mjs';
 
 let server, draftServer, browser;
 before(async () => { server = await startServer(); draftServer = await startServer('.', { draftOnly: true }); browser = await launch(); });
@@ -625,7 +625,7 @@ test('offline, the app shows the schedule this device saw last', async () => {
   await context.close();
 });
 
-test('a build works with its stamped files; the maintenance build shows only the schedule', async () => {
+test('a build works with its stamped files; the maintenance build shows only the schedule, to signed-in members', async () => {
   const out = await fs.mkdtemp(path.join(os.tmpdir(), 'wds-build-'));
   try {
     for (const maintenance of [false, true]) {
@@ -651,6 +651,11 @@ test('a build works with its stamped files; the maintenance build shows only the
           // One that has (the fixture's passcode, as its saved hash) does.
           await page.evaluate(() => localStorage.setItem('wds-site-unlock', 'a1fb4e703a9ef1fa4936801721ff285a97ac85330856674412e054892afe6972'));
           await page.reload();
+          await page.locator('.maintenance').waitFor();
+          // The schedule is read only while a member is signed in.
+          assert.equal(await page.locator('.maintenance-service').count(), 0);
+          await page.waitForFunction(async () => (await import('/app/store.js?v=test1')).loaded.members);
+          await page.evaluate(async pin => (await import('/app/services/session.js?v=test1')).signIn('B. Adam', pin), PIN);
           await page.locator('.maintenance-service').first().waitFor();
           assert.equal(await page.locator('#site-passcode').count(), 0);
           assert.equal(await page.locator('nav.tabs').isHidden(), true);
