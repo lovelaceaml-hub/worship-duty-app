@@ -577,7 +577,13 @@ function callableRequest(request, context) {
   return { data: request && typeof request === 'object' ? request : {}, auth: context && context.auth };
 }
 
+/* The shared setup PIN opens an account only for a day after a leader resets
+   it. Names are on the sign-in screen, so without this anyone who knows the
+   shared PIN could open an account nobody has set up yet. */
+const SETUP_WINDOW_MS = 24 * 60 * 60 * 1000;
+
 function createMemberAuthService(dependencies = {}) {
+  const now = dependencies.now || Date.now;
   const memberStore = dependencies.memberStore || dependencies.store;
   const auth = dependencies.auth;
   const permission = dependencies.permission || dependencies.permissions || dependencies.assertActorCanAct;
@@ -628,7 +634,7 @@ function createMemberAuthService(dependencies = {}) {
     // is checked, so a burst of guesses cannot all be tried.
     if (typeof memberStore.beginAttempt === 'function') await memberStore.beginAttempt(member.id, input.deviceKey);
     const valid = member.pinSetupRequired === true
-      ? matchesPin(input.pin, setupPin())
+      ? matchesPin(input.pin, setupPin()) && Number(member.pinSetupUntil || 0) > now()
       : !isRetiredPin(input.pin) && storedHash && await verifyPin(input.pin, storedHash);
     if (!valid) {
       audit(logger, 'verify', 'denied', null, member);
@@ -681,7 +687,7 @@ function createMemberAuthService(dependencies = {}) {
     // with the token returned here, so it stays in.
     const pinHash = await hashPin(input.newPin);
     const roleVersion = Number(member.roleVersion || 1) + 1;
-    await updateMember(memberStore, member, { pinHash, pinSetupRequired: false, mustChangePin: false, roleVersion });
+    await updateMember(memberStore, member, { pinHash, pinSetupRequired: false, pinSetupUntil: null, mustChangePin: false, roleVersion });
     const uid = cleanText(member.authUid) || `member:${member.id}`;
     if (auth && typeof auth.revokeRefreshTokens === 'function') {
       try {
@@ -724,6 +730,7 @@ function createMemberAuthService(dependencies = {}) {
     const roleVersion = Number(member.roleVersion || 1) + 1;
     await updateMember(memberStore, member, {
       pinHash: null, pin_hash: null, passwordHash: null, pinSetupRequired: true,
+      pinSetupUntil: now() + SETUP_WINDOW_MS,
       mustChangePin: true, failedLoginAttempts: 0, loginLockedUntil: 0, roleVersion,
       trustedDevices: null // a lost phone is no longer a known device
     });

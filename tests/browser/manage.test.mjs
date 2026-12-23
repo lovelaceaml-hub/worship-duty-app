@@ -774,7 +774,7 @@ test('a leader of two departments has no "All departments" link, resets only a m
   const asked = new Promise(resolve => page.once('dialog', dialog => { resolve(dialog.message()); dialog.accept(); }));
   await page.locator('#view [data-act="department-reset-pin"]').click();
   assert.match(await asked, /Their phones get no alerts until they sign in again\.$/);
-  await banner(page, 'B. Caleb can now sign in with the shared setup PIN and choose a personal PIN.');
+  await banner(page, 'B. Caleb has 24 hours to sign in with the shared setup PIN and choose a personal PIN.');
   assert.equal(await fakeDoc(page, 'tokens/caleb-phone'), undefined, 'their phones get no alerts');
   assert.deepEqual(errors, []);
   await context.close();

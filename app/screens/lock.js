@@ -72,7 +72,7 @@ export const signIn = {
         <button class="primary" type="submit"${busy ? ' disabled' : ''}>${busy ? 'Signing in…' : 'Sign in'}</button>
       </form>
       ${error(ui.signIn.error)}
-      <p class="hint small">Forgot your PIN? Ask your department leader or an administrator to reset it. For first sign-in or recovery, ask them for the shared setup PIN. You’ll choose your own PIN when you sign in.</p>`);
+      <p class="hint small">Signing in for the first time or forgot your PIN? Ask your department leader or an administrator to reset it. You then have 24 hours to sign in with the shared setup PIN and choose your own.</p>`);
   },
   mounted(view) {
     const problem = ui.signIn.error;

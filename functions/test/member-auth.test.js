@@ -141,7 +141,7 @@ test('verifies the selected ordinary member and returns normal claims', async ()
 });
 
 test('forces a protected member with initial PIN into the change flow', async () => {
-  const record = memberRecord({ role: 'leader', authUid: 'auth-leader', pinSetupRequired: true,
+  const record = memberRecord({ role: 'leader', authUid: 'auth-leader', pinSetupRequired: true, pinSetupUntil: Infinity,
     mustChangePin: true });
   const h = harness(record);
   const verified = await h.service.verifyMemberPin({ data: { memberId: record.id, pin: SETUP_PIN } });
@@ -293,7 +293,7 @@ test('an inactive member cannot sign in even with the correct personal PIN', asy
 });
 
 test('shared PIN cannot be reused once setup is complete or chosen as a personal PIN', async () => {
-  const record = memberRecord({ pinSetupRequired: true, mustChangePin: true });
+  const record = memberRecord({ pinSetupRequired: true, pinSetupUntil: Infinity, mustChangePin: true });
   const h = harness(record);
   const login = pin => h.service.verifyMemberPin({ data: { memberId: record.id, pin } });
   await assert.rejects(login(PERSONAL_PIN), { code: 'unauthenticated' });
@@ -312,7 +312,7 @@ test('shared PIN cannot be reused once setup is complete or chosen as a personal
 test('an explicitly configured legacy PIN works only for setup accounts', async () => {
   const [legacyPin] = retiredFixtures;
   assert.ok(legacyPin);
-  const record = memberRecord({ pinSetupRequired: true, mustChangePin: true });
+  const record = memberRecord({ pinSetupRequired: true, pinSetupUntil: Infinity, mustChangePin: true });
   const h = harness(record, true, () => legacyPin);
   const login = () => h.service.verifyMemberPin({ data: { memberId: record.id, pin: legacyPin } });
   const { uid, claims } = JSON.parse((await login()).token);
@@ -323,8 +323,19 @@ test('an explicitly configured legacy PIN works only for setup accounts', async 
   await assert.rejects(login(), { code: 'unauthenticated' });
 });
 
-test('missing setup configuration fails closed while personal PIN sign-in still works', async () => {
+test('the shared PIN opens an account only for a day after a reset', async () => {
   const record = memberRecord({ pinSetupRequired: true, mustChangePin: true });
+  const h = harness(record);
+  const login = () => h.service.verifyMemberPin({ data: { memberId: record.id, pin: SETUP_PIN } });
+  await assert.rejects(login(), { code: 'unauthenticated' }, 'never reset');
+  record.pinSetupUntil = Date.now() - 1;
+  await assert.rejects(login(), { code: 'unauthenticated' }, 'the day is over');
+  record.pinSetupUntil = Date.now() + 60000;
+  assert.equal((await login()).mustChangePin, true);
+});
+
+test('missing setup configuration fails closed while personal PIN sign-in still works', async () => {
+  const record = memberRecord({ pinSetupRequired: true, pinSetupUntil: Infinity, mustChangePin: true });
   const h = harness(record, true, () => undefined);
   const login = pin => h.service.verifyMemberPin({ data: { memberId: record.id, pin } });
   await assert.rejects(login(SETUP_PIN), { code: 'unavailable' });

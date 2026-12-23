@@ -199,7 +199,7 @@ test('a member changes their own PIN in Settings; the PINs everyone knows are re
   const { context, page, errors } = await openPage(browser, server.url);
   await page.locator('.gate', { hasText: 'This schedule is for LV Zion members.' }).waitFor();
   await unlock(page);
-  await page.locator('.gate .hint', { hasText: 'For first sign-in or recovery, ask them for the shared setup PIN.' }).waitFor();
+  await page.locator('.gate .hint', { hasText: 'You then have 24 hours to sign in with the shared setup PIN' }).waitFor();
   await signIn(page, 'S. Naomi');
   await openAccount(page, 'settings');
   await page.locator('[data-act="pin-open"]').click();

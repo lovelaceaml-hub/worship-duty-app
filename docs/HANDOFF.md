@@ -2,6 +2,16 @@
 
 The deployed Hosting commit is available in the [live release record](https://lv-zion-duties.web.app/release.json). For backend versions, use the [Functions drift reports](https://github.com/lovelaceaml-hub/worship-duty-app/actions/workflows/functions-drift.yml). The dated notes below describe earlier releases.
 
+## Held: close what is open before sign-in (prepared December 23, 2026, not released)
+
+Not part of the December 27 release. Three separate parts:
+
+1. **App.** The schedule, `app/departments` and `app/leaderConfig` are read only while a member is signed in (`watchDuties()` in `app/sync.js`). It works with the live rules, so it goes out first.
+2. **Rules.** The same three then need a signed-in member. Release a few days after part 1: an older copy of the app that signs in afresh would show no schedule or leader tools until it is reloaded. Undo: release the earlier `firestore.rules`.
+3. **First sign-in.** The shared setup PIN opens an account only for 24 hours after a leader or administrator resets it. Members who never chose a PIN need that reset. Release `verifyMemberPin`, `changeMemberPin` and `resetMemberPin` together, after a new `MEMBER_SETUP_PIN` value is saved: Functions keep the value they were released with.
+
+Still open before sign-in: `app/members` (the sign-in name list), `app/settings`, `app/nameMap`, the calendar feed and `publicSchedule`.
+
 ## December 23, 2026 no member names in the code (merged, not released)
 
 No member name, and no role tied to a member, is written in this repository any more. Administrators, leader managers, department leaders and song editors come only from `app/leaderConfig`, which the server alone writes; spelling corrections come only from `app/nameMap`; the default for Opening Prayer comes only from `app/settings.dutyDefaults`. Tests and examples use made-up names. A role change keeps the two administrator lists as they are.

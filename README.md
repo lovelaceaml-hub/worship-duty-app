@@ -435,8 +435,8 @@ they exist, these duties stay in the app and are not written to the Sheet.
 
 ## Signing in
 
-- Members use one shared setup PIN on first sign-in or after an authorized
-  reset. The app requires them to choose a personal PIN before they can
+- Members use one shared setup PIN after a leader or administrator resets
+  their PIN, for 24 hours. A first sign-in needs that reset too. The app requires them to choose a personal PIN before they can
   use their account. Once set, only their personal PIN signs them in.
 - The shared PIN lives in Firebase Secret Manager as MEMBER_SETUP_PIN.
   The sign-in and PIN-change functions use it. Configure a fresh value

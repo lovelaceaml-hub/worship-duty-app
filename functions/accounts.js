@@ -100,7 +100,8 @@ function createAccounts({ db, auth, logger, setupPin, now = () => Date.now() }) 
   const loadNameMap = () => appDocs.loadNameMap(db);
   const runtimePermissionConfig = () => appDocs.runtimePermissionConfig(db);
 
-  /* New accounts accept the shared PIN until the member sets their own. */
+  /* A new account waits for a leader's reset, which lets the shared PIN in
+     for a day (member-auth.js). */
   async function newAccount(name, config) {
     const record = memberRoleRecord(name, config || await runtimePermissionConfig());
     return Object.assign(record, { pinSetupRequired: true, mustChangePin: true, active: true, roleVersion: 1 });

@@ -109,6 +109,9 @@ test('a first sign-in takes roles from the leader settings', async () => {
   const { functions } = loadIndex(docs);
   await rejectsWith(signIn(functions, 'D. Crispin', '741983'), 'unauthenticated');
   assert.equal(docs['accounts/D. Crispin'].pinHash, undefined);
+  // The shared PIN waits for a reset, which opens the account for a day.
+  await rejectsWith(signIn(functions, 'D. Crispin', SETUP_PIN), 'unauthenticated');
+  docs['accounts/D. Crispin'].pinSetupUntil = Date.now() + 60000;
   const claims = claimsOf(await signIn(functions, 'D. Crispin', SETUP_PIN));
   assert.equal(claims.leader, false);
   assert.deepEqual(docs['accounts/D. Crispin'].roles, []);

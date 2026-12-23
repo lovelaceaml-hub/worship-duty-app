@@ -220,7 +220,7 @@ export async function searchMembers(department, query, page = 1) {
 export async function resetPin(name) {
   try {
     await call('resetMemberPin', { memberId: name });
-    notice(nameOf(name) + ' can now sign in with the shared setup PIN and choose a personal PIN.');
+    notice(nameOf(name) + ' has 24 hours to sign in with the shared setup PIN and choose a personal PIN.');
   } catch (error) {
     notice('The PIN was not reset: ' + problem(error), true);
   }
