@@ -24,7 +24,7 @@ so the Sheet and alerts follow. A swap is a `requests` document with
 ## Quick links
 
 - Live app: https://lv-zion-duties.web.app
-- [Live Hosting version](https://lv-zion-duties.web.app/release.json) and [historical handoffs](docs/HANDOFF.md)
+- [Live Hosting version](https://lv-zion-duties.web.app/release.json) and the [handoff](docs/HANDOFF.md)
 - Ten performance opportunities and selected improvements: [docs/PERFORMANCE-REVIEW.md](docs/PERFORMANCE-REVIEW.md)
 - Repository: https://github.com/lovelaceaml-hub/worship-duty-app
 - Duty Sheet ("LV Zion Worship Duty Schedule"): https://docs.google.com/spreadsheets/d/17YrNykmijnJ_LQPky512X47LZUDUot3KfiWJbeWnLuQ/edit
