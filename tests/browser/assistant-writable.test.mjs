@@ -53,7 +53,7 @@ test('leader can open Little Assistant; imported assignments stay proposals unti
   assert.deepEqual((await page.evaluate(id => window.__fake.get(id), 'schedule/' + id)).assignments, {}, 'schedule is unchanged before Save');
 
   await page.locator('#view [data-act="plan-save"]').click();
-  await page.getByText('Saved 1 duty.', { exact: true }).waitFor();
+  await page.locator('.plan-actions').getByText('1 duty saved from the file.').waitFor();
   await page.waitForTimeout(250);
   const saved = await page.evaluate(path => ({ doc: window.__fake.get(path), writes: window.__fake.writes, paths: window.__fake.paths('schedule/') }), 'schedule/' + id);
   assert.equal(saved.doc?.assignments?.['Usher Door'], 'S. Leah', 'saved schedule contains the reviewed member; writes: ' + JSON.stringify(saved.writes));

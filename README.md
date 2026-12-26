@@ -314,6 +314,22 @@ per department) is never proposed in that department, is left out of short
 suggestion lists and comes last in full ones; a leader still gives them a duty
 by hand.
 
+**From a file or link.** In Little, a leader adds a photo, PDF (4 MB, 20
+pages), Excel or CSV file with the + button, or pastes a link: a Google Sheet,
+Doc or Drive file that anyone with the link can open, or a direct link to a
+file. Words typed with it say which rows to use. Little matches the rows to
+the schedule of the open month, or the month the file is for, and shows two
+lists: empty duties it can fill, and duties someone already has, with the
+name now beside the new one. Only ticked changes go on to the month plan;
+nothing is written until Save; Undo under the saved month puts the earlier
+names back, except where someone has changed a duty since. A blank in the file
+never clears a duty. What could not be read or matched is listed with the
+reason. File contents are treated as data, not as instructions, and only the
+rows of departments the leader may edit are used. Code:
+`functions/planner-assistant.js`, `planner-table.js`, `link-file.js` (the
+rules for which links are opened), `app/services/planner.js` (Save and Undo).
+Limits a day for each leader: 30 readings by the model and 60 links.
+
 Opening Prayer is given by whoever delivers the sermon. Fill always gives it
 to its default, the member a Worship leader or an administrator chose in
 Manage, Departments, Worship (app/settings `dutyDefaults`), or no one. When the default cannot take it, it stays empty, outlined, for the
