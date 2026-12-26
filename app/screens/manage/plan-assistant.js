@@ -979,7 +979,14 @@ defineActions({
     message.querySelector('.assistant-question')?.setAttribute('tabindex', '-1');
     message.querySelector('.assistant-question')?.focus({ preventScroll: true });
   } },
-  'assistant-edit': { allowed: ready, run: el => { state.question = el.value; el.form.querySelector('.assistant-send').disabled = !el.value.trim(); } },
+  'assistant-edit': { allowed: ready, run: el => {
+    state.question = el.value;
+    el.form.querySelector('.assistant-send').disabled = !el.value.trim();
+    // The composer already shows this text, so the next paint must not draw it
+    // again: that would remove a file input whose picker is still open, and the
+    // photo chosen there would never arrive.
+    slotMarkup.set(el.closest('.assistant-composer-slot'), String(askPanel()));
+  } },
   'assistant-ask': { allowed: ready, run: form => {
     const question = formValue(form, 'question');
     if (!question) { form.elements.question.focus(); return; }
