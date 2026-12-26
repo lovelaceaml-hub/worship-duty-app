@@ -123,6 +123,54 @@ test('two people can trade duties, and Undo trades them back', async t => {
   assert.deepEqual(errors, []);
 });
 
+/* Runs `before(call number)` ahead of each save, or loses its answer. */
+const watchSaves = page => page.evaluate(async () => {
+  const { fb } = await import('/app/firebase.js');
+  const callable = fb.callable;
+  let count = 0;
+  fb.callable = name => name !== 'saveDepartmentAssignments' ? callable(name) : async payload => {
+    const plan = window.__saves?.[count++] || {};
+    if (plan.put) await fb.setDoc(fb.doc(fb.db, ...plan.put.path.split('/')), { assignments: plan.put.assignments }, { merge: true });
+    if (plan.offline) throw new Error('offline');
+    const answer = await callable(name)(payload);
+    if (plan.lost) throw new Error('offline');
+    return answer;
+  };
+});
+
+test('a trade the server refuses half way puts both people back and says why', async t => {
+  const { page, dialog, errors, attach, review, held } = await open(t);
+  await watchSaves(page);
+  await page.evaluate(path => { window.__saves = [{}, { put: { path, assignments: { Interpreter: 'S. Naomi', Presider: 'S. Naomi' } } }]; }, 'schedule/' + MORNING);
+  await attach(csv(['Date,Service,Usher Door,Usher Front', '7/18/2026,Morning,S. Leah,S. Naomi']));
+  await dialog.getByRole('button', { name: 'Choose all' }).click();
+  await review().click();
+  await page.locator('[data-act="plan-save"]').click();
+  await page.getByText(/Nothing was saved|Saved 1 of 2|now empty/).first().waitFor();
+  const after = await held(MORNING);
+  const text = await page.locator('body').innerText();
+  for (const duty of ['Usher Door', 'Usher Front']) assert.ok(after[duty] || text.includes(duty + ' on Sat, Jul 18 Morning (now empty'), duty + ' is never emptied without a word: ' + JSON.stringify(after));
+  assert.deepEqual(errors, []);
+});
+
+test('Undo covers every Save of one import, also when an answer was lost', async t => {
+  const { page, dialog, errors, attach, review, held } = await open(t);
+  await watchSaves(page);
+  await page.evaluate(() => { window.__saves = [{ lost: true }]; });
+  await attach(csv(['Date,Service,Usher Door', '7/18/2026,Morning,S. Esther']));
+  await dialog.locator('.assistant-changes').getByRole('checkbox').check();
+  await review().click();
+  await page.locator('[data-act="plan-save"]').click();
+  await page.getByText(/press Save to try again/).waitFor();
+  assert.equal((await held(MORNING))['Usher Door'], 'S. Esther', 'the server had saved it');
+  await page.locator('[data-act="plan-save"]').click();
+  await page.locator('.plan-actions').getByText('1 duty saved from the file.').waitFor();
+  await page.locator('[data-act="plan-saved-undo"]').click();
+  await page.getByText('Undone. 1 duty is as before.').waitFor();
+  assert.equal((await held(MORNING))['Usher Door'], 'S. Naomi');
+  assert.deepEqual(errors, []);
+});
+
 test('someone else’s later change is never written over, by Save or by Undo', async t => {
   const { page, dialog, errors, attach, review, held } = await open(t);
   const change = name => page.evaluate(async ([path, name]) => {

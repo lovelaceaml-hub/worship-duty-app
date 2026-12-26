@@ -94,7 +94,8 @@ async function saveChanges(changes, isCurrent) {
       if (!isCurrent()) return null;
       const part = list.slice(start, start + 200);
       try {
-        const result = await call('saveDepartmentAssignments', { departmentId, changes: part });
+        const result = await call('saveDepartmentAssignments', { departmentId,
+          changes: part.map(({ serviceId, duty, memberUid, expectedMemberName }) => ({ serviceId, duty, memberUid, expectedMemberName })) });
         if (!isCurrent()) return null;
         saved.push(...result.saved);
         skipped.push(...result.skipped);
@@ -114,34 +115,35 @@ async function saveChanges(changes, isCurrent) {
 
 /* Two people trading duties in one service block each other: whichever goes
    first still holds the other duty. These are the refused changes that block
-   only one another. They go again as one save: take the duties, then give
-   them. The last step puts a holder back if their duty was somehow not given,
-   and does nothing otherwise. */
+   only one another, as one list of steps for each service: take every duty,
+   then give each one, with its old holder put back at once if the server
+   refuses the new one. */
 function trades(changes, skipped, uidOf) {
-  const steps = [];
   const groups = new Map();
   skipped.filter(item => item.reason === 'already-serving' && item.duties?.length).forEach(item => {
     const change = changes.find(entry => entry.serviceId === item.serviceId && entry.duty === item.duty);
     const place = item.serviceId + '|' + departmentOf(item.duty).name;
     if (change?.expectedMemberName) groups.set(place, (groups.get(place) || []).concat({ ...change, blockedBy: item.duties, holderUid: uidOf(change.duty, change.expectedMemberName) }));
   });
-  groups.forEach(group => {
+  return Array.from(groups.values()).map(group => {
     let set = group.filter(item => item.holderUid);
     for (let size = -1; size !== set.length;) {
       size = set.length;
       set = set.filter(item => item.blockedBy.every(duty => set.some(other => other.duty === duty)));
     }
     const step = (item, memberUid, expectedMemberName) => ({ serviceId: item.serviceId, duty: item.duty, memberUid, expectedMemberName });
-    steps.push(...set.map(item => step(item, '', item.expectedMemberName)), ...set.map(item => step(item, item.memberUid, '')), ...set.map(item => step(item, item.holderUid, '')));
-  });
-  return steps;
+    return [...set.map(item => step(item, '', item.expectedMemberName)),
+      ...set.flatMap(item => [step(item, item.memberUid, ''), step(item, item.holderUid, '')])];
+  }).filter(steps => steps.length);
 }
 
 /* saveChanges, for changes that may depend on one another: a member can move
    to a duty only once the one they leave is given away. What was refused for
-   that goes again while each round saves something. */
+   that goes again while each round saves something. Each change also has
+   `memberName`, the name going on. */
 async function saveTogether(changes, isCurrent) {
   const keyFor = item => keyOf(item.serviceId, item.duty);
+  const wanted = new Map(changes.map(change => [keyFor(change), change]));
   const saved = new Map(), skipped = new Map(), failed = [];
   const take = result => {
     result.saved.forEach(item => {
@@ -156,20 +158,44 @@ async function saveTogether(changes, isCurrent) {
     const result = await saveChanges(left, isCurrent);
     if (!result) return null;
     take(result);
-    result.skipped.forEach(item => skipped.set(keyFor(item), item));
+    result.skipped.forEach(item => {
+      const change = wanted.get(keyFor(item));
+      // Already as asked: an earlier try was saved, but its answer was lost.
+      if (item.reason === 'changed' && canonical(item.memberName || '') === canonical(change.memberName || '')) {
+        saved.set(keyFor(item), { serviceId: item.serviceId, duty: item.duty, memberName: item.memberName || '', previous: change.expectedMemberName });
+      } else skipped.set(keyFor(item), item);
+    });
     const again = left.filter(change => skipped.get(keyFor(change))?.reason === 'already-serving');
     if (!result.saved.length || !again.length) break;
     left = again;
   }
   const uidOf = (duty, name) => profileNamed(departmentOf(duty).name, name)?.memberUid || '';
-  const steps = trades(changes, Array.from(skipped.values()), uidOf);
-  if (steps.length) {
+  // One service's trade is never split over two calls: each call is saved as a whole.
+  const calls = [];
+  trades(changes, Array.from(skipped.values()), uidOf).forEach(steps => {
+    const last = calls[calls.length - 1];
+    if (last && last.length + steps.length <= 200 && departmentOf(last[0].duty) === departmentOf(steps[0].duty)) last.push(...steps);
+    else calls.push(steps);
+  });
+  for (const steps of calls) {
     const result = await saveChanges(steps, isCurrent);
     if (!result) return null;
     take(result);
+    // The call did not go through: these stay to be tried again.
+    result.skipped.filter(item => item.reason === 'error').forEach(item => skipped.set(keyFor(item), item));
+    // The new holder was refused: the old one is back, or could not go back.
+    result.saved.forEach(({ serviceId, duty }) => {
+      const key = keyOf(serviceId, duty);
+      const name = saved.get(key).memberName || '';
+      if (canonical(name) === canonical(wanted.get(key).memberName || '')) return;
+      const refused = result.skipped.find(item => keyFor(item) === key);
+      skipped.set(key, { serviceId, duty, reason: refused?.reason || 'changed', duties: refused?.duties, emptied: !name });
+    });
   }
   // A duty taken and given back in one save did not change.
-  saved.forEach((item, key) => { if ((item.memberName || '') === (item.previous || '')) saved.delete(key); });
+  saved.forEach((item, key) => {
+    if (canonical(item.memberName || '') === canonical(item.previous || '')) saved.delete(key);
+  });
   return { saved: Array.from(saved.values()), skipped: Array.from(skipped.values()), failed };
 }
 
@@ -184,7 +210,7 @@ export async function undoSaved() {
   const changes = last.items.flatMap(item => {
     const profile = item.previous ? profileNamed(departmentOf(item.duty).name, canonical(item.previous)) : null;
     if (item.previous && !profile) { gone.push({ serviceId: item.serviceId, duty: item.duty, reason: 'no-profile', memberName: item.previous }); return []; }
-    return [{ serviceId: item.serviceId, duty: item.duty, memberUid: profile ? profile.memberUid : '', expectedMemberName: item.memberName }];
+    return [{ serviceId: item.serviceId, duty: item.duty, memberUid: profile ? profile.memberUid : '', memberName: item.previous || '', expectedMemberName: item.memberName }];
   });
   plan.busy = true;
   renderSoon();
@@ -212,7 +238,7 @@ export async function saveProposals() {
   const waiting = plan.proposals || {};
   const changes = Object.entries(waiting).map(([key, proposal]) => {
     const [id, duty] = splitKey(key);
-    return { serviceId: id, duty, memberUid: proposal.memberUid, expectedMemberName: proposal.replaces || '' };
+    return { serviceId: id, duty, memberUid: proposal.memberUid, memberName: proposal.memberName, expectedMemberName: proposal.replaces || '' };
   });
   if (!changes.length) return null;
   plan.busy = true;
@@ -235,7 +261,15 @@ export async function saveProposals() {
     kept[key] = waiting[key];
   });
   ui.plan.proposals = kept;
-  ui.plan.saved = plan.source === 'import' && result.saved.length ? { items: result.saved, scope: plan.scope } : null;
+  // A second Save of the same import adds to what Undo takes back.
+  if (plan.source === 'import') {
+    const items = new Map((plan.saved?.items || []).map(item => [keyOf(item.serviceId, item.duty), item]));
+    result.saved.forEach(item => {
+      const key = keyOf(item.serviceId, item.duty);
+      items.set(key, items.has(key) ? { ...item, previous: items.get(key).previous } : item);
+    });
+    ui.plan.saved = items.size ? { items: Array.from(items.values()), scope: plan.scope } : null;
+  } else ui.plan.saved = null;
   ui.plan.unfilled = {};
   ui.plan.skipped = {};
   result.skipped.filter(item => item.reason !== 'error').forEach(item => {

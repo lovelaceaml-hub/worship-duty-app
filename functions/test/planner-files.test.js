@@ -141,3 +141,14 @@ test('merged dates without a year keep their place', () => {
   const read = parseDelimitedDocument('Date,Service,Usher Door\n1/2,Morning,A\n,Afternoon,B', { selectedMonth: '2026-12', today: '2026-12-26' });
   assert.deepEqual(read.rows.map(row => row.date), ['2027-01-02', '2027-01-02']);
 });
+
+test('names are hidden however they are typed, and shared or date-like first names are handled', () => {
+  const { nameMask } = require('../planner-assistant');
+  const mask = nameMask(['S. Leah Kim', 'B. Adam', 'S. Ruth Park', 'S. Ruth Lee', 'S. June Cho']);
+  for (const typed of ['S. Leah Kim', 'S.Leah Kim', 's leah  kim', 'Leah Kim', 'leah']) assert.equal(mask.hide('only add ' + typed + ', please'), 'only add MEMBER_1, please', typed);
+  assert.equal(mask.hide('Ruth on Saturday'), 'MEMBER_3 or MEMBER_4 on Saturday');
+  assert.equal(mask.hide('Everything in June'), 'Everything in June');
+  assert.equal(mask.hide('June Cho'), 'MEMBER_5');
+  assert.equal(mask.hide('Adamant'), 'Adamant');
+  assert.equal(mask.show('MEMBER_2'), 'B. Adam');
+});
