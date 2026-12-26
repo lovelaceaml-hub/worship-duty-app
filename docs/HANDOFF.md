@@ -2,7 +2,7 @@
 
 Updated December 25, 2026. Members still use this app every week. It is moving into [lvz.app](https://lvz.app): the new Worship Duty is live there, and members change over on a day Anthony picks. New features go into lvz.app, so this app gets fixes only.
 
-- **Live now:** `r1798257288667` from commit `88d599c`, released December 26, 2026 at 03:55 UTC: the December 19 app (`ec7c19b`) plus only the attachment fix for Little. The [live release record](https://lv-zion-duties.web.app/release.json) always shows the current one; for the server, see the [Functions drift reports](https://github.com/lovelaceaml-hub/worship-duty-app/actions/workflows/functions-drift.yml).
+- **Live now:** `r1798262098125` from commit `b1b83a3`, released December 26, 2026 at 05:15 UTC: the December 19 app (`ec7c19b`) plus only the two December 26 changes to Little. The server function `plannerAssistant` was released from main `ecbdfef` at 05:12 UTC; no other function and no rules. The [live release record](https://lv-zion-duties.web.app/release.json) always shows the current one; for the server, see the [Functions drift reports](https://github.com/lovelaceaml-hub/worship-duty-app/actions/workflows/functions-drift.yml).
 - **Merged, waiting for the next release:** member names out of the code (below), security headers and a limit on server instances (#98), and the pause switch for the change-over ([writer-pause.md](writer-pause.md), #111). The last two also change server code, which the December 27 Hosting-only release does not publish.
 - How to release: [README](../README.md#release).
 
@@ -10,7 +10,7 @@ Updated December 25, 2026. Members still use this app every week. It is moving i
 
 No member name, and no role tied to a member, is written in this repository any more. Administrators, leader managers, department leaders and song editors come only from `app/leaderConfig`, which the server alone writes; spelling corrections come only from `app/nameMap`; the default for Opening Prayer comes only from `app/settings.dutyDefaults`. Tests and examples use made-up names. A role change keeps the two administrator lists as they are.
 
-**Do not release before the first step below is done. Planned for Sunday, December 27, 2026, with the coordinator's go.** Undo: Firebase console, Hosting, Release history, Rollback to `r1798257288667` (commit `88d599c`); the saved setting can stay, because the older app reads it too. Release Hosting only; the live Functions and rules keep working unchanged.
+**Do not release before the first step below is done. Planned for Sunday, December 27, 2026, with the coordinator's go.** Undo: Firebase console, Hosting, Release history, Rollback to `r1798262098125` (commit `b1b83a3`); the saved setting can stay, because the older app reads it too. Release Hosting only; the live Functions and rules keep working unchanged.
 
 **Before releasing:** `app/settings.dutyDefaults.Sermon` must hold the current default, or Opening Prayer starts empty in new services and Fill. It was not saved on December 23, because the default lived in the code. Set it in Manage, Departments, Worship, then check it. The other two documents already hold every value the code held. Restoring a database without `app/leaderConfig` leaves no administrator, so restore that document first.
 
@@ -27,18 +27,19 @@ Released alone on top of the live app, because the owner needed it at once: #121
 
 Still true: an attachment is read as a duty or song schedule at once, and only leaders and administrators see the + button. Checked before the release with made-up files: the iPhone Duo simulator (iOS 27.2, the real photo picker), Safari's and Chrome's engines, and an Android 15 emulator. Not checked on a real phone or signed in on the live site. Known in that release: cancelling the camera or file chooser closes Little (fixed below). Test: `tests/browser/assistant-attach.test.mjs`.
 
-## December 26, 2026 update the schedule from a file or link (not released)
+## December 26, 2026 update the schedule from a file or link (live)
 
-The owner asked to give Little a photo, PDF, spreadsheet, CSV or link and have it update the schedule. How it works: [README, Planning a month](../README.md#planning-a-month). It needs the server function `plannerAssistant` first, then Hosting; no database rules and no data change. An app page still open from before keeps working with the new function: it gets only empty duties, as before.
+The owner asked to give Little a photo, PDF, spreadsheet, CSV or link and have it update the schedule. How it works: [README, Planning a month](../README.md#planning-a-month). Released with #125: the function `plannerAssistant`, then Hosting through `hotfix_commit`; no database rules and no data change. Undo: roll back Hosting to `r1798257288667` (commit `88d599c`), which works with the new function; to undo the function, revert on `main` and release it again. An app page still open from before keeps working with the new function: it gets only empty duties, as before.
 
 - **Filled duties** are listed apart, old name beside new, none ticked. Save checks that the old name still holds the duty. Two people can trade duties. A member given a duty is alerted as with any month plan save; a member taken off is not.
+- **Pause switch:** the released function also obeys `app/writerPause`. The switch is believed to be off, not confirmed. When it is on, Little says "Worship Duty changes are temporarily paused. You can still view the schedule." and saves nothing.
 - **Cancelling the camera or file chooser** no longer closes Little.
-- **Not testable before release:** the model reading a real photo or PDF, because the function answers only the live site. Tests stand in for the model and run the rest of the real server code: `tests/browser/assistant-files.test.mjs`, `functions/test/planner-files.test.js`, `functions/test/link-file.test.js`.
+- **Not proven yet:** the first real photo, PDF and link read by a signed-in leader. Before release nobody could test the model reading a real photo or PDF, because the function answers only the live site. Tests stand in for the model and run the rest of the real server code: `tests/browser/assistant-files.test.mjs`, `functions/test/planner-files.test.js`, `functions/test/link-file.test.js`.
 
 ## Things to know before changing something
 
 - **Sheet:** the app checks it every 10 minutes and imports only when this month or later changed. An import that would clear more than 10 duties waits for Import now. The server uses the service account `lv-zion-worship@lv-zion-duties.iam.gserviceaccount.com`. The "Header" and "Dates" locks on the Entry tabs let only the owner's church account change headings and columns.
-- **Sheet limits:** the import pre-check allows 240 rows, while the server stops at 120 assignments and shows its own message. A deletion that matches several rows waits for a person. Moving a service leaves its requests and song lists on the original ID.
+- **Sheet limits:** the import pre-check allows 240 rows, while the server stops at 300 duties (120 songs) and shows its own message. A deletion that matches several rows waits for a person. Moving a service leaves its requests and song lists on the original ID.
 - **Songs:** `setlists` and `songStats` are for signed-in members only. The Signal song robot writes through the `songIngest` function with a token (`SONG_INGEST_TOKEN` in Secret Manager). The cloud Signal hub, if it is ever switched on, needs the same token.
 - **Another app shares this Firebase project.** Errors from `worshipVercelReconcile` ("time must not be empty") belong to it.
 - **View as** (account menu, administrators only) shows the app as a chosen member sees it, with changes off. Use it for live checks; never sign in with someone's PIN.
@@ -58,6 +59,7 @@ Newest first. The full notes for each release are in this file's Git history (be
 
 | Released | What changed for members | Record |
 |---|---|---|
+| Dec 26, 2026 | Little updates the schedule from a photo, PDF, spreadsheet, CSV or link, with Undo | `b1b83a3`, #125 |
 | Dec 26, 2026 | Photos and files work in Little on a phone | `88d599c`, #121 and #123 |
 | Dec 19 | Little holds still while you type on a phone | `ec7c19b`, #107 |
 | Dec 19 | Presider: Glory, Thanks and Choir on one line, X instead of Change | `b6c0377`, #108 |
