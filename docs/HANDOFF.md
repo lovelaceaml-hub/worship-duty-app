@@ -1,9 +1,9 @@
 # Handoff: LV Zion Worship Duty
 
-Updated December 24, 2026. Members still use this app every week. It is moving into [lvz.app](https://lvz.app): the new Worship Duty is live there, and members change over on a day Anthony picks. New features go into lvz.app, so this app gets fixes only.
+Updated December 25, 2026. Members still use this app every week. It is moving into [lvz.app](https://lvz.app): the new Worship Duty is live there, and members change over on a day Anthony picks. New features go into lvz.app, so this app gets fixes only.
 
 - **Live now:** `r1797646954158` from commit `ec7c19b`, released December 19, 2026. The [live release record](https://lv-zion-duties.web.app/release.json) always shows the current one; for the server, see the [Functions drift reports](https://github.com/lovelaceaml-hub/worship-duty-app/actions/workflows/functions-drift.yml).
-- **Merged, waiting for the next release:** member names out of the code (below), security headers and a limit on server instances (#98), and the pause switch for the change-over ([writer-pause.md](writer-pause.md), #111). The last two also change server code, which the December 27 Hosting-only release does not publish.
+- **Merged, waiting for the next release:** member names out of the code (below), the attachment fix for Little (below), security headers and a limit on server instances (#98), and the pause switch for the change-over ([writer-pause.md](writer-pause.md), #111). The last two also change server code, which the December 27 Hosting-only release does not publish.
 - How to release: [README](../README.md#release).
 
 ## December 23, 2026 no member names in the code (merged, not released)
@@ -15,6 +15,16 @@ No member name, and no role tied to a member, is written in this repository any 
 **Before releasing:** `app/settings.dutyDefaults.Sermon` must hold the current default, or Opening Prayer starts empty in new services and Fill. It was not saved on December 23, because the default lived in the code. Set it in Manage, Departments, Worship, then check it. The other two documents already hold every value the code held. Restoring a database without `app/leaderConfig` leaves no administrator, so restore that document first.
 
 Compared with the saved settings on December 23: 5,504 role checks and 52,556 name checks, none different.
+
+## December 25, 2026 attachments in Little (not released)
+
+App files only, so it fits the December 27 Hosting-only release. No setting, server or rules change.
+
+- **A chosen photo could vanish without a word.** If the leader had typed something and the chat redrew while the phone's photo picker was open (the earlier chat arriving is enough), the redraw removed the file input and the photo never arrived. The question box is no longer redrawn for text it already shows.
+- **Phone photos were refused.** Over 4 MB, or HEIC, was turned away. The phone now makes a smaller JPEG first (`app/services/photo.js`). The original stays on the phone.
+- **Files greyed out PDFs and other files with no reason.** Any file can now be chosen, and Little says which kinds it reads.
+
+Still true: an attachment is read as a duty or song schedule at once, a typed question does not go with it, and only leaders and administrators see the + button. Not checked on a real iPhone, and the server logs could not be read, so which of the three the owner met is not confirmed. Test: `tests/browser/assistant-attach.test.mjs`.
 
 ## Things to know before changing something
 
