@@ -618,6 +618,6 @@ test('wide tables reject duplicate duties after normalizing their aliases', () =
 test('the limit counts assignments across columns and excludes banners and headings', () => {
   const header = 'July 2026\nDate,Service,Sermon,Presider\n';
   const row = '7/18/26,Morning,A,B\n';
-  assert.equal(delimitedRows(header + row.repeat(60)).length, 120);
-  assert.throws(() => delimitedRows(header + row.repeat(60) + '7/18/26,Evening,C,'), /120 assignments/);
+  assert.equal(delimitedRows(header + row.repeat(150)).length, 300);
+  assert.throws(() => delimitedRows(header + row.repeat(150) + '7/18/26,Evening,C,'), /300 assignments/);
 });
