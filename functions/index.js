@@ -293,7 +293,7 @@ exports.plannerAssistant = callable('member', request => {
 }, {
   secrets: [WORSHIP_DUTY_OPENAI_API_KEY],
   unavailable: 'The schedule assistant is temporarily unavailable.',
-  options: { cors: PLANNER_ASSISTANT_ORIGINS, timeoutSeconds: 60, maxInstances: 4, concurrency: 8 }
+  options: { cors: PLANNER_ASSISTANT_ORIGINS, timeoutSeconds: 120, maxInstances: 4, concurrency: 8 }
 });
 
 /* Adding members by name search or invite link. callable() only
