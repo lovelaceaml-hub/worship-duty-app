@@ -8,6 +8,7 @@ const { isCalendarDate } = require('./time');
 const { refusal } = require('./refusals');
 
 const MAX_ROWS = 120;
+const MAX_DUTY_ROWS = 300; // a full month for every department
 const MAX_TABLE = 60_000;
 
 const clean = value => typeof value === 'string' ? value.trim() : '';
@@ -15,15 +16,44 @@ const key = value => clean(value).toLowerCase().replace(/\s+/g, ' ');
 const dashCell = value => /^[-–—−]+$/.test(clean(value));
 const scopeMonth = value => /^20\d\d-(0[1-9]|1[0-2])$/.test(clean(value));
 
+const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
+
+/* "Sat, Jan 2", "January 2, 2027" and "2-Jan-27" as 1/2 or 1/2/2027. */
+function numericDate(text) {
+  const plain = text.replace(/^(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*[.,]?\s+/i, '');
+  const words = /^([a-z]{3,9})\.?\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s+(20\d\d))?$/i.exec(plain);
+  const dayFirst = words ? null : /^(\d{1,2})[\s-]([a-z]{3,9})\.?(?:[\s,-]+(20\d\d|\d\d))?$/i.exec(plain);
+  const [name, day, year] = words ? words.slice(1) : dayFirst ? [dayFirst[2], dayFirst[1], dayFirst[3]] : [];
+  const month = name ? MONTHS.findIndex(full => full.startsWith(name.toLowerCase())) + 1 : 0;
+  return month ? month + '/' + day + (year ? '/' + year : '') : text;
+}
+
 function calendarDate(value, selectedMonth) {
-  const source = clean(value).replace(/^(?:third day|sabbath day)\s+/i, '')
-    .replace(/\s+(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)$/i, '');
+  const source = numericDate(clean(value).replace(/^(?:third day|sabbath day)\s+/i, '')
+    .replace(/\s+(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)$/i, ''));
   const text = /^20\d\d-\d\d-\d\d$/.test(source) ? source : source.replace(/[.-]/g, '/');
   const us = /^(\d{1,2})\/(\d{1,2})(?:\/(20\d\d|\d\d))?$/.exec(text);
   const year = us?.[3] ? (us[3].length === 2 ? '20' + us[3] : us[3])
     : us && selectedMonth && us[1].padStart(2, '0') === selectedMonth.slice(5, 7) ? selectedMonth.slice(0, 4) : '';
   const iso = us && year ? [year, us[1].padStart(2, '0'), us[2].padStart(2, '0')].join('-') : text;
   return iso.startsWith('20') && isCalendarDate(iso) ? iso : '';
+}
+
+/* The month of a date written without a year ("1/2"), as the next time it comes
+   (or the last few weeks): in December, 1/2 is next January. '' otherwise. */
+function monthWithoutYear(value, today) {
+  const now = Number(today.slice(0, 4));
+  for (const year of [now - 1, now, now + 1]) {
+    for (let month = 1; month <= 12; month++) {
+      const scope = year + '-' + String(month).padStart(2, '0');
+      const date = calendarDate(value, scope);
+      if (!date || date.slice(0, 7) !== scope) continue;
+      // A date with its own year reads the same in any month's scope.
+      if (calendarDate(value)) return '';
+      if (Date.parse(date) >= Date.parse(today) - 31 * 86_400_000) return scope;
+    }
+  }
+  return '';
 }
 
 const realDuties = Object.values(permissions.DEPARTMENT_DUTIES).flat();
@@ -42,8 +72,7 @@ const serviceKey = value => {
   return ({ m: 'morning', a: 'afternoon', e: 'evening' })[label] || label;
 };
 
-const MONTH_INDEX = new Map(['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december']
-  .map((name, index) => [name, String(index + 1).padStart(2, '0')]));
+const MONTH_INDEX = new Map(MONTHS.map((name, index) => [name, String(index + 1).padStart(2, '0')]));
 
 function monthFromTitle(value) {
   const match = /\b(january|february|march|april|may|june|july|august|september|october|november|december)\s+(20\d\d)\b/i.exec(String(value || ''));
@@ -91,7 +120,7 @@ function parseDelimitedDocument(source, context = {}) {
   const suppliedSourceMonth = context.sourceScopeMonth || context.source?.scope?.month || sourceObject?.scope?.month || '';
   const declaredSourceMonth = bannerMonth || explicitMonth || monthFromTitle(context.sourceName || '') ||
     (scopeMonth(suppliedSourceMonth) ? suppliedSourceMonth : '');
-  const sourceMonth = declaredSourceMonth || context.selectedMonth || '';
+  let sourceMonth = declaredSourceMonth || context.selectedMonth || '';
   const header = headIndex === -1 ? [] : parsed[headIndex].map(key);
   const body = parsed.slice(headIndex + 1);
   const column = aliases => header.flatMap((label, index) => aliases.includes(label) ? [index] : []);
@@ -101,6 +130,13 @@ function parseDelimitedDocument(source, context = {}) {
     throw refusal('invalid-argument', 'ambiguous-table', 'This sheet has more than one date or service column. Keep one clear date column and one service-period column.');
   }
   const date = dateColumns[0] ?? -1;
+  // Dates without a year, none in the month on screen: read them in their own month.
+  if (!declaredSourceMonth && context.today) {
+    const dates = body.map(cells => clean(cells[Math.max(date, 0)])).filter(Boolean);
+    if (!dates.some(value => calendarDate(value, sourceMonth))) {
+      sourceMonth = dates.map(value => monthWithoutYear(value, context.today)).find(Boolean) || sourceMonth;
+    }
+  }
   const service = serviceColumns[0] ?? -1;
   const songNumberColumns = column(['song', 'song number', 'song no', 'song no.', 'song #', 'number', 'no.', 'hymn', 'hymn number', 'hymn #']);
   const songTitleColumns = column(['title', 'song title', 'selection', 'song selection']);
@@ -198,13 +234,13 @@ function parseDelimitedDocument(source, context = {}) {
       sourceDuty: name, sourceName: clean(cells[column]), source: { ...source, duty: name, memberName: clean(cells[column]) }
     }));
   });
-  if (rows.length > MAX_ROWS) throw refusal('invalid-argument', 'invalid-table', 'Import up to 120 assignments at a time. Select a smaller range.');
+  if (rows.length > MAX_DUTY_ROWS) throw refusal('invalid-argument', 'too-many-rows', 'Import up to ' + MAX_DUTY_ROWS + ' assignments at a time. Select a smaller range.');
   return { documentType: 'duties', documentNote: '', rows, items: [] };
 }
 
 function delimitedRows(source) { return parseDelimitedDocument(source).rows; }
 
 module.exports = {
-  MAX_ROWS, MAX_TABLE, clean, key, dashCell, scopeMonth, calendarDate, realDuties, dutyByLabel,
+  MAX_ROWS, MAX_DUTY_ROWS, MAX_TABLE, clean, key, dashCell, scopeMonth, calendarDate, monthWithoutYear, realDuties, dutyByLabel,
   serviceKey, parseDelimitedDocument, delimitedRows
 };
