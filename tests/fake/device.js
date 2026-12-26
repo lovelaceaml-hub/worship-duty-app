@@ -1,0 +1,113 @@
+/* Throwaway device check: runs the attachment cases in whatever browser opens
+   the page with ?auto=1 and posts the results. Made-up data only. */
+import { fb } from '/app/firebase.js';
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const until = async (test, ms = 20000) => { const end = Date.now() + ms; while (Date.now() < end) { const v = test(); if (v) return v; await wait(60); } throw new Error('timed out: ' + test); };
+const $ = s => document.querySelector(s);
+const chat = () => $('#schedule-assistant-dialog');
+const schedule = new URLSearchParams(location.search).get('auto') === 'schedule';
+let sent = [], releaseHistory = null, slow = false;
+until(() => fb.callable).then(() => {
+  const real = fb.callable;
+  fb.callable = name => name !== 'plannerAssistant' ? real(name) : async payload => {
+    if (payload.kind === 'history') { if (slow) await new Promise(r => { releaseHistory = r; }); return { data: { kind: 'history', turns: [] } }; }
+    if (schedule) return askServer(payload);
+    let what = payload.kind;
+    if (payload.kind === 'image') {
+      const image = new Image(); image.src = 'data:' + payload.source.mimeType + ';base64,' + payload.source.data; await image.decode();
+      what += ' ' + payload.source.mimeType + ' ' + image.naturalWidth + 'x' + image.naturalHeight + ' ' + Math.round(payload.source.data.length * 3 / 4 / 1024) + ' KB';
+    }
+    sent.push(what);
+    return { data: { kind: 'import', rows: [], skipped: 0, reasons: [], skippedDetails: [], documentType: 'unknown', documentNote: 'Received ' + what, items: [] } };
+  };
+  window.__deviceReady = true;
+});
+const fire = (el, type) => el.dispatchEvent(new Event(type, { bubbles: true }));
+async function signIn() {
+  await until(() => $('#site-passcode') || $('#sign-in-member') || !$('nav.tabs').hidden);
+  if (!$('#site-passcode') && !$('#sign-in-member')) return;
+  if ($('#site-passcode')) { $('#site-passcode').value = '2468'; $('form[data-act="site-unlock"] button').click(); }
+  const who = await until(() => $('#sign-in-member')); who.value = [...who.options].find(o => o.textContent.includes('S. Grace')).value; fire(who, 'change');
+  $('#sign-in-pin').value = '1234'; $('form[data-act="sign-in"] button').click();
+  await until(() => !$('nav.tabs').hidden); await wait(500);
+}
+async function one(name, option, { typed = false, refresh = false } = {}) {
+  sent = []; slow = refresh; releaseHistory = null;
+  (await until(() => $('.assistant-launch'))).click(); await until(() => chat().open); await wait(300);
+  if (typed) { const q = $('#assistant-question'); q.focus(); q.value = 'Read this please'; fire(q, 'input'); }
+  $('.assistant-add').click(); await wait(100);
+  const input = $('#assistant-' + option);                       // the picker is now "open" on this input
+  const type = { jpg: 'image/jpeg', heic: 'image/heic', csv: 'text/csv', pdf: 'application/pdf', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }[name.split('.')[1]];
+  const file = new File([await (await fetch('/tests/fake/files/' + name)).blob()], name, { type });
+  if (refresh && releaseHistory) { releaseHistory(); await wait(400); }
+  const before = chat().querySelectorAll('.assistant-message').length;
+  const data = new DataTransfer(); data.items.add(file); input.files = data.files; fire(input, 'input'); fire(input, 'change');
+  const shown = await until(() => {
+    if (chat().querySelector('.assistant-header').hasAttribute('data-busy')) return '';
+    const said = chat().querySelector('.assistant-error, .assistant-xlsx-picker strong');
+    if (said) return said.textContent.trim();
+    const all = chat().querySelectorAll('.assistant-message');
+    return all.length > before && all[all.length - 1].querySelector('.assistant-result')?.textContent.replace(/\s+/g, ' ').trim();
+  }, 25000).catch(() => 'NOTHING SHOWN');
+  const kept = $('#assistant-question').value;
+  if (chat().querySelector('[data-act="assistant-xlsx-cancel"]')) { chat().querySelector('[data-act="assistant-xlsx-cancel"]').click(); }
+  $('[data-act="assistant-close"]').click(); await wait(400);
+  return { name, option, typed, refresh, sizeKB: Math.round(file.size / 1024), sent: [...sent], shown, kept };
+}
+async function askServer(payload) {
+  const docs = Object.fromEntries(['app/', 'schedule/'].flatMap(p => window.__fake.paths(p)).map(p => [p, window.__fake.get(p)]));
+  const answer = await (await fetch('/device-planner', { method: 'POST', body: JSON.stringify({ payload, docs }) })).json();
+  if (answer.error) throw Object.assign(new Error(answer.error.message), answer.error);
+  return answer;
+}
+async function scheduleRun(out) {
+  const held = id => window.__fake.get('schedule/2026-07-18_' + id).assignments;
+  const check = (name, ok, seen = '') => out.results.push({ schedule: true, name, ok: !!ok, seen: String(seen).replace(/\s+/g, ' ').slice(0, 300) });
+  const open = async () => { if (!chat()?.open) { (await until(() => $('.assistant-launch'))).click(); await until(() => chat().open); await wait(300); } };
+  const last = () => [...chat().querySelectorAll('.assistant-result')].pop();
+  const type = value => { const q = $('#assistant-question'); q.focus(); q.value = value; fire(q, 'input'); };
+  const idle = async () => { await wait(150); await until(() => !chat().querySelector('.assistant-header').hasAttribute('data-busy')); };
+  const attach = async (name, mime, body) => { const data = new DataTransfer(); data.items.add(new File([body], name, { type: mime })); const input = $('#assistant-file'); input.files = data.files; fire(input, 'change'); await idle(); };
+  const send = async value => { type(value); await wait(50); $('.assistant-send').click(); await idle(); };
+  await open();
+  for (const id of ['camera', 'photos', 'file']) fire($('#assistant-' + id), 'cancel');
+  check('cancelling the camera, Photos and Files keeps Little open', chat().open);
+  await attach('schedule.csv', 'text/csv', 'Date,Service,Usher Door,Usher Front,Usher Back\n7/18/2026,Morning,S. Esther,,S. Naomi\n7/18/2026,Afternoon,S. Leah,S. Zelda,');
+  const boxes = () => [...last().querySelectorAll('.assistant-changes input')];
+  check('CSV: two changes, none ticked, unknown name reported', boxes().length === 2 && boxes().every(b => !b.checked) && /did not match one roster member/i.test(last().textContent), last().textContent);
+  const row = boxes()[0].closest('label').getBoundingClientRect();
+  check('changes fit the screen and are easy to tap', row.right <= innerWidth + 1 && row.height >= 44, Math.round(row.width) + 'x' + Math.round(row.height));
+  boxes()[0].click(); await wait(100);
+  const before = JSON.stringify(held('morning'));
+  last().querySelector('[data-act="assistant-stage"]').click(); await until(() => $('[data-act="plan-save"]'));
+  check('nothing saved before Save', JSON.stringify(held('morning')) === before, before);
+  $('[data-act="plan-save"]').click(); await until(() => $('[data-act="plan-saved-undo"]'));
+  const saved = held('morning');
+  check('Save: ticked change and empty duty saved, blank cleared nothing', saved['Usher Door'] === 'S. Esther' && saved['Usher Front'] === 'S. Leah' && saved['Usher Back'] === 'S. Naomi', JSON.stringify(saved));
+  check('the change that was not ticked was left', held('afternoon')['Usher Door'] === 'S. Esther');
+  $('[data-act="plan-saved-undo"]').click(); await until(() => !$('[data-act="plan-saved-undo"]')); await wait(300);
+  const back = held('morning');
+  check('Undo puts the names back', back['Usher Door'] === 'S. Naomi' && back['Usher Front'] === 'S. Leah' && !back['Usher Back'], JSON.stringify(back));
+  await open(); type('Please add August');
+  await attach('August.pdf', 'application/pdf', '%PDF-1.4 made up');
+  check('PDF for another month', /This schedule is for August 2026/.test(last().textContent) && /blurry/.test(last().textContent) && $('#assistant-question').value === '', last().textContent);
+  await attach('photo.jpg', 'image/jpeg', await (await fetch('/tests/fake/files/small.jpg')).blob());
+  check('photo, partly unreadable', /1 assignment ready/.test(last().textContent) && /Could not read/i.test(last().textContent), last().textContent);
+  await send('https://drive.google.com/file/d/MadeUpFile_1234567890/view');
+  check('private link says so', /private/.test($('.assistant-error')?.textContent || ''), $('.assistant-error')?.textContent);
+  await send('https://files.example.com/July.csv');
+  check('link read like a file', /2 assignments ready/.test(last().textContent), last().textContent);
+}
+if (new URLSearchParams(location.search).has('auto')) (async () => {
+  const out = { agent: navigator.userAgent, screen: innerWidth + 'x' + innerHeight, results: [] };
+  try {
+    await until(() => window.__deviceReady); await signIn();
+    const refresh = new URLSearchParams(location.search).get('auto') === 'refresh';
+    if (schedule) await scheduleRun(out);
+    else if (refresh) out.results.push(await one('large.jpg', 'photos', { typed: true, refresh: true }));
+    else for (const [file, option] of [['small.jpg', 'photos'], ['large.jpg', 'photos'], ['photo.heic', 'file'], ['rows.csv', 'file'], ['book.xlsx', 'file'], ['notes.pdf', 'file']])
+      for (const typed of [false, true]) out.results.push(await one(file, option, { typed }));
+  } catch (error) { out.error = String(error); }
+  await fetch('/device-report', { method: 'POST', body: JSON.stringify(out) });
+  document.title = 'DONE';
+})();
