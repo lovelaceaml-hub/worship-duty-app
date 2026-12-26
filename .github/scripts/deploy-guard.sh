@@ -30,7 +30,7 @@
 #       firebase-tools could not resolve the ics function for /ics/**.
 #   deploy-guard.sh ics-live
 #       Read-only GET of the documented calendar feed on the live site after a
-#       release; fails unless it answers 200 with a calendar.
+#       release; fails unless the calendar function itself answers.
 #
 # Backend modes (Cloud Functions by name, Firestore rules) for the "Firebase
 # backend release" workflow are handled by backend-guard.sh:
@@ -51,8 +51,10 @@ SITE="lv-zion-duties"
 # The one reviewed Hosting predeploy hook: the build (firebase.json, 2026-09-30).
 PREDEPLOY="node scripts/build.mjs"
 LIVE_URL="https://lv-zion-duties.web.app"
-# The example feed the ics function documents in its own usage message
-# (functions/index.js: "e.g. /ics/B.%20Ansel"). Public by design.
+# The example the ics function gives in its own usage message
+# (functions/public-endpoints.js). The name is made up, so a healthy feed
+# answers 404 in plain text: the function ran, read the member list and found
+# no such member. No real name belongs in this repository.
 ICS_CHECK_PATH="/ics/B.%20Ansel"
 ROLLBACK="Roll back now: open https://console.firebase.google.com/project/lv-zion-duties/hosting/sites/lv-zion-duties , find Release history, and choose Rollback on the release before this one."
 ROOT="${GUARD_REPO_ROOT:-$(git -C "$(dirname "${BASH_SOURCE[0]}")" rev-parse --show-toplevel)}"
@@ -207,25 +209,31 @@ release_result() {
   echo "Guard: the release log shows the /ics/** rewrite resolved to the ics function."
 }
 
-# Read-only: the documented calendar feed on the live site must answer 200
-# with a calendar. The body is discarded (never printed or kept).
+ics_answered() {
+  case "$1 $2" in "200 text/calendar"*|"404 text/plain"*) return 0 ;; *) return 1 ;; esac
+}
+
+# Read-only: the calendar function must answer through the live site: 404 in
+# plain text for the made-up name above, or 200 with a calendar. A broken
+# /ics/** rewrite answers with an HTML page or a server error instead. The body
+# is discarded (never printed or kept).
 ics_live() {
   local url="$LIVE_URL$ICS_CHECK_PATH?release-check=${GITHUB_RUN_ID:-local}" out code type
   out="$(curl -s -o /dev/null --max-time 30 -w '%{http_code} %{content_type}' "$url" || true)"
   code="${out%% *}"; type="${out#* }"
-  if [ "$code" != "200" ] || [[ "$type" != text/calendar* ]]; then
+  if ! ics_answered "$code" "$type"; then
     local summary="${GITHUB_STEP_SUMMARY:-/dev/null}"
     {
       echo "### Release check: the live calendar feed did not answer"
       echo ""
-      echo "GET $LIVE_URL$ICS_CHECK_PATH returned HTTP $code ($type) instead of 200 with a calendar."
+      echo "GET $LIVE_URL$ICS_CHECK_PATH returned HTTP $code ($type) instead of an answer from the calendar function."
       echo ""
       echo "$ROLLBACK"
     } | tee -a "$summary"
     echo "::error::The live calendar feed $LIVE_URL$ICS_CHECK_PATH returned HTTP $code ($type). $ROLLBACK"
     exit 1
   fi
-  echo "Guard: live calendar feed $LIVE_URL$ICS_CHECK_PATH answered HTTP 200 ($type)."
+  echo "Guard: live calendar feed $LIVE_URL$ICS_CHECK_PATH answered HTTP $code ($type)."
 }
 
 # Preview channel id for a branch: sanitized name (at most 20 characters) plus
