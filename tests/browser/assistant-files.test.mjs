@@ -14,7 +14,7 @@ const DUO = { width: 466, height: 678 };
 const MORNING = '2026-07-18_morning', AFTERNOON = '2026-07-18_afternoon', AUGUST = '2026-08-01_morning';
 const csv = lines => ({ name: 'schedule.csv', mimeType: 'text/csv', buffer: Buffer.from(lines.join('\n')) });
 
-async function open(t, { ai, readLink, viewport = DUO, member = 'S. Grace' } = {}) {
+async function open(t, { ai, readLink, viewport = DUO, member = 'S. Grace', patch = {} } = {}) {
   const server = await startServer('.');
   t.after(server.stop);
   const browser = await launch();
@@ -22,7 +22,8 @@ async function open(t, { ai, readLink, viewport = DUO, member = 'S. Grace' } = {
   const { page, errors } = await openPage(browser, server.url, { viewport, fixture: { patch: {
     ['schedule/' + MORNING]: { assignments: { 'Usher Door': 'S. Naomi', 'Usher Front': 'S. Leah' } },
     ['schedule/' + AFTERNOON]: { assignments: { 'Usher Door': 'S. Esther' } },
-    ['schedule/' + AUGUST]: { assignments: { 'Usher Door': 'S. Naomi' } }
+    ['schedule/' + AUGUST]: { assignments: { 'Usher Door': 'S. Naomi' } },
+    ...patch
   } } });
   const calls = [];
   await page.exposeFunction('__server', async (payload, docs) => {
@@ -120,6 +121,18 @@ test('two people can trade duties, and Undo trades them back', async t => {
   await page.locator('[data-act="plan-saved-undo"]').click();
   await page.getByText('Undone. 2 duties are as before.').waitFor();
   assert.deepEqual(await held(MORNING), { 'Usher Door': 'S. Naomi', 'Usher Front': 'S. Leah' });
+  assert.deepEqual(errors, []);
+});
+
+test('a trade between two departments is left for the administrator to do by hand', async t => {
+  const { dialog, errors, attach } = await open(t, { member: 'B. Adam', patch: {
+    ['schedule/' + MORNING]: { assignments: { Presider: 'E. Joseph', 'Media Booth #1': 'B. Caleb' } },
+    'departments/Media/members/member:B. Caleb': { uid: 'member:B. Caleb', memberUid: 'member:B. Caleb', department: 'Media', departmentId: 'Media', memberName: 'B. Caleb', role: 'member', status: 'active', eligibleDuties: ['Media Booth #1'], schedulable: true, revision: 1,
+      availability: { recurring: { 'early-morning': 'available', morning: 'available', afternoon: 'available', evening: 'available', commemoration: 'available' }, exceptions: {} } }
+  } });
+  await attach(csv(['Date,Service,Presider,Media Booth #1', '7/18/2026,Morning,B. Caleb,E. Joseph']));
+  await dialog.locator('p.assistant-skips').getByText(/Trades places with another department\. Change it by hand · 2/).waitFor();
+  assert.equal(await dialog.locator('.assistant-changes').count(), 0);
   assert.deepEqual(errors, []);
 });
 
