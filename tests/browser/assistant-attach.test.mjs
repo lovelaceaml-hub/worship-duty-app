@@ -82,3 +82,23 @@ test('a file Little cannot use says so in the chat and is not sent', async t => 
   assert.deepEqual(await sent(), []);
   assert.deepEqual(errors, []);
 });
+
+/* Safari moves focus to the sheet when Camera, Photos or Files is pressed, and
+   alone runs an onfocusout property, so this calls it as Safari would. */
+test('the attachment menu stays open for the tap when Safari moves focus to the sheet', async t => {
+  const { page, dialog, errors } = await open(t);
+  const menu = dialog.locator('.assistant-attachments');
+  await dialog.getByRole('button', { name: 'Add attachment' }).click();
+  await dialog.evaluate(sheet => {
+    const event = new FocusEvent('focusout', { bubbles: true, relatedTarget: sheet });
+    if (typeof sheet.onfocusout === 'function') sheet.onfocusout(event);
+    document.activeElement.dispatchEvent(event);
+  });
+  assert.equal(await menu.isVisible(), true, 'the tap can still reach Photos');
+  const chooser = page.waitForEvent('filechooser');
+  await dialog.locator('.assistant-option', { hasText: 'Photos' }).click();
+  await chooser;
+  await dialog.getByRole('textbox', { name: 'Ask Little Assistant' }).click();
+  assert.equal(await menu.isVisible(), false, 'a tap elsewhere still closes the menu');
+  assert.deepEqual(errors, []);
+});
