@@ -212,6 +212,11 @@ rules) each have their own button; the Mac commands below stay as a fallback.
   Hosting command for this project. The deploy key (service account
   `gh-hosting-deploy`, repository secret `FIREBASE_SERVICE_ACCOUNT`) must be
   rotated by 2027-09-29.
+- An urgent fix when main holds other work that must wait: merge the fix to main,
+  put the same app change in one commit directly on the live commit, push it on
+  its own branch, and give its full id as `hotfix_commit` in **Firebase release**.
+  The run refuses a wrong parent, any other file, or a change that is not on main
+  (`.github/scripts/hotfix-check.sh`). Leave the field empty for a normal release.
 - To undo a release: Firebase console, Hosting, site `lv-zion-duties`,
   Release history, Rollback on the release before it.
 - Cloud Functions and rules: run **Firebase backend release (Functions and
