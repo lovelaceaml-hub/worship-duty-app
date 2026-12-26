@@ -12,6 +12,9 @@ const script = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..
 const LONG = Array.from({ length: 30 }, (_, i) => 'line ' + i);
 const FIXED = LONG.with(20, 'fixed').join('\n') + '\n';
 
+const COPY = ['one', 'two', 'three', 'old', 'five', 'six', 'seven'].join('\n') + '\n';
+const TWICE = COPY + COPY;
+
 function repo(t) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hotfix-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
@@ -31,11 +34,12 @@ function repo(t) {
     return git('rev-parse', 'HEAD');
   };
   git('init', '-qb', 'main');
-  const old = commit({ 'app/a.js': LONG.join('\n') + '\n', 'app/b.js': 'b\n', 'functions/f.js': 'f\n', 'docs/d.md': 'd\n' });
+  const old = commit({ 'app/twice.js': TWICE, 'app/a.js': LONG.join('\n') + '\n', 'app/b.js': 'b\n', 'functions/f.js': 'f\n', 'docs/d.md': 'd\n' });
   const live = commit({ 'app/b.js': 'b2\n' });
   commit({ 'app/a.js': LONG.with(1, 'not released yet').join('\n') + '\n' });
   const fix = { 'app/a.js': FIXED, 'app/new.js': 'new\n' };
   commit({ ...fix, 'app/a.js': LONG.with(1, 'not released yet').with(20, 'fixed').join('\n') + '\n', 'docs/d.md': 'd2\n', 'tests/t.js': 't\n' });
+  commit({ 'app/twice.js': COPY + COPY.replace('old', 'safe') });
   const main = commit({ 'app/half.js': 'half\n', 'functions/f.js': 'f2\n' });
   const on = (parent, files) => { git('checkout', '-q', '--detach', parent); return commit(files); };
   const check = (hotfix, release = {}) => {
@@ -72,6 +76,12 @@ test('an extra or missing file, or any other difference from main, is refused', 
   r.refuses(r.on(r.live, { 'app/new.js': 'new\n' }), /no commit on main makes exactly/);
   r.refuses(r.on(r.live, { ...r.fix, 'app/new.js': 'new \n' }), /no commit on main makes exactly/);
   r.refuses(r.on(r.live, { 'app/half.js': 'half\n' }), /no commit on main makes exactly/);
+});
+
+test('the same edit in another place is refused', t => {
+  const r = repo(t);
+  r.refuses(r.on(r.live, { 'app/twice.js': COPY.replace('old', 'safe') + COPY }), /in the same place/);
+  assert.ok(r.check(r.on(r.live, { 'app/twice.js': COPY + COPY.replace('old', 'safe') })).ok);
 });
 
 test('a change that is not on main is refused', t => {

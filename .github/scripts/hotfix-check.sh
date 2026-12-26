@@ -33,7 +33,8 @@ while IFS=$'\t' read -r meta file; do
   count=$((count + 1))
 done < <(git diff-tree -r --no-renames --no-commit-id "$hotfix")
 [ "$count" -gt 0 ] || block "it changes nothing."
-if git diff --no-ext-diff --numstat "$live" "$hotfix" | grep -q '^-'; then block "it changes a file that is not text."; fi
+sizes="$(git diff --no-ext-diff --numstat "$live" "$hotfix")" || block "its change could not be read."
+if grep -q '^-' <<<"$sizes"; then block "it changes a file that is not text."; fi
 
 # 3. One commit on main since the live release makes exactly this change.
 # Whitespace counts. Everything except docs, tests and Markdown is compared,
@@ -46,6 +47,10 @@ while read -r commit; do
   if [ "$(patch_of "$commit")" = "$want" ]; then match="$commit"; break; fi
 done < <(git rev-list --no-merges "$live..$main")
 [ -n "$match" ] || block "no commit on main makes exactly this change."
+# The comparison above ignores line numbers, so let git put main's change on
+# the live release itself: the app must come out the same.
+replay="$(git merge-tree --write-tree --no-messages --merge-base="$match^" "$live" "$match" | head -n 1 || true)"
+[[ "$replay" =~ ^[0-9a-f]{40}$ ]] && git diff --quiet --no-ext-diff "$replay" "$hotfix" -- app styles || block "it does not put the change of ${match:0:7} in the same place."
 
 echo "### Hotfix release"
 echo ""
