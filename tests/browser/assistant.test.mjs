@@ -88,7 +88,8 @@ test('draft preview identifies the signed-in leader, formats answers and stages 
   await dialog.getByRole('button', { name: 'Review in month plan' }).waitFor();
   await dialog.locator('p.assistant-skips').filter({ hasText: /1 source row not added/ }).waitFor();
   assert.equal(await dialog.getByRole('button', { name: /Correct .* unclear matches/ }).count(), 0, 'no correction box without pasted rows');
-  assert.equal(await dialog.getByRole('textbox', { name: 'Ask Little Assistant' }).inputValue(), 'Saved question');
+  assert.equal(await dialog.getByRole('textbox', { name: 'Ask Little Assistant' }).inputValue(), '', 'the typed words went with the photo');
+  await dialog.getByText('Saved question · schedule.png').locator('visible=true').first().waitFor();
   await dialog.getByRole('button', { name: 'Review in month plan' }).click();
   await page.locator('.plan-actions').getByText('Draft only.', { exact: false }).waitFor();
   assert.equal(await page.locator('[data-act="plan-save"]').count(), 0);

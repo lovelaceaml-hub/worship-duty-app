@@ -19,7 +19,7 @@ import { fill, fillDuties, FILL_MODES } from '../../lib/fill.js';
 import { reasonNote } from '../../lib/reasons.js';
 import { canEditDuty } from '../../services/access.js';
 import { roster, refreshRosters } from '../../services/rosters.js';
-import { propose, proposals, proposalCount, waitingScope, saveProposals, discardProposals } from '../../services/planner.js';
+import { propose, proposals, proposalCount, waitingScope, saveProposals, undoSaved, discardProposals } from '../../services/planner.js';
 import { departmentsShown, currentScope, scopeName, serviceById, setManagedDepartment } from './scope.js';
 import { dutyDefaults, planned } from './plan-cell.js';
 
@@ -64,8 +64,20 @@ export function selectDraftScope() {
   if (scope.department !== currentScope().department) setManagedDepartment(scope.department);
 }
 
+/* After an import is saved, Undo stays until the leader is done with it. */
+function savedBar() {
+  const last = ui.plan.saved;
+  const here = last && last.scope.department === currentScope().department && last.scope.month === currentScope().month;
+  if (!here) return '';
+  const busy = ui.plan.busy ? ' disabled' : '';
+  return html`<div class="sticky-actions plan-actions" role="status">
+    <span><strong>${plural(last.items.length, 'duty', 'duties')} saved from the file.</strong> Undo puts the earlier names back.</span>
+    <div class="button-row"><button type="button" class="primary" data-act="plan-saved-done"${busy}>Done</button>
+      <button type="button" class="ghost" data-act="plan-saved-undo"${busy}>Undo</button></div></div>`;
+}
+
 export function fillBar() {
-  if (!proposalCount()) return '';
+  if (!proposalCount()) return savedBar();
   const scope = waitingScope();
   const here = scope && scope.department === currentScope().department && scope.month === currentScope().month;
   const busy = ui.plan.busy;
@@ -81,6 +93,8 @@ export function fillBar() {
   const count = tally();
   const unfilled = Object.keys(ui.plan.unfilled).length;
   const notes = [];
+  const changed = Object.values(proposals()).filter(proposal => proposal.replaces).length;
+  if (changed) notes.push(plural(changed, 'filled duty changes', 'filled duties change') + ' hands.');
   if (count.pairs) notes.push(plural(count.pairs, 'usher also prays', 'ushers also pray') + ' there.');
   if (unfilled) notes.push(plural(unfilled, 'duty has', 'duties have') + ' no one free.');
   return html`<div class="sticky-actions plan-actions" role="status">
@@ -102,6 +116,7 @@ function serviceName(id) {
 function skippedList(skipped) {
   const words = skipped.slice(0, 4).map(item => {
     const where = serviceName(item.serviceId);
+    if (item.emptied) return dutyName(item.duty) + ' on ' + where + ' (now empty, give it to someone)';
     const why = item.reason === 'already-serving' && Array.isArray(item.duties) && item.duties.length
       ? 'already ' + item.duties.map(dutyName).join(' and ') + ' there' : reasonNote(item.reason);
     return dutyName(item.duty) + ' on ' + where + ' (' + (item.memberName ? nameOf(item.memberName) + ': ' : '') + why + ')';
@@ -167,13 +182,24 @@ defineActions({
     if (!result) return;
     // Redraw now, so the month shows what was saved before the message says so.
     redraw();
-    const total = result.saved.length + result.skipped.length;
+    const saved = result.saved.filter(item => item.memberName).length;
+    const total = saved + result.skipped.length;
     const skipped = result.skipped.filter(item => item.reason !== 'error');
     const failed = result.failed.map(item => item.departmentId + ' was not saved: ' + item.message + ' Its filled duties are still here; press Save to try again.');
-    if (!result.skipped.length) notice('Saved ' + plural(result.saved.length, 'duty', 'duties') + '.');
-    else notice((result.saved.length ? 'Saved ' + result.saved.length + ' of ' + plural(total, 'duty', 'duties') + '.' : 'Nothing was saved.') +
+    if (!result.skipped.length) { if (!ui.plan.saved) notice('Saved ' + plural(result.saved.length, 'duty', 'duties') + '.'); }
+    else notice((saved ? 'Saved ' + saved + ' of ' + plural(total, 'duty', 'duties') + '.' : 'Nothing was saved.') +
       (skipped.length ? ' Not saved: ' + skippedList(skipped) + '.' : '') + (failed.length ? ' ' + failed.join(' ') : ''), true);
   },
+  'plan-saved-done': () => { ui.plan.saved = null; redraw(); },
+  'plan-saved-undo': { allowed: () => !!ui.plan.saved && !ui.plan.busy, run: async () => {
+    const result = await undoSaved();
+    if (!result) return;
+    redraw();
+    if (!result.skipped.length) notice('Undone. ' + plural(result.saved.length, 'duty is', 'duties are') + ' as before.');
+    else notice((result.saved.length ? 'Put back ' + plural(result.saved.length, 'duty', 'duties') + '.' : 'Nothing was put back.') +
+      ' Not put back: ' + skippedList(result.skipped.map(item => item.reason === 'error' ? { ...item, reason: '' } : item)) + '.' +
+      (result.failed.length ? ' ' + result.failed[0].message : ''), true);
+  } },
   'plan-discard': {
     allowed: () => !ui.plan.busy && !ui.plan.filling,
     run: () => {
