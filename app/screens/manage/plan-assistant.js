@@ -445,6 +445,7 @@ const importReason = code => ({
   'member-unreadable': 'Could not read the member name',
   'already-assigned': 'Already assigned to this person',
   'already-filled': 'This duty is already filled by someone else',
+  'trade-departments': 'Trades places with another department. Change it by hand',
   'pending-save': 'Another change to this duty is still saving',
   'duplicate-conflict': 'More than one source row claims this duty',
   'target-unavailable': 'Member is unavailable at this time',
@@ -890,6 +891,29 @@ function localGaps() {
 
 const rowKey = row => row.serviceId + '|' + row.duty;
 
+/* Each department is saved on its own, so people can trade duties inside one
+   department but not between two. These rows wait on such a trade: they are
+   still blocked once every row that can go first is in place and the other
+   waiting duties of their own department are open. */
+function acrossDepartments(rows) {
+  const held = new Map(rows.map(row => [row.serviceId, { ...serviceById(row.serviceId).assignments }]));
+  let waiting = rows;
+  for (let left = -1; left !== waiting.length;) {
+    left = waiting.length;
+    waiting = waiting.filter(row => {
+      const duties = held.get(row.serviceId);
+      if (!canAlsoServe(duties, row.memberName, row.duty)) return true;
+      duties[row.duty] = row.memberName;
+      return false;
+    });
+  }
+  return waiting.filter(row => {
+    const duties = { ...held.get(row.serviceId) };
+    waiting.filter(other => other.serviceId === row.serviceId && departmentOf(other.duty) === departmentOf(row.duty)).forEach(other => { delete duties[other.duty]; });
+    return !canAlsoServe(duties, row.memberName, row.duty);
+  });
+}
+
 /* The rows of a file the schedule can take now. An empty duty is ready; a duty
    someone holds is a change, with `current`, and waits for the leader's tick.
    Double duties are judged with every row in place, so two people can trade. */
@@ -948,6 +972,10 @@ function checkedImports(result, previousReasons) {
     addIssue(clash, 'already-serving', 'needs-review');
     rows = rows.filter(row => row !== clash);
   }
+  acrossDepartments(rows).forEach(row => {
+    addIssue(row, 'trade-departments', 'needs-review');
+    rows = rows.filter(other => other !== row);
+  });
   const reportedSkipped = Math.max(Number(result.skipped) || 0, listedSkipped, initialReasonCount);
   const reportedRows = Math.max(listedSkipped, initialReasonCount);
   if (reportedSkipped > reportedRows) reasons.set('additional source rows need review', reportedSkipped - reportedRows);
