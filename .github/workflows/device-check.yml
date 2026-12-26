@@ -1,0 +1,62 @@
+name: Attachment device check (throwaway branch, made-up data)
+on:
+  push:
+    branches: [claude/little-files-device-check]
+permissions:
+  contents: read
+jobs:
+  apple-webkit:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with: { node-version: 22 }
+      - run: npm ci && npm --prefix functions ci && npx playwright install webkit
+      - run: |
+          node scripts/serve.mjs --fake --port 5199 & sleep 2
+          node tests/drive.mjs webkit 'iPhone 15 Pro'
+          node tests/check-report.mjs /tmp/device-report.jsonl apple-webkit
+  android-emulator:
+    runs-on: ubuntu-latest
+    env:
+      ANDROID_USER_HOME: /home/runner/.android
+      ANDROID_AVD_HOME: /home/runner/.android/avd
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with: { node-version: 22 }
+      - name: Start an Android emulator
+        run: |
+          sudo chmod 666 /dev/kvm; mkdir -p "$ANDROID_AVD_HOME"
+          trap 'tail -30 /tmp/emu.log' ERR
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          IMG='system-images;android-35;google_apis_playstore;x86_64'
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager emulator platform-tools "$IMG" | tail -1
+          echo no | avdmanager create avd -n t -k "$IMG" -d pixel_7
+          nohup emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 > /tmp/emu.log 2>&1 &
+          timeout 120 adb wait-for-device
+          timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = 1 ]; do sleep 3; done'
+          sleep 20
+          adb shell dumpsys package com.android.chrome | grep versionName | head -1
+      - run: npm --prefix functions ci
+      - name: Run in Chrome on the emulator
+        run: |
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          node scripts/serve.mjs --fake --port 5199 & sleep 2
+          adb reverse tcp:5199 tcp:5199
+          adb shell am set-debug-app --persistent com.android.chrome
+          adb shell "echo 'chrome --disable-fre --no-default-browser-check --no-first-run' > /data/local/tmp/chrome-command-line"
+          n=0
+          for auto in 1 refresh schedule; do
+            n=$((n+1))
+            adb shell "am force-stop com.android.chrome; am start -a android.intent.action.VIEW -p com.android.chrome -d 'http://localhost:5199/?today=2026-07-07&tab=schedule&auto=$auto'"
+            for i in $(seq 80); do [ "$(cat /tmp/device-report.jsonl 2>/dev/null | wc -l)" -ge $n ] && break; sleep 3; done
+            adb exec-out screencap -p > /tmp/shot-$auto.png || true
+          done
+          node tests/check-report.mjs /tmp/device-report.jsonl android-emulator
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: shots, path: /tmp/shot-*.png, retention-days: 1 }
