@@ -2,30 +2,30 @@
 
 Updated December 25, 2026. Members still use this app every week. It is moving into [lvz.app](https://lvz.app): the new Worship Duty is live there, and members change over on a day Anthony picks. New features go into lvz.app, so this app gets fixes only.
 
-- **Live now:** `r1797646954158` from commit `ec7c19b`, released December 19, 2026. The [live release record](https://lv-zion-duties.web.app/release.json) always shows the current one; for the server, see the [Functions drift reports](https://github.com/lovelaceaml-hub/worship-duty-app/actions/workflows/functions-drift.yml).
-- **Merged, waiting for the next release:** member names out of the code (below), the attachment fix for Little (below), security headers and a limit on server instances (#98), and the pause switch for the change-over ([writer-pause.md](writer-pause.md), #111). The last two also change server code, which the December 27 Hosting-only release does not publish.
+- **Live now:** `r1798257288667` from commit `88d599c`, released December 26, 2026 at 03:55 UTC: the December 19 app (`ec7c19b`) plus only the attachment fix for Little. The [live release record](https://lv-zion-duties.web.app/release.json) always shows the current one; for the server, see the [Functions drift reports](https://github.com/lovelaceaml-hub/worship-duty-app/actions/workflows/functions-drift.yml).
+- **Merged, waiting for the next release:** member names out of the code (below), security headers and a limit on server instances (#98), and the pause switch for the change-over ([writer-pause.md](writer-pause.md), #111). The last two also change server code, which the December 27 Hosting-only release does not publish.
 - How to release: [README](../README.md#release).
 
 ## December 23, 2026 no member names in the code (merged, not released)
 
 No member name, and no role tied to a member, is written in this repository any more. Administrators, leader managers, department leaders and song editors come only from `app/leaderConfig`, which the server alone writes; spelling corrections come only from `app/nameMap`; the default for Opening Prayer comes only from `app/settings.dutyDefaults`. Tests and examples use made-up names. A role change keeps the two administrator lists as they are.
 
-**Do not release before the first step below is done. Planned for Sunday, December 27, 2026, with the coordinator's go.** Undo: Firebase console, Hosting, Release history, Rollback to `r1797646954158` (commit `ec7c19b`); the saved setting can stay, because the older app reads it too. Release Hosting only; the live Functions and rules keep working unchanged.
+**Do not release before the first step below is done. Planned for Sunday, December 27, 2026, with the coordinator's go.** Undo: Firebase console, Hosting, Release history, Rollback to `r1798257288667` (commit `88d599c`); the saved setting can stay, because the older app reads it too. Release Hosting only; the live Functions and rules keep working unchanged.
 
 **Before releasing:** `app/settings.dutyDefaults.Sermon` must hold the current default, or Opening Prayer starts empty in new services and Fill. It was not saved on December 23, because the default lived in the code. Set it in Manage, Departments, Worship, then check it. The other two documents already hold every value the code held. Restoring a database without `app/leaderConfig` leaves no administrator, so restore that document first.
 
 Compared with the saved settings on December 23: 5,504 role checks and 52,556 name checks, none different.
 
-## December 25, 2026 attachments in Little (not released)
+## December 26, 2026 attachments in Little (released as a hotfix)
 
-App files only, so it fits the December 27 Hosting-only release. No setting, server or rules change.
+Released alone on top of the live app, because the owner needed it at once: #121 and #123 as `c407833` and `88d599c`, through the `hotfix_commit` input of the Hosting release (#122, [README](../README.md#release)). App files only. Both commits sit on `claude/little-attach-hotfix`, and `main` already holds the same changes. Undo: roll back Hosting to `r1797646954158` (commit `ec7c19b`).
 
 - **On an iPhone the menu closed before the picker opened.** Safari moves focus to the sheet when Camera, Photos or Files is pressed, and the app took that as leaving the menu. Found by tapping through in the iPhone Duo simulator; this is most likely what the owner met.
 - **A chosen photo could vanish without a word.** If the leader had typed something and the chat redrew while the phone's photo picker was open (the earlier chat arriving is enough), the redraw removed the file input and the photo never arrived. The question box is no longer redrawn for text it already shows.
 - **Phone photos were refused.** Over 4 MB, or HEIC, was turned away. The phone now makes a smaller JPEG first (`app/services/photo.js`). The original stays on the phone.
 - **Files greyed out PDFs and other files with no reason.** Any file can now be chosen, and Little says which kinds it reads.
 
-Still true: an attachment is read as a duty or song schedule at once, a typed question does not go with it, and only leaders and administrators see the + button. Not checked on a real iPhone, and the server logs could not be read, so which of the three the owner met is not confirmed. Test: `tests/browser/assistant-attach.test.mjs`.
+Still true: an attachment is read as a duty or song schedule at once, a typed question does not go with it, and only leaders and administrators see the + button. Checked before the release with made-up files: the iPhone Duo simulator (iOS 27.2, the real photo picker), Safari's and Chrome's engines, and an Android 15 emulator. Not checked on a real phone or signed in on the live site. Known bug: cancelling the camera or file chooser closes Little; open it again. Test: `tests/browser/assistant-attach.test.mjs`.
 
 ## Things to know before changing something
 
@@ -50,7 +50,8 @@ Newest first. The full notes for each release are in this file's Git history (be
 
 | Released | What changed for members | Record |
 |---|---|---|
-| Dec 19, 2026 | Little holds still while you type on a phone | `ec7c19b`, #107 |
+| Dec 26, 2026 | Photos and files work in Little on a phone | `88d599c`, #121 and #123 |
+| Dec 19 | Little holds still while you type on a phone | `ec7c19b`, #107 |
 | Dec 19 | Presider: Glory, Thanks and Choir on one line, X instead of Change | `b6c0377`, #108 |
 | Dec 19 | Little opens as a sheet on phones, not the whole screen | `a227d01` |
 | Dec 17 | Compact layout, from the [approved design](reviews/2026-12-17-compact-revision.md) | `de62af5`, #103 |
