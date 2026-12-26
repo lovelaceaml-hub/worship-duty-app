@@ -18,7 +18,7 @@ export function googleSheetFromUrl(value) {
   try {
     const url = new URL(String(value || '').trim());
     if (url.protocol !== 'https:' || url.hostname !== 'docs.google.com' || url.username || url.password) return null;
-    const match = /^\/spreadsheets\/d\/([A-Za-z0-9_-]{20,})\/(?:edit|view|copy|export)(?:\/|$)/.exec(url.pathname);
+    const match = /^\/spreadsheets(?:\/u\/\d+)?\/d\/([A-Za-z0-9_-]{20,})(?:\/|$)/.exec(url.pathname);
     if (!match) return null;
     const hash = new URLSearchParams(url.hash.replace(/^#/, ''));
     const gidValue = url.searchParams.get('gid') ?? hash.get('gid');

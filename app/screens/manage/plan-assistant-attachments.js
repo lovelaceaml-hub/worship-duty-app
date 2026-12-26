@@ -1,4 +1,5 @@
 import { html } from '../../html.js';
+import { call } from '../../firebase.js';
 import { preparePhoto } from '../../services/photo.js';
 import { MAX_COMPRESSED_BYTES, MAX_TABLE_CHARS, parseXlsx, SpreadsheetImportError } from '../../services/spreadsheet.js';
 
@@ -16,6 +17,7 @@ export function attachmentPanel() {
     ${fileOption('Photos', 'assistant-photos', images, 'M3 4h18v16H3ZM3 17l6-6 4 4 3-3 5 5M16 8h.01')}
     ${/* No accept list: a phone greys out other files without saying why, so any file can be chosen and Little answers. */
       fileOption('Files', 'assistant-file', '', 'M8 14l8-8a3 3 0 0 1 4 4L10 20a5 5 0 0 1-7-7L14 2')}
+    <p class="assistant-attach-hint">Or paste a link to a file or Google Sheet.</p>
   </div>`;
 }
 
@@ -55,6 +57,17 @@ export function bindAttachmentEvents(sheet, { ready, importFiles }) {
     importFiles(event.clipboardData.files);
   };
 }
+
+const MAX_PDF_BYTES = 4 * 1024 * 1024;
+const base64 = async file => {
+  const url = await new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+  return url.slice(url.indexOf(',') + 1);
+};
 
 export function createAttachmentActions({ ready, active, getState, paint, request, explain, formValue }) {
   async function importFiles(files) {
@@ -107,16 +120,39 @@ export function createAttachmentActions({ ready, active, getState, paint, reques
         return { source, sourceName: file.name };
       }, 'Reading the sheet file…', file.name);
     }
+    if (/\.pdf$/i.test(file.name) || file.type === 'application/pdf') {
+      return request('pdf', async () => {
+        if (file.size > MAX_PDF_BYTES) throw new SpreadsheetImportError('Choose a PDF under 4 MB, or attach a screenshot of the page.');
+        return { source: { mimeType: 'application/pdf', data: await base64(file) } };
+      }, 'Reading the PDF…', file.name);
+    }
     return request('image', async () => {
       const photo = await preparePhoto(file);
-      const url = await new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(String(reader.result));
-        reader.onerror = reject;
-        reader.readAsDataURL(photo);
-      });
-      return { source: { mimeType: photo.type, data: url.slice(url.indexOf(',') + 1) } };
+      return { source: { mimeType: photo.type, data: await base64(photo) } };
     }, 'Reading the photo…', file.name);
+  }
+
+  /* A link: the server fetches the file, then it is read like an attached one. */
+  async function importLink(url) {
+    const snapshot = getState();
+    snapshot.busy = 'Opening the link…';
+    snapshot.error = '';
+    snapshot.pending = snapshot.question;
+    paint();
+    try {
+      const { month, department } = snapshot.scope;
+      const { file } = await call('plannerAssistant', { kind: 'link', month, department, url });
+      if (!active(snapshot)) return;
+      const bytes = Uint8Array.from(atob(file.data), character => character.charCodeAt(0));
+      snapshot.busy = '';
+      return importFiles([new File([bytes], file.name, { type: file.mimeType })]);
+    } catch (error) {
+      if (active(snapshot)) {
+        snapshot.busy = '';
+        snapshot.error = explain(error);
+        paint();
+      }
+    }
   }
 
   function cancelWorkbook() {
@@ -146,5 +182,5 @@ export function createAttachmentActions({ ready, active, getState, paint, reques
     }
   }
 
-  return { importFiles, cancelWorkbook, importWorksheet };
+  return { importFiles, importLink, cancelWorkbook, importWorksheet };
 }

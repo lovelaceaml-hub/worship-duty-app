@@ -61,7 +61,7 @@ export const ui = {
   // save skipped (-> { reason, memberName }); single duties being saved
   // (-> the name going on); Fill reading the lists (filling) and what to
   // scroll to after a redraw. See services/planner.js.
-  plan: { month: '', open: '', filter: 'all', query: '', service: '', member: '', row: '', proposals: {}, scope: null, unfilled: {}, skipped: {}, saving: {}, busy: false, filling: false, scroll: false, scrollTo: '', adding: false, fillMode: '' },
+  plan: { month: '', open: '', filter: 'all', query: '', service: '', member: '', row: '', proposals: {}, saved: null, scope: null, unfilled: {}, skipped: {}, saving: {}, busy: false, filling: false, scroll: false, scrollTo: '', adding: false, fillMode: '' },
   accountFrom: null,    // { tab, account } the Tasks view was opened from, so leaving it returns there
   manageFeature: 0,     // index of the Manage home feature slide being shown
   manageSort: '',       // how Manage home lists departments ('' = the first sort)

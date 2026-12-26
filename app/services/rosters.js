@@ -35,7 +35,7 @@ export const departments = {
 export function resetDepartments() {
   Object.assign(departments, { rosters: {}, loadedAt: {}, loading: {}, errors: {}, own: null, ownLoading: null, ownError: '', drafts: {}, busy: {}, search: null, addingAll: false, choices: {} });
   departments.invites = readJSON('wds-invites', {});
-  Object.assign(ui.plan, { open: '', proposals: {}, scope: null, unfilled: {}, skipped: {}, saving: {}, busy: false });
+  Object.assign(ui.plan, { open: '', proposals: {}, saved: null, scope: null, unfilled: {}, skipped: {}, saving: {}, busy: false });
 }
 
 export const key = (department, uid) => department + '::' + uid;
