@@ -8,6 +8,8 @@ import { monthName, shortDate, todayISO } from '../../lib/dates.js';
 import { byStart, isUpcoming, serviceId } from '../../lib/services.js';
 import { fillDuties } from '../../lib/fill.js';
 import { whyNot } from '../../lib/availability.js';
+import { canAlsoServe } from '../../lib/conflicts.js';
+import { notice } from '../../ui/banners.js';
 import { isManualOnly } from '../../lib/manual-only.js';
 import { reasonNote } from '../../lib/reasons.js';
 import { canEditDuty, canEditSongsFor, managedDepartments } from '../../services/access.js';
@@ -243,6 +245,9 @@ export function openPlanAssistant() {
   };
   if (matchMedia('(pointer: fine)').matches) sheet.querySelector('#assistant-question').focus({ preventScroll: true });
   sheet.oncancel = event => {
+    // Leaving the camera or file picker sends a cancel up from its input; only
+    // the sheet's own cancel closes Little.
+    if (event.target !== sheet) return;
     event.preventDefault();
     close();
   };
@@ -284,7 +289,7 @@ function askPanel() {
       <button class="assistant-add" type="button" data-act="assistant-attachments" aria-label="Add attachment" aria-controls="assistant-attachments" aria-expanded="false"${disabled}${state.scope.department === 'Mine' ? ' hidden' : ''}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
       ${attachmentPanel()}
       <form class="assistant-entry" data-act="assistant-ask" autocomplete="off">
-        <textarea id="assistant-question" name="question" aria-label="Ask Little Assistant" data-input="assistant-edit" rows="1" maxlength="500" placeholder="Ask Little Assistant" autocomplete="off" autocapitalize="sentences" enterkeyhint="send" inputmode="text"${disabled}>${state.question}</textarea>
+        <textarea id="assistant-question" name="question" aria-label="Ask Little Assistant" data-input="assistant-edit" rows="1" maxlength="2000" placeholder="Ask Little Assistant" autocomplete="off" autocapitalize="sentences" enterkeyhint="send" inputmode="text"${disabled}>${state.question}</textarea>
         <button class="assistant-send" aria-label="Send message" type="submit"${state.busy || !state.question.trim() ? ' disabled' : ''}>${upIcon}</button>
       </form>
     </div>
@@ -416,11 +421,11 @@ function confirmButtons(result, index) {
 const waitsForMember = result => !!result && !result.settled &&
   (result.kind === 'confirm' || (result.kind === 'songs' && result.confirm && mayAddSongs(result)));
 
-function draftAction(action, index, label) {
+function draftAction(action, index, label, disabled = false) {
   return proposalCount()
     ? html`<button class="assistant-primary" type="button" data-act="assistant-existing">Open current draft ${arrow}</button>`
     : action === 'stage'
-      ? html`<button class="assistant-primary" type="button" data-act="assistant-stage" data-index="${index}">${label} ${arrow}</button>`
+      ? html`<button class="assistant-primary" type="button" data-act="assistant-stage" data-index="${index}"${disabled ? ' disabled' : ''}>${label} ${arrow}</button>`
       : html`<button class="assistant-primary" type="button" data-act="assistant-review" data-index="${index}">${label} ${arrow}</button>`;
 }
 
@@ -488,6 +493,30 @@ function importDetails(result) {
   </details>`;
 }
 
+const chosenOf = result => (result.rows || []).filter(row => row.current && result.chosen?.includes(rowKey(row)));
+function importHeading({ rows = [] }) {
+  const changes = rows.filter(row => row.current).length, empty = rows.length - changes;
+  if (!changes) return empty ? plural(empty, 'assignment ready', 'assignments ready') : 'No assignments ready';
+  return (empty ? plural(empty, 'assignment ready', 'assignments ready') + ', ' : '') + plural(changes, 'change', 'changes') + ' to filled duties';
+}
+
+/* Duties someone already has: who has it now beside who the file says. None is
+   changed unless the leader ticks it here and then saves the month plan. */
+function changeList(changes, result, index) {
+  const chosen = result.chosen || [];
+  const all = chosenOf(result).length === changes.length;
+  return html`<section class="assistant-changes" aria-label="Changes to filled duties">
+    <div class="assistant-changes-head">${result.rows.length > changes.length ? html`<h4>Changes to filled duties</h4>` : ''}
+      ${changes.length > 1 ? html`<button type="button" class="link" data-act="assistant-choose-all" data-index="${index}">${all ? 'Clear all' : 'Choose all'}</button>` : ''}</div>
+    <p class="assistant-skips">Tick the ones to change. The rest stay as they are.</p>
+    <ol class="assistant-rows">${changes.map(row => html`<li><label>
+      <input type="checkbox" data-change="assistant-choose" data-index="${index}" data-row="${rowKey(row)}"${chosen.includes(rowKey(row)) ? ' checked' : ''}>
+      <span><strong>${dutyName(row.duty)}</strong><small>${row.when}</small></span>
+      <span class="assistant-swap"><span><small>Now</small>${row.current}</span><span><small>New</small><b>${row.memberName}</b></span></span>
+    </label></li>`)}</ol>
+  </section>`;
+}
+
 function songGroups(items = []) {
   const groups = new Map();
   for (const item of items) {
@@ -501,12 +530,14 @@ function songGroups(items = []) {
 function results(result, index) {
   if (result.kind === 'import') {
     const { rows = [], skipped = 0, reasons = new Map() } = result;
+    const empty = rows.filter(row => !row.current), changes = rows.filter(row => row.current);
     const songs = result.items || result.songs || [];
     const reasonPairs = reasons instanceof Map ? Array.from(reasons) : Array.isArray(reasons) ? reasons : [];
     const reasonSummary = reasonPairs.map(([why, count]) => importReason(why) + ' · ' + count).join('  ');
     return html`<section class="assistant-result" aria-label="Import review">
-      <div><h3 class="assistant-matches" tabindex="-1">${result.documentType === 'songs' ? songs.length ? plural(songs.length, 'song row found', 'song rows found') : 'No song rows recognized' : result.documentType === 'unknown' ? 'Schedule rows could not be read' : rows.length ? plural(rows.length, 'assignment ready', 'assignments ready') : 'No assignments ready'}</h3>
-        <p class="assistant-import-scope">${monthName(state.scope.month)} · ${scopeLabel(state.scope.department)}</p></div>
+      <div><h3 class="assistant-matches" tabindex="-1">${result.documentType === 'songs' ? songs.length ? plural(songs.length, 'song row found', 'song rows found') : 'No song rows recognized' : result.documentType === 'unknown' ? 'Schedule rows could not be read' : importHeading(result)}</h3>
+        <p class="assistant-import-scope">${monthName(result.month || state.scope.month)} · ${scopeLabel(state.scope.department)}</p></div>
+      ${result.month ? html`<p class="assistant-skips">This schedule is for ${monthName(result.month)}, so Little matched it to that month.</p>` : ''}
       ${result.documentNote ? html`<p class="assistant-skips">${result.documentNote}</p>` : ''}
       ${songs.length ? html`<section class="assistant-song-review" aria-label="Songs found in the schedule">
         <h4>${plural(songs.length, 'song found', 'songs found')}</h4>
@@ -528,12 +559,13 @@ function results(result, index) {
       ${result.documentType === 'songs' && !songs.length ? html`<p class="assistant-skips">This looks like a song schedule. The image did not yield song rows that can be reviewed yet.</p>` : ''}
       ${result.notice ? html`<p class="assistant-skips">${result.notice}</p>` : ''}
       ${skipped ? html`<p class="assistant-skips">${plural(skipped, 'source row not added', 'source rows not added')}${reasonSummary ? ' · ' + reasonSummary : ''}</p>` : ''}
-      ${rows.length ? html`<ol class="assistant-rows" aria-label="Assignments ready for review">${rows.map(row => {
+      ${empty.length ? html`<ol class="assistant-rows" aria-label="Assignments ready for review">${empty.map(row => {
         const source = importRowLabel(row);
         return html`<li><span><strong>${dutyName(row.duty)}</strong><small>${row.when || [source.date, source.service].filter(Boolean).join(' · ')}</small></span><b>${row.memberName}</b></li>`;
       })}</ol>` : ''}
+      ${changes.length ? changeList(changes, result, index) : ''}
       ${importDetails(result)}
-      ${rows.length ? draftAction('stage', index, 'Review in month plan') : ''}
+      ${rows.length ? draftAction('stage', index, 'Review in month plan', !empty.length && !chosenOf(result).length) : ''}
     </section>`;
   }
   if (result.kind === 'songs') return suggestedSongs(result, index);
@@ -583,6 +615,21 @@ function updateConversation(thread) {
     }
   });
   while (thread.children.length > messages.length) thread.lastElementChild.remove();
+}
+
+/* A tick changes its own reply in place: the reader's spot and the focus stay. */
+function showChosen(index) {
+  const bubble = dialog()?.querySelector('.assistant-message[data-turn="' + index + '"]');
+  const result = state.messages[index]?.result;
+  if (!bubble || !result) return;
+  const chosen = chosenOf(result).map(rowKey);
+  const changes = result.rows.filter(row => row.current);
+  bubble.querySelectorAll('[data-change="assistant-choose"]').forEach(box => { box.checked = chosen.includes(box.dataset.row); });
+  const all = bubble.querySelector('[data-act="assistant-choose-all"]');
+  if (all) all.textContent = chosen.length === changes.length ? 'Clear all' : 'Choose all';
+  const stage = bubble.querySelector('[data-act="assistant-stage"]');
+  if (stage) stage.disabled = changes.length === result.rows.length && !chosen.length;
+  bubbleMarkup.set(bubble, String(conversation().find(markup => String(markup).includes('data-turn="' + index + '"'))));
 }
 
 /* The topics sheet (Dot style): the starters as topics, and this member's
@@ -769,6 +816,8 @@ async function request(kind, payload, pending, source = '') {
   // A topic picked from the menu closes it, so the answer is in view.
   setTopics(false);
   snapshot.error = '';
+  // A file goes with what the leader typed, so both show as their message.
+  if (source && withoutLink(snapshot.question)) source = withoutLink(snapshot.question) + ' · ' + source;
   snapshot.pending = source || snapshot.question;
   snapshot.busy = pending;
   paint();
@@ -776,7 +825,8 @@ async function request(kind, payload, pending, source = '') {
     const { month, department } = snapshot.scope;
     const input = await payload();
     if (!active(snapshot)) return;
-    const result = await call('plannerAssistant', { kind, month, department, ...input });
+    const note = kind === 'question' ? '' : withoutLink(snapshot.question);
+    const result = await call('plannerAssistant', { kind, month, department, ...input, ...(kind === 'question' ? {} : { changes: true, ...(note ? { note } : {}) }) });
     if (!active(snapshot)) return;
     if (kind === 'question') {
       finish(snapshot.question, result.answer, result, result.at);
@@ -796,13 +846,9 @@ async function request(kind, payload, pending, source = '') {
         finish(source, '', reviewed);
         snapshot.announcement = reviewed.items?.length
           ? plural(reviewed.items.length, 'song row found', 'song rows found')
-          : [plural(reviewed.rows.length, 'assignment ready', 'assignments ready'), reviewed.skipped ? plural(reviewed.skipped, 'source row not added', 'source rows not added') : ''].filter(Boolean).join('. ');
+          : [importHeading(reviewed), reviewed.skipped ? plural(reviewed.skipped, 'source row not added', 'source rows not added') : ''].filter(Boolean).join('. ');
         if (result.documentType === 'songs' && !reviewed.items?.length) snapshot.announcement = 'No song rows were recognized.';
-        if (source === 'Pasted sheet range') snapshot.table = '';
-        if (kind === 'sheetUrl') {
-          snapshot.table = '';
-          if (googleSheetFromUrl(snapshot.question)) snapshot.question = '';
-        }
+        snapshot.question = '';
       }
     }
   } catch (error) {
@@ -842,12 +888,16 @@ function localGaps() {
   return { answer: plural(count, 'open duty', 'open duties') + ' across ' + plural(gaps.length, 'service') + '.\n' + examples, result: { kind: 'draft' } };
 }
 
+const rowKey = row => row.serviceId + '|' + row.duty;
+
+/* The rows of a file the schedule can take now. An empty duty is ready; a duty
+   someone holds is a change, with `current`, and waits for the leader's tick.
+   Double duties are judged with every row in place, so two people can trade. */
 function checkedImports(result, previousReasons) {
-  const rows = [];
   const skippedDetails = [...(result.skippedDetails || [])];
   const listedSkipped = skippedDetails.length;
+  const month = result.month || state.scope.month;
   let localSkipped = 0;
-  const checked = new Map();
   const initialReasons = new Map(previousReasons || result.reasons || []);
   const initialReasonCount = Array.from(initialReasons.values()).reduce((sum, count) => sum + (Number(count) || 0), 0);
   const reasons = new Map(initialReasons);
@@ -857,37 +907,46 @@ function checkedImports(result, previousReasons) {
     skip(reason);
     skippedDetails.push({ ...(entry.source || entry), source: entry.source || entry, status, reason });
   };
+  const after = new Map(); // service -> its duties with the file's rows in place
+  let rows = [];
   for (const entry of result.rows || []) {
     const { serviceId, duty, memberName } = entry;
     const service = serviceById(serviceId);
     const department = departmentOf(duty)?.name;
     if (!service) { addIssue(entry, 'service-unmatched', 'needs-review'); continue; }
     if (!isUpcoming(service)) { addIssue(entry, 'not-upcoming'); continue; }
-    if (!service.date.startsWith(state.scope.month)) { addIssue(entry, 'outside-month'); continue; }
+    if (!service.date.startsWith(month)) { addIssue(entry, 'outside-month'); continue; }
     if (!department || (state.scope.department !== 'All' && state.scope.department !== department)) { addIssue(entry, 'not-in-scope'); continue; }
     if (!canEditDuty(duty)) { addIssue(entry, 'permission'); continue; }
     if (!atService(service, duty)) { addIssue(entry, 'duty-unmatched', 'needs-review'); continue; }
-    const assignments = checked.get(serviceId) || { ...service.assignments };
     if (savingName(service, duty) !== null) {
       addIssue(entry, 'pending-save', 'pending');
       continue;
     }
-    if (assignments[duty]) {
-      const samePerson = canonical(assignments[duty]) === canonical(memberName);
-      addIssue(entry, samePerson ? 'already-assigned' : 'already-filled', samePerson ? 'already-assigned' : 'skipped');
+    const current = service.assignments?.[duty] || '';
+    if (current && canonical(current) === canonical(memberName)) {
+      addIssue(entry, 'already-assigned', 'already-assigned');
       continue;
     }
     const members = roster(department).filter(profile => canonical(profile.memberName) === canonical(memberName));
     const profile = members.length === 1 ? members[0] : null;
-    const reason = whyNot(profile, service, duty, assignments);
+    const reason = whyNot(profile, service, duty);
     if (reason || isManualOnly(duty, profile?.memberName)) {
       const reasonCode = !profile ? 'member-unmatched' : reason || 'manual-assignment-only';
       addIssue(entry, reasonCode, 'needs-review');
       continue;
     }
-    checked.set(serviceId, assignments);
-    assignments[duty] = profile.memberName;
-    rows.push({ ...entry, source: entry.source || { date: service.date, service: service.service, duty, memberName }, serviceId, duty, memberName: profile.memberName, memberUid: profile.memberUid, when: shortDate(service.date) + ' ' + service.service, status: 'ready' });
+    if (!after.has(serviceId)) after.set(serviceId, { ...service.assignments });
+    after.get(serviceId)[duty] = profile.memberName;
+    rows.push({ ...entry, source: entry.source || { date: service.date, service: service.service, duty, memberName }, serviceId, duty, memberName: profile.memberName, memberUid: profile.memberUid, current, when: shortDate(service.date) + ' ' + service.service, status: 'ready' });
+  }
+  for (let left = -1; left !== rows.length;) {
+    left = rows.length;
+    const clash = rows.findLast(row => !canAlsoServe(after.get(row.serviceId), row.memberName, row.duty));
+    if (!clash) break;
+    after.get(clash.serviceId)[clash.duty] = clash.current;
+    addIssue(clash, 'already-serving', 'needs-review');
+    rows = rows.filter(row => row !== clash);
   }
   const reportedSkipped = Math.max(Number(result.skipped) || 0, listedSkipped, initialReasonCount);
   const reportedRows = Math.max(listedSkipped, initialReasonCount);
@@ -907,8 +966,8 @@ function showMonthPlan() {
   else goTo('manage', { asked: true });
 }
 
-function setMonthPlanScope() {
-  ui.plan.month = state.scope.month;
+function setMonthPlanScope(month = state.scope.month) {
+  ui.plan.month = month;
   ui.manageDepartment = state.scope.department;
 }
 
@@ -926,24 +985,41 @@ function askQuestion(question) {
   return request('question', async () => ({ question }), 'Thinking…');
 }
 
-/* A Google Sheets link reads that schedule: a promise, or null when the
-   text is no link (an unusable Sheets link says so and gives undefined). */
-function readSheetLink(text) {
-  const sheet = googleSheetFromUrl(text);
-  if (sheet) return request('sheetUrl', async () => sheet, 'Reading the linked schedule…', 'Google Sheets link');
-  if (!/docs\.google\.com\/spreadsheets/i.test(text)) return null;
-  state.error = 'Paste a Google Sheets link ending in /edit or /view.';
-  paint();
+/* The first link in a message, and the message without it. */
+const LINK = /https?:\/\/[^\s<>"']+/i;
+const linkIn = text => (LINK.exec(text) || [''])[0].replace(/[).,;!?\]]+$/, '');
+const withoutLink = text => String(text || '').replace(LINK, ' ').replace(/\s+/g, ' ').trim();
+
+/* Whether a message gives Little a file to read: a Google file, a link that
+   names a file, or a link alone. Other messages are questions. */
+function fileLink(text) {
+  const link = linkIn(text);
+  if (!link) return '';
+  try {
+    const { hostname, pathname } = new URL(link);
+    const file = /^(?:docs|drive)\.google\.com$/i.test(hostname) || /\.(?:pdf|csv|tsv|xlsx|png|jpe?g|webp|heic)$/i.test(pathname);
+    return file || !withoutLink(text) ? link : '';
+  } catch (_error) {
+    return '';
+  }
 }
 
 function sendMessage(question) {
-  const link = readSheetLink(question);
-  return link === null ? askQuestion(question) : link;
+  const link = fileLink(question);
+  if (!link) return askQuestion(question);
+  state.question = question;
+  if (state.scope.department === 'Mine') {
+    state.error = 'Only department leaders can update the schedule from a link.';
+    paint();
+    return;
+  }
+  const sheet = googleSheetFromUrl(link);
+  return sheet ? request('sheetUrl', async () => sheet, 'Reading the linked schedule…', 'Google Sheets link') : importLink(link);
 }
 
 const selected = el => state.messages[Number(el.dataset.index)]?.result;
 
-const { importFiles, cancelWorkbook, importWorksheet } = createAttachmentActions({
+const { importFiles, importLink, cancelWorkbook, importWorksheet } = createAttachmentActions({
   ready, active, getState: () => state, paint, request, explain, formValue
 });
 
@@ -1050,23 +1126,49 @@ defineActions({
       }
     }
   } },
+  'assistant-choose': { allowed: el => ready() && selected(el)?.kind === 'import', run: el => {
+    const result = selected(el);
+    result.chosen = (result.chosen || []).filter(key => key !== el.dataset.row).concat(el.checked ? el.dataset.row : []);
+    showChosen(Number(el.dataset.index));
+  } },
+  'assistant-choose-all': { allowed: el => ready() && selected(el)?.kind === 'import', run: el => {
+    const result = selected(el);
+    const changes = result.rows.filter(row => row.current);
+    result.chosen = chosenOf(result).length === changes.length ? [] : changes.map(rowKey);
+    showChosen(Number(el.dataset.index));
+  } },
   'assistant-stage': { allowed: el => ready() && selected(el)?.kind === 'import', run: el => {
     if (stageBlocked()) return;
     const existing = selected(el);
-    const latest = checkedImports({ ...existing, rows: existing.rows }, existing.reasons);
-    if (latest.rows.length !== existing.rows.length || latest.rows.some((row, index) => row.memberUid !== existing.rows[index].memberUid)) {
+    const same = (a, b) => a.length === b.length && a.every((row, index) => rowKey(row) === rowKey(b[index]) && row.memberUid === b[index].memberUid && row.current === b[index].current);
+    const latest = checkedImports({ ...existing }, existing.reasons);
+    if (!same(latest.rows, existing.rows)) {
       state.messages[Number(el.dataset.index)].result = latest;
       state.error = 'The schedule changed. Check the updated rows before continuing.';
       paint();
       return;
     }
-    if (!latest.rows.length || !mayOpenMonthPlan()) return;
-    const { month, department } = state.scope;
-    setMonthPlanScope();
-    propose({ proposals: latest.rows, unfilled: [] }, { month, department }, 'import');
+    // With only the ticked changes in place, someone may still hold the duty
+    // they were to leave: a ticked change says so, an empty duty is left out.
+    const wanted = existing.rows.filter(row => !row.current || existing.chosen?.includes(rowKey(row)));
+    const possible = checkedImports({ ...existing, rows: wanted, skipped: 0, skippedDetails: [], reasons: [] });
+    const kept = new Set(possible.rows.map(rowKey));
+    const left = wanted.filter(row => !kept.has(rowKey(row)));
+    const stuck = left.find(row => row.current) || (!possible.rows.length && left[0]);
+    if (stuck) {
+      state.error = stuck.memberName + ' still has another duty on ' + stuck.when + '. Tick the change that gives it away' +
+        (stuck.current ? ', or untick ' + dutyName(stuck.duty) : '') + '.';
+      paint();
+      return;
+    }
+    if (!possible.rows.length || !mayOpenMonthPlan()) return;
+    const month = existing.month || state.scope.month;
+    setMonthPlanScope(month);
+    propose({ proposals: possible.rows.map(row => ({ ...row, replaces: row.current })), unfilled: [] }, { month, department: state.scope.department }, 'import');
     ui.plan.scrollTo = 'proposal';
     close(false);
     showMonthPlan();
+    if (left.length) notice('Left out: ' + left.map(row => dutyName(row.duty) + ' on ' + row.when + ' (' + row.memberName + ' still has another duty)').join(', ') + '.');
     const summary = document.querySelector('.plan-actions');
     if (summary) { summary.tabIndex = -1; summary.focus({ preventScroll: true }); }
   } }

@@ -14,7 +14,7 @@
    held as the expected one, so another leader's change is never written
    over. An administrator's override has its own callable, with a reason. */
 import { call, problem } from '../firebase.js';
-import { ui, session, nameOf } from '../store.js';
+import { ui, session, nameOf, canonical } from '../store.js';
 import { renderSoon } from '../render.js';
 import { notice } from '../ui/banners.js';
 import { departmentOf, dutyName } from '../config/duties.js';
@@ -22,7 +22,7 @@ import { serviceId } from '../lib/services.js';
 import { shortDate } from '../lib/dates.js';
 import { timeKey } from '../lib/availability.js';
 import { reasonText } from '../lib/reasons.js';
-import { loadRoster } from './rosters.js';
+import { loadRoster, profileNamed } from './rosters.js';
 import { moment } from '../ui/moments.js';
 
 export const keyOf = (id, duty) => id + '|' + duty;
@@ -50,14 +50,17 @@ export function propose(result, scope, source = 'fill') {
   ui.plan.proposals = {};
   ui.plan.unfilled = {};
   ui.plan.skipped = {};
+  ui.plan.saved = null;
   ui.plan.scope = scope;
-  result.proposals.forEach(item => { ui.plan.proposals[keyOf(item.serviceId, item.duty)] = { memberUid: item.memberUid, memberName: item.memberName }; });
+  // `replaces` is who holds the duty now, when a proposal changes a filled one.
+  result.proposals.forEach(item => { ui.plan.proposals[keyOf(item.serviceId, item.duty)] = { memberUid: item.memberUid, memberName: item.memberName, ...(item.replaces ? { replaces: item.replaces } : {}) }; });
   result.unfilled.forEach(item => { ui.plan.unfilled[keyOf(item.serviceId, item.duty)] = item.reason; });
 }
 
 /* Change one proposal: another member, or none (the duty stays empty). */
 export function changeProposal(key, profile) {
-  if (profile) ui.plan.proposals[key] = { memberUid: profile.memberUid, memberName: profile.memberName };
+  const replaces = ui.plan.proposals[key]?.replaces;
+  if (profile) ui.plan.proposals[key] = { memberUid: profile.memberUid, memberName: profile.memberName, ...(replaces ? { replaces } : {}) };
   else delete ui.plan.proposals[key];
   delete ui.plan.skipped[key];
 }
@@ -109,6 +112,95 @@ async function saveChanges(changes, isCurrent) {
   return { saved, skipped, failed };
 }
 
+/* Two people trading duties in one service block each other: whichever goes
+   first still holds the other duty. These are the refused changes that block
+   only one another. They go again as one save: take the duties, then give
+   them. The last step puts a holder back if their duty was somehow not given,
+   and does nothing otherwise. */
+function trades(changes, skipped, uidOf) {
+  const steps = [];
+  const groups = new Map();
+  skipped.filter(item => item.reason === 'already-serving' && item.duties?.length).forEach(item => {
+    const change = changes.find(entry => entry.serviceId === item.serviceId && entry.duty === item.duty);
+    const place = item.serviceId + '|' + departmentOf(item.duty).name;
+    if (change?.expectedMemberName) groups.set(place, (groups.get(place) || []).concat({ ...change, blockedBy: item.duties, holderUid: uidOf(change.duty, change.expectedMemberName) }));
+  });
+  groups.forEach(group => {
+    let set = group.filter(item => item.holderUid);
+    for (let size = -1; size !== set.length;) {
+      size = set.length;
+      set = set.filter(item => item.blockedBy.every(duty => set.some(other => other.duty === duty)));
+    }
+    const step = (item, memberUid, expectedMemberName) => ({ serviceId: item.serviceId, duty: item.duty, memberUid, expectedMemberName });
+    steps.push(...set.map(item => step(item, '', item.expectedMemberName)), ...set.map(item => step(item, item.memberUid, '')), ...set.map(item => step(item, item.holderUid, '')));
+  });
+  return steps;
+}
+
+/* saveChanges, for changes that may depend on one another: a member can move
+   to a duty only once the one they leave is given away. What was refused for
+   that goes again while each round saves something. */
+async function saveTogether(changes, isCurrent) {
+  const keyFor = item => keyOf(item.serviceId, item.duty);
+  const saved = new Map(), skipped = new Map(), failed = [];
+  const take = result => {
+    result.saved.forEach(item => {
+      const first = saved.get(keyFor(item));
+      saved.set(keyFor(item), first ? { ...item, previous: first.previous } : item);
+      skipped.delete(keyFor(item));
+    });
+    failed.push(...result.failed);
+  };
+  let left = changes;
+  while (left.length) {
+    const result = await saveChanges(left, isCurrent);
+    if (!result) return null;
+    take(result);
+    result.skipped.forEach(item => skipped.set(keyFor(item), item));
+    const again = left.filter(change => skipped.get(keyFor(change))?.reason === 'already-serving');
+    if (!result.saved.length || !again.length) break;
+    left = again;
+  }
+  const uidOf = (duty, name) => profileNamed(departmentOf(duty).name, name)?.memberUid || '';
+  const steps = trades(changes, Array.from(skipped.values()), uidOf);
+  if (steps.length) {
+    const result = await saveChanges(steps, isCurrent);
+    if (!result) return null;
+    take(result);
+  }
+  // A duty taken and given back in one save did not change.
+  saved.forEach((item, key) => { if ((item.memberName || '') === (item.previous || '')) saved.delete(key); });
+  return { saved: Array.from(saved.values()), skipped: Array.from(skipped.values()), failed };
+}
+
+/* Take back the last saved import: each duty goes to who had it before, or is
+   empty again. A duty someone changed since stays, and is reported. */
+export async function undoSaved() {
+  const plan = ui.plan;
+  const last = plan.saved;
+  const isCurrent = planOwner(plan);
+  if (!last || plan.busy || !isCurrent()) return null;
+  const gone = [];
+  const changes = last.items.flatMap(item => {
+    const profile = item.previous ? profileNamed(departmentOf(item.duty).name, canonical(item.previous)) : null;
+    if (item.previous && !profile) { gone.push({ serviceId: item.serviceId, duty: item.duty, reason: 'no-profile', memberName: item.previous }); return []; }
+    return [{ serviceId: item.serviceId, duty: item.duty, memberUid: profile ? profile.memberUid : '', expectedMemberName: item.memberName }];
+  });
+  plan.busy = true;
+  renderSoon();
+  let result;
+  try {
+    result = changes.length ? await saveTogether(changes, isCurrent) : { saved: [], skipped: [], failed: [] };
+  } finally {
+    plan.busy = false;
+    if (isCurrent()) renderSoon();
+  }
+  if (!result || !isCurrent()) return null;
+  const retry = new Set(result.skipped.filter(item => item.reason === 'error').map(item => keyOf(item.serviceId, item.duty)));
+  plan.saved = retry.size ? { ...last, items: last.items.filter(item => retry.has(keyOf(item.serviceId, item.duty))) } : null;
+  return { ...result, skipped: result.skipped.concat(gone) };
+}
+
 /* Save every proposal. What was saved leaves the proposals; what the
    server could not be reached for stays; what it skipped is marked with the
    reason. Returns the result, with each skip's proposed member. */
@@ -120,14 +212,14 @@ export async function saveProposals() {
   const waiting = plan.proposals || {};
   const changes = Object.entries(waiting).map(([key, proposal]) => {
     const [id, duty] = splitKey(key);
-    return { serviceId: id, duty, memberUid: proposal.memberUid, expectedMemberName: '' };
+    return { serviceId: id, duty, memberUid: proposal.memberUid, expectedMemberName: proposal.replaces || '' };
   });
   if (!changes.length) return null;
   plan.busy = true;
   renderSoon();
   let result;
   try {
-    result = await saveChanges(changes, isCurrent);
+    result = await saveTogether(changes, isCurrent);
   } catch (error) {
     if (!isCurrent()) return null;
     throw error;
@@ -143,6 +235,7 @@ export async function saveProposals() {
     kept[key] = waiting[key];
   });
   ui.plan.proposals = kept;
+  ui.plan.saved = plan.source === 'import' && result.saved.length ? { items: result.saved, scope: plan.scope } : null;
   ui.plan.unfilled = {};
   ui.plan.skipped = {};
   result.skipped.filter(item => item.reason !== 'error').forEach(item => {

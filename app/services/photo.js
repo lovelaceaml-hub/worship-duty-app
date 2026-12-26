@@ -12,7 +12,7 @@ const refuse = message => Object.assign(new Error(message), { code: 'invalid-arg
 const isPhoto = file => file.type.startsWith('image/') || /\.(png|jpe?g|webp|heic|heif)$/i.test(file.name);
 
 export async function preparePhoto(file) {
-  if (!isPhoto(file)) throw refuse('Little can’t read that kind of file. Attach a photo or screenshot of the schedule, or a CSV or Excel (.xlsx) file.');
+  if (!isPhoto(file)) throw refuse('Little can’t read that kind of file. Attach a PDF, photo, Excel (.xlsx) or CSV file.');
   if (!file.size) throw refuse('That photo is empty. Choose a different one.');
   if (file.size > MAX_SOURCE_BYTES) throw refuse('Choose a photo under 30 MB.');
   if (SENDABLE.includes(file.type) && file.size <= MAX_BYTES) return file;

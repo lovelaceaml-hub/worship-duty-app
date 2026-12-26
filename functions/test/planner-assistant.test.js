@@ -110,11 +110,11 @@ test('accepts alternate duty headers, carries merged dates, and never moves a Tu
   const document = parseDelimitedDocument([
     'August 2026',
     'Service Date,Period,Role,Volunteer',
-    '08/04 Tuesday,Evening Service,Closing Prayer,D. Jarvis',
+    '08/04 Tuesday,Evening Service,Closing Prayer,D. James',
     ',Morning Service,Usher #1,B. Jethro'
   ].join('\n'), { selectedMonth: '2026-12' });
   assert.deepEqual(document.rows.map(row => [row.date, row.service, row.duty, row.memberName]), [
-    ['2026-08-04', 'Evening Service', 'Closing Prayer', 'D. Jarvis'],
+    ['2026-08-04', 'Evening Service', 'Closing Prayer', 'D. James'],
     ['2026-08-04', 'Morning Service', 'Usher #1', 'B. Jethro']
   ]);
   assert.equal(document.rows[1].source.mergedDate, '08/04 Tuesday');
@@ -618,6 +618,6 @@ test('wide tables reject duplicate duties after normalizing their aliases', () =
 test('the limit counts assignments across columns and excludes banners and headings', () => {
   const header = 'July 2026\nDate,Service,Sermon,Presider\n';
   const row = '7/18/26,Morning,A,B\n';
-  assert.equal(delimitedRows(header + row.repeat(60)).length, 120);
-  assert.throws(() => delimitedRows(header + row.repeat(60) + '7/18/26,Evening,C,'), /120 assignments/);
+  assert.equal(delimitedRows(header + row.repeat(150)).length, 300);
+  assert.throws(() => delimitedRows(header + row.repeat(150) + '7/18/26,Evening,C,'), /300 assignments/);
 });

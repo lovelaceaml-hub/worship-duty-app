@@ -53,7 +53,8 @@ export async function connect(config) {
     increment: firestore.increment,
     signInWithCustomToken: auth.signInWithCustomToken, signOut: auth.signOut,
     onAuthStateChanged: auth.onAuthStateChanged,
-    callable: name => !draftOnly || testReads.has(name) ? functions.httpsCallable(cloud, name) : testBlocked
+    // Reading a long file takes Little longer than the usual 70 seconds.
+    callable: name => !draftOnly || testReads.has(name) ? functions.httpsCallable(cloud, name, name === 'plannerAssistant' ? { timeout: 125_000 } : undefined) : testBlocked
   });
 }
 
