@@ -25,7 +25,15 @@ Released alone on top of the live app, because the owner needed it at once: #121
 - **Phone photos were refused.** Over 4 MB, or HEIC, was turned away. The phone now makes a smaller JPEG first (`app/services/photo.js`). The original stays on the phone.
 - **Files greyed out PDFs and other files with no reason.** Any file can now be chosen, and Little says which kinds it reads.
 
-Still true: an attachment is read as a duty or song schedule at once, a typed question does not go with it, and only leaders and administrators see the + button. Checked before the release with made-up files: the iPhone Duo simulator (iOS 27.2, the real photo picker), Safari's and Chrome's engines, and an Android 15 emulator. Not checked on a real phone or signed in on the live site. Known bug: cancelling the camera or file chooser closes Little; open it again. Test: `tests/browser/assistant-attach.test.mjs`.
+Still true: an attachment is read as a duty or song schedule at once, and only leaders and administrators see the + button. Checked before the release with made-up files: the iPhone Duo simulator (iOS 27.2, the real photo picker), Safari's and Chrome's engines, and an Android 15 emulator. Not checked on a real phone or signed in on the live site. Known in that release: cancelling the camera or file chooser closes Little (fixed below). Test: `tests/browser/assistant-attach.test.mjs`.
+
+## December 26, 2026 update the schedule from a file or link (not released)
+
+The owner asked to give Little a photo, PDF, spreadsheet, CSV or link and have it update the schedule. How it works: [README, Planning a month](../README.md#planning-a-month). It needs the server function `plannerAssistant` first, then Hosting; no database rules and no data change. An app page still open from before keeps working with the new function: it gets only empty duties, as before.
+
+- **Filled duties** are listed apart, old name beside new, none ticked. Save checks that the old name still holds the duty. Two people can trade duties. A member given a duty is alerted as with any month plan save; a member taken off is not.
+- **Cancelling the camera or file chooser** no longer closes Little.
+- **Not testable before release:** the model reading a real photo or PDF, because the function answers only the live site. Tests stand in for the model and run the rest of the real server code: `tests/browser/assistant-files.test.mjs`, `functions/test/planner-files.test.js`, `functions/test/link-file.test.js`.
 
 ## Things to know before changing something
 
