@@ -42,7 +42,8 @@ function calendarDate(value, selectedMonth) {
 /* The month of a date written without a year ("1/2"), as the next time it comes
    (or the last few weeks): in December, 1/2 is next January. '' otherwise. */
 function monthWithoutYear(value, today) {
-  for (const year of [Number(today.slice(0, 4)), Number(today.slice(0, 4)) + 1]) {
+  const now = Number(today.slice(0, 4));
+  for (const year of [now - 1, now, now + 1]) {
     for (let month = 1; month <= 12; month++) {
       const scope = year + '-' + String(month).padStart(2, '0');
       const date = calendarDate(value, scope);
