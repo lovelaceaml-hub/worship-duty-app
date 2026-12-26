@@ -7,6 +7,9 @@ name: Firebase release (Hosting only, live site)
 # scripts/release.mjs live. Run only when Anthony says to release Worship Duty.
 # It deploys Hosting only; Functions and Firestore rules go out through
 # "Firebase backend release" (firebase-backend-release.yml, see README.md).
+# hotfix_commit, empty unless chosen, releases one urgent fix on top of what
+# is live instead of all of main (.github/scripts/hotfix-check.sh).
+run-name: ${{ inputs.hotfix_commit != '' && 'Hotfix release (Hosting only, live site)' || 'Firebase release (Hosting only, live site)' }}
 
 on:
   workflow_dispatch:
@@ -19,6 +22,10 @@ on:
         description: Show the "being updated" screen (release again without it to end it)
         type: boolean
         default: false
+      hotfix_commit:
+        description: "Leave empty to release main. Urgent fix only: full commit whose parent is live and whose change is already on main"
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -47,6 +54,21 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Hotfix only, check the commit and switch to it
+        if: inputs.hotfix_commit != ''
+        env:
+          HOTFIX_COMMIT: ${{ inputs.hotfix_commit }}
+          MAINTENANCE: ${{ inputs.maintenance }}
+        run: |
+          set -o pipefail
+          if [ "$MAINTENANCE" = "true" ]; then
+            echo "::error::A hotfix cannot show the maintenance screen. Nothing deployed."
+            exit 1
+          fi
+          curl -sf --max-time 30 -H 'Cache-Control: no-cache' "https://lv-zion-duties.web.app/release.json?hotfix=$GITHUB_RUN_ID" -o "$RUNNER_TEMP/live-release.json"
+          bash .github/scripts/hotfix-check.sh "$HOTFIX_COMMIT" "$GITHUB_SHA" "$RUNNER_TEMP/live-release.json" | tee -a "$GITHUB_STEP_SUMMARY"
+          git checkout --detach "$HOTFIX_COMMIT"
+
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
@@ -56,10 +78,11 @@ jobs:
             functions/package-lock.json
 
       - name: What is being released
+        if: inputs.hotfix_commit == ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          prev="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/firebase-release.yml/runs?branch=main&status=success&per_page=1" --jq '.workflow_runs[0].head_sha // empty' 2>/dev/null || true)"
+          prev="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/firebase-release.yml/runs?branch=main&status=success&per_page=30" --jq '[.workflow_runs[] | select(.display_title | startswith("Hotfix") | not)][0].head_sha // empty' 2>/dev/null || true)"
           {
             echo "### Worship Duty release"
             echo ""
