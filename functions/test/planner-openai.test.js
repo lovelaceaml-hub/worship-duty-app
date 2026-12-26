@@ -42,7 +42,7 @@ test('ships inline image input at high detail and handles API failures without l
     getKey: () => 'sk-fixture-transport',
     fetchResponse: async (_url, request) => {
       const body = JSON.parse(request.body);
-      assert.equal(body.max_output_tokens, 8192);
+      assert.equal(body.max_output_tokens, 24_000);
       assert.deepEqual(body.input[0].content[0], {
         type: 'input_image', detail: 'high', image_url: 'data:image/png;base64,abcd'
       });
@@ -56,6 +56,21 @@ test('ships inline image input at high detail and handles API failures without l
   await assert.rejects(run(), { details: { reason: 'assistant-openai-access' } });
   status = 200;
   await assert.rejects(run(), { details: { reason: 'assistant-unavailable' } });
+});
+
+test('sends a PDF as a file and a table as text, and says when a file cannot be opened or is too long', async () => {
+  let answer = () => Response.json(completed), body;
+  const adapter = createPlannerOpenAi({ getKey: () => 'sk-fixture-transport', fetchResponse: async (_url, request) => { body = JSON.parse(request.body); return answer(); } });
+  const run = () => adapter([{ inlineData: { mimeType: 'application/pdf', data: 'abcd' } }, { table: 'Date,Service' }], 'Transcribe.', schema);
+  await run();
+  assert.deepEqual(body.input[0].content, [
+    { type: 'input_file', filename: 'schedule.pdf', file_data: 'data:application/pdf;base64,abcd', detail: 'high' },
+    { type: 'input_text', text: 'Date,Service' }]);
+  assert.equal(body.store, false);
+  answer = () => Response.json({ error: { message: 'sensitive provider details' } }, { status: 400 });
+  await assert.rejects(run(), { details: { reason: 'assistant-openai-file' } });
+  answer = () => Response.json({ status: 'incomplete', incomplete_details: { reason: 'max_output_tokens' } });
+  await assert.rejects(run(), { details: { reason: 'assistant-openai-long' } });
 });
 
 test('missing credential reports setup required before calling OpenAI', async () => {
