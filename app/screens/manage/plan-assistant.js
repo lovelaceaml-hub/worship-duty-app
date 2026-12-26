@@ -755,7 +755,7 @@ function explain(error) {
   if (reason === 'assistant-unavailable') {
     return 'AI is temporarily unavailable. You can still check gaps, draft empty duties, or import a sheet range.';
   }
-  if (reason === 'assistant-limit' || reason === 'assistant-key-missing' || reason.startsWith('assistant-openai-')) return error.message;
+  if (reason === 'assistant-limit' || reason === 'assistant-note' || reason === 'assistant-key-missing' || reason.startsWith('assistant-openai-')) return error.message;
   if (!error?.code) return 'Could not read that file. Try a CSV or a supported Excel workbook.';
   return problem(error, 'The assistant did not finish. Try again.');
 }

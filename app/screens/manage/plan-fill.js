@@ -116,6 +116,7 @@ function serviceName(id) {
 function skippedList(skipped) {
   const words = skipped.slice(0, 4).map(item => {
     const where = serviceName(item.serviceId);
+    if (item.emptied) return dutyName(item.duty) + ' on ' + where + ' (now empty, give it to someone)';
     const why = item.reason === 'already-serving' && Array.isArray(item.duties) && item.duties.length
       ? 'already ' + item.duties.map(dutyName).join(' and ') + ' there' : reasonNote(item.reason);
     return dutyName(item.duty) + ' on ' + where + ' (' + (item.memberName ? nameOf(item.memberName) + ': ' : '') + why + ')';
@@ -181,11 +182,12 @@ defineActions({
     if (!result) return;
     // Redraw now, so the month shows what was saved before the message says so.
     redraw();
-    const total = result.saved.length + result.skipped.length;
+    const saved = result.saved.filter(item => item.memberName).length;
+    const total = saved + result.skipped.length;
     const skipped = result.skipped.filter(item => item.reason !== 'error');
     const failed = result.failed.map(item => item.departmentId + ' was not saved: ' + item.message + ' Its filled duties are still here; press Save to try again.');
     if (!result.skipped.length) { if (!ui.plan.saved) notice('Saved ' + plural(result.saved.length, 'duty', 'duties') + '.'); }
-    else notice((result.saved.length ? 'Saved ' + result.saved.length + ' of ' + plural(total, 'duty', 'duties') + '.' : 'Nothing was saved.') +
+    else notice((saved ? 'Saved ' + saved + ' of ' + plural(total, 'duty', 'duties') + '.' : 'Nothing was saved.') +
       (skipped.length ? ' Not saved: ' + skippedList(skipped) + '.' : '') + (failed.length ? ' ' + failed.join(' ') : ''), true);
   },
   'plan-saved-done': () => { ui.plan.saved = null; redraw(); },

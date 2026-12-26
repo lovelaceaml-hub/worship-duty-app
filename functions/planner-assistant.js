@@ -18,6 +18,7 @@ const { saveTurn, recentTurns, archiveMatches, turnLine, stamp } = require('./as
 const MAX_IMAGE = 4 * 1024 * 1024;
 const MAX_PDF_PAGES = 20;
 const MAX_QUESTION = 500;
+const MAX_NOTE = 2000;
 const MAX_ANSWER = 2400;
 const DAILY_QUESTIONS = 30;
 const DAILY_LINKS = 60;
@@ -109,14 +110,39 @@ function pdfPart(source) {
   return { inlineData: { mimeType: 'application/pdf', data } };
 }
 
-/* Names become MEMBER_1 and so on before text goes to the model, and back after. */
+// First names that are also dates: alone, they are left as they are.
+const DATE_WORDS = new Set('january february march april may june july august september october november december sunday monday tuesday wednesday thursday friday saturday'.split(' '));
+
+/* Names become MEMBER_1 and so on before text goes to the model, and back
+   after. "S.Leah Kim", "s leah  kim", "Leah Kim" and "Leah" all become the
+   token of S. Leah Kim; a name two members share becomes both tokens. */
 function nameMask(list) {
-  const names = Array.from(new Set(list.map(clean).filter(name => name.length > 1))).sort((a, b) => b.length - a.length);
-  const tokens = new Map(names.map((name, index) => [name.toLowerCase(), 'MEMBER_' + (index + 1)]));
-  const pattern = names.length ? new RegExp('(?<![\\p{L}\\p{N}])(?:' + names.map(name => name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')(?![\\p{L}\\p{N}])', 'giu') : null;
+  const names = Array.from(new Set(list.map(clean).filter(name => name.length > 1)));
+  const wordsOf = text => String(text).toLowerCase().split(/[\s.]+/).filter(Boolean);
+  const aliases = new Map(); // the words of a name -> the members it may mean
+  const add = (words, index) => {
+    const alias = words.join(' ');
+    if (alias.length < 2 || DATE_WORDS.has(alias)) return;
+    if (!aliases.has(alias)) aliases.set(alias, new Set());
+    aliases.get(alias).add(index);
+  };
+  const full = new Set(names.map(name => wordsOf(name).join(' ')));
+  names.forEach((name, index) => {
+    const words = wordsOf(name);
+    add(words, index);
+    const untitled = words.length > 1 && words[0].length === 1 ? words.slice(1) : words;
+    [untitled, untitled.slice(0, 1)].forEach(part => { if (!full.has(part.join(' '))) add(part, index); });
+  });
+  const escape = word => word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const patterns = Array.from(aliases.keys()).sort((a, b) => b.length - a.length).map(alias => alias.split(' ').map(escape).join('[\\s.]+'));
+  const pattern = patterns.length ? new RegExp('(?<![\\p{L}\\p{N}])(?:' + patterns.join('|') + ')(?![\\p{L}\\p{N}])', 'giu') : null;
+  const token = index => 'MEMBER_' + (index + 1);
   return {
-    hide: text => pattern ? String(text).replace(pattern, name => tokens.get(name.toLowerCase()) || name) : String(text),
-    show: text => String(text || '').replace(/\bMEMBER_(\d+)\b/g, (token, number) => names[number - 1] || token)
+    hide: text => pattern ? String(text).replace(pattern, found => {
+      const members = aliases.get(wordsOf(found).join(' '));
+      return members ? Array.from(members, token).join(' or ') : found;
+    }) : String(text),
+    show: text => String(text || '').replace(/\bMEMBER_(\d+)\b/g, (found, number) => names[number - 1] || found)
   };
 }
 
@@ -429,7 +455,7 @@ function createPlannerAssistant({ db, createSheets, ai, fetchSheet = globalThis.
       return { kind: 'file', file: await readLink(data.url) };
     }
     // What the leader typed with the file: it narrows what is read.
-    const note = kind === 'question' ? '' : clean(data.note).slice(0, MAX_QUESTION);
+    const note = kind === 'question' ? '' : clean(data.note).slice(0, MAX_NOTE);
     // An app that shows changes to filled duties asks for them, and lets the
     // file's own month win over the month on screen.
     const changes = kind !== 'question' && data.changes === true;
@@ -630,10 +656,17 @@ function createPlannerAssistant({ db, createSheets, ai, fetchSheet = globalThis.
     if (note && !readByModel && rows.length) {
       // The app read the table itself, so the model only picks which rows the
       // leader's words are about. It sees no names.
-      await reserveAiRequest(db, actor.uid, timestamp);
       const names = await mask(rows.map(row => row.memberName));
-      const picked = await ai([{ table: JSON.stringify({ today, selectedMonth: month, leaderRequest: names.hide(note),
-        rows: rows.map((row, index) => [index, row.date, row.service, row.duty, names.hide(row.memberName)].join(' | ')) }) }], PICK_INSTRUCTIONS, PICK_SCHEMA);
+      let picked;
+      try {
+        await reserveAiRequest(db, actor.uid, timestamp);
+        picked = await ai([{ table: JSON.stringify({ today, selectedMonth: month, leaderRequest: names.hide(note),
+          rows: rows.map((row, index) => [index, row.date, row.service, row.duty, names.hide(row.memberName)].join(' | ')) }) }], PICK_INSTRUCTIONS, PICK_SCHEMA);
+      } catch (error) {
+        // The file itself was read; only the words need the model.
+        throw refusal(error?.code === 'resource-exhausted' ? 'resource-exhausted' : 'unavailable', 'assistant-note',
+          'Little can’t use your words right now. Send the file without them to read all of it.');
+      }
       const wanted = new Set(Array.isArray(picked?.rows) ? picked.rows : []);
       const kept = rows.filter((_row, index) => wanted.has(index));
       if (kept.length < rows.length) {
@@ -650,13 +683,16 @@ function createPlannerAssistant({ db, createSheets, ai, fetchSheet = globalThis.
       // None for the month on screen: use the file's own month.
       if (counts.size && !counts.has(month)) [target] = Array.from(counts).sort((a, b) => b[1] - a[1])[0];
     }
-    if (rows.length > MAX_DUTY_ROWS) {
+    const tooMany = () => {
       throw refusal('invalid-argument', 'too-many-rows', 'Import up to ' + MAX_DUTY_ROWS + ' assignments at a time. Send one month or one department.');
-    }
+    };
+    if (!linked && rows.length > MAX_DUTY_ROWS) tooMany();
     const targetServices = target === month ? allServices : await monthServices(db, target);
     const matched = matchRows(rows, target === month ? services : targetServices.filter(service => isCalendarDate(service.date) && !hasStarted(service, timestamp)),
       allowed, nameMapNow, target, targetServices, { replace: changes });
-    return { ...matched, ...(target === month ? {} : { month: target }), ...(linked ? {} : { documentType, documentNote, items }) };
+    // The app's own Sheet holds the whole month, most of it already in place.
+    if (matched.rows.length > MAX_DUTY_ROWS) tooMany();
+    return { ...matched, ...(target === month ? {} : { month: target }), ...(linked ? (documentNote ? { documentNote } : {}) : { documentType, documentNote, items }) };
   };
 }
 
