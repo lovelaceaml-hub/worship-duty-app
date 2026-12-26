@@ -115,6 +115,8 @@ export function dutyState(service, duty, context) {
   // The leader's own duty is marked, as everywhere in the app.
   if (shown && shown === ui.me) state.classes.push('is-mine');
   if (proposal) state.classes.push('is-proposed');
+  // An import may change a filled duty: who has it now shows under the new name.
+  state.replaces = proposal && holder && holder !== proposal.memberName ? holder : '';
   if (state.saving) say('Saving…', 'quiet', 'is-busy');
   const skipped = upcoming && ui.plan.skipped[key];
   if (skipped && !proposal && !state.saving) say('Not saved: ' + reasonNote(skipped.reason), 'danger', 'is-skipped');
@@ -135,6 +137,10 @@ export function dutyState(service, duty, context) {
     const unfilled = upcoming && ui.plan.unfilled[key];
     if (unfilled) say(UNFILLED_REASONS[unfilled][0], 'warn', 'is-unfilled');
     state.classes.push(upcoming && state.usual ? 'is-empty' : 'is-unusual');
+  }
+  if (state.replaces) {
+    state.note = ['Now ' + nameOf(state.replaces), state.note].filter(Boolean).join(' · ');
+    state.tone = state.tone || 'calm';
   }
   return state;
 }

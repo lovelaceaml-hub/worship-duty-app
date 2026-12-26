@@ -1,0 +1,263 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { startServer, launch, openPage, unlock, signIn, openAssistant, NOW } from './harness.mjs';
+
+/* A file or link that updates the schedule, from Little to the saved month
+   (Anthony, 2026-12-26). The page talks to the real server code
+   (functions/planner-assistant.js) over the page's own made-up data; only the
+   model's reading and the web are stand-ins. */
+const require = createRequire(import.meta.url);
+const { createPlannerAssistant } = require('../../functions/planner-assistant.js');
+const { memoryDb } = require('../../functions/test/memory-db.js');
+const DUO = { width: 466, height: 678 };
+const MORNING = '2026-07-18_morning', AFTERNOON = '2026-07-18_afternoon', AUGUST = '2026-08-01_morning';
+const csv = lines => ({ name: 'schedule.csv', mimeType: 'text/csv', buffer: Buffer.from(lines.join('\n')) });
+
+async function open(t, { ai, readLink, viewport = DUO, member = 'S. Grace', patch = {} } = {}) {
+  const server = await startServer('.');
+  t.after(server.stop);
+  const browser = await launch();
+  t.after(() => browser.close());
+  const { page, errors } = await openPage(browser, server.url, { viewport, fixture: { patch: {
+    ['schedule/' + MORNING]: { assignments: { 'Usher Door': 'S. Naomi', 'Usher Front': 'S. Leah' } },
+    ['schedule/' + AFTERNOON]: { assignments: { 'Usher Door': 'S. Esther' } },
+    ['schedule/' + AUGUST]: { assignments: { 'Usher Door': 'S. Naomi' } },
+    ...patch
+  } } });
+  const calls = [];
+  await page.exposeFunction('__server', async (payload, docs) => {
+    calls.push(payload);
+    const run = createPlannerAssistant({ db: memoryDb(docs, { live: true }), now: () => Date.parse(NOW), readLink,
+      ai: ai || (() => { throw new Error('no model call expected'); }), fetchSongs: async () => { throw new Error('no network'); } });
+    try {
+      return { data: await run({ auth: { uid: 'member:' + member, memberName: member }, data: payload }) };
+    } catch (error) {
+      return { error: { code: error.code, message: error.message, details: error.details } };
+    }
+  });
+  await unlock(page);
+  await signIn(page, member);
+  await page.evaluate(async () => {
+    const { fb } = await import('/app/firebase.js');
+    const callable = fb.callable;
+    fb.callable = name => name !== 'plannerAssistant' ? callable(name) : async payload => {
+      if (payload.kind === 'history') return { data: { kind: 'history', turns: [] } };
+      const docs = Object.fromEntries(['app/', 'schedule/'].flatMap(prefix => window.__fake.paths(prefix)).map(path => [path, window.__fake.get(path)]));
+      const answer = await window.__server(payload, docs);
+      if (answer.error) throw Object.assign(new Error(answer.error.message), answer.error);
+      return answer;
+    };
+  });
+  await openAssistant(page);
+  const dialog = page.getByRole('dialog', { name: 'Little Assistant' });
+  return {
+    page, dialog, errors, calls,
+    box: dialog.getByRole('textbox', { name: 'Ask Little Assistant' }),
+    attach: file => dialog.locator('#assistant-file').setInputFiles(file),
+    review: () => dialog.getByRole('button', { name: 'Review in month plan' }),
+    held: id => page.evaluate(path => window.__fake.get(path).assignments, 'schedule/' + id)
+  };
+}
+
+test('changes to filled duties show old and new names, wait for a tick and Save, and Undo puts them back', async t => {
+  const { page, dialog, errors, attach, review, held } = await open(t);
+  await attach(csv(['Date,Service,Usher Door,Usher Front,Usher Back', '7/18/2026,Morning,S. Esther,,S. Naomi', '7/18/2026,Afternoon,S. Leah,S. Petra,']));
+  const changes = dialog.locator('.assistant-changes');
+  await changes.waitFor();
+  assert.match(await dialog.locator('.assistant-matches').innerText(), /2 changes to filled duties/);
+  assert.deepEqual((await changes.locator('.assistant-swap').allInnerTexts()).map(text => text.split(/\s*\n\s*/).filter(Boolean)),
+    [['Now', 'S. Naomi', 'New', 'S. Esther'], ['Now', 'S. Esther', 'New', 'S. Leah']]);
+  await dialog.getByText(/Name did not match one roster member/).first().waitFor();
+  const boxes = changes.getByRole('checkbox');
+  assert.deepEqual([await boxes.nth(0).isChecked(), await boxes.nth(1).isChecked()], [false, false], 'nothing is chosen for the leader');
+
+  // S. Naomi can only take the empty Usher Back once Usher Door is given away.
+  assert.equal(await changes.locator('h4').count(), 1);
+  await review().click();
+  await dialog.locator('.assistant-error').getByText(/S\. Naomi still has another duty/).waitFor();
+  await boxes.nth(0).check();
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT.replace('.png', '-duo.png') });
+  await review().click();
+  await dialog.waitFor({ state: 'hidden' });
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT.replace('.png', '-plan.png') });
+  const before = await held(MORNING);
+  assert.deepEqual(before, { 'Usher Door': 'S. Naomi', 'Usher Front': 'S. Leah' }, 'nothing is saved before Save');
+  await page.locator('.plan-actions').getByText('1 filled duty changes hands.', { exact: false }).waitFor();
+  await page.getByText('Now S. Naomi').first().waitFor();
+
+  await page.locator('[data-act="plan-save"]').click();
+  await page.locator('.plan-actions').getByText('2 duties saved from the file.').waitFor();
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT.replace('.png', '-saved.png') });
+  assert.deepEqual(await held(MORNING), { 'Usher Door': 'S. Esther', 'Usher Front': 'S. Leah', 'Usher Back': 'S. Naomi' }, 'a blank in the file clears nothing');
+  assert.deepEqual(await held(AFTERNOON), { 'Usher Door': 'S. Esther' }, 'a change that was not ticked is not made');
+
+  await page.locator('[data-act="plan-saved-undo"]').click();
+  await page.getByText('Undone. 2 duties are as before.').waitFor();
+  const back = await held(MORNING);
+  assert.deepEqual([back['Usher Door'], back['Usher Front'], back['Usher Back'] || ''], ['S. Naomi', 'S. Leah', '']);
+  assert.equal(await page.locator('.plan-actions').count(), 0);
+  assert.deepEqual(errors, []);
+});
+
+test('an empty duty that needs an unticked change is left out and named; the rest go on', async t => {
+  const { page, errors, attach, review } = await open(t);
+  await attach(csv(['Date,Service,Usher Door,Usher Front,Usher Back', '7/18/2026,Morning,S. Esther,,S. Naomi', '7/18/2026,Afternoon,,S. Leah,']));
+  await review().click();
+  await page.getByText(/Left out: Usher Back on .* \(S\. Naomi still has another duty\)/).first().waitFor();
+  assert.equal(await page.evaluate(async () => (await import('/app/services/planner.js')).proposalCount()), 1);
+  assert.deepEqual(errors, []);
+});
+
+test('two people can trade duties, and Undo trades them back', async t => {
+  const { page, dialog, errors, attach, review, held } = await open(t);
+  await attach(csv(['Date,Service,Usher Door,Usher Front', '7/18/2026,Morning,S. Leah,S. Naomi']));
+  await dialog.getByRole('button', { name: 'Choose all' }).click();
+  assert.equal(await dialog.getByRole('button', { name: 'Clear all' }).count(), 1);
+  await review().click();
+  await page.locator('[data-act="plan-save"]').click();
+  await page.locator('.plan-actions').getByText('2 duties saved from the file.').waitFor();
+  assert.deepEqual(await held(MORNING), { 'Usher Door': 'S. Leah', 'Usher Front': 'S. Naomi' });
+  await page.locator('[data-act="plan-saved-undo"]').click();
+  await page.getByText('Undone. 2 duties are as before.').waitFor();
+  assert.deepEqual(await held(MORNING), { 'Usher Door': 'S. Naomi', 'Usher Front': 'S. Leah' });
+  assert.deepEqual(errors, []);
+});
+
+test('a trade between two departments is left for the administrator to do by hand', async t => {
+  const { dialog, errors, attach } = await open(t, { member: 'B. Adam', patch: {
+    ['schedule/' + MORNING]: { assignments: { Presider: 'E. Joseph', 'Media Booth #1': 'B. Caleb' } },
+    'departments/Media/members/member:B. Caleb': { uid: 'member:B. Caleb', memberUid: 'member:B. Caleb', department: 'Media', departmentId: 'Media', memberName: 'B. Caleb', role: 'member', status: 'active', eligibleDuties: ['Media Booth #1'], schedulable: true, revision: 1,
+      availability: { recurring: { 'early-morning': 'available', morning: 'available', afternoon: 'available', evening: 'available', commemoration: 'available' }, exceptions: {} } }
+  } });
+  await attach(csv(['Date,Service,Presider,Media Booth #1', '7/18/2026,Morning,B. Caleb,E. Joseph']));
+  await dialog.locator('p.assistant-skips').getByText(/Trades places with another department\. Change it by hand · 2/).waitFor();
+  assert.equal(await dialog.locator('.assistant-changes').count(), 0);
+  assert.deepEqual(errors, []);
+});
+
+/* Runs `before(call number)` ahead of each save, or loses its answer. */
+const watchSaves = page => page.evaluate(async () => {
+  const { fb } = await import('/app/firebase.js');
+  const callable = fb.callable;
+  let count = 0;
+  fb.callable = name => name !== 'saveDepartmentAssignments' ? callable(name) : async payload => {
+    const plan = window.__saves?.[count++] || {};
+    if (plan.put) await fb.setDoc(fb.doc(fb.db, ...plan.put.path.split('/')), { assignments: plan.put.assignments }, { merge: true });
+    if (plan.offline) throw new Error('offline');
+    const answer = await callable(name)(payload);
+    if (plan.lost) throw new Error('offline');
+    return answer;
+  };
+});
+
+test('a trade the server refuses half way puts both people back and says why', async t => {
+  const { page, dialog, errors, attach, review, held } = await open(t);
+  await watchSaves(page);
+  await page.evaluate(path => { window.__saves = [{}, { put: { path, assignments: { Interpreter: 'S. Naomi', Presider: 'S. Naomi' } } }]; }, 'schedule/' + MORNING);
+  await attach(csv(['Date,Service,Usher Door,Usher Front', '7/18/2026,Morning,S. Leah,S. Naomi']));
+  await dialog.getByRole('button', { name: 'Choose all' }).click();
+  await review().click();
+  await page.locator('[data-act="plan-save"]').click();
+  await page.getByText(/Nothing was saved|Saved 1 of 2|now empty/).first().waitFor();
+  const after = await held(MORNING);
+  const text = await page.locator('body').innerText();
+  for (const duty of ['Usher Door', 'Usher Front']) assert.ok(after[duty] || text.includes(duty + ' on Sat, Jul 18 Morning (now empty'), duty + ' is never emptied without a word: ' + JSON.stringify(after));
+  assert.deepEqual(errors, []);
+});
+
+test('Undo covers every Save of one import, also when an answer was lost', async t => {
+  const { page, dialog, errors, attach, review, held } = await open(t);
+  await watchSaves(page);
+  await page.evaluate(() => { window.__saves = [{ lost: true }]; });
+  await attach(csv(['Date,Service,Usher Door', '7/18/2026,Morning,S. Esther']));
+  await dialog.locator('.assistant-changes').getByRole('checkbox').check();
+  await review().click();
+  await page.locator('[data-act="plan-save"]').click();
+  await page.getByText(/press Save to try again/).waitFor();
+  assert.equal((await held(MORNING))['Usher Door'], 'S. Esther', 'the server had saved it');
+  await page.locator('[data-act="plan-save"]').click();
+  await page.locator('.plan-actions').getByText('1 duty saved from the file.').waitFor();
+  await page.locator('[data-act="plan-saved-undo"]').click();
+  await page.getByText('Undone. 1 duty is as before.').waitFor();
+  assert.equal((await held(MORNING))['Usher Door'], 'S. Naomi');
+  assert.deepEqual(errors, []);
+});
+
+test('someone else’s later change is never written over, by Save or by Undo', async t => {
+  const { page, dialog, errors, attach, review, held } = await open(t);
+  const change = name => page.evaluate(async ([path, name]) => {
+    const { fb } = await import('/app/firebase.js');
+    await fb.setDoc(fb.doc(fb.db, ...path.split('/')), { assignments: { 'Usher Door': name } }, { merge: true });
+  }, ['schedule/' + MORNING, name]);
+  await attach(csv(['Date,Service,Usher Door', '7/18/2026,Morning,S. Esther']));
+  await dialog.locator('.assistant-changes').getByRole('checkbox').check();
+  await review().click();
+  await page.locator('[data-act="plan-save"]').waitFor();
+  await change('S. Grace');
+  await page.locator('[data-act="plan-save"]').click();
+  await page.getByText(/Nothing was saved\..*someone else changed it first/).waitFor();
+  assert.equal((await held(MORNING))['Usher Door'], 'S. Grace');
+  assert.deepEqual(errors, []);
+});
+
+test('a PDF for another month opens that month, with the typed words and what could not be read', async t => {
+  const { page, dialog, errors, calls, box, attach, review, held } = await open(t, { ai: async () => ({
+    documentType: 'duties', documentNote: 'The bottom row is too blurry to read.', sourceMonth: '2026-08', items: [], rows: [
+      { date: '8/1', service: 'Morning', duty: 'Usher Front', memberName: 'S. Leah' },
+      { date: '8/1', service: 'Morning', duty: 'Usher Back', memberName: '' }] }) });
+  await box.fill('Please add August');
+  await attach({ name: 'August.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 made up') });
+  await dialog.getByText('Please add August · August.pdf').locator('visible=true').first().waitFor();
+  await dialog.getByText('This schedule is for August 2026', { exact: false }).waitFor();
+  await dialog.getByText('The bottom row is too blurry to read.').waitFor();
+  await dialog.locator('p.assistant-skips').getByText(/Could not read the member name/).waitFor();
+  assert.deepEqual([calls.at(-1).kind, calls.at(-1).note, calls.at(-1).month], ['pdf', 'Please add August', '2026-07']);
+  await review().click();
+  await page.locator('[data-act="plan-save"]').click();
+  await page.locator('.plan-actions').getByText('1 duty saved from the file.').waitFor();
+  assert.deepEqual(await held(AUGUST), { 'Usher Door': 'S. Naomi', 'Usher Front': 'S. Leah' });
+  assert.deepEqual(errors, []);
+});
+
+test('a link is opened and read like an attached file, a private one says so, and other links stay questions', async t => {
+  const refusal = Object.assign(new Error('That Google file is private, so Little can’t open it.'), { code: 'failed-precondition', details: { reason: 'link-private' } });
+  const opened = [];
+  const { dialog, errors, calls, box, review } = await open(t, {
+    ai: async parts => /leaderRequest/.test(parts[0].table || '') ? { rows: [0] } : { answer: 'Made-up answer.', action: 'answer', songIds: [] },
+    readLink: async url => {
+      opened.push(url);
+      if (url.includes('drive.google.com')) throw refusal;
+      return { name: 'July.csv', mimeType: 'text/csv', data: Buffer.from('Date,Service,Usher Back\n7/18/2026,Morning,S. Esther\n7/18/2026,Afternoon,S. Leah').toString('base64') };
+    } });
+  await box.fill('Use the morning only: https://files.example.com/July.csv.');
+  await box.press('Enter');
+  await review().waitFor();
+  assert.deepEqual(opened, ['https://files.example.com/July.csv']);
+  assert.deepEqual([calls.at(-1).kind, calls.at(-1).note], ['table', 'Use the morning only:']);
+  await dialog.getByText('Use the morning only: · July.csv').locator('visible=true').first().waitFor();
+  await dialog.getByText('From your message, Little used 1 of 2 rows.').waitFor();
+  assert.equal(await dialog.locator('.assistant-matches').innerText(), '1 assignment ready');
+  const link = 'https://drive.google.com/file/d/MadeUpFile_1234567890/view?usp=sharing';
+  await box.fill(link);
+  await box.press('Enter');
+  await dialog.locator('.assistant-error').getByText(/That Google file is private/).waitFor();
+  assert.equal(await box.inputValue(), link, 'the message stays to be fixed');
+  await box.fill('Why does https://example.com/help look odd?');
+  await box.press('Enter');
+  await dialog.getByText('Made-up answer.').waitFor();
+  assert.equal(calls.at(-1).kind, 'question');
+  assert.deepEqual(errors, []);
+});
+
+test('on a small phone the names stay readable and nothing runs off the side', async t => {
+  const { page, dialog, errors, attach } = await open(t, { viewport: { width: 320, height: 640 } });
+  await attach(csv(['Date,Service,Usher Door,Usher Front', '7/18/2026,Morning,S. Leah,S. Naomi']));
+  await dialog.locator('.assistant-changes').waitFor();
+  const wide = await dialog.evaluate(sheet => Array.from(sheet.querySelectorAll('.assistant-changes *')).filter(el => el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).display !== 'inline').length);
+  assert.equal(wide, 0);
+  for (const label of await dialog.locator('.assistant-changes label').all()) assert.ok((await label.boundingBox()).height >= 44);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
+  assert.deepEqual(errors, []);
+});

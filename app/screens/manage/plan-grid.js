@@ -69,7 +69,7 @@ function serviceHeading(service, context, { filled = false } = {}) {
 
 /* What a row's status says, with the color of its dot. */
 function statusOf(state) {
-  if (state.proposal) return ['Proposed', 'is-proposed'];
+  if (state.proposal) return [state.replaces ? 'Change' : 'Proposed', 'is-proposed'];
   if (state.saving) return ['Saving…', 'is-busy'];
   if (state.asked) return ['Asked off', 'is-asked'];
   if (state.classes.includes('is-flagged')) return [state.tone === 'warn' ? 'Can no longer make it' : 'Needs a look', state.tone === 'warn' ? 'is-asked' : 'is-look'];
