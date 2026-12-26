@@ -20,6 +20,7 @@ Compared with the saved settings on December 23: 5,504 role checks and 52,556 na
 
 App files only, so it fits the December 27 Hosting-only release. No setting, server or rules change.
 
+- **On an iPhone the menu closed before the picker opened.** Safari moves focus to the sheet when Camera, Photos or Files is pressed, and the app took that as leaving the menu. Found by tapping through in the iPhone Duo simulator; this is most likely what the owner met.
 - **A chosen photo could vanish without a word.** If the leader had typed something and the chat redrew while the phone's photo picker was open (the earlier chat arriving is enough), the redraw removed the file input and the photo never arrived. The question box is no longer redrawn for text it already shows.
 - **Phone photos were refused.** Over 4 MB, or HEIC, was turned away. The phone now makes a smaller JPEG first (`app/services/photo.js`). The original stays on the phone.
 - **Files greyed out PDFs and other files with no reason.** Any file can now be chosen, and Little says which kinds it reads.

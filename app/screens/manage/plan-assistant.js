@@ -222,9 +222,9 @@ export function openPlanAssistant() {
     if (state?.topics && event.target.closest('.assistant-topics [data-act]:not([data-act="assistant-topics"])')) setTopics(false);
     if (!event.target.closest('.assistant-attachments, .assistant-add')) setAttachments(false);
   };
-  sheet.onfocusout = event => {
-    if (event.relatedTarget && !event.relatedTarget.closest('.assistant-attachments, .assistant-add')) setAttachments(false);
-  };
+  // No focusout handler here: pressing Camera, Photos or Files in Safari moves
+  // focus to the sheet, and closing the menu for that lost the tap, so no
+  // picker opened. (Chrome has no onfocusout property, so it never ran there.)
   sheet.onkeydown = event => {
     if (event.key === 'Escape' && state?.topics) {
       event.preventDefault();
