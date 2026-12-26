@@ -66,6 +66,8 @@ test('dates in words are read, and a year is only guessed for the coming months'
   assert.equal(calendarDate('Junk 3', '2027-06'), '');
   assert.equal(monthWithoutYear('1/2', '2026-12-26'), '2027-01');
   assert.equal(monthWithoutYear('12/5', '2026-12-26'), '2026-12');
+  assert.equal(monthWithoutYear('12/26', '2027-01-02'), '2026-12', 'early in January, late December just passed');
+  assert.equal(monthWithoutYear('1/9', '2027-01-02'), '2027-01');
   assert.equal(monthWithoutYear('1/2/2026', '2026-12-26'), '');
   assert.equal(monthWithoutYear('someday', '2026-12-26'), '');
 });
