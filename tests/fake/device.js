@@ -22,7 +22,9 @@ until(() => fb.callable).then(() => {
 });
 const fire = (el, type) => el.dispatchEvent(new Event(type, { bubbles: true }));
 async function signIn() {
-  (await until(() => $('#site-passcode'))).value = '2468'; $('form[data-act="site-unlock"] button').click();
+  await until(() => $('#site-passcode') || $('#sign-in-member') || !$('nav.tabs').hidden);
+  if (!$('#site-passcode') && !$('#sign-in-member')) return;
+  if ($('#site-passcode')) { $('#site-passcode').value = '2468'; $('form[data-act="site-unlock"] button').click(); }
   const who = await until(() => $('#sign-in-member')); who.value = [...who.options].find(o => o.textContent.includes('S. Grace')).value; fire(who, 'change');
   $('#sign-in-pin').value = '1234'; $('form[data-act="sign-in"] button').click();
   await until(() => !$('nav.tabs').hidden); await wait(500);
