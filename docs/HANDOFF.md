@@ -35,6 +35,14 @@ The owner asked to give Little a photo, PDF, spreadsheet, CSV or link and have i
 - **Cancelling the camera or file chooser** no longer closes Little.
 - **Not proven yet:** the first real photo, PDF and link read by a signed-in leader. Before release nobody could test the model reading a real photo or PDF, because the function answers only the live site. Tests stand in for the model and run the rest of the real server code: `tests/browser/assistant-files.test.mjs`, `functions/test/planner-files.test.js`, `functions/test/link-file.test.js`.
 
+## January 1, 2027 Little looks things up (not released)
+
+A leader asked Little who could replace them on Saturday and it could not say: it was given only the open month's schedule. Now it looks up what a question needs, within what the member may see, and a leader can choose a suggested name and review it in the month plan. How it works: [README, Planning a month](../README.md#planning-a-month). Also new: days off and taking back a request, each after Yes; "When am I serving?" looks past the open month.
+
+Release the function `plannerAssistant` first, then Hosting. No rules, no data change, no other function. An app page still open from before works with the new function, and the new page works with the old function. Undo: roll back Hosting to the release before, then release the function from the earlier commit.
+
+Tested with made-up people and a stand-in for the model. Not proven yet: the real model choosing its lookups, which can only be tried on the live site, and its real cost per question (the "assistant usage" log lines show it).
+
 ## January 1, 2027 choir song lists in Little (live)
 
 The owner's first real photo was a month's choir song list. Little read all 20 rows but offered only a check against the song list: nothing in the app could put a song into its service, and a follow-up question was not told about the file. Now a list with one song for each service is matched to the schedule, saved from Little and undone there ([README](../README.md#planning-a-month)). No rules and no data change. Administrators, song editors and the service's own Presider can save these songs; only administrators and department leaders can attach a file. Not proven yet: the model reading that photo with the new instructions, and real phones (an Android emulator and Safari's engine passed).

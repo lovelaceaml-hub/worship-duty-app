@@ -283,7 +283,9 @@ const PLANNER_ASSISTANT_ORIGINS = Object.freeze([
 ]);
 const handlePlannerAssistant = createPlannerAssistant({
   db, createSheets,
-  ai: createPlannerOpenAi({ getKey: () => WORSHIP_DUTY_OPENAI_API_KEY.value() })
+  log: entry => logger.warn('assistant lookup failed', entry),
+  // Token counts and lookup names only: never a question, an answer or a name.
+  ai: createPlannerOpenAi({ getKey: () => WORSHIP_DUTY_OPENAI_API_KEY.value(), log: entry => logger.info('assistant usage', entry) })
 });
 exports.plannerAssistant = callable('member', request => {
   if (!PLANNER_ASSISTANT_ORIGINS.includes(request.rawRequest?.headers?.origin)) {

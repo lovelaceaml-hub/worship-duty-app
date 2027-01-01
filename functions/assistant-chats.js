@@ -14,9 +14,11 @@ const DAY = 86_400_000;
 
 const turns = (db, uid) => db.collection('assistantChats').doc(uid).collection('turns');
 
-async function saveTurn(db, uid, { at, question = '', answer = '', kind = 'answer' }) {
+/* `names`: the members named in the turn, so the next question can send it
+   with codes in their place. */
+async function saveTurn(db, uid, { at, question = '', answer = '', kind = 'answer', names = [] }) {
   const id = String(at).padStart(15, '0') + '-' + Math.random().toString(36).slice(2, 8);
-  await turns(db, uid).doc(id).set({ at, question: String(question).slice(0, 500), answer: String(answer).slice(0, 2400), kind });
+  await turns(db, uid).doc(id).set({ at, question: String(question).slice(0, 500), answer: String(answer).slice(0, 2400), kind, ...(names.length ? { names } : {}) });
 }
 
 async function recentTurns(db, uid, timestamp, limit = MAX_RECENT) {

@@ -314,6 +314,25 @@ per department) is never proposed in that department, is left out of short
 suggestion lists and comes last in full ones; a leader still gives them a duty
 by hand.
 
+**Little's lookups.** For a question, the model is given the open month and
+can look up the rest before it answers: services on any date, one member's
+record, totals, who can take a duty, open duties, department members and
+availability, requests, and songs (`functions/assistant-lookups.js`). Each
+lookup decides from the signed-in member's role what it returns, never from
+the question: leaders get their departments, administrators all, everyone
+else the schedule and their own records. A member asking who can take their
+duty gets names only while **Swaps** is on; otherwise Little offers a change
+request. Who can take a duty follows the order of Manage's own suggestions,
+which `app/lib/workload.js` holds: change both together. Members go to
+the model as codes (`functions/assistant-people.js`); what someone types is
+free text, so a misspelled name, a last name alone or a name that is not on the
+member list stays as typed. Notes on requests are never looked up. A question makes at most 5 model calls and 12 lookups
+(`functions/planner-openai.js`); the function log line "assistant usage" has
+the token counts and lookup names, without the question, the answer or names.
+For a leader the answer lists up to five people with **Choose**, which opens
+the name in the month plan; Save is still the leader's. Little also prepares a
+member's own days off and takes back their waiting request, each after Yes.
+
 **From a file or link.** In Little, a leader adds a photo, PDF (4 MB, 20
 pages), Excel or CSV file with the + button, or pastes a link: a Google Sheet,
 Doc or Drive file that anyone with the link can open, or a direct link to a
