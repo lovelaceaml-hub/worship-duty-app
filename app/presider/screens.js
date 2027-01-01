@@ -1,5 +1,6 @@
 /* The planner's sections. */
 import { lyricMatch } from './lyrics.js';
+import { numberKey, textKey } from './song-import-match.js';
 import { html, plural, raw } from '../html.js';
 import { data, nameOf } from '../store.js';
 import { draftOnly } from '../preview.js';
@@ -134,12 +135,14 @@ function stepOf(setlist) {
   return chosen || (confirmed ? 'share' : 'pick');
 }
 
-/* The song a choir line names, such as "#311 I Repent of My Sin" or
-   "286 When the ...": the number at its start, matched to the song list. */
+/* The song a choir line names, such as "#311 I Repent of My Sin",
+   "68 Father ..." or "App 33 ...": the number at its start, matched to the
+   song list. A line with another title keeps its own words. */
 function choirSongOf(text) {
-  const match = /^#?\s*(\S+)\s/.exec(String(text || '').trim() + ' ');
-  if (!match) return null;
-  return planner.songs.find(song => songNumber(song) === match[1] || song.number === match[1]) || null;
+  const match = /^#?\s*((?:appx?\.?\s*|a)?\d+)(?:\s+(.*))?$/i.exec(String(text || '').trim());
+  const wanted = match && numberKey(match[1]);
+  const song = wanted && planner.songs.find(item => numberKey(item.number || item.id) === wanted);
+  return song && (!match[2] || textKey(song.title).startsWith(textKey(match[2]).slice(0, 8))) ? song : null;
 }
 
 /* One Glory, Thanks or Choir slot, laid out like the Preparation songs
