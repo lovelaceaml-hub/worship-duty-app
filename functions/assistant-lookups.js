@@ -21,7 +21,7 @@
 const authz = require('./department-auth.js');
 const permissions = require('./permissions.js');
 const { PRAYER_DUTIES, USHER_DUTIES } = require('./permissions-data.js');
-const { whyNot } = require('./swaps.js');
+const { swapOptions, whyNot } = require('./swaps.js');
 const { canonicalAssignments, dutyName } = require('./names.js');
 const { switchOn } = require('./app-docs.js');
 const { addDays, hasStarted, isCalendarDate, startClock } = require('./time.js');
@@ -336,16 +336,22 @@ function createLookups({ db, actor, config, settings, people, visible, now, toda
           : 'Who can take this duty is only shown to the ' + department + ' leaders.' });
         continue;
       }
-      if (!leads && !(await ownProfiles()).some(profile => profile.departmentId === department)) {
-        out.push({ ...slot, notAllowed: 'This member is not in the ' + department + ' department. Offer to send its leader a change request.' });
+      // A member who does not lead sees what Swap in My Duty offers, by its own rule, and nothing more about anyone.
+      if (!leads) {
+        const mine = (await ownProfiles()).find(profile => profile.departmentId === department);
+        if (!mine) {
+          out.push({ ...slot, notAllowed: 'This member is not in the ' + department + ' department. Offer to send its leader a change request.' });
+          continue;
+        }
+        const partners = swapOptions({ departmentId: department, requester: { ...mine, memberName: me }, service: { id: service.id, data: service }, duty: item.duty,
+          profiles: await roster(department), services: coming.map(other => ({ id: other.id, data: other })), okPairs, canonical, at: now });
+        const trades = partners.filter(partner => !partner.oneWay).map(partner => token(partner.memberName) + ' · for ' +
+          partner.returns.slice(0, 3).map(back => dutyName(back.duty) + ' on ' + back.date + ' ' + back.service).join(' or '));
+        out.push({ ...slot, canTakeIt: Array.from(new Set(partners.filter(partner => partner.oneWay).map(partner => token(partner.memberName)))),
+          ...(trades.length ? { onlyByTradingDuties: trades } : {}), next: 'The member can offer the duty, or a trade, with Swap in My Duty.' });
         continue;
       }
       const { free, left } = await candidates(service, item.duty, department);
-      // A member who does not lead sees the names Swap would offer, and nothing about them.
-      if (!leads) {
-        out.push({ ...slot, canTakeIt: free.map(person => person.name).sort((a, b) => a.localeCompare(b)).map(token), next: 'The member can offer the duty with Swap in My Duty.' });
-        continue;
-      }
       const words = candidate => [candidate.busy + ' duties in the last 8 weeks and coming up', candidate.last ? 'last served ' + candidate.last : 'has not served in a year',
         candidate.here.length ? 'also ' + candidate.here.map(dutyName).join(' and ') + ' in this service' : '',
         candidate.sameDay.length ? 'also serves that day: ' + candidate.sameDay.map(other => other.service.service + ' ' + dutyName(other.duty)).join(', ') : '',
