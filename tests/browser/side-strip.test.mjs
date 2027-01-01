@@ -121,3 +121,41 @@ test('with the phone\'s text at twice the size nothing leaves the column or the 
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), name);
   }
 });
+
+test('the column stays put while the page scrolls, with motion on', { skip }, async t => {
+  const page = await member(t);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const parts = ['.menu-button', '.header-tasks', 'nav.tabs', '.assistant-launch'];
+  for (const name of ['my', 'schedule', 'manage']) {
+    await tab(page, name);
+    await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(500);
+    const top = {}; for (const part of parts) top[part] = await box(page, part);
+    await page.evaluate(() => scrollTo(0, 9999)); await page.waitForTimeout(500);
+    assert.ok(await page.evaluate(() => scrollY > 40), name + ' scrolls');
+    for (const part of parts) {
+      const now = await box(page, part);
+      assert.ok(Math.abs(now.x - top[part].x) < 5 && Math.abs(now.y - top[part].y) < 5, name + ' ' + part + JSON.stringify([top[part], now]));
+    }
+  }
+  await manageDepartment(page, 'Lobby');
+  await page.evaluate(() => scrollTo(0, 9999)); await page.waitForTimeout(500);
+  await inColumn(page, ['.manage-back', '.header-tasks', 'nav.tabs', '.assistant-launch'], 'Month plan, scrolled');
+});
+
+test('the keyboard hides the tabs, and "Saved" shows on a scrolled page', { skip }, async t => {
+  const page = await member(t);
+  await tab(page, 'my');
+  await page.evaluate(() => { document.documentElement.dataset.keyboard = 'open'; });
+  assert.equal(await page.locator('nav.tabs').isVisible(), false);
+  await page.evaluate(() => { delete document.documentElement.dataset.keyboard; });
+  assert.equal(await page.locator('nav.tabs').isVisible(), true);
+  // The keyboard order is the order on the screen.
+  const order = await page.evaluate(() => [...document.querySelectorAll('.header-tools > *')].map(el => el.dataset.slot));
+  assert.equal(order[0], 'header-tasks');
+  await tab(page, 'manage'); await manageDepartment(page, 'Lobby');
+  await page.locator('#view .plan-toggle').first().click();
+  await page.locator('[data-act="plan-clear"]').first().click();
+  await page.locator('.save-marker.is-floating').waitFor();
+  const saved = await box(page, '.save-marker');
+  assert.ok(saved.y >= 0 && saved.y + saved.height <= CLOSED.height && saved.x + saved.width <= CLOSED.width - STRIP, JSON.stringify(saved));
+});

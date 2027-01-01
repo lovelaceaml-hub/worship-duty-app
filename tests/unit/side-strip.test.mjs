@@ -9,6 +9,7 @@ test('only an upright, closed Duo with a right inset gets the side strip', () =>
   assert.equal(at(466, 678, 69), 69, 'it follows the phone\'s own number');
   assert.equal(at(466, 678), 0, 'no inset, normal bars');
   assert.equal(at(382, 600, 84), 0, 'a page the browser already narrowed');
+  assert.equal(at(466, 610, 84), 0, 'too short for the whole column');
   assert.equal(at(678, 466, 84), 0, 'closed, sideways');
   assert.equal(at(669, 951), 0, 'open, upright');
   assert.equal(at(669, 951, 84), 0);

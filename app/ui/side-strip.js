@@ -9,7 +9,8 @@
    upright window of the closed Duo's size with an inset on the right alone
    has one: a phone held sideways has wide insets too, and so may an open Duo. */
 export function stripWidth({ width, height, left, right }) {
-  const closed = width >= 430 && width <= 500 && height >= 600 && height > width;
+  // Under 650 the controls would not fit under each other.
+  const closed = width >= 430 && width <= 500 && height >= 650 && height > width;
   return closed && right >= 56 && right <= 120 && left < 20 ? Math.round(right) : 0;
 }
 
@@ -30,6 +31,9 @@ export function watchSideStrip() {
     current = next;
     root.toggleAttribute('data-strip', next > 0);
     if (next) root.style.setProperty('--strip-w', next + 'px'); else root.style.removeProperty('--strip-w');
+    // Tasks comes first in the column, for the eye and for the keyboard.
+    const tasks = document.querySelector('.header-tools [data-slot="header-tasks"]');
+    if (tasks) { if (next) tasks.parentElement.prepend(tasks); else tasks.parentElement.append(tasks); }
     window.dispatchEvent(new Event('side-strip'));
   }
   // Folding, opening and turning change the window or only the inset.

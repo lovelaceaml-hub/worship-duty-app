@@ -13,6 +13,7 @@
    While offline, nothing is sent: a write waits for the browser's 'online'
    event, the same signal the header's Offline status follows. */
 
+import { sideStrip } from '../ui/side-strip.js';
 import { memberSignal, onMemberChange } from '../store.js';
 
 const SHOWN_SAVED = 1600;
@@ -101,7 +102,8 @@ function marker() {
   }
   const sync = document.querySelector('.header [data-slot="sync"]');
   const title = sync && sync.parentElement;
-  const compact = state !== 'offline' && window.matchMedia('(max-width: 767px)').matches;
+  // In a side strip the title scrolls away, so the marker floats over the page.
+  const compact = state !== 'offline' && !sideStrip() && window.matchMedia('(max-width: 767px)').matches;
   const inHeader = compact && !!title && title.getBoundingClientRect().width > 0;
   const bar = compact && !inHeader && document.querySelector('#view .manage-bar-action');
   const toasts = document.getElementById('toasts');
