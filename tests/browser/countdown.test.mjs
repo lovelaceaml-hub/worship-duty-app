@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import { startServer, launch, openPage, unlock, signIn, tab } from './harness.mjs';
 
 /* Countdown pills (app/ui/countdown.js): the selected pill fills left to
-   right, then the next one is selected. Hover pauses it, a tap stops it for
-   good, and Reduce Motion draws no fill and never moves on by itself. The
-   tests shorten the 6s fill so they run quickly. Fake data only. */
+   right, then the next one is selected. A tap stops it for good, and Reduce
+   Motion draws no fill and never moves on by itself. The Presider's service
+   has no countdown: it changes only by a tap. The tests shorten the 6s fill so they run quickly. Fake data only. */
 let server, browser;
 before(async () => {
   server = await startServer('.');
@@ -34,47 +34,86 @@ async function open(fixture, motion) {
 
 const pagerText = page => page.locator('#song-root .guide-pager-text').innerText();
 
-test('the Presider pager fills its bar, moves on, pauses on hover and stops after a tap', async () => {
+test('the Presider’s service changes only by a tap, and the page stays where it was', async () => {
   const { context, page, errors } = await open(presiderFixture, 'no-preference');
+  await page.setViewportSize({ width: 382, height: 678 });
   await tab(page, 'songs');
   const pager = page.locator('#song-root .guide-pager .dp');
   await pager.waitFor();
-  // The screen entrance holds other animations for a moment.
   await page.waitForFunction(() => !document.getElementById('view').hasAttribute('data-enter'));
   assert.match(await pagerText(page), /^Service 1 of [2-9]$/);
-  assert.equal(await pager.getAttribute('data-countdown'), 'presider-guide');
-  const fill = await page.locator('.dp-bar .countdown-fill').evaluate(el => {
-    const style = getComputedStyle(el);
-    return { name: style.animationName, origin: style.transformOrigin.split(' ')[0], position: style.position };
+  assert.equal(await page.locator('#song-root [data-countdown], #song-root .countdown-fill').count(), 0);
+  // The fill is .9s here, so an automatic change would have come by now.
+  await page.waitForTimeout(2500);
+  assert.match(await pagerText(page), /^Service 1 of/, 'nothing changes by itself');
+
+  // A live update that drops this service, or adds an earlier one, keeps it too.
+  const title = await page.locator('#song-root .guide-date').innerText();
+  const moved = await page.evaluate(async () => {
+    const { data } = await import('/app/store.js');
+    const { draw } = await import('/app/presider/index.js');
+    const first = data.services.find(service => service.assignments.Presider === 'B. Adam' && service.date >= '2026-07-07');
+    first.assignments.Presider = '';
+    draw();
+    const text = document.querySelector('#song-root .guide-date').innerText;
+    first.assignments.Presider = 'B. Adam';
+    draw();
+    return text;
   });
-  assert.deepEqual(fill, { name: 'countdown-fill', origin: '0px', position: 'absolute' });
+  assert.equal(moved, title, 'the service on screen stays');
 
-  await page.waitForFunction(() => /^Service 2 of/.test(document.querySelector('#song-root .guide-pager-text')?.textContent || ''), null, { timeout: 5000 });
+  await page.waitForTimeout(100);
 
-  // Hovering the pager holds it where it is.
-  await pager.hover();
-  const held = await pagerText(page);
-  await page.waitForTimeout(1600);
-  assert.equal(await pagerText(page), held, 'paused while hovered');
-
-  // A tap on an arrow moves at once and stops the countdown for good.
-  await pager.locator('[data-step="-1"]').click();
-  await page.waitForFunction(() => /^Service 1 of/.test(document.querySelector('#song-root .guide-pager-text').textContent));
-  await page.mouse.move(0, 0);
-  assert.equal(await page.locator('#song-root .dp[data-countdown], #song-root .countdown-fill').count(), 0);
-  await page.waitForTimeout(1600);
-  assert.match(await pagerText(page), /^Service 1 of/, 'no autoplay after a tap');
+  // Every position the page shows while the service changes by hand.
+  await page.evaluate(() => window.scrollTo({ top: 150, behavior: 'instant' }));
+  const seen = await page.evaluate(async () => {
+    const from = window.scrollY, seen = [];
+    const next = document.querySelector('#song-root .dp [data-step="1"]');
+    next.focus({ preventScroll: true }); // as a finger or mouse does
+    next.click();
+    for (let i = 0; i < 30; i++) { seen.push(Math.round(window.scrollY - from)); await new Promise(requestAnimationFrame); }
+    return { from, seen };
+  });
+  assert.equal(seen.from, 150);
+  assert.match(await pagerText(page), /^Service 2 of/);
+  assert.deepEqual([...new Set(seen.seen)], [0], 'no jump to the top and back');
   assert.deepEqual(errors, []);
   await context.close();
 });
 
-test('Reduce Motion: the Presider pager has no fill and never moves on by itself', async () => {
+test('the tabs stay readable over a black button, and Little moves up when the tabs appear', async () => {
   const { context, page, errors } = await open(presiderFixture, 'reduce');
+  await page.setViewportSize({ width: 382, height: 678 });
   await tab(page, 'songs');
-  await page.locator('#song-root .guide-pager .dp').waitFor();
-  assert.equal(await page.locator('#song-root .dp[data-countdown], #song-root .countdown-fill').count(), 0);
-  await page.waitForTimeout(1600);
-  assert.match(await pagerText(page), /^Service 1 of/);
+  // "Review songs", a black button, right under the bar's icons.
+  const spot = await page.evaluate(() => {
+    const bar = document.querySelector('nav.tabs').getBoundingClientRect();
+    const next = document.querySelector('.guide-next').getBoundingClientRect();
+    window.scrollTo({ top: window.scrollY + next.top - bar.top - 4, behavior: 'instant' });
+    return { x: bar.left + 20, y: bar.top + 8 };
+  });
+  await page.waitForTimeout(200);
+  const shot = (await page.screenshot({ clip: { x: spot.x, y: spot.y, width: 20, height: 36 } })).toString('base64');
+  const darkest = await page.evaluate(async data => {
+    const image = new Image();
+    image.src = 'data:image/png;base64,' + data;
+    await image.decode();
+    const canvas = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height });
+    const draw = canvas.getContext('2d');
+    draw.drawImage(image, 0, 0);
+    const pixels = draw.getImageData(0, 0, image.width, image.height).data;
+    let low = 255;
+    for (let i = 0; i < pixels.length; i += 4) low = Math.min(low, pixels[i]);
+    return low;
+  }, shot);
+  assert.ok(darkest > 205, 'no dark smudge behind the tabs: ' + darkest);
+
+  const gap = () => page.evaluate(() => document.querySelector('nav.tabs').getBoundingClientRect().top - document.querySelector('.assistant-launch').getBoundingClientRect().bottom);
+  await page.evaluate(() => { document.querySelector('nav.tabs').style.display = 'none'; window.dispatchEvent(new Event('resize')); });
+  await page.waitForTimeout(200);
+  await page.evaluate(() => { document.querySelector('nav.tabs').style.display = ''; });
+  await page.waitForTimeout(200);
+  assert.ok(await gap() >= 0, 'Little is above the tabs again: ' + await gap());
   assert.deepEqual(errors, []);
   await context.close();
 });
