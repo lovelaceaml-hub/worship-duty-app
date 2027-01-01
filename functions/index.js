@@ -428,6 +428,7 @@ exports.scheduledSheetSync = onSchedule(
       await sheetIo.importSheet();
     } catch (error) {
       logger.error('scheduledSheetSync: import failed', { error: String(error && error.message || error) });
+      return;
     }
     // One time, January 2027 (join-doubles.js). No names in the log.
     try {
