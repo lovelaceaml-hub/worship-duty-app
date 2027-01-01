@@ -37,7 +37,7 @@ async function page(file) {
   const imports = Object.fromEntries(FAKES.map(name => [SDK + 'firebase-' + name + '.js', '/tests/fake/firebase-' + name + '.js']));
   text = text.replace(/<link rel="modulepreload"[^>]*>\n?/g, '');
   text = text.replace('<head>', '<head>\n<script>window.WD_FAKE = true;</script>\n<script type="importmap">' + JSON.stringify({ imports }) + '</script>');
-  return text.replace(/(<script src="permissions\.js[^"]*"><\/script>)/, '$1\n<script>try{for(const s of [localStorage,sessionStorage])s.setItem("wds-welcome-seen",\'{"*":1}\')}catch(e){} if(location.search.includes("auto=")){const R=Date,d=R.UTC(2026,6,7,19)-R.now();window.Date=class extends R{constructor(...a){a.length?super(...a):super(R.now()+d)}static now(){return R.now()+d}};window.__fixtureOverrides={patch:{"app/settings":{features:{swaps:false}},"schedule/2026-07-18_morning":{assignments:{"Usher Door":"S. Naomi","Usher Front":"S. Leah"}},"schedule/2026-07-18_afternoon":{assignments:{"Usher Door":"S. Esther"}}}};}</script><script src="/tests/fake/fixture.js"></script><script type="module" src="/tests/fake/device.js"></script>');
+  return text.replace(/(<script src="permissions\.js[^"]*"><\/script>)/, '$1\n<script src="/tests/fake/fixture.js"></script>');
 }
 
 /* `file` when it lies inside `folder`, else null. */
@@ -64,18 +64,6 @@ function resolve(address) {
 }
 
 const server = http.createServer(async (request, response) => {
-  if (request.method === 'POST' && request.url.startsWith('/device-')) {
-    let body = ''; for await (const chunk of request) body += chunk;
-    if (request.url === '/device-planner') {
-      const { planner } = await import('../tests/device/planner.mjs');
-      response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(await planner(JSON.parse(body)))); return;
-    }
-    if (request.url === '/device-shot' && process.env.DEVICE_SHOT) {
-      const { execFile } = await import('node:child_process');
-      await new Promise(done => execFile('sh', ['-c', process.env.DEVICE_SHOT], { env: { ...process.env, NAME: JSON.parse(body).name.replace(/[^a-z-]/g, '') } }, done));
-    } else if (request.url === '/device-report') await fs.appendFile(process.env.DEVICE_REPORT || '/tmp/device-report.jsonl', body + '\n');
-    response.writeHead(204).end(); return;
-  }
   const found = resolve(request.url);
   if (typeof found === 'number') { response.writeHead(found, { 'Content-Type': 'text/plain' }).end(http.STATUS_CODES[found]); return; }
   try {
