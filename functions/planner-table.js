@@ -60,7 +60,8 @@ const realDuties = Object.values(permissions.DEPARTMENT_DUTIES).flat();
 const dutyByLabel = new Map(realDuties.map(duty => [key(duty), duty]));
 for (const [duty, name] of Object.entries(DUTY_NAMES)) dutyByLabel.set(key(name), duty);
 // "Parking 1", "Parking#1" and "Parking # 1" are Parking #1. A number the
-// department does not have, or none, stays unmatched and is listed as not added.
+// department does not have, or none, stays unmatched; the app offers a guess
+// for it (app/lib/import-guess.js), which the leader checks.
 for (const duty of realDuties) {
   const numbered = /^(.+) #(\d+)$/.exec(duty);
   if (numbered) [' ', '#', ' # '].forEach(form => dutyByLabel.set(key(numbered[1] + form + numbered[2]), duty));
@@ -193,7 +194,10 @@ function parseDelimitedDocument(source, context = {}) {
     return [[dutyByLabel.get(label) || clean(parsed[headIndex][index]), index]];
   });
   const long = duty !== -1 && member !== -1;
-  if (!long && new Set(wide.map(([name]) => key(name))).size !== wide.length) {
+  // Two columns both headed "Parking" are two people to place. Two for one exact
+  // duty are not clear.
+  const exact = wide.map(([name]) => name).filter(name => realDuties.includes(name));
+  if (!long && new Set(exact).size !== exact.length) {
     throw refusal('invalid-argument', 'ambiguous-table', 'This sheet repeats a duty column. Keep one column per duty.');
   }
   if (date < 0 || service < 0 || (!long && !wide.length)) {
@@ -203,7 +207,8 @@ function parseDelimitedDocument(source, context = {}) {
   const rows = body.flatMap((cells, rowIndex) => {
     const rawDate = clean(cells[date]);
     const rawService = clean(cells[service]);
-    if (rawDate) previousDate = calendarDate(rawDate, sourceMonth) ? rawDate : '';
+    // An unreadable date still covers its merged rows, so all of them show it.
+    if (rawDate) previousDate = rawDate;
     let resolvedDate = rawDate || previousDate;
     // Some exports visually center the Sabbath date on the afternoon row:
     // Tuesday evening, blank Saturday morning, explicit Saturday afternoon,
@@ -230,11 +235,11 @@ function parseDelimitedDocument(source, context = {}) {
       const memberName = clean(cells[member]);
       if (dashCell(memberName)) return [];
       const sourceDuty = clean(cells[duty]);
-      return [{ ...slot, duty: sourceDuty, memberName, sourceDate: rawDate, sourceService: rawService,
+      return [{ ...slot, duty: sourceDuty, memberName, sourceDate: rawDate || resolvedDate, sourceService: rawService,
         sourceDuty, sourceName: memberName, source: { ...source, duty: sourceDuty, memberName } }];
     }
     return wide.filter(([, column]) => cells[column] && !dashCell(cells[column])).map(([name, column]) => ({ ...slot,
-      duty: name, memberName: clean(cells[column]), sourceDate: rawDate, sourceService: rawService,
+      duty: name, memberName: clean(cells[column]), sourceDate: rawDate || resolvedDate, sourceService: rawService,
       sourceDuty: name, sourceName: clean(cells[column]), source: { ...source, duty: name, memberName: clean(cells[column]) }
     }));
   });

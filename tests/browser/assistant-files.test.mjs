@@ -431,9 +431,72 @@ for (const [department, duties] of Object.entries(DEPARTMENT_DUTIES)) {
       const back = await held(MORNING);
       assert.deepEqual(duties.map(duty => back[duty] || ''), duties.map((_duty, index) => index ? '' : POOL[0]), file.name);
     }
+    // Written loosely: no number, no title before a name, another date form.
+    if (!await dialog.isVisible()) await openAssistant(page);
+    const loose = duties.map(duty => ({ Sermon: 'Opening', 'Prayer of Thanks': 'Thanksgiving' })[duty] || duty.replace(/ #\d$/, ''));
+    await attach(csv(['Date,Service,' + loose.join(','), 'Sat 18 July,AM,' + names.map(name => name.slice(3)).join(',')]));
+    const guesses = dialog.locator('.assistant-message').last().locator('.assistant-guesses');
+    await guesses.waitFor();
+    assert.deepEqual([await guesses.getByRole('checkbox').count(), await guesses.locator('input:checked').count()], [duties.length, duties.length - 1], 'a guess for the filled duty waits');
+    await guesses.locator('input:not(:checked)').check();
+    await review().last().click();
+    await page.locator('[data-act="plan-save"]').click();
+    await page.locator('[data-act="plan-saved-undo"]').waitFor();
+    const filled = await held(MORNING);
+    assert.deepEqual(duties.map(duty => filled[duty]).sort(), names.slice().sort());
     const numbered = duties.filter(duty => duty.includes('#'));
     assert.deepEqual(Object.keys(sent.dutyAliases).filter(duty => duty.includes('#')), numbered);
     numbered.forEach(duty => assert.ok(sent.dutyAliases[duty].includes(duty.replace(' #', ' ').toLowerCase())));
     assert.deepEqual(errors, []);
   });
 }
+
+/* The leader approves every row (Anthony, 2027-01-01), so Little offers its
+   best match for what a file writes loosely instead of leaving it out. */
+const sisters = names => Object.fromEntries(names.map(name => ['departments/Usher Sisters/members/member:' + name, { uid: 'member:' + name, memberUid: 'member:' + name, department: 'Usher Sisters',
+  departmentId: 'Usher Sisters', memberName: name, role: 'member', status: 'active', eligibleDuties: DEPARTMENT_DUTIES['Usher Sisters'].slice(), schedulable: true, revision: 1, updatedAt: 1, availability: { recurring: ALWAYS, exceptions: {} } }]));
+test('a guess shows what the file said, and the leader can skip it or pick another person', async t => {
+  const { page, dialog, errors, attach, review, held } = await open(t, { viewport: { width: 320, height: 568 }, patch: sisters(['S. Petra']) });
+  await attach(csv(['Date,Service,Ushers,Ushers,Flowers,Door', '7/18/2026,Morning,Petra,Nobody Here,S. Esther,Esthr', 'Jul 18,2:30 PM,Lea,,,S. Petra']));
+  const guesses = dialog.locator('.assistant-guesses');
+  await guesses.waitFor();
+  const text = (await guesses.innerText()).replace(/\s+/g, ' ');
+  for (const part of [/Usher Back/, /Guess\. File says “Ushers”, “Petra”/, /Guess\. File says “Door”, “Esthr” Now S\. Naomi/, /File says “Jul 18”, “2:30 PM”, “Ushers”, “Lea”/]) assert.match(text, part);
+  assert.match(await dialog.locator('.assistant-matches').innerText(), /^4 guesses to check$/);
+  await dialog.getByText('See 2 source rows not added').click();
+  assert.match(await dialog.locator('.assistant-skipped').innerText(), /Nobody Here[\s\S]*Flowers|Flowers[\s\S]*Nobody Here/);
+  const row = name => guesses.locator('li').filter({ has: page.getByRole('checkbox', { name }) });
+  const ticks = () => guesses.getByRole('checkbox').evaluateAll(boxes => boxes.map(box => box.dataset.row + ' ' + box.checked).sort());
+  assert.deepEqual(await ticks(), [AFTERNOON + '|Usher Door false', AFTERNOON + '|Usher Front true', MORNING + '|Usher Back true', MORNING + '|Usher Door false']);
+  assert.equal(await page.evaluate(() => { const box = document.querySelector('#schedule-assistant-dialog .assistant-chat'); return box.scrollWidth <= box.clientWidth; }), true);
+  if (process.env.SHOT) { await guesses.scrollIntoViewIfNeeded(); await page.screenshot({ path: process.env.SHOT.replace('.png', '-guess.png') }); }
+  // Another person for one, skip one.
+  const back = guesses.getByRole('combobox', { name: /Person for Usher Back/ });
+  assert.ok(!(await back.locator('option').allInnerTexts()).includes('S. Leah'), 'nobody with another duty then');
+  const other = (await back.locator('option').allInnerTexts()).find(name => name !== 'S. Petra');
+  await back.selectOption({ label: other });
+  await row(/Usher Front/).getByRole('checkbox').uncheck();
+  await review().click();
+  await dialog.waitFor({ state: 'hidden' });
+  assert.equal((await held(MORNING))['Usher Back'] || '', '', 'nothing is saved before Save');
+  await page.locator('[data-act="plan-save"]').click();
+  await page.locator('[data-act="plan-saved-undo"]').waitFor();
+  assert.deepEqual(await held(MORNING), { 'Usher Door': 'S. Naomi', 'Usher Front': 'S. Leah', 'Usher Back': other });
+  assert.deepEqual(await held(AFTERNOON), { 'Usher Door': 'S. Esther' });
+  assert.deepEqual(errors, []);
+});
+
+test('a guess whose duty is filled meanwhile loses its tick', async t => {
+  const { page, dialog, errors, attach, review } = await open(t, { patch: sisters(['S. Petra']) });
+  await attach(csv(['Date,Service,Back', '7/18/2026,Morning,Petra']));
+  const box = dialog.locator('.assistant-guesses').getByRole('checkbox');
+  assert.equal(await box.isChecked(), true);
+  await page.evaluate(async path => { const now = window.__fake.get(path); window.__fake.set(path, { ...now, assignments: { ...now.assignments, 'Usher Back': 'S. Esther' } }); }, 'schedule/' + MORNING);
+  await page.waitForFunction(async id => (await import('/app/store.js')).data.services.some(item => item.date + '_morning' === id && item.assignments['Usher Back'] === 'S. Esther'), MORNING);
+  await review().click();
+  await dialog.locator('.assistant-error').getByText('The schedule changed.').waitFor();
+  assert.equal(await box.isChecked(), false);
+  assert.match(await dialog.locator('.assistant-guesses').innerText(), /Now S\. Esther/);
+  assert.equal(await review().isDisabled(), true);
+  assert.deepEqual(errors, []);
+});

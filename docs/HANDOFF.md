@@ -2,7 +2,7 @@
 
 Updated January 1, 2027. Members still use this app every week. It is moving into [lvz.app](https://lvz.app): the new Worship Duty is live there, and members change over on a day Anthony picks. New features go into lvz.app, so this app gets fixes only.
 
-- **Live now:** `r1798829569353` from main `8e9884f`, released January 1, 2027 at 18:53 UTC: choir song lists in Little (below). The server function `plannerAssistant` was released from the same commit just before it; no other function and no rules. Way back: Hosting rollback to `r1798391017839` (main `151f58c`, December 27); it works with the new function. The [live release record](https://lv-zion-duties.web.app/release.json) always shows the current one; for the server, see the [Functions drift reports](https://github.com/lovelaceaml-hub/worship-duty-app/actions/workflows/functions-drift.yml).
+- **Live now:** `r1798829569353` from main `8e9884f`, released January 1, 2027 at 18:53 UTC: choir song lists in Little (below). The server function `plannerAssistant` is from `c14cfc1`, released the same day at 19:35 UTC (#129: numbered duties also read without the `#`; way back: release it again from `8e9884f`); no other function and no rules. Way back: Hosting rollback to `r1798391017839` (main `151f58c`, December 27); it works with the new function. The [live release record](https://lv-zion-duties.web.app/release.json) always shows the current one; for the server, see the [Functions drift reports](https://github.com/lovelaceaml-hub/worship-duty-app/actions/workflows/functions-drift.yml).
 - **Merged, server code not released yet:** the limit on server instances (#98) and the pause switch for the change-over ([writer-pause.md](writer-pause.md), #111), for every function except `plannerAssistant`.
 - How to release: [README](../README.md#release).
 
@@ -34,6 +34,14 @@ The owner asked to give Little a photo, PDF, spreadsheet, CSV or link and have i
 - **Cancelling the camera or file chooser** no longer closes Little.
 - **Not proven yet:** the first real photo, PDF and link read by a signed-in leader. Before release nobody could test the model reading a real photo or PDF, because the function answers only the live site. Tests stand in for the model and run the rest of the real server code: `tests/browser/assistant-files.test.mjs`, `functions/test/planner-files.test.js`, `functions/test/link-file.test.js`.
 
+## January 1, 2027 Little looks things up (not released)
+
+A leader asked Little who could replace them on Saturday and it could not say: it was given only the open month's schedule. Now it looks up what a question needs, within what the member may see, and a leader can choose a suggested name and review it in the month plan. How it works: [README, Planning a month](../README.md#planning-a-month). Also new: days off and taking back a request, each after Yes; "When am I serving?" looks past the open month.
+
+Release the function `plannerAssistant` first, then Hosting. No rules, no data change, no other function. An app page still open from before works with the new function, and the new page works with the old function. Undo: roll back Hosting to the release before, then release the function from the earlier commit.
+
+Tested with made-up people and a stand-in for the model. Not proven yet: the real model choosing its lookups, which can only be tried on the live site, and its real cost per question (the "assistant usage" log lines show it).
+
 ## January 1, 2027 choir song lists in Little (live)
 
 The owner's first real photo was a month's choir song list. Little read all 20 rows but offered only a check against the song list: nothing in the app could put a song into its service, and a follow-up question was not told about the file. Now a list with one song for each service is matched to the schedule, saved from Little and undone there ([README](../README.md#planning-a-month)). No rules and no data change. Administrators, song editors and the service's own Presider can save these songs; only administrators and department leaders can attach a file. Not proven yet: the model reading that photo with the new instructions, and real phones (an Android emulator and Safari's engine passed).
@@ -48,6 +56,10 @@ The owner's first real photo was a month's choir song list. Little read all 20 r
 - **Accounts for releases:** `gh-hosting-deploy` needs Cloud Functions Viewer, because the Firebase tool checks that the Hosting API is on. Do not remove it without adding `roles/serviceusage.serviceUsageConsumer`.
 - **Decided, not to be reopened:** members are not made to choose a new PIN (Anthony, 2026-11-11). The schedule is public on purpose.
 - **Browser tests:** a test file hangs if `--test-name-pattern` matches none of its tests. A local `functions/.env.lv-zion-duties` makes one backend-guard unit test fail.
+
+## January 1, 2027 guesses for loosely written files (waits for release)
+
+The owner asked Little to be less strict, because the leader approves every row anyway. Little now offers its best match where a file says "Parking" without a number, has a misspelled or short name, or writes a date or service another way ([README](../README.md#planning-a-month)). The matching is in the app (`app/lib/import-guess.js`); the function only lets a heading repeat in a table and keeps an unreadable date on its merged rows. Who may change what, the month plan review and Save stay as they were. Tests: `tests/unit/import-guess.test.mjs` and `tests/browser/assistant-files.test.mjs` (all nine departments).
 
 ## Still open
 

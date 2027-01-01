@@ -267,7 +267,7 @@ test('AI questions use scoped upcoming services and mask assignment names before
     assert.equal(context.songCatalog, undefined);
     assert.equal(context.appGuide, undefined);
     assert.equal(context.signedInMember, 'MEMBER_2');
-    assert.deepEqual(context.schedule, ['2026-07-18 Morning 09:00 · Presider MEMBER_1']);
+    assert.deepEqual(context.schedule, ['2026-07-18 Sat Morning 09:00 · Presider MEMBER_1']);
     assert.equal(context.access.canDraftDuties, true);
     assert.ok(context.access.dutiesTheyCanEdit.includes('Opening Prayer'));
     assert.ok(context.access.dutiesTheyCanEdit.includes('Thanks Prayer'));
@@ -491,7 +491,7 @@ test('song questions get the catalog with counts and return a checked song sugge
       assert.equal(catalog.length, 401, 'every song');
       assert.ok(catalog.includes('312|312|Song 312|Faith|2:30|4|2026-06-01'));
       assert.ok(catalog.includes('appx-32|A32|Appendix Song|Repentance|3:00|0|'));
-      assert.deepEqual(context.myDuties, ['2026-07-18 Morning 09:00 · Presider']);
+      assert.deepEqual(context.myDuties, ['2026-07-18 Sat Morning 09:00 · Presider']);
       assert.deepEqual(context.songLists, ['2026-07-18 Morning: 001']);
       return { answer: 'Try these.', action: 'songs', date: '', service: '', duty: '', songDate: '2026-07-18', songService: 'Morning',
         songIds: ['A32', '312', '312', 'nope'] };
@@ -538,7 +538,7 @@ test('any member can ask in their own view, sees what the app shows them and can
   assert.equal(contexts[0].access.canDraftDuties, false);
   assert.match(contexts[0].schedule[0], /Presider MEMBER_\d; Usher Door MEMBER_\d; Small Sanctuary #1 MEMBER_\d/);
   await ask({ kind: 'question', question: 'Who else serves this month?' }, { uid: 'teacher', memberName: 'C. Teacher' });
-  assert.equal(contexts[1].schedule[0], '2026-07-18 Morning 09:00 · Small Sanctuary #1 MEMBER_1');
+  assert.equal(contexts[1].schedule[0], '2026-07-18 Sat Morning 09:00 · Small Sanctuary #1 MEMBER_1');
   await assert.rejects(ask({ kind: 'table', source: 'Date,Service,Duty,Member' }, usher), { code: 'permission-denied' });
   await assert.rejects(ask({ kind: 'question', question: 'Hi', department: 'Worship' }, usher), { code: 'permission-denied' });
 });

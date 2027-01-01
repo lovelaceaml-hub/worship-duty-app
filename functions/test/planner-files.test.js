@@ -211,7 +211,7 @@ test('a song title that holds a member\u2019s first name comes back as the file 
   assert.equal(names.words('Plain title', source), 'Plain title');
 });
 
-test('a numbered duty is known with and without the #, and a wrong or missing number is not guessed', () => {
+test('a numbered duty is known with and without the #, and the server never guesses a wrong or missing number', () => {
   const { matchRows, parseDelimitedDocument } = require('../planner-assistant');
   const duties = Object.values(require('../permissions-data').DEPARTMENT_DUTIES).flat();
   const service = { id: '2026-07-18_morning', date: '2026-07-18', service: 'Morning', assignments: {} };
@@ -238,4 +238,13 @@ test('a numbered duty is known with and without the #, and a wrong or missing nu
       assert.deepEqual([result.rows.length, result.skippedDetails.map(item => item.reason)], [0, ['duty-unmatched']], label);
     }
   }
+});
+
+test('a heading may repeat when it is no exact duty, and an unreadable date shows on all its rows', () => {
+  const { parseDelimitedDocument } = require('../planner-assistant');
+  const read = text => parseDelimitedDocument(text, { selectedMonth: '2026-07', today: '2026-07-07' }).rows;
+  assert.deepEqual(read('Date,Service,Parking,Parking\n7/18/2026,Morning,S. Grace,B. Adam').map(row => [row.duty, row.memberName]), [['Parking', 'S. Grace'], ['Parking', 'B. Adam']]);
+  assert.throws(() => read('Date,Service,Parking #1,Parking 1\n7/18/2026,Morning,S. Grace,B. Adam'), /repeats a duty/);
+  const rows = read('Date,Service,Parking 1\n7/18/2026,Morning,S. Grace\nSat 25ish,Morning,B. Adam\n,Evening,S. Grace');
+  assert.deepEqual(rows.map(row => row.sourceDate), ['7/18/2026', 'Sat 25ish', 'Sat 25ish']);
 });

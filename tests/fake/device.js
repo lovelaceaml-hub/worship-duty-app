@@ -92,7 +92,7 @@ async function choirRun(out) {
   check('Undo empties them again', !songAt(day + 'morning') && !songAt(day + 'afternoon') && !songAt(feast), last().textContent);
   const table = new DataTransfer(); table.items.add(new File(['Date,Service,Parking 1,Offering 2,Parking 9\n7/18/2026,Afternoon,B. Jonah,S. Dorcas,B. Amos'], 'duties.csv', { type: 'text/csv' }));
   $('#assistant-file').files = table.files; fire($('#assistant-file'), 'change'); await idle();
-  check('numbered duties without the #, and a number that does not exist is not added', /2 assignments ready/.test(last().textContent) && /1 source row not added/.test(last().textContent), last().textContent);
+  check('numbered duties without the #, and a guess for a number that does not exist', /2 assignments ready, 1 guess to check/.test(last().textContent) && /File says “Parking 9”/.test(last().textContent), last().textContent);
 }
 async function scheduleRun(out) {
   const held = id => window.__fake.get('schedule/2026-07-18_' + id).assignments;
@@ -129,6 +129,21 @@ async function scheduleRun(out) {
   check('photo, partly unreadable', /1 assignment ready/.test(last().textContent) && /Could not read/i.test(last().textContent), last().textContent);
   await send('https://drive.google.com/file/d/MadeUpFile_1234567890/view');
   check('private link says so', /private/.test($('.assistant-error')?.textContent || ''), $('.assistant-error')?.textContent);
+  const rows = () => [...last().querySelectorAll('.assistant-guesses li')];
+  const tidy = () => window.__fake.set('schedule/2026-07-18_morning', { ...window.__fake.get('schedule/2026-07-18_morning'), assignments: { 'Usher Door': 'S. Naomi' } });
+  tidy(); await wait(300);
+  await attach('loose.csv', 'text/csv', 'Date,Service,Ushers,Ushers,Flowers\nSat July 18,AM,Lea,Esthr,S. Esther');
+  check('loose file: guesses with the file’s words, ticked for empty duties', rows().length === 2 && rows().every(r => r.querySelector('input').checked) && /File says .*“Ushers”, “Lea”/.test(rows()[0].textContent) && /1 source row not added/.test(last().textContent), last().textContent);
+  const picker = rows()[0].querySelector('select'), size = picker.getBoundingClientRect();
+  check('the person picker fits the screen and is easy to tap', size.right <= innerWidth + 1 && size.height >= 44, Math.round(size.width) + 'x' + Math.round(size.height));
+  const other = [...picker.options].find(option => !option.selected);
+  check('the picker offers someone else', other, [...picker.options].map(option => option.text).join());
+  rows()[1].querySelector('input').click(); picker.value = other.value; fire(picker, 'change'); await wait(150);
+  const given = other.text, duty = rows()[0].querySelector('strong').textContent, skipped = rows()[1].querySelector('strong').textContent;
+  last().querySelector('[data-act="assistant-stage"]').click(); await until(() => $('[data-act="plan-save"]')); await wait(300);
+  $('[data-act="plan-save"]').click(); await until(() => $('[data-act="plan-saved-undo"]'));
+  check('the picked person is saved, the unticked guess is not', held('morning')[duty] === given && !held('morning')[skipped] && held('morning')['Usher Door'] === 'S. Naomi', JSON.stringify(held('morning')));
+  $('[data-act="plan-saved-undo"]').click(); await until(() => !$('[data-act="plan-saved-undo"]')); await open();
   await send('https://files.example.com/July.csv');
   check('link read like a file', /2 assignments ready/.test(last().textContent), last().textContent);
 }
