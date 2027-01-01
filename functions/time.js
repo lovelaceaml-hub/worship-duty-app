@@ -24,7 +24,7 @@ function serviceId(date, label) {
 }
 
 /* Today's Pacific date (or `date`'s), as YYYY-MM-DD. */
-function pacificDate(date = new Date()) {
+function pacificDate(date = new Date(Date.now())) {
   const parts = PACIFIC_DATE.formatToParts(date);
   const value = Object.fromEntries(parts.map(part => [part.type, part.value]));
   return `${value.year}-${value.month}-${value.day}`;

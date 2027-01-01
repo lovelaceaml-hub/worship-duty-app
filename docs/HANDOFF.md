@@ -36,6 +36,10 @@ The owner asked to give Little a photo, PDF, spreadsheet, CSV or link and have i
 - **Cancelling the camera or file chooser** no longer closes Little.
 - **Not proven yet:** the first real photo, PDF and link read by a signed-in leader. Before release nobody could test the model reading a real photo or PDF, because the function answers only the live site. Tests stand in for the model and run the rest of the real server code: `tests/browser/assistant-files.test.mjs`, `functions/test/planner-files.test.js`, `functions/test/link-file.test.js`.
 
+## January 1, 2027 choir song lists in Little (not released)
+
+The owner's first real photo was a month's choir song list. Little read all 20 rows but offered only a check against the song list: nothing in the app could put a song into its service, and a follow-up question was not told about the file. Now a list with one song for each service is matched to the schedule, saved from Little and undone there ([README](../README.md#planning-a-month)). Release the function `plannerAssistant` first, then Hosting; no rules and no data change. The live app keeps working with the new function. Not proven yet: the model reading that photo with the new instructions.
+
 ## Things to know before changing something
 
 - **Sheet:** the app checks it every 10 minutes and imports only when this month or later changed. An import that would clear more than 10 duties waits for Import now. The server uses the service account `lv-zion-worship@lv-zion-duties.iam.gserviceaccount.com`. The "Header" and "Dates" locks on the Entry tabs let only the owner's church account change headings and columns.

@@ -296,10 +296,11 @@ dialog.assistant-sheet[open]::backdrop { background: rgba(17, 17, 19, 0.08); }
 .assistant-changes { display: grid; gap: 4px; padding-top: 8px; border-top: 1px solid var(--as-line); }
 .assistant-changes-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .assistant-changes-head h4 { margin: 0; font-size: 0.875rem; }
-.assistant-changes-head .link { min-height: 44px; padding: 0 4px; color: inherit; }
+.assistant-changes-head .link { white-space: nowrap; min-height: 44px; padding: 0 4px; color: inherit; }
 .assistant-changes .assistant-skips { margin: 0; }
 .assistant-changes .assistant-rows > li { padding: 0; }
 .assistant-changes label { display: grid; grid-template-columns: 24px minmax(0, 1fr); align-items: center; gap: 4px 10px; width: 100%; min-height: 44px; padding: 8px 0; cursor: pointer; }
 .assistant-changes input { width: 22px; height: 22px; margin: 0; accent-color: var(--as-primary); }
 .assistant-swap { grid-column: 2; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; overflow-wrap: anywhere; }
+.assistant-song-note { grid-column: 2; color: var(--as-warn) !important; }
 .assistant-primary:disabled { opacity: .45; }
