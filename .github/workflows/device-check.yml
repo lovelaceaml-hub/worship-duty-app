@@ -47,12 +47,13 @@ jobs:
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
           node scripts/serve.mjs --fake --port 5199 & sleep 2
           adb reverse tcp:5199 tcp:5199
+          adb reverse tcp:5200 tcp:5199
           adb shell am set-debug-app --persistent com.android.chrome
           adb shell "echo 'chrome --disable-fre --no-default-browser-check --no-first-run' > /data/local/tmp/chrome-command-line"
           n=0
           for auto in 1 refresh schedule choir; do
-            n=$((n+1))
-            adb shell "am force-stop com.android.chrome; am start -a android.intent.action.VIEW -p com.android.chrome -d 'http://localhost:5199/?today=2026-07-07&tab=schedule&auto=$auto'"
+            n=$((n+1)); port=5199; [ $auto = choir ] && port=5200 # its own sign-in
+            adb shell "am force-stop com.android.chrome; am start -a android.intent.action.VIEW -p com.android.chrome -d 'http://localhost:$port/?today=2026-07-07&tab=schedule&auto=$auto'"
             for i in $(seq 80); do [ "$(cat /tmp/device-report.jsonl 2>/dev/null | wc -l)" -ge $n ] && break; sleep 3; done
             adb exec-out screencap -p > /tmp/shot-$auto.png || true
           done
