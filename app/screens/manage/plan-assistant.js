@@ -565,7 +565,8 @@ function results(result, index) {
   if (result.kind === 'import') {
     const { rows = [], skipped = 0, reasons = new Map() } = result;
     const empty = rows.filter(row => !row.current), changes = rows.filter(row => row.current);
-    const songs = result.choir ? [] : result.items || result.songs || [];
+    // One song alone may also be for the Presider's list, so it keeps that check.
+    const songs = result.choir && result.items.length > 1 ? [] : result.items || result.songs || [];
     const reasonPairs = reasons instanceof Map ? Array.from(reasons) : Array.isArray(reasons) ? reasons : [];
     const reasonSummary = reasonPairs.map(([why, count]) => importReason(why) + ' · ' + count).join('  ');
     return html`<section class="assistant-result" aria-label="Import review">
@@ -918,7 +919,7 @@ async function changeSongs(result, rows, undo) {
       if (outcome === 'saved') done++; else changed++;
       if (undo) choir.saved = choir.saved.filter(item => item !== row);
       else if (outcome === 'saved') choir.saved = choir.saved.filter(item => rowKey(item) !== rowKey(row))
-        .concat({ ...row, current: choir.saved.find(item => rowKey(item) === rowKey(row))?.current ?? row.current });
+        .concat(row);
     } catch (error) {
       failure = /permission-denied/.test(error?.code) ? 'Your account may not change these songs, or changes are paused right now.' : problem(error);
       break;
