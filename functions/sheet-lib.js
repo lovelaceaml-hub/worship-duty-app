@@ -258,6 +258,42 @@ function sheetRowsToServices(rows, today) {
   return result;
 }
 
+/* A title is one letter and then a dot, comma or space, as in the app
+   (app/lib/names.js). */
+const nameParts = name => {
+  const match = /^([A-Za-z])(?:[.,]\s*|\s+)(.+)$/.exec(String(name || '').trim());
+  return { titled: !!match, rest: match ? match[2] : String(name || '').trim() };
+};
+const plain = value => value.normalize('NFC').replace(/[.,]+$/, '').toLowerCase();
+
+/* A Sheet name without its title ("Ansel" for "B. Ansel") is never a new
+   member. It is the one titled member with that first name (or, for more
+   than one word, that whole name). A name already on the member list as it
+   is, with no titled member to fit, stays. Otherwise the duty is left out,
+   so the app keeps what it has, and the warning says where. `_cell` keeps
+   what the Sheet says for a duty whose name was worked out here. Changes the
+   services in place; returns the warnings. */
+function resolveUntitled(services, members) {
+  const listed = new Set(members.map(plain));
+  const titled = Array.from(new Set(members)).map(name => ({ name, ...nameParts(name) })).filter(item => item.titled);
+  const warnings = [];
+  services.forEach(service => Object.entries(service.assignments || {}).forEach(([duty, name]) => {
+    if (!name || nameParts(name).titled) return;
+    const wanted = plain(name);
+    const oneWord = !/\s/.test(wanted);
+    const fits = titled.filter(item => plain(oneWord ? item.rest.split(' ')[0] : item.rest) === wanted);
+    if (fits.length === 1) {
+      service.assignments[duty] = fits[0].name;
+      (service._cell ||= {})[duty] = name;
+    } else if (fits.length || !listed.has(wanted)) {
+      delete service.assignments[duty];
+      warnings.push('The name for ' + duty + ' on ' + service.date + ' ' + service.service + ' has no title and '
+        + (fits.length ? 'fits more than one member' : 'fits no member') + '. It was not used: write the title in the Sheet.');
+    }
+  }));
+  return warnings;
+}
+
 /* Merge policy, mirroring the app's mergeSheetServices: new services are
    created whole; existing ones change field-by-field, and only duties the
    sheet mentions are touched (in-app-only duties are preserved). An update
@@ -291,7 +327,7 @@ function planMerge(sheetServices, existingById, { patchTime = true, canonical = 
           worship: sheetSvc.worship || '',
           choirSong: sheetSvc.choirSong || '',
           assignments: Object.assign({}, sheetSvc.assignments),
-          sheetSeen: Object.assign({}, sheetSvc.assignments)
+          sheetSeen: Object.assign({}, sheetSvc.assignments, sheetSvc._cell)
         }
       });
       return;
@@ -315,9 +351,11 @@ function planMerge(sheetServices, existingById, { patchTime = true, canonical = 
       const sheetName = sheetSvc.assignments[duty];
       // In today's spelling, so a name fixed since then is not a change.
       const before = Object.prototype.hasOwnProperty.call(seen, duty) ? canonical(seen[duty]) : undefined;
-      if (before !== sheetName) seenNow[duty] = sheetName;
+      // What the cell itself says: a name without its title, say.
+      const cell = (sheetSvc._cell || {})[duty] || sheetName;
+      if (before !== cell) seenNow[duty] = cell;
       if (existingAssignments[duty] === sheetName) return;
-      if (before === sheetName) return; // changed in the app since the Sheet said so
+      if (before === cell) return; // changed in the app since the Sheet said so
       changedAssignments[duty] = sheetName;
     });
     // A blank grid cell clears nothing, but it is what the Sheet says now.
@@ -334,5 +372,5 @@ function planMerge(sheetServices, existingById, { patchTime = true, canonical = 
 module.exports = {
   CATEGORIES, DEFAULT_SHEET_URL,
   parseCSV, parseSheetDate, inferYearISO, parseSheetTime,
-  sheetRowsToServices, planMerge, svcId
+  sheetRowsToServices, resolveUntitled, planMerge, svcId
 };

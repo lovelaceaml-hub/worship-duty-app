@@ -213,6 +213,9 @@ function createSheetIo({ db, logger, notifier, createSheets, accountEmail, now =
     // This month and later only: past services stay as the app has them.
     const fromDate = today().slice(0, 8) + '01';
     parsed.services = parsed.services.filter(service => String(service.date || '') >= fromDate);
+    const membersSnap = await db.collection('app').doc('members').get();
+    parsed.warnings = parsed.warnings.concat(sheetLib.resolveUntitled(parsed.services,
+      appDocs.memberListOf(membersSnap.data()).map(canonical)));
     parsed.members = Array.from(new Set(parsed.services.flatMap(service => Object.values(service.assignments || {})).filter(Boolean))).sort();
     const fingerprint = crypto.createHash('sha256')
       .update(JSON.stringify({ fromDate, services: parsed.services, warnings: parsed.warnings, waiting: Array.from(waiting).sort() }))
@@ -223,9 +226,8 @@ function createSheetIo({ db, logger, notifier, createSheets, accountEmail, now =
     }
     const warnings = parsed.warnings.slice();
 
-    const [existingSnap, membersSnap, departmentsSnap, deletedSnap] = await Promise.all([
+    const [existingSnap, departmentsSnap, deletedSnap] = await Promise.all([
       db.collection('schedule').where('date', '>=', fromDate).get(),
-      db.collection('app').doc('members').get(),
       db.collection('app').doc('departments').get(),
       db.collection('deletedServices').get()
     ]);
@@ -404,6 +406,7 @@ function createSheetIo({ db, logger, notifier, createSheets, accountEmail, now =
     } catch (error) {
       throw refusal('failed-precondition', 'sheet-problem', message(error));
     }
+    read.warnings = sheetLib.resolveUntitled(read.services, await appDocs.loadMemberNames(db, nameMap)).concat(read.warnings);
     const schedule = await db.collection('schedule').get();
     const app = new Map(schedule.docs.map(doc => [doc.id, doc.data() || {}]));
     const inSheet = new Set();
