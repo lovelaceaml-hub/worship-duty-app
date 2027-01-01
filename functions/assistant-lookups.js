@@ -491,12 +491,16 @@ function createLookups({ db, actor, config, settings, people, visible, now, toda
      the answer says so. */
   async function run(name, args) {
     if (!Object.hasOwn(handlers, name)) return { problem: 'There is no such lookup.' };
-    if (spent > MAX_QUESTION_TEXT) return { problem: 'No more can be looked up for this question. Answer from what you have and say what you could not check.' };
+    const full = { problem: 'No more can be looked up for this question. Answer from what you have and say what you could not check.' };
+    if (spent >= MAX_QUESTION_TEXT) return full;
     const id = name + JSON.stringify(args);
     try {
       const result = await handlers[name](args && typeof args === 'object' ? args : {});
       failures.delete(id);
-      spent += JSON.stringify(result).length;
+      // Counted once the text is here: several lookups can run side by side.
+      const size = JSON.stringify(result).length;
+      if (spent && spent + size > MAX_QUESTION_TEXT) return full;
+      spent += size;
       return result;
     } catch (error) {
       if (error instanceof Ask) return { problem: error.message };

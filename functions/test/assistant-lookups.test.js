@@ -271,6 +271,22 @@ test('all the lookups of one question share one limit on how much they return', 
   assert.match(last.problem, /No more/);
 });
 
+test('lookups that run side by side share that limit too', async () => {
+  const docs = DOCS();
+  for (let at = 0; at < 200; at++) {
+    const [id, doc] = service(new Date(Date.UTC(2026, 6, 20 + at)).toISOString().slice(0, 10), 'Morning', { Presider: 'B. Boaz', 'Closing Prayer': 'B. Paul', 'Usher #1': 'B. Levi' });
+    docs[id] = doc;
+  }
+  let answers;
+  await ask('B. Adam', async run => {
+    answers = await Promise.all(Array.from({ length: 12 }, () => run('find_services', { ...none, from: '2026-07-20', to: '2027-01-31' })));
+    return {};
+  }, { docs });
+  const given = answers.filter(answer => !answer.problem);
+  assert.ok(given.length > 1 && given.length < 12, String(given.length));
+  assert.ok(given.reduce((sum, answer) => sum + JSON.stringify(answer).length, 0) <= 45_000);
+});
+
 test('two people with one name are offered once and never guessed between', async () => {
   const docs = DOCS();
   docs['departments/Worship/members/uid:twin'] = { ...docs['departments/Worship/members/uid:B. Ezra'], uid: 'uid:twin', memberUid: 'uid:twin' };
