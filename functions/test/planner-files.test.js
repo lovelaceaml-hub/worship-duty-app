@@ -210,3 +210,32 @@ test('a song title that holds a member\u2019s first name comes back as the file 
   assert.equal(names.words('MEMBER_1', source), 'grace');
   assert.equal(names.words('Plain title', source), 'Plain title');
 });
+
+test('a numbered duty is known with and without the #, and a wrong or missing number is not guessed', () => {
+  const { matchRows, parseDelimitedDocument } = require('../planner-assistant');
+  const duties = Object.values(require('../permissions-data').DEPARTMENT_DUTIES).flat();
+  const service = { id: '2026-07-18_morning', date: '2026-07-18', service: 'Morning', assignments: {} };
+  const match = rows => matchRows(rows, [service], new Set(duties), {}, '2026-07', [service], { replace: true });
+  const table = text => match(parseDelimitedDocument(text, { selectedMonth: '2026-07', today: '2026-07-07' }).rows);
+  const numbered = duties.filter(duty => duty.includes('#'));
+  assert.equal(numbered.length, 23);
+  const known = new Set(duties.map(duty => duty.toLowerCase()));
+  for (const form of [' #', ' ', '#', ' # ']) {
+    const written = numbered.map(duty => duty.replace(' #', form));
+    // One column for each duty, then one row for each duty.
+    const wide = table('Date,Service,' + written.join(',') + '\n7/18/2026,Morning,' + numbered.map((_duty, index) => 'Member ' + index).join(','));
+    const long = table('Date,Service,Duty,Name\n' + written.map((duty, index) => '7/18/2026,Morning,' + duty + ',Member ' + index).join('\n'));
+    for (const result of [wide, long]) {
+      assert.deepEqual(result.rows.map(row => [row.duty, row.memberName]), numbered.map((duty, index) => [duty, 'Member ' + index]), 'written as ' + written[0]);
+      assert.equal(result.skipped, 0);
+    }
+  }
+  for (const name of new Set(numbered.map(duty => duty.replace(/ #\d+$/, '')))) {
+    const last = numbered.filter(duty => duty.startsWith(name + ' #')).length;
+    for (const label of [name, name + ' 0', name + ' ' + (last + 1), name + ' #' + (last + 1), name + ' 1' + last, name + ' 1 2', name + ' #']) {
+      assert.ok(!known.has(label.toLowerCase()));
+      const result = match([{ date: '7/18/2026', service: 'Morning', duty: label, memberName: 'Member 1' }]);
+      assert.deepEqual([result.rows.length, result.skippedDetails.map(item => item.reason)], [0, ['duty-unmatched']], label);
+    }
+  }
+});

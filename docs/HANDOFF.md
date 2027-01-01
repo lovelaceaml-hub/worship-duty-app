@@ -1,18 +1,16 @@
 # Handoff: LV Zion Worship Duty
 
-Updated December 25, 2026. Members still use this app every week. It is moving into [lvz.app](https://lvz.app): the new Worship Duty is live there, and members change over on a day Anthony picks. New features go into lvz.app, so this app gets fixes only.
+Updated January 1, 2027. Members still use this app every week. It is moving into [lvz.app](https://lvz.app): the new Worship Duty is live there, and members change over on a day Anthony picks. New features go into lvz.app, so this app gets fixes only.
 
-- **Live now:** `r1798262098125` from commit `b1b83a3`, released December 26, 2026 at 05:15 UTC: the December 19 app (`ec7c19b`) plus only the two December 26 changes to Little. The server function `plannerAssistant` was released from main `ecbdfef` at 05:12 UTC; no other function and no rules. The [live release record](https://lv-zion-duties.web.app/release.json) always shows the current one; for the server, see the [Functions drift reports](https://github.com/lovelaceaml-hub/worship-duty-app/actions/workflows/functions-drift.yml).
-- **Merged, waiting for the next release:** member names out of the code (below), security headers and a limit on server instances (#98), and the pause switch for the change-over ([writer-pause.md](writer-pause.md), #111). The last two also change server code, which the December 27 Hosting-only release does not publish.
+- **Live now:** `r1798829569353` from main `8e9884f`, released January 1, 2027 at 18:53 UTC: choir song lists in Little (below). The server function `plannerAssistant` was released from the same commit just before it; no other function and no rules. Way back: Hosting rollback to `r1798391017839` (main `151f58c`, December 27); it works with the new function. The [live release record](https://lv-zion-duties.web.app/release.json) always shows the current one; for the server, see the [Functions drift reports](https://github.com/lovelaceaml-hub/worship-duty-app/actions/workflows/functions-drift.yml).
+- **Merged, server code not released yet:** the limit on server instances (#98) and the pause switch for the change-over ([writer-pause.md](writer-pause.md), #111), for every function except `plannerAssistant`.
 - How to release: [README](../README.md#release).
 
-## December 23, 2026 no member names in the code (merged, not released)
+## December 23, 2026 no member names in the code (released December 27)
 
 No member name, and no role tied to a member, is written in this repository any more. Administrators, leader managers, department leaders and song editors come only from `app/leaderConfig`, which the server alone writes; spelling corrections come only from `app/nameMap`; the default for Opening Prayer comes only from `app/settings.dutyDefaults`. Tests and examples use made-up names. A role change keeps the two administrator lists as they are.
 
-**Do not release before the first step below is done. Planned for Sunday, December 27, 2026, with the coordinator's go.** Undo: Firebase console, Hosting, Release history, Rollback to `r1798262098125` (commit `b1b83a3`); the saved setting can stay, because the older app reads it too. Release Hosting only; the live Functions and rules keep working unchanged.
-
-**Before releasing:** `app/settings.dutyDefaults.Sermon` must hold the current default, or Opening Prayer starts empty in new services and Fill. It was not saved on December 23, because the default lived in the code. Set it in Manage, Departments, Worship, then check it. The other two documents already hold every value the code held. Restoring a database without `app/leaderConfig` leaves no administrator, so restore that document first.
+The default for Opening Prayer was saved in `app/settings.dutyDefaults.Sermon` before the release. Restoring a database without `app/leaderConfig` leaves no administrator, so restore that document first.
 
 Compared with the saved settings on December 23: 5,504 role checks and 52,556 name checks, none different.
 
@@ -36,9 +34,9 @@ The owner asked to give Little a photo, PDF, spreadsheet, CSV or link and have i
 - **Cancelling the camera or file chooser** no longer closes Little.
 - **Not proven yet:** the first real photo, PDF and link read by a signed-in leader. Before release nobody could test the model reading a real photo or PDF, because the function answers only the live site. Tests stand in for the model and run the rest of the real server code: `tests/browser/assistant-files.test.mjs`, `functions/test/planner-files.test.js`, `functions/test/link-file.test.js`.
 
-## January 1, 2027 choir song lists in Little (not released)
+## January 1, 2027 choir song lists in Little (live)
 
-The owner's first real photo was a month's choir song list. Little read all 20 rows but offered only a check against the song list: nothing in the app could put a song into its service, and a follow-up question was not told about the file. Now a list with one song for each service is matched to the schedule, saved from Little and undone there ([README](../README.md#planning-a-month)). Release the function `plannerAssistant` first, then Hosting; no rules and no data change. The live app keeps working with the new function. Not proven yet: the model reading that photo with the new instructions.
+The owner's first real photo was a month's choir song list. Little read all 20 rows but offered only a check against the song list: nothing in the app could put a song into its service, and a follow-up question was not told about the file. Now a list with one song for each service is matched to the schedule, saved from Little and undone there ([README](../README.md#planning-a-month)). No rules and no data change. Administrators, song editors and the service's own Presider can save these songs; only administrators and department leaders can attach a file. Not proven yet: the model reading that photo with the new instructions, and real phones (an Android emulator and Safari's engine passed).
 
 ## Things to know before changing something
 

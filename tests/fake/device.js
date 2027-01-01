@@ -90,6 +90,9 @@ async function choirRun(out) {
   check('Save puts the ticked songs in and leaves the other', songAt(day + 'morning') === '001 Holy and Honorable Day' && songAt(day + 'afternoon') === 'A Song Without a Number' && songAt(feast) === 'App 7 A Made Up Feast Song' && songAt(day + 'evening') === '99 The Old Song', last().textContent);
   last().querySelector('[data-act="assistant-songs-undo"]').click(); await wait(200); await idle();
   check('Undo empties them again', !songAt(day + 'morning') && !songAt(day + 'afternoon') && !songAt(feast), last().textContent);
+  const table = new DataTransfer(); table.items.add(new File(['Date,Service,Parking 1,Offering 2,Parking 9\n7/18/2026,Afternoon,B. Jonah,S. Dorcas,B. Amos'], 'duties.csv', { type: 'text/csv' }));
+  $('#assistant-file').files = table.files; fire($('#assistant-file'), 'change'); await idle();
+  check('numbered duties without the #, and a number that does not exist is not added', /2 assignments ready/.test(last().textContent) && /1 source row not added/.test(last().textContent), last().textContent);
 }
 async function scheduleRun(out) {
   const held = id => window.__fake.get('schedule/2026-07-18_' + id).assignments;
