@@ -201,7 +201,7 @@
 
 /* ---- My Duty: the card's actions at the right of its song line ---- */
 :root[data-appearance="prism"] #view .duty-item-body { gap: 2px; padding-bottom: 10px; }
-:root[data-appearance="prism"] #view .duty-top { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; min-height: var(--action-size); margin-top: -4px; }
+:root[data-appearance="prism"] #view .duty-top { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; min-height: var(--action-size); }
 :root[data-appearance="prism"] #view .duty-top .duty-song { flex: 1 1 9rem; }
 :root[data-appearance="prism"] #view .duty-top .duty-song span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; line-height: 1.3; white-space: normal; }
 :root[data-appearance="prism"] #view .duty-row-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 6px; margin: 0 0 0 auto; }
