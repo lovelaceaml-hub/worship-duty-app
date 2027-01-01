@@ -62,7 +62,8 @@ test('the Presider’s service changes only by a tap, and the page stays where i
   });
   assert.equal(moved, title, 'the service on screen stays');
 
-  await page.waitForTimeout(100);
+  // A redraw puts the page back once more a frame later: let it pass first.
+  await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done, 300)))));
 
   // Every position the page shows while the service changes by hand.
   await page.evaluate(() => window.scrollTo({ top: 150, behavior: 'instant' }));
