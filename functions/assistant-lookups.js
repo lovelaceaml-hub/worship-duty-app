@@ -410,8 +410,9 @@ function createLookups({ db, actor, config, settings, people, visible, now, toda
 
   async function departmentMembers(args) {
     const department = departmentOf(args.department), person = personOf(args.person);
-    if (same(person, me) && !department) {
-      const own = await ownProfiles();
+    if (same(person, me) && !led.includes(department)) { // their own profile, whoever leads it
+      const own = (await ownProfiles()).filter(profile => !department || profile.departmentId === department);
+      if (!own.length) return { noProfile: 'This member is not in ' + (department ? 'the ' + department : 'any') + ' department.' };
       return { member: token(me), departments: own.map(profile => profile.departmentId + ' · ' + profile.status + ' · can take ' + (profile.eligibleDuties.map(dutyName).join(', ') || 'no duty yet') +
         (profile.schedulable ? '' : ' · not set to be scheduled') + ' · ' + availabilityWords(profile)) };
     }
