@@ -2,7 +2,7 @@
 
 Updated January 1, 2027. Members still use this app every week. It is moving into [lvz.app](https://lvz.app): the new Worship Duty is live there, and members change over on a day Anthony picks. New features go into lvz.app, so this app gets fixes only.
 
-- **Live now:** `r1798829569353` from main `8e9884f`, released January 1, 2027 at 18:53 UTC: choir song lists in Little (below). The server function `plannerAssistant` is from `c14cfc1`, released the same day at 19:35 UTC (#129: numbered duties also read without the `#`; way back: release it again from `8e9884f`); no other function and no rules. Way back: Hosting rollback to `r1798391017839` (main `151f58c`, December 27); it works with the new function. The [live release record](https://lv-zion-duties.web.app/release.json) always shows the current one; for the server, see the [Functions drift reports](https://github.com/lovelaceaml-hub/worship-duty-app/actions/workflows/functions-drift.yml).
+- **Live now:** `r1798835192841` and the server function `plannerAssistant`, both from main `ad61a25`, released January 1, 2027 at 20:27 UTC (#131: Little looks things up); no other function and no rules. Way back: Hosting rollback to `r1798829569353` (main `8e9884f`), and release `plannerAssistant` again from `c14cfc1` code through a revert on `main`. The [live release record](https://lv-zion-duties.web.app/release.json) always shows the current one; for the server, see the [Functions drift reports](https://github.com/lovelaceaml-hub/worship-duty-app/actions/workflows/functions-drift.yml).
 - **Merged, server code not released yet:** the limit on server instances (#98) and the pause switch for the change-over ([writer-pause.md](writer-pause.md), #111), for every function except `plannerAssistant`.
 - **Merged, waiting for release:** a Commemoration read from the Sheet's Entry tabs gets 1:00 PM, because those tabs have no time column and members saw 12:00 PM. A time set in the app stays. Needs the functions `scheduledSheetSync` and `syncSheetNow` only. Way back: revert on `main` and release the same two.
 - How to release: [README](../README.md#release).
@@ -35,13 +35,13 @@ The owner asked to give Little a photo, PDF, spreadsheet, CSV or link and have i
 - **Cancelling the camera or file chooser** no longer closes Little.
 - **Not proven yet:** the first real photo, PDF and link read by a signed-in leader. Before release nobody could test the model reading a real photo or PDF, because the function answers only the live site. Tests stand in for the model and run the rest of the real server code: `tests/browser/assistant-files.test.mjs`, `functions/test/planner-files.test.js`, `functions/test/link-file.test.js`.
 
-## January 1, 2027 Little looks things up (not released)
+## January 1, 2027 Little looks things up (live)
 
 A leader asked Little who could replace them on Saturday and it could not say: it was given only the open month's schedule. Now it looks up what a question needs, within what the member may see, and a leader can choose a suggested name and review it in the month plan. How it works: [README, Planning a month](../README.md#planning-a-month). Also new: days off and taking back a request, each after Yes; "When am I serving?" looks past the open month.
 
-Release the function `plannerAssistant` first, then Hosting. No rules, no data change, no other function. An app page still open from before works with the new function, and the new page works with the old function. Undo: roll back Hosting to the release before, then release the function from the earlier commit.
+Released as the function `plannerAssistant`, then Hosting. No rules, no data change, no other function. An app page still open from before works with the new function, and the new page works with the old function. Undo: roll back Hosting to the release before, then release the function from the earlier commit.
 
-Tested with made-up people and a stand-in for the model. Not proven yet: the real model choosing its lookups, which can only be tried on the live site, and its real cost per question (the "assistant usage" log lines show it).
+Tested with made-up people and a stand-in for the model, on Safari's engine (phone, and the iPhone Duo closed and open sizes) and Chrome on an Android emulator. Not tested on a real iPhone or in the iPhone Duo simulator. Not proven yet: the real model choosing its lookups, which can only be tried on the live site, and its real cost per question (the "assistant usage" log lines show it).
 
 ## January 1, 2027 choir song lists in Little (live)
 
