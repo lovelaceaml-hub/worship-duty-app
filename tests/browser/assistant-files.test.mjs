@@ -10,11 +10,12 @@ import { startServer, launch, openPage, unlock, signIn, openAssistant, NOW } fro
 const require = createRequire(import.meta.url);
 const { createPlannerAssistant } = require('../../functions/planner-assistant.js');
 const { memoryDb } = require('../../functions/test/memory-db.js');
+const { DEPARTMENT_DUTIES } = require('../../permissions-data.js');
 const DUO = { width: 466, height: 678 };
 const MORNING = '2026-07-18_morning', AFTERNOON = '2026-07-18_afternoon', AUGUST = '2026-08-01_morning';
 const csv = lines => ({ name: 'schedule.csv', mimeType: 'text/csv', buffer: Buffer.from(lines.join('\n')) });
 
-async function open(t, { ai, readLink, viewport = DUO, member = 'S. Grace', patch = {} } = {}) {
+async function open(t, { ai, readLink, viewport = DUO, member = 'S. Grace', patch = {}, accounts } = {}) {
   const server = await startServer('.');
   t.after(server.stop);
   const browser = await launch();
@@ -24,7 +25,7 @@ async function open(t, { ai, readLink, viewport = DUO, member = 'S. Grace', patc
     ['schedule/' + AFTERNOON]: { assignments: { 'Usher Door': 'S. Esther' } },
     ['schedule/' + AUGUST]: { assignments: { 'Usher Door': 'S. Naomi' } },
     ...patch
-  } } });
+  }, ...(accounts ? { accounts } : {}) } });
   const calls = [];
   await page.exposeFunction('__server', async (payload, docs) => {
     calls.push(payload);
@@ -395,3 +396,44 @@ test('a choir song whose save answer was lost can still be undone', async t => {
   assert.deepEqual([await songAt(page, MORNING), await songAt(page, AFTERNOON)], ['', '']);
   assert.deepEqual(errors, []);
 });
+
+/* Every department (Anthony, 2027-01-01): its leader gives a table or a photo
+   that writes numbered duties without the #, and all its duties are saved. */
+const POOL = ['S. Leah', 'S. Naomi', 'S. Esther', 'B. Daniel', 'B. Isaac', 'B. Levi', 'B. Micah'];
+const ALWAYS = Object.fromEntries(['early-morning', 'morning', 'afternoon', 'evening', 'commemoration'].map(time => [time, 'available']));
+for (const [department, duties] of Object.entries(DEPARTMENT_DUTIES)) {
+  test('a file for ' + department + ' reaches review, Save and Undo', async t => {
+    const leader = 'S. Grace', everyone = [...POOL, leader];
+    const profiles = Object.fromEntries(everyone.map(name => ['departments/' + department + '/members/member:' + name, { uid: 'member:' + name, memberUid: 'member:' + name,
+      department, departmentId: department, memberName: name, role: name === leader ? 'departmentLeader' : 'member', status: 'active', eligibleDuties: duties.slice(),
+      schedulable: true, revision: 1, updatedAt: 1, availability: { recurring: ALWAYS, exceptions: {} } }]));
+    const names = duties.map((_duty, index) => POOL[index + 1]), written = duties.map(duty => duty.replace(' #', ' '));
+    let sent = null;
+    const { page, dialog, errors, attach, review, held } = await open(t, { member: leader,
+      accounts: { [leader]: { pin: '1234', claims: { memberId: leader, memberName: leader, role: 'departmentLeader', roles: ['departmentLeader'], departments: [department], mustChangePin: false, roleVersion: 1 } } },
+      patch: { ...profiles, 'app/departments': { map: { [department]: everyone } }, ['schedule/' + MORNING]: { assignments: { [duties[0]]: POOL[0] } },
+        'app/leaderConfig': { admin: ['B. Adam'], globalLeaderManager: ['B. Adam'], departmentLeaders: { [department]: [leader] }, songEditors: [] } },
+      ai: async parts => {
+        sent = JSON.parse(parts[1].text);
+        return { documentType: 'duties', documentNote: '', sourceMonth: '2026-07', items: [], rows: written.map((duty, index) => ({ date: '7/18', service: 'Morning', duty, memberName: names[index] })) };
+      } });
+    for (const file of [csv(['Date,Service,' + written.join(','), '7/18/2026,Morning,' + names.join(',')]), { ...PHOTO, name: 'duties.png' }]) {
+      if (!await dialog.isVisible()) await openAssistant(page);
+      await attach(file);
+      await dialog.locator('.assistant-message').last().locator('.assistant-changes').getByRole('checkbox').check();
+      await review().last().click();
+      await page.locator('[data-act="plan-save"]').click();
+      await page.locator('[data-act="plan-saved-undo"]').waitFor();
+      const after = await held(MORNING);
+      assert.deepEqual(duties.map(duty => after[duty]), names, file.name);
+      await page.locator('[data-act="plan-saved-undo"]').click();
+      await page.getByText(/^Undone\./).first().waitFor();
+      const back = await held(MORNING);
+      assert.deepEqual(duties.map(duty => back[duty] || ''), duties.map((_duty, index) => index ? '' : POOL[0]), file.name);
+    }
+    const numbered = duties.filter(duty => duty.includes('#'));
+    assert.deepEqual(Object.keys(sent.dutyAliases).filter(duty => duty.includes('#')), numbered);
+    numbered.forEach(duty => assert.ok(sent.dutyAliases[duty].includes(duty.replace(' #', ' ').toLowerCase())));
+    assert.deepEqual(errors, []);
+  });
+}

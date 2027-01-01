@@ -59,10 +59,14 @@ function monthWithoutYear(value, today) {
 const realDuties = Object.values(permissions.DEPARTMENT_DUTIES).flat();
 const dutyByLabel = new Map(realDuties.map(duty => [key(duty), duty]));
 for (const [duty, name] of Object.entries(DUTY_NAMES)) dutyByLabel.set(key(name), duty);
-dutyByLabel.set('usher 1', 'Usher #1');
+// "Parking 1", "Parking#1" and "Parking # 1" are Parking #1. A number the
+// department does not have, or none, stays unmatched and is listed as not added.
+for (const duty of realDuties) {
+  const numbered = /^(.+) #(\d+)$/.exec(duty);
+  if (numbered) [' ', '#', ' # '].forEach(form => dutyByLabel.set(key(numbered[1] + form + numbered[2]), duty));
+}
 dutyByLabel.set('ushers #1', 'Usher #1');
 dutyByLabel.set('ushers 1', 'Usher #1');
-dutyByLabel.set('usher 2', 'Usher #2');
 dutyByLabel.set('ushers #2', 'Usher #2');
 dutyByLabel.set('ushers 2', 'Usher #2');
 const serviceKey = value => {
