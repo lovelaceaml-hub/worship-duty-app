@@ -4,7 +4,7 @@
 import { spawn } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { chromium } from '../helpers/playwright.mjs';
+import { chromium, webkit } from '../helpers/playwright.mjs';
 
 export const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 export const PASSCODE = '2468';
@@ -34,8 +34,10 @@ export async function startServer(root = '.', { draftOnly = false } = {}) {
 }
 
 /* WDS_CHROMIUM names a Chromium already on this computer, for when the one
-   this Playwright version expects has not been downloaded. */
+   this Playwright version expects has not been downloaded. WDS_ENGINE=webkit
+   runs the same tests in Safari's engine. */
 export async function launch() {
+  if (process.env.WDS_ENGINE === 'webkit') return webkit.launch();
   return chromium.launch(process.env.WDS_CHROMIUM ? { executablePath: process.env.WDS_CHROMIUM } : {});
 }
 

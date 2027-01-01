@@ -95,9 +95,10 @@ test('the month arrows change the month on My Duty and on the Schedule', async t
     for (const arrow of await arrows.all()) {
       const box = await arrow.boundingBox();
       assert.ok(box.width === 44 && box.height === 44, 'round, 44px: ' + JSON.stringify(box));
-      const look = await arrow.evaluate(el => { const css = getComputedStyle(el); return [css.borderTopWidth, css.borderRadius, css.backgroundColor]; });
-      assert.equal(look[0], '1px', 'thin outline');
-      assert.equal(look[2], 'rgba(0, 0, 0, 0)', 'no fill');
+      const look = await arrow.evaluate(el => { const css = getComputedStyle(el); return [css.borderTopWidth, css.borderTopColor, css.backgroundClip, css.boxShadow]; });
+      // The face inside the 44px box is 36px: a clear 4px edge, then a thin line.
+      assert.deepEqual(look.slice(0, 3), ['4px', 'rgba(0, 0, 0, 0)', 'padding-box'], 'a 36px face');
+      assert.match(look[3], /0px 0px 0px 1px inset/, 'thin outline');
     }
     assert.equal(await page.locator('#view .mc-arrows').evaluate(el => [getComputedStyle(el).borderTopWidth, getComputedStyle(el).backgroundColor].join()), '0px,rgba(0, 0, 0, 0)', 'no box around them');
     await page.locator('#view .sch-period .mc-step[data-step="1"]').click();

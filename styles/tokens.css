@@ -10,10 +10,16 @@
   --s-5: 20px;
   --s-6: 24px;
   --s-8: 32px;
+  /* Two sizes of control, and no others (controls.css). Every button, chip and
+     toolbar field draws a 36px face inside a 44px box, so it looks compact
+     and still takes a finger. Form fields and a form's one full-width
+     button fill the 44px. */
   --action-size: 44px;
-  --submit-size: 48px;
   --tool-face: 36px;
+  --tool-inset: 4px;
   --action-text: .875rem;
+  /* Room for the clock and battery at the top right of a closed iPhone Duo. */
+  --status-clear: 0px;
 
   --r-1: 10px;
   --r-2: 14px;

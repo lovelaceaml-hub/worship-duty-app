@@ -45,4 +45,4 @@ export function resolveFrom(name) {
 
 const loaded = resolveFrom('playwright');
 export const playwrightRoot = loaded.base;
-export const chromium = loaded.module.chromium;
+export const { chromium, webkit } = loaded.module;
