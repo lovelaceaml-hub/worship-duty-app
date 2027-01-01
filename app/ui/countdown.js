@@ -1,7 +1,7 @@
 /* Countdown pills (styles/motion.css .countdown-fill): the selected pill of
    a small set fills left to right, and when it is full the next one is
-   selected. Used by the Presider's dots pager on song Home and by Little's
-   waiting items when there are several.
+   selected. Used by Little's waiting items when there are several. Never for
+   a service the member is working on: it must not change by itself.
 
      countdownOn(key)        whether this set still plays by itself
      countdownFill()         the fill, as markup: a span behind the label

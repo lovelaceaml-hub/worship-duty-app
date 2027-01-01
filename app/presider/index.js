@@ -23,7 +23,6 @@ import { serviceId } from '../lib/services.js';
 import { todayISO } from '../lib/dates.js';
 import { draftOnly } from '../preview.js';
 import { celebrate } from '../ui/motion.js';
-import { onCountdown } from '../ui/countdown.js';
 import { slideTo, LIST } from './glide.js';
 import { wireReorder } from './reorder.js';
 
@@ -48,11 +47,19 @@ export function showSong(number, id) {
    song list keeps its scroll while it shows the same songs (the search and
    the category are unchanged). A scroll the browser makes a moment later,
    such as for a field taking focus back, is undone too; a move to the top
-   on purpose (song-step and the like) is left alone. */
+   on purpose (song-step and the like) is left alone. Always 'instant': the
+   page scrolls smoothly by default, which showed the top and slid back. */
 let listShows = '';
 export function draw() {
   if (!root || !root.isConnected) return;
   const pageTop = window.scrollY;
+  // Home stays on the service it shows: one that ends, or a new earlier one,
+  // must not swap it while songs are chosen.
+  if (view.section === 'home' && !view.guide) {
+    const id = guided()?.id || null;
+    if (view.held && view.held !== id) { view.step = null; view.slot = null; view.pick = ''; }
+    view.held = id;
+  }
   const list = root.querySelector(LIST);
   const listTop = list ? list.scrollTop : 0;
   const shows = view.section + '|' + view.pick + '|' + view.category;
@@ -61,10 +68,10 @@ export function draw() {
   replaceMarkup(root, String(frame(BODIES[view.section]())));
   const next = sameList && listTop ? root.querySelector(LIST) : null;
   if (next) next.scrollTop = listTop;
-  if (Math.abs(window.scrollY - pageTop) > 1) window.scrollTo({ top: pageTop });
+  if (Math.abs(window.scrollY - pageTop) > 1) window.scrollTo({ top: pageTop, behavior: 'instant' });
   const settled = window.scrollY;
   requestAnimationFrame(() => {
-    if (window.scrollY !== settled && window.scrollY !== 0 && Math.abs(window.scrollY - pageTop) > 1) window.scrollTo({ top: pageTop });
+    if (window.scrollY !== settled && window.scrollY !== 0 && Math.abs(window.scrollY - pageTop) > 1) window.scrollTo({ top: pageTop, behavior: 'instant' });
   });
 }
 
@@ -148,8 +155,17 @@ function wireSwipe(element) {
   }, { passive: true });
 }
 
+/* Back after half an hour away: Home opens on the next service again. */
+let awaySince = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { awaySince = Date.now(); return; }
+  if (!view.guide && awaySince && Date.now() - awaySince > 30 * 60000) { view.held = null; draw(); }
+  awaySince = 0;
+});
+
 export function mount(element) {
   root = element;
+  view.held = null;
   if (!started) {
     started = true;
     loadSeed();
@@ -219,24 +235,16 @@ function copiedOn(el, id) {
   setTimeout(() => { if (view.copied === id) { view.copied = null; draw(); } }, 2000);
 }
 
-/* The pager's countdown moves on to the next Presider service by itself,
-   back to the first after the last (ui/countdown.js). */
-onCountdown('presider-guide', () => {
-  const mine = myServices();
-  if (mine.length < 2 || view.section !== 'home') return;
-  const at = Math.max(0, mine.findIndex(service => serviceId(service) === view.guide));
-  view.guide = serviceId(mine[(at + 1) % mine.length]); view.step = null; view.slot = null; view.pick = ''; draw();
-});
-
 defineActions({
   'song-section': el => { view.section = el.dataset.section; view.slot = null; view.runsheet = null; view.pick = ''; view.step = null; draw(); },
   'song-guide': el => { view.guide = el.dataset.id; view.step = null; view.slot = null; view.pick = ''; draw(); },
   /* A list opened from Services: back to the member's own next service. */
-  'song-guide-close': () => { view.guide = null; view.step = null; view.slot = null; view.pick = ''; draw(); },
-  /* The dots pager on Home: the previous or next Presider service. */
+  'song-guide-close': () => { view.guide = null; view.held = null; view.step = null; view.slot = null; view.pick = ''; draw(); },
+  /* The dots pager on Home: the previous or next Presider service. Only a
+     tap changes it (Anthony, 2027-01-01): songs are chosen for the one shown. */
   'song-guide-step': el => {
     const mine = myServices();
-    const at = mine.findIndex(service => serviceId(service) === view.guide);
+    const at = mine.findIndex(service => serviceId(service) === (view.guide || view.held));
     const next = mine[Math.max(0, Math.min(mine.length - 1, Math.max(0, at) + Number(el.dataset.step || 0)))];
     if (!next) return;
     view.guide = serviceId(next); view.step = null; view.slot = null; view.pick = ''; draw();
@@ -314,6 +322,7 @@ defineActions({
     allowed: el => !draftOnly && canEditList(el),
     run: el => {
       if (!confirm('Delete this song list? This cannot be undone. Songs already counted as sung keep their count.')) return;
+      if (view.held === el.dataset.id) view.held = null;
       if (view.guide === el.dataset.id) { view.guide = null; view.step = null; }
       deleteSetlist(el.dataset.id);
     }

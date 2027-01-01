@@ -23,6 +23,7 @@ export const planner = {
 const start = () => ({
   section: 'home',
   guide: null,            // Home: id of the service being planned (the member's next Presider service when unset)
+  held: null,             // Home: the service shown while none is chosen, kept so a live update never swaps it
   step: null,             // Home: { id, step } once the member moves between Pick, Confirm and Share
   stepEnter: false,       // a step was just opened, so it rises in
   pick: '',               // Home: the "Number, title or lyrics" search

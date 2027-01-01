@@ -45,13 +45,14 @@ const TITLES = { home: 'Songs', services: 'Services', history: 'History' };
    null for a list made for a date with none; head is what the title shows. */
 export function guided() {
   const mine = myServices();
-  const own = mine.find(service => serviceId(service) === view.guide);
-  if (own) return { id: view.guide, service: own, head: own, other: false };
-  if (view.guide) {
-    const service = data.services.find(item => serviceId(item) === view.guide) || null;
-    const setlist = planner.setlists[view.guide];
+  const id = view.guide || view.held;
+  const own = mine.find(service => serviceId(service) === id);
+  if (own) return { id, service: own, head: own, other: false };
+  if (id) {
+    const service = data.services.find(item => serviceId(item) === id) || null;
+    const setlist = planner.setlists[id];
     if (service || setlist) {
-      return { id: view.guide, service, other: true,
+      return { id, service, other: true,
         head: service || { date: setlist.date, service: setlist.serviceLabel, worship: setlist.worshipType } };
     }
   }
@@ -65,7 +66,7 @@ function servicePager(service) {
   if (mine.length < 2) return '';
   const index = mine.indexOf(service);
   return html`<div class="guide-pager"><span class="guide-pager-text">Service ${index + 1} of ${mine.length}</span>
-    ${dotsPager({ act: html`data-act="song-guide-step"`, index, count: mine.length, label: 'Your Presider services', back: 'Previous service', next: 'Next service', countdown: 'presider-guide' })}</div>`;
+    ${dotsPager({ act: html`data-act="song-guide-step"`, index, count: mine.length, label: 'Your Presider services', back: 'Previous service', next: 'Next service' })}</div>`;
 }
 
 function header() {

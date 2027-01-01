@@ -291,6 +291,10 @@ export function floatSheep(button, { onTap, onMenu, onMove }) {
   }
   window.addEventListener('resize', requestPlacement);
   window.addEventListener('side-strip', requestPlacement);
+  // The tabs can appear or change height after Little was placed (signing in,
+  // the keyboard closing): without this it stayed on top of the last tab.
+  const bar = document.querySelector('nav.tabs');
+  if (bar && typeof ResizeObserver === 'function') new ResizeObserver(requestPlacement).observe(bar);
   window.addEventListener('scroll', () => {
     if (!button.hidden && !press && !button.classList.contains('is-docked') &&
         document.querySelector('#view .sticky-actions')) requestPlacement();
