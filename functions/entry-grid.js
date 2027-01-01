@@ -25,8 +25,12 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
 const TIME_CHANGE_ISO = '2026-09-12';
 const TIMES_BEFORE = { 'Early Morning': '05:00', Morning: '09:00', Afternoon: '15:00', Evening: '20:00', Commemoration: '' };
 
+/* The Sheet has no time column. A commemoration is usually at 1:00 PM; when
+   one is not, its time is set in the app, and the import keeps that. */
+const GRID_TIMES = { ...DEFAULT_TIMES, Commemoration: '13:00' };
+
 function timeFor(service, iso) {
-  const table = iso >= TIME_CHANGE_ISO ? DEFAULT_TIMES : TIMES_BEFORE;
+  const table = iso >= TIME_CHANGE_ISO ? GRID_TIMES : TIMES_BEFORE;
   return Object.hasOwn(table, service) ? table[service] : '';
 }
 
