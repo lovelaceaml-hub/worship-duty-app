@@ -46,7 +46,9 @@ const sameSong = (a, b) => a.replace(/^#\s*/, '').replace(/\s+/g, ' ').toLowerCa
 
 /* A choir song list against the schedule: `rows` can be saved, each with the
    song the service has now; `left` says why the others cannot. The song goes
-   in as the file writes it. `note` tells where the song list disagrees. */
+   in as the file writes it. `note` tells where the song list disagrees.
+   When the file names another time than the only service of that day (a feast
+   kept as Commemoration, say), the leader confirms it: `confirm`. */
 export async function choirRows(items) {
   const catalog = await catalogSongs();
   const rows = [], left = [], seen = new Set();
@@ -55,7 +57,10 @@ export async function choirRows(items) {
     const text = item.songTitle ? songText(item) : [item.songNumber, match.songTitle].filter(Boolean).join(' ');
     const leave = reason => left.push({ date: item.date, service: item.service, duty: 'Choir song', memberName: text, reason });
     if (!isCalendarDate(item.date)) return leave('date-unreadable');
-    const found = data.services.filter(service => service.date === item.date && serviceKey(service.service) === serviceKey(item.service));
+    const thatDay = data.services.filter(service => service.date === item.date);
+    let found = thatDay.filter(service => serviceKey(service.service) === serviceKey(item.service));
+    const confirm = !found.length && thatDay.length === 1 && items.every(other => other.date !== item.date || serviceKey(other.service) === serviceKey(item.service));
+    if (confirm) found = thatDay;
     if (found.length !== 1) return leave(found.length ? 'ambiguous-service' : 'service-unmatched');
     const service = found[0], id = serviceId(service);
     if (seen.has(id)) return;
@@ -64,9 +69,11 @@ export async function choirRows(items) {
     if (!canEditSongsFor(service)) return leave('song-permission');
     const current = service.choirSong || '';
     if (sameSong(current, text)) return leave('song-already');
-    const note = !catalog.length ? '' : match.status === 'mismatch' && item.songNumber ? 'Song list: ' + match.songNumber + ' ' + match.songTitle
+    const songNote = !catalog.length ? '' : match.status === 'mismatch' && item.songNumber ? 'Song list: ' + match.songNumber + ' ' + match.songTitle
       : match.status === 'unresolved' || match.status === 'ambiguous' ? 'Not found in the song list' : '';
-    rows.push({ serviceId: id, duty: 'choirSong', date: service.date, service: service.service, text, current, note });
+    const written = ({ morning: 'Morning', afternoon: 'Afternoon', evening: 'Evening' })[serviceKey(item.service)] || item.service;
+    const note = [confirm ? (written ? 'The file says ' + written + '. ' : '') + 'This is the only service that day' : '', songNote].filter(Boolean).join('. ');
+    rows.push({ serviceId: id, duty: 'choirSong', date: service.date, service: service.service, text, current, note, confirm });
   });
   return { rows, left };
 }

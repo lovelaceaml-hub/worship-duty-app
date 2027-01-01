@@ -339,6 +339,9 @@ Presider's list and is only checked against the song list. Code:
 A follow-up message such as "add it to the schedule" uses the last file in the
 chat (`attachedFile`, counts only, and the `useFile` action).
 Limits a day for each leader: 30 readings by the model and 60 links.
+When the file names another time than the only service of that day, such as a
+feast kept as Commemoration, the song is offered unticked for the leader to
+confirm.
 
 Opening Prayer is given by whoever delivers the sermon. Fill always gives it
 to its default, the member a Worship leader or an administrator chose in

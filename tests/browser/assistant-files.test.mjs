@@ -333,3 +333,26 @@ test('a leader who may not change choir songs sees why, and can save none', asyn
   assert.equal(await dialog.getByRole('button', { name: /^Save/ }).count(), 0);
   assert.deepEqual(errors, []);
 });
+
+test('a song for another time than the only service that day waits for the leader to confirm it', async t => {
+  const date = '2026-07-24', id = date + '_commemoration';
+  const patch = { ['schedule/' + id]: { date, service: 'Commemoration', worship: 'Made Up Feast', assignments: {}, choirSong: '' } };
+  const items = [song('7/24', 'A', 'App 7', 'A Made Up Feast Song'), song('7/18', 'M', '001', 'Holy and Honorable Day')];
+  const { page, dialog, errors, attach } = await open(t, { member: 'B. Adam', patch: { ...choirPatch, ...patch }, ai: async () => reading(items) });
+  await attach(PHOTO);
+  await dialog.getByRole('heading', { name: '2 choir songs to review' }).waitFor();
+  const row = dialog.locator('.assistant-changes li').filter({ hasText: 'App 7 A Made Up Feast Song' });
+  await row.getByText('Commemoration').waitFor();
+  await row.getByText('The file says Afternoon. This is the only service that day').waitFor();
+  assert.equal(await row.getByRole('checkbox').isChecked(), false);
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
+  await dialog.getByRole('button', { name: 'Save 1 choir song', exact: true }).waitFor();
+  await row.getByRole('checkbox').check();
+  await dialog.getByRole('button', { name: 'Save 2 choir songs' }).click();
+  await dialog.locator('.assistant-result').getByText('2 choir songs saved to the schedule.').waitFor();
+  assert.equal(await songAt(page, id), 'App 7 A Made Up Feast Song');
+  await dialog.getByRole('button', { name: 'Undo' }).click();
+  await dialog.getByRole('heading', { name: '2 choir songs to review' }).waitFor();
+  assert.equal(await songAt(page, id), '');
+  assert.deepEqual(errors, []);
+});
