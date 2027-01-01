@@ -31,7 +31,7 @@ function createPlannerOpenAi({ getKey, fetchResponse = globalThis.fetch, log = (
 
     const started = Date.now();
     const input = [{ role: 'user', content }];
-    const used = { status: 0, calls: 0, lookups: [], input: 0, cached: 0, output: 0 };
+    const used = { refused: false, status: 0, calls: 0, lookups: [], input: 0, cached: 0, output: 0 };
     /* One call to the model; its whole output. */
     const send = async (mayLookUp, tools = lookups?.tools) => {
       used.calls++;
@@ -66,7 +66,7 @@ function createPlannerOpenAi({ getKey, fetchResponse = globalThis.fetch, log = (
         throw refusal('failed-precondition', 'assistant-openai-file', 'Little could not open that file. Try a screenshot of the schedule.');
       }
       // Should the lookups themselves be refused, answer from the month given.
-      if (response.status === 400 && tools && used.calls === 1) return send(false, null);
+      if (response.status === 400 && tools && used.calls === 1) { used.refused = true; return send(false, null); }
       if (!response.ok) throw new Error('OpenAI request failed');
       const output = await response.json();
       used.input += Number(output.usage?.input_tokens) || 0;
@@ -106,7 +106,7 @@ function createPlannerOpenAi({ getKey, fetchResponse = globalThis.fetch, log = (
       // Upstream errors can contain parts of a question or image.
       throw refusal('unavailable', 'assistant-unavailable', 'AI is temporarily unavailable. Use Fill empty duties or paste a sheet range.');
     } finally {
-      log({ model: MODEL, kind: reading ? 'file' : 'question', status: used.status, calls: used.calls, lookups: used.lookups, inputTokens: used.input, cachedTokens: used.cached,
+      log({ model: MODEL, kind: reading ? 'file' : 'question', status: used.status, calls: used.calls, lookups: used.lookups, ...(used.refused ? { lookupsRefused: true } : {}), inputTokens: used.input, cachedTokens: used.cached,
         outputTokens: used.output, ms: Date.now() - started });
     }
   };

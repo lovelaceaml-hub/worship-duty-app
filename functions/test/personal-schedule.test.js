@@ -70,7 +70,7 @@ test('dates and duties outside the month on screen are answered from the service
   const coming = [{ date: '2026-12-08', service: 'Evening', time: '20:00', assignments: { Presider: 'B. Ansel' } }];
   assert.match(answer('When am I serving today?', { month: '2026-11', services: [], coming }).answer, /December 8/);
   assert.equal(answer('When am I serving today?', { month: '2026-11', services: [] }), null, 'what was not read is not denied');
-  assert.match(answer('When am I serving?', { month: '2026-11', services: [], coming }).answer, /^You have no duty in November 2026\. Your next one is .*Presider/);
+  assert.match(answer('When am I serving?', { month: '2026-11', services: [], coming }).answer, /^Your next duty is .*Presider/);
 });
 
 test('Little uses the same missing and invalid start times as the schedule and skips impossible dates', () => {

@@ -323,9 +323,10 @@ the question: leaders get their departments, administrators all, everyone
 else the schedule and their own records. A member asking who can take their
 duty gets names only while **Swaps** is on; otherwise Little offers a change
 request. Who can take a duty follows the order of Manage's own suggestions,
-which `app/lib/workload.js` holds: change both together. Members are codes to
-the model (`functions/assistant-people.js`), and notes on requests are never
-sent. A question makes at most 5 model calls and 12 lookups
+which `app/lib/workload.js` holds: change both together. Members go to
+the model as codes (`functions/assistant-people.js`); what someone types is
+free text, so a misspelled name, a last name alone or a name that is not on the
+member list stays as typed. Notes on requests are never looked up. A question makes at most 5 model calls and 12 lookups
 (`functions/planner-openai.js`); the function log line "assistant usage" has
 the token counts and lookup names, without the question, the answer or names.
 For a leader the answer lists up to five people with **Choose**, which opens

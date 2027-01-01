@@ -78,9 +78,9 @@ function answerForRows(rows, scope) {
 }
 
 /* Nothing in the month on screen: the next duty after it, if there is one. */
-function later(month, rows) {
+function later(month, rows, today) {
   if (!rows.length) return answerForRows(rows, 'in the selected month');
-  return 'You have no duty in ' + monthLabel(month) + '. Your next one is ' + rowLabel(rows[0], true).slice(2) + '.';
+  return (month < today.slice(0, 7) ? '' : 'You have no ' + (month === today.slice(0, 7) ? 'more duties' : 'duty') + ' in ' + monthLabel(month) + '. ') + 'Your next duty is ' + rowLabel(rows[0], true).slice(2) + '.';
 }
 
 function answerPersonalSchedule({ question, context }) {
@@ -117,12 +117,12 @@ function answerPersonalSchedule({ question, context }) {
 
   if (/\bmy\s+next\s+service\b/i.test(text) || /\bnext\s+service\s+i\s+(?:serve|am\s+serving)\b/i.test(text) ||
       /\b(?:when|where)\s+(?:am\s+i|do\s+i)\s+(?:serve|serving)\s+next\b/i.test(text)) {
-    if (!rows.length) return { kind: 'answer', answer: later(month, ownRows(coming, memberName)) };
+    if (!rows.length) return { kind: 'answer', answer: later(month, ownRows(coming, memberName), today) };
     const first = rows[0].service;
     return { kind: 'answer', answer: answerForRows(rows.filter(row => row.service.date === first.date && row.service.service === first.service), 'at your next service') };
   }
 
-  return { kind: 'answer', answer: rows.length ? answerForRows(rows, 'in the selected month') : later(month, ownRows(coming, memberName)) };
+  return { kind: 'answer', answer: rows.length ? answerForRows(rows, 'in the selected month') : later(month, ownRows(coming, memberName), today) };
 }
 
 module.exports = { answerPersonalSchedule };

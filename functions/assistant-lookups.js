@@ -29,9 +29,12 @@ const { dutyByLabel, serviceKey, key, clean } = require('./planner-table.js');
 
 const MAX_LINES = 60;
 const MAX_TEXT = 14_000;  // characters one lookup may return
+const MAX_QUESTION_TEXT = 45_000; // and all the lookups of one question
 const MAX_DAYS = 800;
+const MAX_REQUESTS = 500;
 const MAX_SLOTS = 4;
 const MAX_PEOPLE = 12;
+const SEEN_BY_ALL = Object.values(permissions.DEPARTMENT_DUTIES).flat().length;
 const BUSY_DAYS = 56;     // "the last 8 weeks", as in Manage
 const LAST_SERVED_DAYS = 365;
 
@@ -113,7 +116,14 @@ function createLookups({ db, actor, config, settings, people, visible, now, toda
   const slots = [];        // the duties whose candidates a leader was given
   const failures = new Map();
   const loaded = new Map();
-  const once = (id, read) => { if (!loaded.has(id)) loaded.set(id, read()); return loaded.get(id); };
+  let spent = 0;
+  // A read that failed is not kept, so the lookup can be tried again.
+  const once = (id, read) => {
+    if (!loaded.has(id)) loaded.set(id, read().catch(error => { loaded.delete(id); throw error; }));
+    return loaded.get(id);
+  };
+  const masked = text => people.hide(text);
+  const lineOf = service => masked(serviceLine(service));
 
   /* ---- reading ---- */
 
@@ -177,12 +187,12 @@ function createLookups({ db, actor, config, settings, people, visible, now, toda
     for (const department of led) if ((await roster(department)).some(profile => same(profile.memberName, name))) return true;
     return false;
   };
-  const short = lines => {
+  const short = (lines, limit = MAX_TEXT) => {
     const kept = [];
     let size = 0;
     for (const line of lines) {
       size += line.length + 1;
-      if (kept.length >= MAX_LINES || size > MAX_TEXT) break;
+      if (kept.length >= MAX_LINES || size > limit) break;
       kept.push(line);
     }
     return { total: lines.length, ...(kept.length < lines.length ? { onlyFirst: kept.length } : {}), lines: kept };
@@ -216,6 +226,7 @@ function createLookups({ db, actor, config, settings, people, visible, now, toda
     if (!showsPast && from < today) from = today;
     const to = span(from, date(args.to, addDays(from, 60)));
     const person = personOf(args.person), duty = dutyOf(args.duty), department = departmentOf(args.department);
+    if (duty && !visible.has(duty)) return { notAllowed: 'This member does not see that duty.' };
     const shown = name => visible.has(name) && (!duty || name === duty) && (!department || permissions.DEPARTMENT_DUTIES[department].includes(name));
     const label = clean(args.service), worship = plain(args.worship);
     let list = (await services(from, to)).filter(service => (!label || serviceKey(service.service) === serviceKey(label)) &&
@@ -223,8 +234,8 @@ function createLookups({ db, actor, config, settings, people, visible, now, toda
       .map(service => ({ service, duties: Object.entries(service.assignments).filter(([name, holder]) => holder && shown(name) && (!person || same(holder, person))) }));
     if (person) list = list.filter(item => item.duties.length);
     if (args.order === 'latest') list.reverse();
-    return { from, to, ...short(list.map(({ service, duties }) => serviceLine(service) + ' · ' +
-      (duties.map(([name, holder]) => dutyName(name) + ' ' + token(holder)).join('; ') || 'no one assigned'))) };
+    return { from, to, ...short(list.map(({ service, duties }) => lineOf(service) + ' · ' +
+      (duties.map(([name, holder]) => dutyName(name) + ' ' + token(holder)).join('; ') || (visible.size < SEEN_BY_ALL ? 'no duty this member can see' : 'no one assigned')))) };
   }
 
   async function memberRecord(args) {
@@ -267,8 +278,15 @@ function createLookups({ db, actor, config, settings, people, visible, now, toda
     const manual = new Set(((settings.manualOnly || {})[department] || []).map(name => canonical(name).toLowerCase()));
     const load = held(await around());
     const free = [], left = {};
-    (await roster(department)).filter(profile => !same(profile.memberName, holder)).forEach(profile => {
+    const all = await roster(department);
+    all.filter(profile => !same(profile.memberName, holder)).forEach(profile => {
       const name = profile.memberName;
+      // The schedule holds names, so two people with one name cannot be told apart.
+      if (all.filter(other => same(other.memberName, name)).length > 1) {
+        const shared = left['two people have this name'] ||= [];
+        if (!shared.includes(token(name))) shared.push(token(name));
+        return;
+      }
       const why = whyNot(profile, service, duty, { ...service.assignments, [duty]: name }, okPairs, canonical);
       if (why) { if (!['target-inactive', 'target-ineligible'].includes(why)) (left[REASONS[why] || why] = left[REASONS[why] || why] || []).push(token(name)); return; }
       const counted = totals(load.get(name.toLowerCase()));
@@ -297,7 +315,7 @@ function createLookups({ db, actor, config, settings, people, visible, now, toda
       found = theirs.filter(item => (day ? item.service.date === day : item.service.date === theirs[0].service.date));
       if (!found.length) {
         return { noDuty: token(person) + ' has no ' + (duty ? dutyName(duty) + ' ' : '') + 'duty ' + (day ? 'on ' + day + ' ' + weekday(day) : 'coming up') + (label ? ' at ' + label : '') + '.',
-          theirNextDuties: theirs.slice(0, 5).map(item => serviceLine(item.service) + ' · ' + dutyName(item.duty)) };
+          theirNextDuties: theirs.slice(0, 5).map(item => lineOf(item.service) + ' · ' + dutyName(item.duty)) };
       }
     } else {
       if (!visible.has(duty)) return { notAllowed: 'This member does not see that duty.' };
@@ -310,7 +328,7 @@ function createLookups({ db, actor, config, settings, people, visible, now, toda
       const { service } = item;
       const holder = service.assignments[item.duty] || '';
       const department = permissions.departmentForDuty(item.duty);
-      const slot = { service: serviceLine(service), duty: dutyName(item.duty), now: holder ? token(holder) : 'empty' };
+      const slot = { service: lineOf(service), duty: dutyName(item.duty), now: holder ? token(holder) : 'empty' };
       const leads = led.includes(department);
       const own = same(holder, me);
       if (!leads && !(own && swapsOn)) {
@@ -359,10 +377,10 @@ function createLookups({ db, actor, config, settings, people, visible, now, toda
       const seen = usual.get(kind(service));
       const open = own.filter(duty => hasDuty(service, duty) && (!seen || seen.has(duty)) && !service.assignments[duty]);
       count += open.length;
-      if (open.length) empty.push(serviceLine(service) + ' · ' + open.map(dutyName).join(', '));
+      if (open.length) empty.push(lineOf(service) + ' · ' + open.map(dutyName).join(', '));
       own.forEach(duty => {
         const flag = (service.needsReplacement || {})[duty], holder = service.assignments[duty];
-        if (flag && holder && same(canonical(flag.memberName), holder)) replace.push(serviceLine(service) + ' · ' + dutyName(duty) + ' · ' + token(holder) + ' is not available');
+        if (flag && holder && same(canonical(flag.memberName), holder)) replace.push(lineOf(service) + ' · ' + dutyName(duty) + ' · ' + token(holder) + ' is not available');
       });
       const mine = new Map();
       Object.entries(service.assignments).forEach(([duty, name]) => { if (name) mine.set(name, (mine.get(name) || []).concat(duty)); });
@@ -370,11 +388,11 @@ function createLookups({ db, actor, config, settings, people, visible, now, toda
         const marked = Object.entries(service.conflictOk || {}).find(([who]) => same(canonical(who), name))?.[1];
         const ok = Array.isArray(marked) && marked.length === duties.length && duties.every(duty => marked.includes(duty));
         if (!ok && duties.some(duty => own.includes(duty)) && !permissions.dutiesAllowedTogether(duties, okPairs)) {
-          double.push(serviceLine(service) + ' · ' + token(name) + ' has ' + duties.map(dutyName).join(' and '));
+          double.push(lineOf(service) + ' · ' + token(name) + ' has ' + duties.map(dutyName).join(' and '));
         }
       });
     });
-    return { from, to, departments: covered, emptyDuties: count, empty: short(empty), needsReplacement: short(replace), doubleDuties: short(double) };
+    return { from, to, departments: covered, emptyDuties: count, empty: short(empty, MAX_TEXT / 2), needsReplacement: short(replace, MAX_TEXT / 4), doubleDuties: short(double, MAX_TEXT / 4) };
   }
 
   function availabilityWords(profile) {
@@ -413,9 +431,10 @@ function createLookups({ db, actor, config, settings, people, visible, now, toda
       for (const query of queries) (await query(db.collection(name)).get()).docs.forEach(doc => found.set(doc.id, { ...doc.data(), id: doc.id }));
       return Array.from(found.values()).filter(item => !department || item.department === department).sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0));
     };
-    const ofLed = covered.length ? [ref => ref.where('department', 'in', covered)] : [];
-    const list = await read('requests', [ref => ref.where('requesterUid', '==', actor.uid), ref => ref.where('partnerUid', '==', actor.uid), ...ofLed]);
-    const asks = await read('coverAsks', [ref => ref.where('askedUid', '==', actor.uid), ...ofLed]);
+    const open = args.state !== 'all';
+    const ofLed = states => covered.length ? [ref => (open ? ref.where('department', 'in', covered).where('status', 'in', states) : ref.where('department', 'in', covered)).limit(MAX_REQUESTS)] : [];
+    const list = await read('requests', [ref => ref.where('requesterUid', '==', actor.uid), ref => ref.where('partnerUid', '==', actor.uid), ...ofLed(['pending', 'accepted'])]);
+    const asks = await read('coverAsks', [ref => ref.where('askedUid', '==', actor.uid), ...ofLed(['asking'])]);
     const byId = new Map((await services(addDays(today, -1), addDays(today, LAST_SERVED_DAYS))).map(service => [service.id, service]));
     // As app/lib/requests.js shownStatus: a request ends when the duty changed or the service began.
     const status = item => {
@@ -459,8 +478,8 @@ function createLookups({ db, actor, config, settings, people, visible, now, toda
     const lists = new Map((await db.collection('setlists').where('date', '>=', from).where('date', '<=', to).get()).docs.map(doc => [doc.id, doc.data()]));
     return { from, to, ...short((await services(from, to)).filter(service => !label || serviceKey(service.service) === serviceKey(label)).map(service => {
       const set = lists.get(service.id) || {};
-      return [serviceLine(service), service.assignments.Presider ? 'Presider ' + token(service.assignments.Presider) : '', (set.songs || []).length ? 'songs ' + set.songs.map(titled).join(', ') : 'no song list',
-        set.glorySong ? 'Glory ' + titled(set.glorySong) : '', set.thanksSong ? 'Thanks ' + titled(set.thanksSong) : '', service.choirSong ? 'Choir ' + clean(service.choirSong).slice(0, 120) : ''].filter(Boolean).join(' · ');
+      return [lineOf(service), service.assignments.Presider ? 'Presider ' + token(service.assignments.Presider) : '', (set.songs || []).length ? 'songs ' + set.songs.map(titled).join(', ') : 'no song list',
+        set.glorySong ? 'Glory ' + titled(set.glorySong) : '', set.thanksSong ? 'Thanks ' + titled(set.thanksSong) : '', service.choirSong ? 'Choir ' + masked(clean(service.choirSong).slice(0, 120)) : ''].filter(Boolean).join(' · ');
     })) };
   }
 
@@ -472,13 +491,16 @@ function createLookups({ db, actor, config, settings, people, visible, now, toda
      the answer says so. */
   async function run(name, args) {
     if (!Object.hasOwn(handlers, name)) return { problem: 'There is no such lookup.' };
+    if (spent > MAX_QUESTION_TEXT) return { problem: 'No more can be looked up for this question. Answer from what you have and say what you could not check.' };
+    const id = name + JSON.stringify(args);
     try {
       const result = await handlers[name](args && typeof args === 'object' ? args : {});
-      failures.delete(name);
+      failures.delete(id);
+      spent += JSON.stringify(result).length;
       return result;
     } catch (error) {
       if (error instanceof Ask) return { problem: error.message };
-      failures.set(name, String(error?.code || error?.name || 'error'));
+      failures.set(id, { name, code: String(error?.code || error?.name || 'error') });
       return { problem: 'This could not be looked up right now. Say so, and do not guess.' };
     }
   }
@@ -500,7 +522,8 @@ function createLookups({ db, actor, config, settings, people, visible, now, toda
       const current = service.assignments[duty] || '';
       if (same(current, name)) return refuse(name + ' already has ' + dutyName(duty) + ' there.');
       const matches = (await roster(department)).filter(profile => same(profile.memberName, name));
-      if (matches.length !== 1) return refuse(name + ' is not on the ' + department + ' list. Add them in Manage, Departments first.');
+      if (matches.length > 1) return refuse('More than one ' + name + ' is on the ' + department + ' list, so please choose in the month plan.');
+      if (!matches.length) return refuse(name + ' is not on the ' + department + ' list. Add them in Manage, Departments first.');
       const why = whyNot(matches[0], service, duty, { ...service.assignments, [duty]: name }, okPairs, canonical);
       if (why) return refuse(name + ' can’t take ' + dutyName(duty) + ' there: ' + (REASONS[why] || 'it did not pass the checks') + '.');
       return { row: { serviceId: service.id, duty, memberName: name, ...(current ? { current } : {}), date: service.date, service: service.service } };
@@ -518,7 +541,7 @@ function createLookups({ db, actor, config, settings, people, visible, now, toda
         (!clean(label) || serviceKey(item.service) === serviceKey(label))) || null;
   }
 
-  return { tools: TOOLS, run, assignment, ownRequest, slots: () => slots.slice(), failed: () => Array.from(failures.keys(), name => LABELS[name]), problems: () => Object.fromEntries(failures), led, swapsOn };
+  return { tools: TOOLS, run, assignment, ownRequest, slots: () => slots.slice(), failed: () => Array.from(new Set(Array.from(failures.values(), item => LABELS[item.name]))), problems: () => Array.from(failures.values()), led, swapsOn };
 }
 
 module.exports = { createLookups, serviceLine, TOOLS };
