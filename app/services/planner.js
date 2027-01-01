@@ -262,13 +262,13 @@ export async function saveProposals() {
   });
   ui.plan.proposals = kept;
   // A second Save of the same import adds to what Undo takes back.
-  if (plan.source === 'import') {
+  if (plan.source !== 'fill') {
     const items = new Map((plan.saved?.items || []).map(item => [keyOf(item.serviceId, item.duty), item]));
     result.saved.forEach(item => {
       const key = keyOf(item.serviceId, item.duty);
       items.set(key, items.has(key) ? { ...item, previous: items.get(key).previous } : item);
     });
-    ui.plan.saved = items.size ? { items: Array.from(items.values()), scope: plan.scope } : null;
+    ui.plan.saved = items.size ? { items: Array.from(items.values()), scope: plan.scope, source: plan.source } : null;
   } else ui.plan.saved = null;
   ui.plan.unfilled = {};
   ui.plan.skipped = {};

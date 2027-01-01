@@ -66,10 +66,11 @@ test('unrelated questions and questions about other people fall through to the m
   } }), null);
 });
 
-test('explicit personal dates outside the selected month explain the scope', () => {
-  assert.deepEqual(answer('When am I serving today?', { month: '2026-11', services: [] }), {
-    kind: 'answer', answer: 'That date is outside the selected November 2026 plan. Select that month to check your assignments.'
-  });
+test('dates and duties outside the month on screen are answered from the services to come', () => {
+  const coming = [{ date: '2026-12-08', service: 'Evening', time: '20:00', assignments: { Presider: 'B. Ansel' } }];
+  assert.match(answer('When am I serving today?', { month: '2026-11', services: [], coming }).answer, /December 8/);
+  assert.equal(answer('When am I serving today?', { month: '2026-11', services: [] }), null, 'what was not read is not denied');
+  assert.match(answer('When am I serving?', { month: '2026-11', services: [], coming }).answer, /^You have no duty in November 2026\. Your next one is .*Presider/);
 });
 
 test('Little uses the same missing and invalid start times as the schedule and skips impossible dates', () => {

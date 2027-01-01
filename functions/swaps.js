@@ -128,4 +128,4 @@ function createSwapHandlers({ db, now = () => Date.now() }) {
   return Object.freeze({ listSwapPartners });
 }
 
-module.exports = { createSwapHandlers, swapOptions };
+module.exports = { createSwapHandlers, swapOptions, whyNot };

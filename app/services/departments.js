@@ -5,12 +5,12 @@
    rosters and unsaved edits are kept in rosters.js; this file changes
    them: leader edits, adding members, invite links and availability. */
 import { call, problem } from '../firebase.js';
-import { data, session, nameOf, writeJSON } from '../store.js';
+import { data, session, ui, nameOf, writeJSON } from '../store.js';
 import { plural } from '../html.js';
 import { renderSoon } from '../render.js';
 import { notice, banner } from '../ui/banners.js';
 import { departmentNamed, dutyName } from '../config/duties.js';
-import { availabilityOn, timeKey, dutiesFor, statusFor } from '../lib/availability.js';
+import { availabilityOn, normalizeAvailability, timeKey, dutiesFor, statusFor } from '../lib/availability.js';
 import { serviceId, upcoming } from '../lib/services.js';
 import { addDays, shortDate } from '../lib/dates.js';
 import { departments, key, code, store, profileNamed, profileOf, draftOf, loadRoster, loadOwnProfiles } from './rosters.js';
@@ -344,6 +344,21 @@ export async function saveOwnAvailability(availability) {
   } finally {
     renderSoon();
   }
+}
+
+/* Days a member told Little they can or cannot serve: laid over what is
+   saved now, for the whole day ('*') or one service. Returns what to say. */
+export async function saveOwnDays(dates, time, status) {
+  if (ui.availabilityChanged) return { text: 'You have changes to your availability that are not saved yet. Save or discard them in My Duties first, then tap Yes again.', retry: true };
+  await loadOwnProfiles(true);
+  const own = departments.own || [];
+  if (!own.length) return { text: departments.ownError || 'You are not in a department yet, so there is no availability to save. Ask your leader to add you.', retry: !!departments.ownError };
+  const next = normalizeAvailability(own[0].availability);
+  // A whole day replaces that day's single services, as in My Duties.
+  dates.forEach(date => { next.exceptions[date] = time === '*' ? { '*': status } : { ...next.exceptions[date], [time]: status }; });
+  return await saveOwnAvailability(next) ? { text: 'Saved. You are marked ' + (status === 'unavailable' ? 'not available' : 'available') + ' on ' +
+    (dates.length > 3 ? plural(dates.length, 'day') : dates.map(shortDate).join(', ')) + '. You can change it in My Duties.' }
+    : { text: 'Your availability was not saved. Tap Yes to try again.', retry: true };
 }
 
 /* The default member for a duty that has one (Opening Prayer), or '' for

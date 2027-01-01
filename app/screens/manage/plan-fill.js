@@ -71,7 +71,7 @@ function savedBar() {
   if (!here) return '';
   const busy = ui.plan.busy ? ' disabled' : '';
   return html`<div class="sticky-actions plan-actions" role="status">
-    <span><strong>${plural(last.items.length, 'duty', 'duties')} saved from the file.</strong> Undo puts the earlier names back.</span>
+    <span><strong>${plural(last.items.length, 'duty', 'duties')} saved${last.source === 'little' ? '' : ' from the file'}.</strong> Undo puts the earlier names back.</span>
     <div class="button-row"><button type="button" class="primary" data-act="plan-saved-done"${busy}>Done</button>
       <button type="button" class="ghost" data-act="plan-saved-undo"${busy}>Undo</button></div></div>`;
 }
@@ -98,7 +98,7 @@ export function fillBar() {
   if (count.pairs) notes.push(plural(count.pairs, 'usher also prays', 'ushers also pray') + ' there.');
   if (unfilled) notes.push(plural(unfilled, 'duty has', 'duties have') + ' no one free.');
   return html`<div class="sticky-actions plan-actions" role="status">
-    <span><strong>${ui.plan.source === 'import' ? 'Import proposed' : 'Fill proposed'} ${plural(count.duties, 'duty', 'duties')} for ${plural(count.people, 'person', 'people')}.</strong>
+    <span><strong>${{ import: 'Import proposed', little: 'You chose' }[ui.plan.source] || 'Fill proposed'} ${plural(count.duties, 'duty', 'duties')} for ${plural(count.people, 'person', 'people')}.</strong>
       ${notes.join(' ')} ${draftOnly ? 'Draft only. Reloading clears these changes.' : 'Review before saving.'}</span>${buttons}</div>`;
 }
 
