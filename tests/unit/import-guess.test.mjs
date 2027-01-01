@@ -15,7 +15,7 @@ test('a heading finds its duty, or the places to fill in order', () => {
     ['Security', ['Lobby Security']], ['Offerings', [all('Offering', 6)]], ['Small Sanct', []], ['Main sanctuary', [all('Main Sanctuary', 2)]],
     ['Teachers', [all('Small Sanctuary', 2) + ', ' + all('Main Sanctuary', 2)]], ['Guidance Teacher', [all('Small Sanctuary', 2) + ', ' + all('Main Sanctuary', 2)]],
     ['Prayer (Opening)', ['Sermon']], ['Openning Prayer', ['Sermon']], ['Closing', ['Closing Prayer']], ['Thanksgiving Prayer', ['Prayer of Thanks']], ['Presidr', ['Presider']],
-    ['Door', ['Usher Door']], ['Ushers', ['Usher Door, Usher Front, Usher Back', 'Usher #1, Usher #2']], ['Usher Sisters', ['Usher Door, Usher Front, Usher Back']], ['Brother Ushers', ['Usher #1, Usher #2']],
+    ['Door', ['Usher Door']], ['Ushers', ['Usher Door, Usher Front, Usher Back', 'Usher #1, Usher #2']], ['Usher Sisters', ['Usher Door, Usher Front, Usher Back']], ['Brothers ushers', ['Usher #1, Usher #2']],
     ['Opening Song', []], ['Choir', []], ['Sermon Title', []], ['Notes', []], ['Prayer', []], ['Flowers', []], ['Offering total', []], ['', []], ['2', []]
   ]) assert.deepEqual(duties(text), expected, text);
   assert.deepEqual(duties('Ushers', of('Usher Sisters')), ['Usher Door, Usher Front, Usher Back']);
