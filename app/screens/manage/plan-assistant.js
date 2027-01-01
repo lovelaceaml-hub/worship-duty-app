@@ -860,8 +860,11 @@ async function withChoir(result) {
   const before = result.choir;
   const keep = row => before?.rows.some(old => rowKey(old) === rowKey(row) && old.current === row.current);
   const chosen = rows.filter(row => (keep(row) ? before.chosen.includes(rowKey(row)) : !row.current && !row.confirm)).map(rowKey);
-  const saved = before?.saved || [];
-  return { ...result, choir: { rows, saved, chosen, left: left.filter(item => item.reason !== 'song-already' || !saved.some(row => row.text === item.memberName && row.date === item.date)) } };
+  // A save whose answer was lost counts once the schedule shows its song.
+  const landed = (before?.unsure || []).filter(row => serviceById(row.serviceId)?.choirSong === row.text);
+  const other = list => (list || []).filter(row => !landed.some(item => rowKey(item) === rowKey(row)));
+  const saved = other(before?.saved).concat(landed), unsure = other(before?.unsure);
+  return { ...result, choir: { rows, saved, unsure, chosen, left: left.filter(item => item.reason !== 'song-already' || !saved.some(row => row.text === item.memberName && row.date === item.date)) } };
 }
 
 /* The last file reviewed in this chat, for a follow-up such as "add it to the
@@ -909,7 +912,7 @@ async function changeSongs(result, rows, undo) {
   snapshot.busy = undo ? 'Putting the songs back…' : 'Saving the songs…';
   snapshot.error = '';
   paint();
-  let done = 0, changed = 0, failure = '';
+  let done = 0, changed = 0, failure = '', lost = null;
   for (const row of [...rows]) {
     const service = serviceById(row.serviceId);
     if (!active(snapshot)) break;
@@ -920,15 +923,18 @@ async function changeSongs(result, rows, undo) {
       if (undo) choir.saved = choir.saved.filter(item => item !== row);
       else if (outcome === 'saved') choir.saved = choir.saved.filter(item => rowKey(item) !== rowKey(row))
         .concat(row);
+      if (!undo) choir.unsure = (choir.unsure || []).filter(item => rowKey(item) !== rowKey(row));
     } catch (error) {
       failure = /permission-denied/.test(error?.code) ? 'Your account may not change these songs, or changes are paused right now.' : problem(error);
+      if (!undo) choir.unsure = (choir.unsure || []).filter(item => rowKey(item) !== rowKey(row)).concat(lost = row);
       break;
     }
   }
+  Object.assign(result, await withChoir(result));
+  if (lost && result.choir.saved.includes(lost)) { done++; if (rows.at(-1) === lost) failure = ''; }
   const text = [done ? plural(done, 'choir song') + (undo ? ' put back as before.' : ' saved to the schedule.') : 'No choir song was changed.',
     changed ? plural(changed, 'song') + ' left alone, because the service changed meanwhile.' : ''].filter(Boolean).join(' ');
   if (done) call('plannerAssistant', { kind: 'note', text }).catch(() => {});
-  Object.assign(result, await withChoir(result));
   if (!active(snapshot)) return;
   snapshot.busy = '';
   snapshot.error = failure ? (done ? text + ' ' : '') + failure : '';
