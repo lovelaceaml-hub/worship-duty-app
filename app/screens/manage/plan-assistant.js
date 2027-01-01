@@ -21,7 +21,8 @@ import { draftEmptyDuties, selectDraftScope } from './plan-fill.js';
 import { currentScope, departmentsShown, serviceById } from './scope.js';
 import { googleSheetFromUrl, SpreadsheetImportError } from '../../services/spreadsheet.js';
 import { arrow, attachmentPanel, bindAttachmentEvents, createAttachmentActions, xlsxPicker } from './plan-assistant-attachments.js';
-import { prepareSongImportReview } from '../../presider/import-review.js';
+import { choirRows, isChoirList, prepareSongImportReview } from '../../presider/import-review.js';
+import { saveChoirSong } from '../../services/schedule.js';
 import { draftOnly } from '../../preview.js';
 import { sendRequest } from '../../services/requests.js';
 import { sendFeedback } from '../../services/feedback.js';
@@ -39,7 +40,7 @@ const dialog = () => document.getElementById('schedule-assistant-dialog');
 const footerCopy = draftOnly
   ? 'Draft preview · Changes last until reload'
   : 'Suggestions stay in review until you add them to the schedule.';
-const emptyState = scope => ({ scope, busy: '', error: '', announcement: '', question: '', xlsxChoice: null, messages: [], loaded: false, ready: false, topics: false });
+const emptyState = scope => ({ scope, busy: '', error: '', announcement: '', question: '', xlsxChoice: null, messages: [], lastFile: null, loaded: false, ready: false, topics: false });
 let state = null;
 let previous = null;
 
@@ -441,6 +442,9 @@ const importReason = code => ({
   'unknown-month': 'Could not read the service date',
   'date-unreadable': 'Could not read the service date',
   'past-service': 'Service has already passed',
+  'song-permission': 'Only the Presider or a song editor can change this song',
+  'song-already': 'This song is already there',
+  'song-changed': 'Someone changed this song meanwhile',
   'not-in-scope': 'Duty is outside the selected department',
   'member-unreadable': 'Could not read the member name',
   'already-assigned': 'Already assigned to this person',
@@ -518,6 +522,34 @@ function changeList(changes, result, index) {
   </section>`;
 }
 
+/* A choir song list: one song for each service. Services without a song are
+   ticked; one that has a song shows both and waits for the leader's tick.
+   Save puts the ticked songs in, and Undo puts the earlier ones back. */
+const pickedSongs = choir => choir.rows.filter(row => choir.chosen.includes(rowKey(row)));
+const saveSongsLabel = choir => 'Save ' + plural(pickedSongs(choir).length, 'choir song');
+function choirHeading({ rows, saved = [] }) {
+  if (rows.length) return plural(rows.length, 'choir song') + ' to review';
+  return saved.length ? plural(saved.length, 'choir song') + ' saved' : 'No choir songs to add';
+}
+function choirReview(choir, index) {
+  const { rows, left, saved = [] } = choir;
+  const filled = rows.some(row => row.current);
+  return html`${saved.length ? html`<div class="assistant-changes-head"><p class="assistant-skips">${plural(saved.length, 'choir song')} saved to the schedule.</p>
+      <button type="button" class="link" data-act="assistant-songs-undo" data-index="${index}">Undo</button></div>` : ''}
+    ${rows.length ? html`<section class="assistant-changes" aria-label="Choir songs to save">
+      <div class="assistant-changes-head"><p class="assistant-skips">${filled ? 'Services that already have a song change only if you tick them.' : 'Ticked songs go into the schedule.'}</p>
+        ${rows.length > 1 ? html`<button type="button" class="link" data-act="assistant-songs-all" data-index="${index}">${pickedSongs(choir).length === rows.length ? 'Clear all' : 'Choose all'}</button>` : ''}</div>
+      <ol class="assistant-rows">${rows.map(row => html`<li><label>
+        <input type="checkbox" data-change="assistant-choose" data-index="${index}" data-row="${rowKey(row)}"${choir.chosen.includes(rowKey(row)) ? ' checked' : ''}>
+        <span>${row.current ? '' : html`<strong>${row.text}</strong>`}<small>${shortDate(row.date)} ${row.service}</small></span>
+        ${row.current ? html`<span class="assistant-swap"><span><small>Now</small>${row.current}</span><span><small>New</small><b>${row.text}</b></span></span>` : ''}
+        ${row.note ? html`<small class="assistant-song-note">${row.note}</small>` : ''}
+      </label></li>`)}</ol>
+    </section>
+    <button class="assistant-primary" type="button" data-act="assistant-songs-save" data-index="${index}"${pickedSongs(choir).length ? '' : ' disabled'}>${saveSongsLabel(choir)}</button>` : ''}
+    ${importDetails({ skippedDetails: left })}`;
+}
+
 function songGroups(items = []) {
   const groups = new Map();
   for (const item of items) {
@@ -532,14 +564,15 @@ function results(result, index) {
   if (result.kind === 'import') {
     const { rows = [], skipped = 0, reasons = new Map() } = result;
     const empty = rows.filter(row => !row.current), changes = rows.filter(row => row.current);
-    const songs = result.items || result.songs || [];
+    const songs = result.choir ? [] : result.items || result.songs || [];
     const reasonPairs = reasons instanceof Map ? Array.from(reasons) : Array.isArray(reasons) ? reasons : [];
     const reasonSummary = reasonPairs.map(([why, count]) => importReason(why) + ' · ' + count).join('  ');
     return html`<section class="assistant-result" aria-label="Import review">
-      <div><h3 class="assistant-matches" tabindex="-1">${result.documentType === 'songs' ? songs.length ? plural(songs.length, 'song row found', 'song rows found') : 'No song rows recognized' : result.documentType === 'unknown' ? 'Schedule rows could not be read' : importHeading(result)}</h3>
+      <div><h3 class="assistant-matches" tabindex="-1">${result.choir && !rows.length ? choirHeading(result.choir) : result.documentType === 'songs' ? songs.length ? plural(songs.length, 'song row found', 'song rows found') : 'No song rows recognized' : result.documentType === 'unknown' ? 'Schedule rows could not be read' : importHeading(result)}</h3>
         <p class="assistant-import-scope">${monthName(result.month || state.scope.month)} · ${scopeLabel(state.scope.department)}</p></div>
       ${result.month ? html`<p class="assistant-skips">This schedule is for ${monthName(result.month)}, so Little matched it to that month.</p>` : ''}
       ${result.documentNote ? html`<p class="assistant-skips">${result.documentNote}</p>` : ''}
+      ${result.choir ? choirReview(result.choir, index) : ''}
       ${songs.length ? html`<section class="assistant-song-review" aria-label="Songs found in the schedule">
         <h4>${plural(songs.length, 'song found', 'songs found')}</h4>
         <p class="assistant-skips">Read from the source schedule. Each review checks titles against the song catalog.</p>
@@ -557,7 +590,7 @@ function results(result, index) {
           ${!review ? html`<button class="assistant-primary" type="button" data-act="assistant-song-review" data-index="${index}" data-group="${groupIndex}">Check against song catalog</button>` : ''}
         </div>`;
         })}</section>` : ''}
-      ${result.documentType === 'songs' && !songs.length ? html`<p class="assistant-skips">This looks like a song schedule. The image did not yield song rows that can be reviewed yet.</p>` : ''}
+      ${result.documentType === 'songs' && !songs.length && !result.choir ? html`<p class="assistant-skips">This looks like a song schedule. The image did not yield song rows that can be reviewed yet.</p>` : ''}
       ${result.notice ? html`<p class="assistant-skips">${result.notice}</p>` : ''}
       ${skipped ? html`<p class="assistant-skips">${plural(skipped, 'source row not added', 'source rows not added')}${reasonSummary ? ' · ' + reasonSummary : ''}</p>` : ''}
       ${empty.length ? html`<ol class="assistant-rows" aria-label="Assignments ready for review">${empty.map(row => {
@@ -623,13 +656,18 @@ function showChosen(index) {
   const bubble = dialog()?.querySelector('.assistant-message[data-turn="' + index + '"]');
   const result = state.messages[index]?.result;
   if (!bubble || !result) return;
-  const chosen = chosenOf(result).map(rowKey);
   const changes = result.rows.filter(row => row.current);
+  const picked = chosenOf(result).map(rowKey);
+  const chosen = picked.concat(result.choir?.chosen || []);
   bubble.querySelectorAll('[data-change="assistant-choose"]').forEach(box => { box.checked = chosen.includes(box.dataset.row); });
   const all = bubble.querySelector('[data-act="assistant-choose-all"]');
-  if (all) all.textContent = chosen.length === changes.length ? 'Clear all' : 'Choose all';
+  if (all) all.textContent = picked.length === changes.length ? 'Clear all' : 'Choose all';
   const stage = bubble.querySelector('[data-act="assistant-stage"]');
-  if (stage) stage.disabled = changes.length === result.rows.length && !chosen.length;
+  if (stage) stage.disabled = result.rows.every(row => row.current) && !chosenOf(result).length;
+  const save = bubble.querySelector('[data-act="assistant-songs-save"]');
+  const allSongs = bubble.querySelector('[data-act="assistant-songs-all"]');
+  if (allSongs) allSongs.textContent = pickedSongs(result.choir).length === result.choir.rows.length ? 'Clear all' : 'Choose all';
+  if (save) { save.disabled = !pickedSongs(result.choir).length; save.textContent = saveSongsLabel(result.choir); }
   bubbleMarkup.set(bubble, String(conversation().find(markup => String(markup).includes('data-turn="' + index + '"'))));
 }
 
@@ -812,13 +850,100 @@ async function perform(result) {
   return { text: 'I could not do that.' };
 }
 
-async function request(kind, payload, pending, source = '') {
+/* The choir songs of a file against the schedule now. What was saved from it
+   stays listed for Undo, and the leader's own ticks stay as they were. */
+async function withChoir(result) {
+  if (!isChoirList(result.items)) return result;
+  const { rows, left } = await choirRows(result.items);
+  const before = result.choir;
+  const keep = row => before?.rows.some(old => rowKey(old) === rowKey(row) && old.current === row.current);
+  const chosen = rows.filter(row => (keep(row) ? before.chosen.includes(rowKey(row)) : !row.current)).map(rowKey);
+  const saved = before?.saved || [];
+  return { ...result, choir: { rows, saved, chosen, left: left.filter(item => item.reason !== 'song-already' || !saved.some(row => row.text === item.memberName && row.date === item.date)) } };
+}
+
+/* The last file reviewed in this chat, for a follow-up such as "add it to the
+   schedule". The server is told what kind it is and how many rows, no more. */
+const lastReview = () => state.messages.findLast(message => message.result?.kind === 'import');
+function attachedFile() {
+  const result = lastReview()?.result;
+  if (!result) return null;
+  const { choir, rows = [], items = [] } = result;
+  return {
+    holds: choir ? 'choir songs' : items.length && !rows.length ? 'songs' : 'duties', month: result.month || state.scope.month,
+    ready: choir ? choir.rows.filter(row => !row.current).length : rows.filter(row => !row.current).length || (rows.length ? 0 : items.length),
+    changes: (choir ? choir.rows : rows).filter(row => row.current).length,
+    notAdded: choir ? choir.left.length : result.skipped || 0, saved: choir?.saved.length || 0
+  };
+}
+
+/* A follow-up about that file: its review moves below the answer, checked
+   against the schedule again. Words that limit it read the file once more. */
+async function useFile(snapshot, question, result) {
+  const message = lastReview();
+  const again = snapshot.lastFile;
+  if (result.only && again) {
+    finish(question, result.answer, null, result.at);
+    return () => request(again.kind, async () => again.input, 'Reading the file again…', again.source, result.only);
+  }
+  const review = await withChoir(message.result.rows.length ? checkedImports({ ...message.result, rows: message.result.rows }, message.result.reasons) : message.result);
+  if (!active(snapshot)) return null;
+  message.result = null;
+  message.answer = 'The review of this file is further down.';
+  finish(question, result.answer, review, result.at);
+  return null;
+}
+
+/* Save the ticked choir songs, or put the earlier ones back (`undo`), one
+   service at a time. A song someone else changed meanwhile stays. */
+async function changeSongs(result, rows, undo) {
+  if (!rows.length) return;
+  const snapshot = state, choir = result.choir;
+  if (draftOnly) {
+    snapshot.error = 'This is a draft preview, so the songs were not saved.';
+    paint();
+    return;
+  }
+  snapshot.busy = undo ? 'Putting the songs back…' : 'Saving the songs…';
+  snapshot.error = '';
+  paint();
+  let done = 0, changed = 0, failure = '';
+  for (const row of [...rows]) {
+    const service = serviceById(row.serviceId);
+    if (!active(snapshot)) break;
+    if (!service || !isUpcoming(service) || !canEditSongsFor(service)) { changed++; continue; }
+    try {
+      const outcome = undo ? await saveChoirSong(row.serviceId, row.current, row.text) : await saveChoirSong(row.serviceId, row.text, row.current);
+      if (outcome === 'saved') done++; else changed++;
+      if (undo) choir.saved = choir.saved.filter(item => item !== row);
+      else if (outcome === 'saved') choir.saved = choir.saved.filter(item => rowKey(item) !== rowKey(row))
+        .concat({ ...row, current: choir.saved.find(item => rowKey(item) === rowKey(row))?.current ?? row.current });
+    } catch (error) {
+      failure = /permission-denied/.test(error?.code) ? 'Your account may not change these songs, or changes are paused right now.' : problem(error);
+      break;
+    }
+  }
+  const text = [done ? plural(done, 'choir song') + (undo ? ' put back as before.' : ' saved to the schedule.') : 'No choir song was changed.',
+    changed ? plural(changed, 'song') + ' left alone, because the service changed meanwhile.' : ''].filter(Boolean).join(' ');
+  if (done) call('plannerAssistant', { kind: 'note', text }).catch(() => {});
+  Object.assign(result, await withChoir(result));
+  if (!active(snapshot)) return;
+  snapshot.busy = '';
+  snapshot.error = failure ? (done ? text + ' ' : '') + failure : '';
+  snapshot.announcement = text;
+  if (undo || changed) notice(text, !!changed && !done);
+  paint();
+}
+
+async function request(kind, payload, pending, source = '', only = '') {
   const snapshot = state;
   // A topic picked from the menu closes it, so the answer is in view.
   setTopics(false);
   snapshot.error = '';
   // A file goes with what the leader typed, so both show as their message.
-  if (source && withoutLink(snapshot.question)) source = withoutLink(snapshot.question) + ' · ' + source;
+  const file = source;
+  let next = null;
+  if (source && !only && withoutLink(snapshot.question)) source = withoutLink(snapshot.question) + ' · ' + source;
   snapshot.pending = source || snapshot.question;
   snapshot.busy = pending;
   paint();
@@ -826,11 +951,13 @@ async function request(kind, payload, pending, source = '') {
     const { month, department } = snapshot.scope;
     const input = await payload();
     if (!active(snapshot)) return;
-    const note = kind === 'question' ? '' : withoutLink(snapshot.question);
+    const note = kind === 'question' ? '' : only || withoutLink(snapshot.question);
     const result = await call('plannerAssistant', { kind, month, department, ...input, ...(kind === 'question' ? {} : { changes: true, ...(note ? { note } : {}) }) });
     if (!active(snapshot)) return;
     if (kind === 'question') {
-      finish(snapshot.question, result.answer, result, result.at);
+      if (result.kind === 'useFile' && lastReview()) next = await useFile(snapshot, snapshot.question, result);
+      else finish(snapshot.question, result.answer, result, result.at);
+      if (!active(snapshot)) return;
       talkFor(result.answer);
       snapshot.announcement = 'Little replied.';
       snapshot.question = '';
@@ -843,9 +970,11 @@ async function request(kind, payload, pending, source = '') {
         await refreshRosters(rosterDepartments);
       }
       if (active(snapshot)) {
-        const reviewed = checkedImports(result);
+        const reviewed = await withChoir(checkedImports(result));
+        if (!active(snapshot)) return;
+        snapshot.lastFile = { kind, input, source: file };
         finish(source, '', reviewed);
-        snapshot.announcement = reviewed.items?.length
+        snapshot.announcement = reviewed.choir ? choirHeading(reviewed.choir) : reviewed.items?.length
           ? plural(reviewed.items.length, 'song row found', 'song rows found')
           : [importHeading(reviewed), reviewed.skipped ? plural(reviewed.skipped, 'source row not added', 'source rows not added') : ''].filter(Boolean).join('. ');
         if (result.documentType === 'songs' && !reviewed.items?.length) snapshot.announcement = 'No song rows were recognized.';
@@ -868,6 +997,7 @@ async function request(kind, payload, pending, source = '') {
         const chat = dialog().querySelector('.assistant-chat');
         if (chat) chat.scrollTop = chat.scrollHeight;
       }
+      if (next) await next();
     }
   }
 }
@@ -1010,7 +1140,10 @@ function startDraft(selection) {
 function askQuestion(question) {
   // The server keeps the conversation, so only the new question is sent.
   state.question = question;
-  return request('question', async () => ({ question }), 'Thinking…');
+  return request('question', async () => {
+    const attached = attachedFile();
+    return { question, ...(attached ? { attachedFile: attached } : {}) };
+  }, 'Thinking…');
 }
 
 /* The first link in a message, and the message without it. */
@@ -1155,7 +1288,7 @@ defineActions({
     }
   } },
   'assistant-choose': { allowed: el => ready() && selected(el)?.kind === 'import', run: el => {
-    const result = selected(el);
+    const result = el.dataset.row.endsWith('|choirSong') ? selected(el).choir : selected(el);
     result.chosen = (result.chosen || []).filter(key => key !== el.dataset.row).concat(el.checked ? el.dataset.row : []);
     showChosen(Number(el.dataset.index));
   } },
@@ -1165,6 +1298,13 @@ defineActions({
     result.chosen = chosenOf(result).length === changes.length ? [] : changes.map(rowKey);
     showChosen(Number(el.dataset.index));
   } },
+  'assistant-songs-all': { allowed: el => ready() && !!selected(el)?.choir, run: el => {
+    const { choir } = selected(el);
+    choir.chosen = pickedSongs(choir).length === choir.rows.length ? [] : choir.rows.map(rowKey);
+    showChosen(Number(el.dataset.index));
+  } },
+  'assistant-songs-save': { allowed: el => ready() && !!selected(el)?.choir, run: el => changeSongs(selected(el), pickedSongs(selected(el).choir), false) },
+  'assistant-songs-undo': { allowed: el => ready() && !!selected(el)?.choir?.saved.length, run: el => changeSongs(selected(el), selected(el).choir.saved, true) },
   'assistant-stage': { allowed: el => ready() && selected(el)?.kind === 'import', run: el => {
     if (stageBlocked()) return;
     const existing = selected(el);

@@ -328,6 +328,16 @@ reason. File contents are treated as data, not as instructions, and only the
 rows of departments the leader may edit are used. Code:
 `functions/planner-assistant.js`, `planner-table.js`, `link-file.js` (the
 rules for which links are opened), `app/services/planner.js` (Save and Undo).
+A **choir song list** (one song for each date and service) works the same way
+but saves from Little: **Save choir songs** writes each ticked song to
+`schedule/{id}.choirSong`, only while that service still has the song shown,
+and the server writes it into the Sheet's Choir Song column as for a song typed
+by hand. The song is saved as the file writes it; a small note says when the
+song list has another title. A list with several songs for one service is a
+Presider's list and is only checked against the song list. Code:
+`app/presider/import-review.js`, `saveChoirSong` in `app/services/schedule.js`.
+A follow-up message such as "add it to the schedule" uses the last file in the
+chat (`attachedFile`, counts only, and the `useFile` action).
 Limits a day for each leader: 30 readings by the model and 60 links.
 
 Opening Prayer is given by whoever delivers the sermon. Fill always gives it
