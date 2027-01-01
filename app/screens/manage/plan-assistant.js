@@ -24,9 +24,10 @@ import { arrow, attachmentPanel, bindAttachmentEvents, createAttachmentActions, 
 import { choirRows, isChoirList, prepareSongImportReview } from '../../presider/import-review.js';
 import { saveChoirSong } from '../../services/schedule.js';
 import { draftOnly } from '../../preview.js';
-import { sendRequest } from '../../services/requests.js';
+import { sendRequest, withdrawRequest } from '../../services/requests.js';
+import { saveOwnDays } from '../../services/departments.js';
 import { sendFeedback } from '../../services/feedback.js';
-import { openRequestFor } from '../../lib/requests.js';
+import { openRequestFor, shownStatus } from '../../lib/requests.js';
 import { SHEEP as SHEEPS, littleAlerts, alertKey, clearAlerts, followAlert, markAlertsSeen } from '../../services/alerts.js';
 import { shownDepartment } from '../schedule/index.js';
 import { setLittle, talkFor } from '../../ui/little.js';
@@ -327,6 +328,8 @@ function shortcuts() {
   const mine = state.scope.department === 'Mine';
   return html`<div class="assistant-starters" role="group" aria-label="Suggested questions">
         <button type="button" data-act="assistant-mine">When am I serving? ${chevron}</button>
+        ${mine ? '' : html`<button type="button" data-act="assistant-starter" data-question="Who can replace me for my next duty?">Who can replace me? ${chevron}</button>
+        <button type="button" data-act="assistant-starter" data-question="Who has served the least lately?">Who has served the least? ${chevron}</button>`}
         ${mine ? (presidesSoon() ? html`<button type="button" data-act="assistant-starter" data-question="Help me pick songs for my next Presider duty.">Help me pick songs ${chevron}</button>` : '')
           : html`<button type="button" data-act="assistant-gaps">Show gaps ${chevron}</button>
         ${proposalCount() ? html`<button type="button" data-act="assistant-existing">Review current draft ${chevron}</button>`
@@ -606,10 +609,26 @@ function results(result, index) {
   }
   if (result.kind === 'songs') return suggestedSongs(result, index);
   if (result.kind === 'confirm') return confirmButtons(result, index);
+  if (result.kind === 'assign') {
+    return proposalCount() ? draftAction('stage', index, '')
+      : html`<button class="assistant-primary" type="button" data-act="assistant-give" data-index="${index}">Review in month plan ${arrow}</button>`;
+  }
+  if (result.slots?.length) return html`${result.slots.map((slot, at) => replacementList(slot, index, at))}`;
   if (result.kind !== 'draft') return '';
   const when = [result.date ? shortDate(result.date) : '', result.service].filter(Boolean).join(' ') || 'this month';
   const filter = result.duty ? dutyName(result.duty) + ' · ' : '';
   return draftAction('review', index, 'Review draft · ' + filter + when);
+}
+
+/* Who can take a duty, best first, for its leader: Choose opens the name in
+   the month plan, where Save is still theirs. */
+function replacementList(slot, index, at) {
+  return html`<section class="assistant-result assistant-people" aria-label="Who can take ${dutyName(slot.duty)}">
+    <h4>${dutyName(slot.duty)} <small>${shortDate(slot.date)} ${slot.service}</small></h4>
+    <ul class="assistant-rows">${slot.people.map((person, who) => html`<li><span><strong>${person.memberName}</strong>
+        <small>${plural(person.busy, 'duty', 'duties')} lately and coming up${person.sameDay ? ' · serves that day' : ''}</small></span>
+      <button class="assistant-choose" type="button" data-act="assistant-give" data-index="${index}" data-slot="${at}" data-who="${who}" aria-label="Choose ${person.memberName} for ${dutyName(slot.duty)}">Choose</button></li>`)}</ul>
+  </section>`;
 }
 
 const songLength = seconds => Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
@@ -839,6 +858,18 @@ async function perform(result) {
     return await sendRequest(service, action.duty, action.note)
       ? { text: 'Sent. Your leader will see your request for ' + label + '. You can follow it in My Duty.' }
       : { text: 'The request for ' + label + ' was not sent. Check your connection and tap Yes again.', retry: true };
+  }
+  if (action.type === 'withdrawRequest') {
+    const request = data.requests.find(item => item.id === action.requestId);
+    const label = dutyName(action.duty) + ', ' + shortDate(action.date) + ' ' + action.service;
+    if (!request || shownStatus(request, data.services, canonical) !== 'pending') return { text: 'Your request for ' + label + ' is not waiting any more, so there was nothing to take back.' };
+    if (draftOnly) return { text: 'This is a draft preview, so nothing was changed.' };
+    return await withdrawRequest(request) ? { text: 'Taken back. You stay on ' + label + '.' }
+      : { text: 'Your request was not taken back. Check your connection and tap Yes again.', retry: true };
+  }
+  if (action.type === 'availability') {
+    if (draftOnly) return { text: 'This is a draft preview, so nothing was changed.' };
+    return saveOwnDays(action.dates, action.time, action.status);
   }
   if (action.type === 'feedback') {
     if (draftOnly) return { text: 'This is a draft preview, so nothing was sent.' };
@@ -1078,7 +1109,8 @@ function checkedImports(result, previousReasons) {
     if (!service) { addIssue(entry, 'service-unmatched', 'needs-review'); continue; }
     if (!isUpcoming(service)) { addIssue(entry, 'not-upcoming'); continue; }
     if (!service.date.startsWith(month)) { addIssue(entry, 'outside-month'); continue; }
-    if (!department || (state.scope.department !== 'All' && state.scope.department !== department)) { addIssue(entry, 'not-in-scope'); continue; }
+    const scoped = result.department || state.scope.department;
+    if (!department || (scoped !== 'All' && scoped !== department)) { addIssue(entry, 'not-in-scope'); continue; }
     if (!canEditDuty(duty)) { addIssue(entry, 'permission'); continue; }
     if (!atService(service, duty)) { addIssue(entry, 'duty-unmatched', 'needs-review'); continue; }
     if (savingName(service, duty) !== null) {
@@ -1093,7 +1125,7 @@ function checkedImports(result, previousReasons) {
     const members = roster(department).filter(profile => canonical(profile.memberName) === canonical(memberName));
     const profile = members.length === 1 ? members[0] : null;
     const reason = whyNot(profile, service, duty);
-    if (reason || isManualOnly(duty, profile?.memberName)) {
+    if (reason || (!result.byHand && isManualOnly(duty, profile?.memberName))) {
       const reasonCode = !profile ? 'member-unmatched' : reason || 'manual-assignment-only';
       addIssue(entry, reasonCode, 'needs-review');
       continue;
@@ -1132,9 +1164,9 @@ function showMonthPlan() {
   else goTo('manage', { asked: true });
 }
 
-function setMonthPlanScope(month = state.scope.month) {
+function setMonthPlanScope(month = state.scope.month, department = state.scope.department) {
   ui.plan.month = month;
-  ui.manageDepartment = state.scope.department;
+  ui.manageDepartment = department;
 }
 
 function startDraft(selection) {
@@ -1143,6 +1175,41 @@ function startDraft(selection) {
   close(false);
   showMonthPlan();
   return draftEmptyDuties(selection);
+}
+
+/* One name for one duty, chosen from Little's list or asked for in words:
+   checked against the schedule and roster now, then opened in the month plan
+   for the leader to review and save. */
+async function giveDuty(row) {
+  if (stageBlocked() || !mayOpenMonthPlan()) return;
+  const snapshot = state;
+  const own = departmentOf(row.duty)?.name || '';
+  const department = snapshot.scope.department === 'All' ? 'All' : own;
+  const month = row.date.slice(0, 7);
+  snapshot.busy = 'Checking the department rosters…';
+  snapshot.error = '';
+  paint();
+  try { await refreshRosters([own]); } finally { if (state === snapshot) snapshot.busy = ''; }
+  if (!active(snapshot)) return;
+  const service = serviceById(row.serviceId);
+  const { rows, skippedDetails } = checkedImports({ rows: [{ serviceId: row.serviceId, duty: row.duty, memberName: row.memberName }], month, department, byHand: true });
+  const changed = canonical(service?.assignments?.[row.duty] || '') !== canonical(row.current || '');
+  if (changed || !rows.length) {
+    snapshot.error = changed ? 'That duty changed meanwhile. Ask me again to see who can take it now.'
+      : row.memberName + ' can’t take ' + dutyName(row.duty) + ' there now: ' + importReason(skippedDetails[0]?.reason) + '.';
+    paint();
+    return;
+  }
+  if (stageBlocked()) return;
+  setMonthPlanScope(month, department);
+  openProposals(rows, { month, department }, 'little');
+}
+
+function openProposals(rows, scope, source) {
+  propose({ proposals: rows.map(row => ({ ...row, replaces: row.current })), unfilled: [] }, scope, source);
+  ui.plan.scrollTo = 'proposal';
+  close(false);
+  showMonthPlan();
 }
 
 function askQuestion(question) {
@@ -1271,6 +1338,12 @@ defineActions({
     outcome.then?.();
   } },
   'assistant-review': { allowed: el => ready() && selected(el)?.kind === 'draft', run: el => startDraft(selected(el)) },
+  'assistant-give': { allowed: el => ready() && (selected(el)?.kind === 'assign' || !!selected(el)?.slots), run: el => {
+    const result = selected(el);
+    if (result.kind === 'assign') return giveDuty(result.row);
+    const slot = result.slots[Number(el.dataset.slot)], person = slot?.people[Number(el.dataset.who)];
+    return person && giveDuty({ ...slot, memberName: person.memberName });
+  } },
   'assistant-song-review': { allowed: el => ready() && !!(selected(el)?.items || selected(el)?.songs)?.length, run: async el => {
     const result = selected(el);
     const groupIndex = Number(el.dataset.group);
@@ -1340,10 +1413,7 @@ defineActions({
     if (!possible.rows.length || !mayOpenMonthPlan()) return;
     const month = existing.month || state.scope.month;
     setMonthPlanScope(month);
-    propose({ proposals: possible.rows.map(row => ({ ...row, replaces: row.current })), unfilled: [] }, { month, department: state.scope.department }, 'import');
-    ui.plan.scrollTo = 'proposal';
-    close(false);
-    showMonthPlan();
+    openProposals(possible.rows, { month, department: state.scope.department }, 'import');
     if (left.length) notice('Left out: ' + left.map(row => dutyName(row.duty) + ' on ' + row.when + ' (' + row.memberName + ' still has another duty)').join(', ') + '.');
     const summary = document.querySelector('.plan-actions');
     if (summary) { summary.tabIndex = -1; summary.focus({ preventScroll: true }); }

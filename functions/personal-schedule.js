@@ -77,6 +77,15 @@ function answerForRows(rows, scope) {
   return 'You have ' + rows.length + ' upcoming duties ' + scope + ':\n' + rows.map(row => rowLabel(row, true)).join('\n');
 }
 
+/* Nothing in the month on screen: the next duty after it, if there is one. */
+function later(month, rows, today) {
+  if (!rows.length) return answerForRows(rows, 'in the selected month');
+  const first = rows[0].service;
+  const next = rows.filter(row => row.service.date === first.date && row.service.service === first.service);
+  return (month < today.slice(0, 7) ? '' : 'You have no ' + (month === today.slice(0, 7) ? 'more duties' : 'duty') + ' in ' + monthLabel(month) + '. ') +
+    (next.length === 1 ? 'Your next duty is ' + rowLabel(next[0], true).slice(2) + '.' : 'Your next duties are:\n' + next.map(row => rowLabel(row, true)).join('\n'));
+}
+
 function answerPersonalSchedule({ question, context }) {
   const text = clean(question);
   const today = isoDate(context?.today);
@@ -86,15 +95,17 @@ function answerPersonalSchedule({ question, context }) {
 
   const services = (Array.isArray(context.services) ? context.services : [])
     .filter(service => isoDate(service?.date) && service.date.startsWith(month) && service.date >= today);
+  // Every service to come, also beyond the month on screen.
+  const coming = (Array.isArray(context.coming) ? context.coming : []).filter(service => isoDate(service?.date) && service.date >= today);
   const rows = ownRows(services, memberName);
   const date = selectedDate(text, today);
   const hasUnsupportedTimeScope = /\b(?:yesterday|this\s+week|next\s+week|last\s+week|next\s+month|last\s+month|on\s+\d{1,2}(?:\/|\s)|(?:january|february|march|april|may|june|july|august|september|october|november|december)\s+\d{1,2})\b/i.test(text) ||
     /\b(?:this|next|last)\s+(?:monday|tuesday|wednesday|thursday|friday|sunday)\b/i.test(text);
   if (hasUnsupportedTimeScope) return null;
   if (date) {
-    if (!date.startsWith(month)) return { kind: 'answer', answer: 'That date is outside the selected ' + monthLabel(month) +
-      ' plan. Select that month to check your assignments.' };
-    const dayRows = rows.filter(row => row.service.date === date);
+    // Past what was read: the lookups answer that.
+    if (!date.startsWith(month) && !(coming.length && date <= coming.at(-1).date)) return null;
+    const dayRows = (date.startsWith(month) ? rows : ownRows(coming, memberName)).filter(row => row.service.date === date);
     return { kind: 'answer', answer: answerForRows(dayRows, 'on ' + dateLabel(date, true)) };
   }
 
@@ -109,12 +120,12 @@ function answerPersonalSchedule({ question, context }) {
 
   if (/\bmy\s+next\s+service\b/i.test(text) || /\bnext\s+service\s+i\s+(?:serve|am\s+serving)\b/i.test(text) ||
       /\b(?:when|where)\s+(?:am\s+i|do\s+i)\s+(?:serve|serving)\s+next\b/i.test(text)) {
-    if (!rows.length) return { kind: 'answer', answer: answerForRows(rows, 'in the selected month') };
+    if (!rows.length) return { kind: 'answer', answer: later(month, ownRows(coming, memberName), today) };
     const first = rows[0].service;
     return { kind: 'answer', answer: answerForRows(rows.filter(row => row.service.date === first.date && row.service.service === first.service), 'at your next service') };
   }
 
-  return { kind: 'answer', answer: answerForRows(rows, 'in the selected month') };
+  return { kind: 'answer', answer: rows.length ? answerForRows(rows, 'in the selected month') : later(month, ownRows(coming, memberName), today) };
 }
 
 module.exports = { answerPersonalSchedule };
