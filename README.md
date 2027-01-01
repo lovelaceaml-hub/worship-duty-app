@@ -339,6 +339,9 @@ Presider's list and is only checked against the song list. Code:
 A follow-up message such as "add it to the schedule" uses the last file in the
 chat (`attachedFile`, counts only, and the `useFile` action).
 Limits a day for each leader: 30 readings by the model and 60 links.
+Duty names in a file are the app's own; a numbered duty also reads without the
+`#` ("Parking 1"). A heading without a number, or with a number the department
+does not have, is listed as not added.
 When the file names another time than the only service of that day, such as a
 feast kept as Commemoration, the song is offered unticked for the leader to
 confirm.
