@@ -58,6 +58,10 @@ The owner's first real photo was a month's choir song list. Little read all 20 r
 - **Decided, not to be reopened:** members are not made to choose a new PIN (Anthony, 2026-11-11). The schedule is public on purpose.
 - **Browser tests:** a test file hangs if `--test-name-pattern` matches none of its tests. A local `functions/.env.lv-zion-duties` makes one backend-guard unit test fail.
 
+## January 1, 2027 guesses for loosely written files (waits for release)
+
+The owner asked Little to be less strict, because the leader approves every row anyway. Little now offers its best match where a file says "Parking" without a number, has a misspelled or short name, or writes a date or service another way ([README](../README.md#planning-a-month)). The matching is in the app (`app/lib/import-guess.js`); the function only lets a heading repeat in a table and keeps an unreadable date on its merged rows. Who may change what, the month plan review and Save stay as they were. Tests: `tests/unit/import-guess.test.mjs` and `tests/browser/assistant-files.test.mjs` (all nine departments).
+
 ## Still open
 
 - The December 19 changes to Little and the Presider page have not been checked on a real phone.

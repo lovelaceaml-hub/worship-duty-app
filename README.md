@@ -359,8 +359,16 @@ A follow-up message such as "add it to the schedule" uses the last file in the
 chat (`attachedFile`, counts only, and the `useFile` action).
 Limits a day for each leader: 30 readings by the model and 60 links.
 Duty names in a file are the app's own; a numbered duty also reads without the
-`#` ("Parking 1"). A heading without a number, or with a number the department
-does not have, is listed as not added.
+`#` ("Parking 1"). What a file writes more loosely gets Little's best match,
+listed under **Little's guesses** with the file's own words: a heading without
+its number fills that duty's free places in order, and small misspellings,
+short names, first names, and other forms of a date or service are matched to
+the duties, members and services of the open month. The leader can untick a
+guess or pick another person. A guess for an empty duty is ticked; one that
+would replace someone, or fits more than one member, is not. Guesses use only
+duties the leader may change and members of that department who can take them,
+and the server checks the save as always. What has no reasonable match is still
+listed as not added. Code: `app/lib/import-guess.js`.
 When the file names another time than the only service of that day, such as a
 feast kept as Commemoration, the song is offered unticked for the leader to
 confirm.

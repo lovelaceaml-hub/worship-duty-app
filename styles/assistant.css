@@ -302,6 +302,10 @@ dialog.assistant-sheet[open]::backdrop { background: rgba(17, 17, 19, 0.08); }
 .assistant-changes label { display: grid; grid-template-columns: 24px minmax(0, 1fr); align-items: center; gap: 4px 10px; width: 100%; min-height: 44px; padding: 8px 0; cursor: pointer; }
 .assistant-changes input { width: 22px; height: 22px; margin: 0; accent-color: var(--as-primary); }
 .assistant-swap { grid-column: 2; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; overflow-wrap: anywhere; }
+.assistant-guesses .assistant-rows > li { display: block; }
+.assistant-guess { display: grid; gap: 4px; padding: 0 0 10px 34px; overflow-wrap: anywhere; }
+.assistant-guess .assistant-row-reason { text-align: left; }
+.assistant-guess select { width: 100%; min-height: 44px; padding: 7px 10px; border: 1px solid var(--as-line); border-radius: 10px; background: var(--as-bg); color: var(--as-ink); font: inherit; }
 .assistant-song-note { grid-column: 2; color: var(--as-warn) !important; }
 .assistant-primary:disabled { opacity: .45; }
 /* Who can take a duty: one line each, with its own Choose. */

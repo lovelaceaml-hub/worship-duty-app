@@ -9,6 +9,7 @@ import { byStart, isUpcoming, serviceId } from '../../lib/services.js';
 import { fillDuties } from '../../lib/fill.js';
 import { whyNot } from '../../lib/availability.js';
 import { canAlsoServe } from '../../lib/conflicts.js';
+import { guessDepartments, guessRows } from '../../lib/import-guess.js';
 import { notice } from '../../ui/banners.js';
 import { isManualOnly } from '../../lib/manual-only.js';
 import { reasonNote } from '../../lib/reasons.js';
@@ -501,21 +502,60 @@ function importDetails(result) {
   </details>`;
 }
 
-const chosenOf = result => (result.rows || []).filter(row => row.current && result.chosen?.includes(rowKey(row)));
+/* A file's rows: sure ones for empty duties, changes to filled duties, and
+   Little's guesses. Changes and guesses go on only while they are ticked. */
+const waitsForTick = row => !!(row.current || row.guess);
+const changesIn = rows => rows.filter(row => row.current && !row.guess);
+const guessesIn = rows => rows.filter(row => row.guess);
+const tickedIn = (rows, result) => rows.filter(row => waitsForTick(row) && result.chosen?.includes(rowKey(row)));
+const chosenOf = result => tickedIn(result.rows || [], result);
+const nothingToReview = result => result.rows.every(waitsForTick) && !chosenOf(result).length;
 function importHeading({ rows = [] }) {
-  const changes = rows.filter(row => row.current).length, empty = rows.length - changes;
-  if (!changes) return empty ? plural(empty, 'assignment ready', 'assignments ready') : 'No assignments ready';
-  return (empty ? plural(empty, 'assignment ready', 'assignments ready') + ', ' : '') + plural(changes, 'change', 'changes') + ' to filled duties';
+  const changes = changesIn(rows).length, guesses = guessesIn(rows).length, empty = rows.length - changes - guesses;
+  return [empty ? plural(empty, 'assignment ready', 'assignments ready') : '', changes ? plural(changes, 'change', 'changes') + ' to filled duties' : '',
+    guesses ? plural(guesses, 'guess to check', 'guesses to check') : ''].filter(Boolean).join(', ') || 'No assignments ready';
+}
+const chooseAll = (rows, result, index, list) => rows.length > 1
+  ? html`<button type="button" class="link" data-act="assistant-choose-all" data-index="${index}" data-list="${list}">${tickedIn(rows, result).length === rows.length ? 'Clear all' : 'Choose all'}</button>` : '';
+
+/* Who else the leader can put in a guess's place: everyone who can take the
+   duty then, with the file's other rows in place. */
+function peopleFor(row, result) {
+  const service = serviceById(row.serviceId);
+  const held = { ...service?.assignments };
+  result.rows.filter(other => other !== row && other.serviceId === row.serviceId && (!waitsForTick(other) || result.chosen?.includes(rowKey(other))))
+    .forEach(other => { held[other.duty] = other.memberName; });
+  return roster(departmentOf(row.duty).name).filter(profile => profile.memberUid === row.memberUid ||
+    (!whyNot(profile, service, row.duty, held) && canonical(profile.memberName) !== canonical(row.current) && !isManualOnly(row.duty, profile.memberName)));
+}
+const peopleOptions = (row, result) => html`${peopleFor(row, result).map(profile =>
+  html`<option value="${profile.memberUid}"${profile.memberUid === row.memberUid ? ' selected' : ''}>${profile.memberName}</option>`)}`;
+
+const guessLabel = row => dutyName(row.duty) + ', ' + row.when + ', ' + row.memberName;
+
+/* Little's best match for what the file wrote loosely, with its words. */
+function guessList(guesses, result, index) {
+  return html`<section class="assistant-changes assistant-guesses" aria-label="Little’s guesses">
+    <div class="assistant-changes-head">${result.rows.length > guesses.length ? html`<h4>Little’s guesses</h4>` : ''}${chooseAll(guesses, result, index, 'guesses')}</div>
+    <p class="assistant-skips">The file wrote these another way. Untick one to skip it, or pick another person.</p>
+    <ol class="assistant-rows">${guesses.map(row => html`<li><label>
+      <input type="checkbox" data-change="assistant-choose" data-index="${index}" data-row="${rowKey(row)}" aria-label="${guessLabel(row)}"${result.chosen?.includes(rowKey(row)) ? ' checked' : ''}>
+      <span><strong>${dutyName(row.duty)}</strong><small>${row.when}</small></span></label>
+      <div class="assistant-guess"><small>Guess. File says ${row.guess.said.map(text => '“' + text + '”').join(', ')}</small>
+        ${row.current ? html`<small>Now ${row.current}</small>` : ''}
+        ${row.guess.unsure ? html`<small class="assistant-row-reason">${row.guess.unsure === 'several' ? 'More than one person fits. Pick one.' : 'The name is only close. Check it.'}</small>` : ''}
+        <select data-change="assistant-person" data-index="${index}" data-row="${rowKey(row)}" aria-label="${'Person for ' + dutyName(row.duty) + ', ' + row.when}">${peopleOptions(row, result)}</select></div>
+    </li>`)}</ol>
+  </section>`;
 }
 
 /* Duties someone already has: who has it now beside who the file says. None is
    changed unless the leader ticks it here and then saves the month plan. */
 function changeList(changes, result, index) {
   const chosen = result.chosen || [];
-  const all = chosenOf(result).length === changes.length;
   return html`<section class="assistant-changes" aria-label="Changes to filled duties">
     <div class="assistant-changes-head">${result.rows.length > changes.length ? html`<h4>Changes to filled duties</h4>` : ''}
-      ${changes.length > 1 ? html`<button type="button" class="link" data-act="assistant-choose-all" data-index="${index}">${all ? 'Clear all' : 'Choose all'}</button>` : ''}</div>
+      ${chooseAll(changes, result, index, 'changes')}</div>
     <p class="assistant-skips">Tick the ones to change. The rest stay as they are.</p>
     <ol class="assistant-rows">${changes.map(row => html`<li><label>
       <input type="checkbox" data-change="assistant-choose" data-index="${index}" data-row="${rowKey(row)}"${chosen.includes(rowKey(row)) ? ' checked' : ''}>
@@ -567,7 +607,7 @@ function songGroups(items = []) {
 function results(result, index) {
   if (result.kind === 'import') {
     const { rows = [], skipped = 0, reasons = new Map() } = result;
-    const empty = rows.filter(row => !row.current), changes = rows.filter(row => row.current);
+    const empty = rows.filter(row => !waitsForTick(row)), changes = changesIn(rows), guesses = guessesIn(rows);
     // One song alone may also be for the Presider's list, so it keeps that check.
     const songs = result.choir && result.items.length > 1 ? [] : result.items || result.songs || [];
     const reasonPairs = reasons instanceof Map ? Array.from(reasons) : Array.isArray(reasons) ? reasons : [];
@@ -603,8 +643,9 @@ function results(result, index) {
         return html`<li><span><strong>${dutyName(row.duty)}</strong><small>${row.when || [source.date, source.service].filter(Boolean).join(' · ')}</small></span><b>${row.memberName}</b></li>`;
       })}</ol>` : ''}
       ${changes.length ? changeList(changes, result, index) : ''}
+      ${guesses.length ? guessList(guesses, result, index) : ''}
       ${importDetails(result)}
-      ${rows.length ? draftAction('stage', index, 'Review in month plan', !empty.length && !chosenOf(result).length) : ''}
+      ${rows.length ? draftAction('stage', index, 'Review in month plan', nothingToReview(result)) : ''}
     </section>`;
   }
   if (result.kind === 'songs') return suggestedSongs(result, index);
@@ -677,14 +718,20 @@ function showChosen(index) {
   const bubble = dialog()?.querySelector('.assistant-message[data-turn="' + index + '"]');
   const result = state.messages[index]?.result;
   if (!bubble || !result) return;
-  const changes = result.rows.filter(row => row.current);
   const picked = chosenOf(result).map(rowKey);
   const chosen = picked.concat(result.choir?.chosen || []);
   bubble.querySelectorAll('[data-change="assistant-choose"]').forEach(box => { box.checked = chosen.includes(box.dataset.row); });
-  const all = bubble.querySelector('[data-act="assistant-choose-all"]');
-  if (all) all.textContent = picked.length === changes.length ? 'Clear all' : 'Choose all';
+  bubble.querySelectorAll('[data-act="assistant-choose-all"]').forEach(all => {
+    const list = all.dataset.list === 'guesses' ? guessesIn(result.rows) : changesIn(result.rows);
+    all.textContent = tickedIn(list, result).length === list.length ? 'Clear all' : 'Choose all';
+  });
+  bubble.querySelectorAll('[data-change="assistant-person"]').forEach(select => {
+    const row = result.rows.find(item => rowKey(item) === select.dataset.row);
+    select.closest('li').querySelector('input')?.setAttribute('aria-label', row ? guessLabel(row) : '');
+    if (row) { select.innerHTML = String(peopleOptions(row, result)); select.value = row.memberUid; }
+  });
   const stage = bubble.querySelector('[data-act="assistant-stage"]');
-  if (stage) stage.disabled = result.rows.every(row => row.current) && !chosenOf(result).length;
+  if (stage) stage.disabled = nothingToReview(result);
   const save = bubble.querySelector('[data-act="assistant-songs-save"]');
   const allSongs = bubble.querySelector('[data-act="assistant-songs-all"]');
   if (allSongs) allSongs.textContent = pickedSongs(result.choir).length === result.choir.rows.length ? 'Clear all' : 'Choose all';
@@ -1002,6 +1049,7 @@ async function request(kind, payload, pending, source = '', only = '') {
       snapshot.question = '';
     } else {
       const rosterDepartments = Array.from(new Set((result.rows || []).map(row => departmentOf(row.duty)?.name)
+        .concat(guessDepartments(result.skippedDetails || [], editableIn(snapshot.scope.department)))
         .filter(name => name && (snapshot.scope.department === 'All' || snapshot.scope.department === name))));
       if (rosterDepartments.length) {
         snapshot.busy = 'Checking the department rosters…';
@@ -1009,7 +1057,7 @@ async function request(kind, payload, pending, source = '', only = '') {
         await refreshRosters(rosterDepartments);
       }
       if (active(snapshot)) {
-        const reviewed = await withChoir(checkedImports(result));
+        const reviewed = await withChoir(checkedImports(result, null, { guess: true }));
         if (!active(snapshot)) return;
         snapshot.lastFile = { kind, input, source: file };
         finish(source, '', reviewed);
@@ -1083,10 +1131,34 @@ function acrossDepartments(rows) {
   });
 }
 
+/* One row against the schedule and roster now, apart from double duties: why it
+   cannot be used (`issue`), or its service, who holds the duty and the member. */
+function checkRow({ serviceId, duty, memberName }, month, byHand = false) {
+  const service = serviceById(serviceId);
+  const department = departmentOf(duty)?.name;
+  if (!service) return { issue: 'service-unmatched', status: 'needs-review' };
+  if (!isUpcoming(service)) return { issue: 'not-upcoming' };
+  if (!service.date.startsWith(month)) return { issue: 'outside-month' };
+  if (!department || (state.scope.department !== 'All' && state.scope.department !== department)) return { issue: 'not-in-scope' };
+  if (!canEditDuty(duty)) return { issue: 'permission' };
+  if (!atService(service, duty)) return { issue: 'duty-unmatched', status: 'needs-review' };
+  if (savingName(service, duty) !== null) return { issue: 'pending-save', status: 'pending' };
+  const current = service.assignments?.[duty] || '';
+  if (current && canonical(current) === canonical(memberName)) return { issue: 'already-assigned', status: 'already-assigned' };
+  const members = roster(department).filter(profile => canonical(profile.memberName) === canonical(memberName));
+  const profile = members.length === 1 ? members[0] : null;
+  const reason = whyNot(profile, service, duty);
+  if (reason || (!byHand && isManualOnly(duty, profile?.memberName))) return { issue: !profile ? 'member-unmatched' : reason || 'manual-assignment-only', status: 'needs-review' };
+  return { service, current, profile };
+}
+
 /* The rows of a file the schedule can take now. An empty duty is ready; a duty
    someone holds is a change, with `current`, and waits for the leader's tick.
-   Double duties are judged with every row in place, so two people can trade. */
-function checkedImports(result, previousReasons) {
+   Double duties are judged with every row in place, so two people can trade.
+   With `guess`, on the file's first review only, what it wrote loosely gets
+   Little's best match; such a row also waits for its tick, already given when
+   the duty is empty and one person fits. */
+function checkedImports(result, previousReasons, { guess = false } = {}) {
   const skippedDetails = [...(result.skippedDetails || [])];
   const listedSkipped = skippedDetails.length;
   const month = result.month || state.scope.month;
@@ -1098,45 +1170,42 @@ function checkedImports(result, previousReasons) {
   const addIssue = (entry, reason, status = 'skipped') => {
     localSkipped++;
     skip(reason);
-    skippedDetails.push({ ...(entry.source || entry), source: entry.source || entry, status, reason });
+    skippedDetails.push({ ...(entry.source || entry), source: entry.source || entry, status, reason, serviceId: entry.serviceId, duty: entry.duty });
   };
+  const moved = new Set(); // guesses whose duty was filled or emptied since
   const after = new Map(); // service -> its duties with the file's rows in place
   let rows = [];
   for (const entry of result.rows || []) {
     const { serviceId, duty, memberName } = entry;
-    const service = serviceById(serviceId);
-    const department = departmentOf(duty)?.name;
-    if (!service) { addIssue(entry, 'service-unmatched', 'needs-review'); continue; }
-    if (!isUpcoming(service)) { addIssue(entry, 'not-upcoming'); continue; }
-    if (!service.date.startsWith(month)) { addIssue(entry, 'outside-month'); continue; }
-    const scoped = result.department || state.scope.department;
-    if (!department || (scoped !== 'All' && scoped !== department)) { addIssue(entry, 'not-in-scope'); continue; }
-    if (!canEditDuty(duty)) { addIssue(entry, 'permission'); continue; }
-    if (!atService(service, duty)) { addIssue(entry, 'duty-unmatched', 'needs-review'); continue; }
-    if (savingName(service, duty) !== null) {
-      addIssue(entry, 'pending-save', 'pending');
-      continue;
-    }
-    const current = service.assignments?.[duty] || '';
-    if (current && canonical(current) === canonical(memberName)) {
-      addIssue(entry, 'already-assigned', 'already-assigned');
-      continue;
-    }
-    const members = roster(department).filter(profile => canonical(profile.memberName) === canonical(memberName));
-    const profile = members.length === 1 ? members[0] : null;
-    const reason = whyNot(profile, service, duty);
-    if (reason || (!result.byHand && isManualOnly(duty, profile?.memberName))) {
-      const reasonCode = !profile ? 'member-unmatched' : reason || 'manual-assignment-only';
-      addIssue(entry, reasonCode, 'needs-review');
-      continue;
-    }
+    const { issue, status, service, current, profile } = checkRow(entry, month, result.byHand);
+    if (issue) { addIssue(entry, issue, status); continue; }
+    if (entry.guess && (entry.current || '') !== current) moved.add(rowKey(entry));
     if (!after.has(serviceId)) after.set(serviceId, { ...service.assignments });
     after.get(serviceId)[duty] = profile.memberName;
     rows.push({ ...entry, source: entry.source || { date: service.date, service: service.service, duty, memberName }, serviceId, duty, memberName: profile.memberName, memberUid: profile.memberUid, current, when: shortDate(service.date) + ' ' + service.service, status: 'ready' });
   }
+  let guessed = null;
+  if (guess) {
+    const taken = skippedDetails.filter(row => row.reason === 'already-assigned' && row.serviceId && row.duty);
+    guessed = guessRows(skippedDetails, {
+      services: data.services.filter(service => service.date.startsWith(month)), month, idOf: serviceId, people: roster, held: after,
+      open: (service, duty) => isUpcoming(service) && canEditDuty(duty) && atService(service, duty) && savingName(service, duty) === null &&
+        (state.scope.department === 'All' || state.scope.department === departmentOf(duty).name),
+      same: (a, b) => canonical(a) === canonical(b),
+      why: (profile, service, duty, held) => whyNot(profile, service, duty, held) || (isManualOnly(duty, profile.memberName) ? 'manual-assignment-only' : ''),
+      claimed: new Set(rows.concat(taken).map(rowKey))
+    });
+    skippedDetails.splice(0, skippedDetails.length, ...guessed.left);
+    rows = rows.concat(guessed.rows.map(row => {
+      const service = serviceById(row.serviceId);
+      return { ...row, when: shortDate(service.date) + ' ' + service.service };
+    }));
+  }
   for (let left = -1; left !== rows.length;) {
     left = rows.length;
-    const clash = rows.findLast(row => !canAlsoServe(after.get(row.serviceId), row.memberName, row.duty));
+    const clashes = rows.filter(row => !canAlsoServe(after.get(row.serviceId), row.memberName, row.duty));
+    // What the leader ticked stays before what they left unticked.
+    const clash = clashes.findLast(row => result.chosen && waitsForTick(row) && !result.chosen.includes(rowKey(row))) || clashes.at(-1);
     if (!clash) break;
     after.get(clash.serviceId)[clash.duty] = clash.current;
     addIssue(clash, 'already-serving', 'needs-review');
@@ -1147,10 +1216,18 @@ function checkedImports(result, previousReasons) {
     rows = rows.filter(other => other !== row);
   });
   const reportedSkipped = Math.max(Number(result.skipped) || 0, listedSkipped, initialReasonCount);
+  if (guessed) {
+    // Count what is left: a row with a guess is no longer "not added".
+    const counts = new Map();
+    skippedDetails.forEach(row => counts.set(row.reason, (counts.get(row.reason) || 0) + 1));
+    const chosen = guessed.rows.filter(row => !row.current && !row.guess.unsure).map(rowKey);
+    return { ...result, kind: 'import', rows, chosen, skipped: skippedDetails.length + reportedSkipped - listedSkipped, reasons: counts, skippedDetails };
+  }
   const reportedRows = Math.max(listedSkipped, initialReasonCount);
   if (reportedSkipped > reportedRows) reasons.set('additional source rows need review', reportedSkipped - reportedRows);
   const skipped = reportedSkipped + localSkipped;
-  return { ...result, kind: 'import', rows, skipped, reasons, skippedDetails };
+  const chosen = (result.chosen || []).filter(key => !moved.has(key));
+  return { ...result, kind: 'import', rows, chosen, skipped, reasons, skippedDetails };
 }
 
 function formValue(form, name) { return String(new FormData(form).get(name) || '').trim(); }
@@ -1375,8 +1452,20 @@ defineActions({
   } },
   'assistant-choose-all': { allowed: el => ready() && selected(el)?.kind === 'import', run: el => {
     const result = selected(el);
-    const changes = result.rows.filter(row => row.current);
-    result.chosen = chosenOf(result).length === changes.length ? [] : changes.map(rowKey);
+    const list = el.dataset.list === 'guesses' ? guessesIn(result.rows) : changesIn(result.rows);
+    const keys = list.map(rowKey), all = tickedIn(list, result).length === list.length;
+    result.chosen = (result.chosen || []).filter(key => !keys.includes(key)).concat(all ? [] : keys);
+    showChosen(Number(el.dataset.index));
+  } },
+  // Another person for a guess: choosing one also ticks it.
+  'assistant-person': { allowed: el => ready() && selected(el)?.kind === 'import', run: el => {
+    const result = selected(el);
+    const row = result.rows.find(item => rowKey(item) === el.dataset.row);
+    const profile = row && peopleFor(row, result).find(item => item.memberUid === el.value);
+    if (!profile) { showChosen(Number(el.dataset.index)); return; }
+    Object.assign(row, { memberName: profile.memberName, memberUid: profile.memberUid, guess: { ...row.guess, unsure: '' } });
+    result.chosen = (result.chosen || []).filter(key => key !== rowKey(row)).concat(rowKey(row));
+    el.closest('li').querySelector('.assistant-row-reason')?.remove();
     showChosen(Number(el.dataset.index));
   } },
   'assistant-songs-all': { allowed: el => ready() && !!selected(el)?.choir, run: el => {
@@ -1389,9 +1478,12 @@ defineActions({
   'assistant-stage': { allowed: el => ready() && selected(el)?.kind === 'import', run: el => {
     if (stageBlocked()) return;
     const existing = selected(el);
-    const same = (a, b) => a.length === b.length && a.every((row, index) => rowKey(row) === rowKey(b[index]) && row.memberUid === b[index].memberUid && row.current === b[index].current);
-    const latest = checkedImports({ ...existing }, existing.reasons);
-    if (!same(latest.rows, existing.rows)) {
+    const stale = existing.rows.some(row => {
+      const now = checkRow(row, existing.month || state.scope.month);
+      return now.issue || now.current !== row.current || now.profile.memberUid !== row.memberUid;
+    });
+    if (stale) {
+      const latest = checkedImports({ ...existing }, existing.reasons);
       state.messages[Number(el.dataset.index)].result = latest;
       state.error = 'The schedule changed. Check the updated rows before continuing.';
       paint();
@@ -1399,7 +1491,7 @@ defineActions({
     }
     // With only the ticked changes in place, someone may still hold the duty
     // they were to leave: a ticked change says so, an empty duty is left out.
-    const wanted = existing.rows.filter(row => !row.current || existing.chosen?.includes(rowKey(row)));
+    const wanted = existing.rows.filter(row => !waitsForTick(row) || existing.chosen?.includes(rowKey(row)));
     const possible = checkedImports({ ...existing, rows: wanted, skipped: 0, skippedDetails: [], reasons: [] });
     const kept = new Set(possible.rows.map(rowKey));
     const left = wanted.filter(row => !kept.has(rowKey(row)));
