@@ -150,7 +150,7 @@ test('a join waits for the Sheet, and stops when the pair changed since the chec
 
 test('another number of pairs, or a run that broke off, joins nothing', async () => {
   const data = docs();
-  data['app/members'].list.push('Martha', 'S. Martha');
+  data['app/members'].list.push('New', 'S. New');
   const more = setup({ data });
   await more.runner('check');
   await more.runner('join');
