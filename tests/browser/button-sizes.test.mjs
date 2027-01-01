@@ -11,7 +11,7 @@ after(async () => { await browser?.close(); server?.stop(); });
 const DUO_CLOSED = { width: 466, height: 678 };
 // Its clock, Wi-Fi and battery: a column at the top right, over the page.
 const STATUS = { left: 391, bottom: 160 };
-const BUTTONS = 'button.primary, button.ghost, .duty-pill, .plan-chip, .plan-quick-name, .mc-step, .manage-back, select.leader-add';
+const BUTTONS = 'button.primary, button.ghost, .duty-pill, .plan-chip, .plan-quick-name, .mc-step, .manage-back, .guide-filter, select.leader-add';
 
 async function member(t, viewport, dark = false) {
   const { context, page, errors } = await openPage(browser, server.url, { viewport, dark });
@@ -34,7 +34,7 @@ const sizes = page => page.evaluate(selector => [...document.querySelectorAll(se
     const css = getComputedStyle(el), box = el.getBoundingClientRect();
     const submit = el.matches('.primary[type="submit"]') && el.parentElement.matches('form');
     return { name: (el.className + ' ' + el.textContent.trim()).slice(0, 50), submit, box: Math.round(box.height),
-      face: Math.round(box.height - parseFloat(css.borderTopWidth) - parseFloat(css.borderBottomWidth)), clip: css.backgroundClip };
+      face: Math.round(box.height - parseFloat(css.borderTopWidth) - parseFloat(css.borderBottomWidth)), clip: css.backgroundClip, edge: css.borderTopColor };
   }), BUTTONS);
 
 function check(found, where) {
@@ -42,7 +42,7 @@ function check(found, where) {
   for (const item of found) {
     const label = where + ': ' + item.name;
     if (item.submit) { assert.equal(item.face, 44, label); continue; }
-    assert.deepEqual([item.box, item.face, item.clip], [44, 36, 'padding-box'], label);
+    assert.deepEqual([item.box, item.face, item.clip, item.edge], [44, 36, 'padding-box', 'rgba(0, 0, 0, 0)'], label);
   }
 }
 
@@ -59,6 +59,35 @@ test('every button has the same face and the same touch box', async t => {
     await manageDepartment(page, 'Lobby');
     await page.locator('[data-act="plan-filters"]').click(); check(await sizes(page), 'Month plan');
   }
+});
+
+test('no state of a button paints its clear edge', async t => {
+  const page = await member(t, { width: 390, height: 844 });
+  await openMyDuty(page);
+  await page.locator('#view .duty-row-actions [data-act="request-open"]').first().hover(); check(await sizes(page), 'My Duty, hover');
+  await tab(page, 'songs');
+  const filter = page.locator('#view .guide-filter');
+  await filter.click(); check(await sizes(page), 'Presider, filter open');
+  await page.locator('#view .guide-filter-choices button').nth(1).click(); check(await sizes(page), 'Presider, filter on');
+});
+
+test('at twice the text size the buttons never cover the team name', async t => {
+  for (const width of [320, 390]) {
+    const page = await member(t, { width, height: 844 });
+    await tab(page, 'my');
+    await page.locator('#view .duty-item:not(.is-past) [data-act="duty-row"]').filter({ hasText: 'Closing Prayer' }).first().click({ position: { x: 12, y: 12 } });
+    const top = page.locator('#view .duty-top.is-alone').first(); await top.waitFor();
+    await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
+    const [name, button] = await Promise.all([top.locator('.duty-top-name').boundingBox(), top.locator('.duty-pill').first().boundingBox()]);
+    assert.ok(name.y + name.height <= button.y + 4 || name.x + name.width <= button.x, width + ': ' + JSON.stringify([name, button]));
+  }
+});
+
+test('a select keeps its size in every engine: the arrow is our own', async t => {
+  const page = await member(t, DUO_CLOSED);
+  await tab(page, 'manage');
+  const look = await page.locator('#view select').first().evaluate(el => { const css = getComputedStyle(el); return [css.appearance, css.backgroundImage.startsWith('url('), el.offsetHeight]; });
+  assert.deepEqual(look, ['none', true, 44]);
 });
 
 test('"Can\'t make it" is a small button on the card, and still opens the sheet', async t => {
@@ -90,8 +119,8 @@ test('a closed Duo keeps every control clear of its status column', async t => {
   const covered = () => page.evaluate(({ left, bottom }) => {
     scrollTo(0, 0);
     document.querySelectorAll('.preview-notice').forEach(el => el.remove());
-    return [...document.querySelectorAll('.header button, #banners button, #view :is(button, input, select)')]
-      .filter(el => el.offsetWidth > 1 && el.checkVisibility({ visibilityProperty: true }) && el.matches(':is(.header *, #banners *, .mc-step, .tool-button, .manage-new, .guide-runsheet, .dp-step, .plan-search input)'))
+    return [...document.querySelectorAll('.header button, #banners button, #view :is(button, input, select, .sch-weekdays span, .manage-stat, .duty-chevron)')]
+      .filter(el => el.offsetWidth > 1 && el.checkVisibility({ visibilityProperty: true }) && el.matches(':is(.header *, #banners *, .mc-step, .tool-button, .manage-new, .guide-runsheet, .dp-step, .plan-search input, .sch-weekdays span, .sch-cell, .manage-stat, .duty-chevron)'))
       .filter(el => { const box = el.getBoundingClientRect(); return box.top < bottom && box.bottom > 20 && box.right - 4 > left; })
       .map(el => el.className + ' ' + (el.getAttribute('aria-label') || el.textContent).trim().slice(0, 30));
   }, STATUS);

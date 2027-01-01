@@ -126,7 +126,8 @@ export function filters(context, services, lead = '', fillBy = '') {
   }));
   const chip = ([id, label]) => html`<button type="button" class="plan-chip" data-act="plan-filter" data-filter="${id}" aria-pressed="${id === filter}"><span aria-hidden="true">${id === filter ? '×' : '+'}</span> ${label}</button>`;
   const count = [filter !== 'all', ui.plan.member, ui.plan.service].filter(Boolean).length;
-  const label = count ? 'Filters, ' + count + ' active' : 'Filters';
+  const name = fillBy ? 'Filters and fill options' : 'Filters';
+  const label = count ? name + ', ' + count + ' active' : name;
   return html`<div class="plan-filters">
     <div class="plan-tools">
       ${lead}

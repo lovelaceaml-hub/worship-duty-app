@@ -7,7 +7,8 @@
                          or a new duty. A banner with an id replaces the one
                          before it; `action` adds a button ({ label, act,
                          data }) that also dismisses it; close: false leaves
-                         out the close button (a state such as offline).
+                         out the close button (a state such as offline);
+                         months: the months of the duties it is about
    Banners live in ui.banners, at most three that can be closed. */
 import { html, raw, esc } from '../html.js';
 import { ui, onMemberChange, onMyDuties } from '../store.js';
@@ -22,7 +23,7 @@ export function notice(text, alert = false) {
   else toast(text);
 }
 
-export function banner(text, { id = '', alert = false, action = null, close = true } = {}) {
+export function banner(text, { id = '', alert = false, action = null, close = true, months = null } = {}) {
   const same = ui.banners.find(item => item.id === id || (!id && item.text === text));
   if (same && same.text === text && same.alert === alert && same.close === close && JSON.stringify(same.action) === JSON.stringify(action)) return;
   const key = id || 'b' + (++count);
@@ -30,7 +31,7 @@ export function banner(text, { id = '', alert = false, action = null, close = tr
   const closable = others.filter(item => item.close !== false);
   const extra = Math.max(0, closable.length + 1 - MAX_BANNERS);
   const kept = others.filter(item => item.close === false || closable.indexOf(item) >= extra);
-  ui.banners = kept.concat({ id: key, text, alert, action, close });
+  ui.banners = kept.concat({ id: key, text, alert, action, close, months });
   paintBanners();
 }
 
@@ -55,8 +56,10 @@ function actionButton(item) {
 export function paintBanners(show = true) {
   const box = document.getElementById('banners');
   if (!box) return;
-  // My Duty's own first card already says what the reminder says.
-  const shown = onMyDuties() ? ui.banners.filter(item => item.id !== 'reminder') : ui.banners;
+  // My Duty's own cards already say what the reminder says, when the month
+  // it shows holds every duty the reminder is about (`months`).
+  const listed = item => item.months?.every(month => month === (ui.schedule.month || item.months[0]));
+  const shown = onMyDuties() ? ui.banners.filter(item => !listed(item)) : ui.banners;
   const markup = show ? String(html`${shown.map(item => html`
     <div class="banner${item.alert ? ' is-alert' : ''}" data-banner="${item.id}">
       <span>${item.text}</span>

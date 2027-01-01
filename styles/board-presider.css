@@ -48,7 +48,7 @@ html[data-appearance="prism"] #song-root .guide-result .title { overflow: hidden
 html[data-appearance="prism"] #song-root .guide-hint { margin: 6px 6px 4px; font-size: 0.8125rem; }
 
 /* The step's main button: 50px, full width. */
-html[data-appearance="prism"] #song-root .primary:is(.guide-next, .guide-copy) { width: 100%; min-height: 50px; border-radius: 25px; font-size: 0.9375rem; }
+html[data-appearance="prism"] #song-root .primary:is(.guide-next, .guide-copy) { width: 100%; }
 html[data-appearance="prism"] #song-root .primary.guide-next:disabled { opacity: .35; }
 html[data-appearance="prism"] #song-root .primary.guide-copy { transition: background-color .25s, border-color .25s, transform .15s; }
 html[data-appearance="prism"] #song-root .primary.guide-copy.is-copied { border-color: var(--ok); background: var(--ok); color: #fff; }
@@ -77,7 +77,7 @@ html[data-appearance="prism"] #song-root .guide-clock { margin-left: 8px; color:
 html[data-appearance="prism"] #song-root .guide-status { flex: none; color: var(--muted); font-size: 0.8125rem; }
 
 /* ---- No Presider duty coming up ---- */
-html[data-appearance="prism"] #song-root .guide-empty .shimmer-actions > :is(.primary, .ghost) { width: 100%; min-height: 50px; border-radius: 25px; font-size: 0.9375rem; }
+html[data-appearance="prism"] #song-root .guide-empty .shimmer-actions > :is(.primary, .ghost) { width: 100%; }
 
 /* Keep the primary task, Runsheet and tools in a predictable order.
    On a small card the primary takes a complete row above utilities. */

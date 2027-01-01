@@ -52,7 +52,7 @@ The owner's first real photo was a month's choir song list. Little read all 20 r
 The owner asked for a simpler, compact design with one button size, and a much smaller **Can't make it**.
 
 - **Two control sizes.** Every button, chip and toolbar field is a 36px face inside a 44px touch box. Form fields and a form's one submit button fill the 44px. The rules are in `styles/controls.css`; do not add a size in a screen's own stylesheet. `tests/browser/button-sizes.test.mjs` measures them.
-- **My Duty.** Can't make it and Swap sit on the song line of the open card. The sheet they open is unchanged. The day-before reminder is not repeated above the same card.
+- **My Duty.** Can't make it and Swap sit at the right of the song line in the open card, or just under it on a narrow phone. The sheet they open is unchanged. The day-before reminder is not repeated above the same card.
 - **Month plan.** "Fill gaps by" is behind the filter button. Ask Little stands with the suggested names.
 - **Closed iPhone Duo only.** Its clock and battery column covered the Tasks button, the month arrow and the filter button. Controls there stop 64px short of the edge (`--status-clear`). Other phones are unchanged on that point.
 
