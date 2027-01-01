@@ -2,7 +2,7 @@
 
 Updated January 1, 2027. Members still use this app every week. It is moving into [lvz.app](https://lvz.app): the new Worship Duty is live there, and members change over on a day Anthony picks. New features go into lvz.app, so this app gets fixes only.
 
-- **Live now:** `r1798836789871` and the server function `plannerAssistant`, both from main `03a442e`, released January 1, 2027 at 20:53 UTC (#134: Little's guesses for loosely written files). Way back: Hosting rollback to `r1798835192841` (main `ad61a25`), which works with the new function. Other functions: see the lines below. The [live release record](https://lv-zion-duties.web.app/release.json) always shows the current one; for the server, see the [Functions drift reports](https://github.com/lovelaceaml-hub/worship-duty-app/actions/workflows/functions-drift.yml).
+- **Live now:** `r1798838230958`, main `f964811`, released January 1, 2027 at 21:17 UTC (#138: one button size and a compact layout). Way back: Hosting rollback to `r1798836789871` (main `03a442e`). The server function `plannerAssistant` is from `03a442e` (#134: Little's guesses for loosely written files). Other functions: see the lines below. The [live release record](https://lv-zion-duties.web.app/release.json) always shows the current one; for the server, see the [Functions drift reports](https://github.com/lovelaceaml-hub/worship-duty-app/actions/workflows/functions-drift.yml).
 - **Merged, server code not released yet:** the limit on server instances (#98) and the pause switch for the change-over ([writer-pause.md](writer-pause.md), #111), for every function except `plannerAssistant`, `scheduledSheetSync`, `syncSheetNow` and `checkSheet`.
 - **Live since January 1, 2027, 20:32 UTC** (`scheduledSheetSync` and `syncSheetNow`, main `6cd3852`, #132): a Commemoration read from the Sheet's Entry tabs gets 1:00 PM, because those tabs have no time column and members saw 12:00 PM. A time set in the app stays. Way back: revert on `main` and release the same two.
 - **Live since January 1, 2027, 20:57 UTC** (`scheduledSheetSync`, `syncSheetNow` and `checkSheet`, main `c89cf6e`, #133): the Sheet import no longer adds a second member for a name without its title. It uses the one member who fits, or leaves the duty and warns. Members already listed twice are not touched. Way back: revert on `main` and release the same three.
@@ -48,7 +48,21 @@ Tested with made-up people and a stand-in for the model, on Safari's engine (pho
 
 The owner's first real photo was a month's choir song list. Little read all 20 rows but offered only a check against the song list: nothing in the app could put a song into its service, and a follow-up question was not told about the file. Now a list with one song for each service is matched to the schedule, saved from Little and undone there ([README](../README.md#planning-a-month)). No rules and no data change. Administrators, song editors and the service's own Presider can save these songs; only administrators and department leaders can attach a file. Not proven yet: the model reading that photo with the new instructions, and real phones (an Android emulator and Safari's engine passed).
 
-## January 1, 2027 one button size and a compact layout (not released)
+## January 1, 2027 side strip on the closed iPhone Duo (not released)
+
+The owner approved it from pictures ("The closed is good"). The open phone keeps its layout in both directions.
+
+- On a closed iPhone Duo opened from the Home Screen, the menu (Back on an inner page), Tasks, the page's own button, the tabs and Little stand in the column under the clock. The page ends beside it. This follows [Apple's guide](https://developer.apple.com/design/human-interface-guidelines/designing-for-iphone-duo).
+- `app/ui/side-strip.js` decides: an upright window of the closed phone's size whose right safe area alone is 56 to 120px. It sets `html[data-strip]` and `--strip-w`, and follows folding, opening and turning. With no such inset the normal bars stay, clear of the clock as before.
+- All of its look is in `styles/side-strip.css`, which loads last. A new page with its own Back needs a line there.
+- Little cannot be dragged out of the column. The member's own spot is kept for the open phone.
+- Tests: `tests/browser/side-strip.test.mjs` (Chromium only, because the insets are emulated) and `tests/unit/side-strip.test.mjs`. Not checked on a real phone.
+
+Way back: revert on `main` and release Hosting.
+
+## January 1, 2027 one button size and a compact layout (live)
+
+Live since 21:17 UTC as `r1798838230958` (commit `f964811`, PR 138). The release before it is `r1798836789871`.
 
 The owner asked for a simpler, compact design with one button size, and a much smaller **Can't make it**.
 
