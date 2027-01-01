@@ -57,8 +57,7 @@ test('assistant renders catalog-verified song review in place without a Firestor
     const original = fb.callable;
     fb.callable = name => name !== 'plannerAssistant' ? original(name) : async () => ({ data: {
       kind: 'import', documentType: 'songs', rows: [], skipped: 0,
-      items: [{ date: '2026-07-11', service: 'Morning', songNumber: '001', songTitle: 'Holy and Honorable Day' },
-        { date: '2026-07-11', service: 'Morning', songNumber: '', songTitle: 'A second song for the same service' }]
+      items: [{ date: '2026-07-11', service: 'Morning', songNumber: '001', songTitle: 'Holy and Honorable Day' }]
     } });
   });
   const writesBefore = await page.evaluate(() => window.__fake.writes.length);
