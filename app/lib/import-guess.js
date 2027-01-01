@@ -233,7 +233,7 @@ export const splitNames = text => String(text || '').split(/[\n\r,;/&+|]+|\s+and
 
 /* ---- rows ---- */
 
-export const GUESSABLE = new Set(['date-unreadable', 'service-unmatched', 'outside-month', 'duty-unmatched', 'member-unmatched', 'member-unreadable']);
+const GUESSABLE = new Set(['date-unreadable', 'service-unmatched', 'outside-month', 'duty-unmatched', 'member-unmatched', 'member-unreadable']);
 const written = row => ({
   date: row.source?.date || row.sourceDate || '', service: row.source?.service || row.sourceService || '',
   duty: row.source?.duty || row.sourceDuty || '', name: row.source?.memberName || row.sourceName || ''
