@@ -144,11 +144,27 @@ function nameMask(list) {
   const patterns = Array.from(aliases.keys()).sort((a, b) => b.length - a.length).map(alias => alias.split(' ').map(escape).join('[\\s.]+'));
   const pattern = patterns.length ? new RegExp('(?<![\\p{L}\\p{N}])(?:' + patterns.join('|') + ')(?![\\p{L}\\p{N}])', 'giu') : null;
   const token = index => 'MEMBER_' + (index + 1);
+  const seen = new Map(); // what a code stood for -> the words hidden behind it
+  const spaced = text => escape(text).replace(/\s+/g, '\\s+');
   return {
     hide: text => pattern ? String(text).replace(pattern, found => {
       const members = aliases.get(wordsOf(found).join(' '));
-      return members ? Array.from(members, token).join(' or ') : found;
+      if (!members) return found;
+      const code = Array.from(members, token).join(' or ');
+      if (!seen.has(code)) seen.set(code, new Set());
+      seen.get(code).add(found);
+      return code;
     }) : String(text),
+    /* A song title is not a member: "Amazing MEMBER_1" is the title as the
+       file has it, and never a member's full name. */
+    words: (text, source) => {
+      const codes = /MEMBER_\d+(?: or MEMBER_\d+)*/g, title = String(text || '');
+      const hidden = code => Array.from(seen.get(code) || []).sort((a, b) => b.length - a.length);
+      if (!codes.test(title)) return title;
+      const found = title.match(codes).every(code => seen.has(code)) && new RegExp('(?<![\\p{L}\\p{N}])' + title.split(codes).map(spaced)
+        .reduce((all, part, index) => all + '(?:' + hidden(title.match(codes)[index - 1]).map(spaced).join('|') + ')' + part), 'iu').exec(source);
+      return found ? clean(found[0]) : title.replace(codes, code => hidden(code).pop() || '').replace(/\s+/g, ' ').trim();
+    },
     show: text => String(text || '').replace(/\bMEMBER_(\d+)\b/g, (found, number) => names[number - 1] || found)
   };
 }
@@ -658,8 +674,8 @@ function createPlannerAssistant({ db, createSheets, ai, fetchSheet = globalThis.
         const title = [context.sourceName, context.sheetName].map(clean).filter(Boolean).join(' · ');
         const document = await readWithModel({ table: names.hide((title ? 'Title: ' + title + '\n' : '') + text) }, names.hide(note));
         return { ...document, documentNote: names.show(document.documentNote),
-          items: document.items.map(item => ({ ...item, songTitle: names.show(item?.songTitle) })),
-          rows: document.rows.map(row => ({ ...row, memberName: names.show(row.memberName) })) };
+          items: document.items.map(item => ({ ...item, songTitle: names.words(item?.songTitle, text) })),
+          rows: document.rows.map(row => ({ ...row, memberName: choirColumn(row) ? names.words(row.memberName, text) : names.show(row.memberName) })) };
       }
     };
 
@@ -714,6 +730,7 @@ function createPlannerAssistant({ db, createSheets, ai, fetchSheet = globalThis.
         if (!rows.length) documentType = 'songs';
       }
       const dateOf = value => (sourceMonth && calendarDate(value, sourceMonth)) || calendarDate(value, month) || calendarDate(value, monthWithoutYear(value, today)) || clean(value);
+      if (items.length > MAX_ROWS) documentNote = [documentNote, 'Little used the first ' + MAX_ROWS + ' songs of this file.'].filter(Boolean).join(' ');
       items = items.slice(0, MAX_ROWS).map(item => ({ date: dateOf(item?.date), service: clean(item?.service).slice(0, 60),
         songNumber: dashCell(item?.songNumber) ? '' : clean(item?.songNumber).slice(0, 20), songTitle: clean(item?.songTitle).slice(0, 200) }))
         .filter(item => item.songNumber || (item.songTitle && !dashCell(item.songTitle)));
