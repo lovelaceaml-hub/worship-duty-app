@@ -145,7 +145,8 @@ export function checkReminders() {
   if (!due.length) { if (pruned) writeJSON('wds-reminded', reminded); return; }
   // The member's own choice (Settings) also governs this device's own alerts.
   if (wantsNotification('reminder')) due.forEach(item => { if (!pushActive()) showNotification('A little reminder', describe(item.duty, item.service)); });
-  banner(due.length === 1 ? 'A little reminder: ' + describe(due[0].duty, due[0].service) : 'A little reminder: you have ' + due.length + ' duties in the next 24 hours.', { id: 'reminder' });
+  banner(due.length === 1 ? 'A little reminder: ' + describe(due[0].duty, due[0].service) : 'A little reminder: you have ' + due.length + ' duties in the next 24 hours.',
+    { id: 'reminder', months: [...new Set(due.map(item => item.service.date.slice(0, 7)))] });
   writeJSON('wds-reminded', reminded);
 }
 

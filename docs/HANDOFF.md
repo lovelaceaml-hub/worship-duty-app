@@ -48,6 +48,17 @@ Tested with made-up people and a stand-in for the model, on Safari's engine (pho
 
 The owner's first real photo was a month's choir song list. Little read all 20 rows but offered only a check against the song list: nothing in the app could put a song into its service, and a follow-up question was not told about the file. Now a list with one song for each service is matched to the schedule, saved from Little and undone there ([README](../README.md#planning-a-month)). No rules and no data change. Administrators, song editors and the service's own Presider can save these songs; only administrators and department leaders can attach a file. Not proven yet: the model reading that photo with the new instructions, and real phones (an Android emulator and Safari's engine passed).
 
+## January 1, 2027 one button size and a compact layout (not released)
+
+The owner asked for a simpler, compact design with one button size, and a much smaller **Can't make it**.
+
+- **Two control sizes.** Every button, chip and toolbar field is a 36px face inside a 44px touch box. Form fields and a form's one submit button fill the 44px. The rules are in `styles/controls.css`; do not add a size in a screen's own stylesheet. `tests/browser/button-sizes.test.mjs` measures them.
+- **My Duty.** Can't make it and Swap sit at the right of the song line in the open card, or just under it on a narrow phone. The sheet they open is unchanged. The day-before reminder is not repeated above the same card.
+- **Month plan.** "Fill gaps by" is behind the filter button. Ask Little stands with the suggested names.
+- **Closed iPhone Duo only.** Its clock and battery column covered the Tasks button, the month arrow and the filter button. Controls there stop 64px short of the edge (`--status-clear`). Other phones are unchanged on that point.
+
+Way back: revert on `main` and release Hosting. No function, rule or data change.
+
 ## Things to know before changing something
 
 - **Sheet:** the app checks it every 10 minutes and imports only when this month or later changed. An import that would clear more than 10 duties waits for Import now. The server uses the service account `lv-zion-worship@lv-zion-duties.iam.gserviceaccount.com`. The "Header" and "Dates" locks on the Entry tabs let only the owner's church account change headings and columns.

@@ -322,6 +322,17 @@ function rowChips(item, past) {
       <button type="button" class="duty-pill" data-act="request-withdraw" data-id="${request.id}">Withdraw</button></div>`;
 }
 
+/* The first line of an open card: its song, with Can't make it and Swap at
+   the right in the one button size (Anthony, 2027-01-01: the full-width
+   button was "way too big"). Without a song, they share the line with the team's
+   name. They go to a line of their own when the text needs the room. */
+function cardTop(item, past, all) {
+  const song = songRow(item), chips = rowChips(item, past);
+  if (!chips) return song;
+  const alone = !song && !all && feature('whoElse') && item.department;
+  return html`<div class="duty-top${alone ? ' is-alone' : ''}">${alone ? html`<span class="duty-top-name" aria-hidden="true">${item.department.name} team</span>` : song}${chips}</div>`;
+}
+
 /* A duty card: the date tile (ink this week), the duty and its time, a chip
    and a chevron. A past duty is a grey row of date, duty and ›. Either
    opens in place. */
@@ -352,11 +363,10 @@ function dutyRow(item, past, index) {
     ${songNote(item, past)}
     ${open || turning ? html`<div class="expand"><div class="expand-inner"><div class="duty-item-body" id="${id}">
       ${past ? html`<p class="duty-time">${whenLine(item.service)}</p>` : ''}
-      ${songRow(item)}
+      ${cardTop(item, past, level === 2)}
       ${teamList(item, level === 2)}
       ${past ? '' : html`${flagged(item) ? html`<p class="duty-note">Your leader was told you cannot make it.</p>` : ''}
         ${pending(item) ? html`<p class="duty-note">You stay on this duty until your leader answers.</p>` : ''}`}
-      ${rowChips(item, past)}
     </div></div></div>` : ''}
   </article>`;
 }
