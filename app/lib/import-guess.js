@@ -143,9 +143,10 @@ export function loosePeriod(text) {
     if (found) return found;
   }
   if (clock) {
-    const hour = Number(time[1]) % 12 + (time[3] === 'p' || (!time[3] && Number(time[1]) < 8) || Number(time[1]) >= 12 ? 12 : 0);
-    const minutes = hour * 60 + Number(time[2] || 0);
-    const near = Object.entries(DEFAULT_TIMES).find(([, at]) => Math.abs(Number(at.slice(0, 2)) * 60 + Number(at.slice(3)) - minutes) <= 60);
+    // Without AM or PM, either half of the day a service usually starts in.
+    const halves = time[3] ? [time[3] === 'p' ? 12 : 0] : Number(time[1]) >= 12 ? [12] : [0, 12];
+    const minutes = halves.map(half => (Number(time[1]) % 12 + half) * 60 + Number(time[2] || 0));
+    const near = Object.entries(DEFAULT_TIMES).find(([, at]) => minutes.some(value => Math.abs(Number(at.slice(0, 2)) * 60 + Number(at.slice(3)) - value) <= 60));
     return near ? near[0] : 'Other';
   }
   return '';

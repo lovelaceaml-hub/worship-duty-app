@@ -48,7 +48,7 @@ test('a date and service written loosely find one service, and never another mon
     ['7/18', 'Evening 6:00 PM', '18 Evening'], ['7/18', 'Morning 8:30', '18 Morning'], ['7/18', '10:00 A.M.', '18 Morning'], ['Week 18', 'Morning', ''], ['18/2026', 'Morning', ''], ['2026-07-18', 'AM', '18 Morning']
   ]) assert.equal(found(date, label), expected, date + ' ' + label);
   assert.equal(looseDate('7/32', '2026-07'), null);
-  assert.equal(loosePeriod('5:00 AM'), 'Early Morning');
+  assert.deepEqual(['5:00 AM', '05:00', '5:00', '10:00', '14:30', '2:30', '19:30', '7:30', '5:00 PM'].map(loosePeriod), ['Early Morning', 'Early Morning', 'Early Morning', 'Morning', 'Afternoon', 'Afternoon', 'Evening', 'Evening', 'Other']);
 });
 
 const row = (duty, memberName, more = {}) => ({ reason: 'duty-unmatched', serviceId: '2026-07-18|Morning', sourceDate: '7/18/2026', sourceService: 'Morning', sourceDuty: duty, sourceName: memberName, ...more });
