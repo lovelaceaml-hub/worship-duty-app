@@ -113,8 +113,11 @@ test('a name asked for in words opens in the month plan too', async t => {
 
 test('a member marks days off after Yes, and sees no list of who could replace them', async t => {
   const own = 'departments/Usher Sisters/members/member:S. Naomi';
+  const other = 'departments/Translation/members/member:S. Naomi';
   const replies = [replacement, async () => ({ answer: '', action: 'availability', dates: ['2026-07-25', '2026-08-01'], availability: 'unavailable', service: '' })];
-  const { page, dialog, errors, ask } = await open(t, { member: 'S. Naomi', patch: { 'app/settings': { features: { swaps: false } } }, ai: async (...args) => {
+  const { page, dialog, errors, ask } = await open(t, { member: 'S. Naomi', patch: { 'app/settings': { features: { swaps: false } },
+    [other]: { uid: 'member:S. Naomi', memberUid: 'member:S. Naomi', department: 'Translation', departmentId: 'Translation', memberName: 'S. Naomi', role: 'member', status: 'active', eligibleDuties: ['Translation #1'], schedulable: true, revision: 1,
+      availability: { recurring: { morning: 'unavailable' }, exceptions: { '2026-07-11': { '*': 'unavailable' } } } } }, ai: async (...args) => {
     const found = replies.length === 2 && await args[3].run('find_replacements', { ...NONE, person: 'me', date: '2026-07-18' });
     return found ? (replies.shift(), { answer: found.duties[0].notAllowed, action: 'answer' }) : replies[0](...args);
   } });
@@ -129,5 +132,9 @@ test('a member marks days off after Yes, and sees no list of who could replace t
   await dialog.getByText(/Saved\. You are marked not available on/).waitFor();
   const after = await page.evaluate(path => window.__fake.get(path).availability.exceptions, own);
   assert.deepEqual([after['2026-07-25'], after['2026-08-01']], [{ '*': 'unavailable' }, { '*': 'unavailable' }]);
+  const second = await page.evaluate(path => window.__fake.get(path).availability, other);
+  assert.equal(second.recurring.morning, 'unavailable', 'the other department keeps its own week');
+  assert.deepEqual(Object.keys(second.exceptions).sort(), ['2026-07-11', '2026-07-25', '2026-08-01']);
+  assert.equal(after['2026-07-11'], undefined, 'and its other days off stay its own');
   assert.deepEqual(errors, []);
 });

@@ -316,13 +316,15 @@ function atService(item) {
 
 const flaggedList = marked => dutyList(marked.map(atService));
 
+/* `availability` for every department the member is in, or a function of the
+   profile for a change that keeps what differs between them. */
 export async function saveOwnAvailability(availability) {
   const own = departments.own || [];
   if (!own.length) return false;
   try {
     const result = await call('saveMemberAvailability', {
       memberUid: own[0].memberUid,
-      departments: own.map(profile => Object.assign({ departmentId: profile.departmentId, availability }, freshness(profile)))
+      departments: own.map(profile => Object.assign({ departmentId: profile.departmentId, availability: typeof availability === 'function' ? availability(profile) : availability }, freshness(profile)))
     });
     (result.departments || []).forEach(item => store(item.profile));
     const marked = (result.replacements && result.replacements.marked) || [];
@@ -353,10 +355,14 @@ export async function saveOwnDays(dates, time, status) {
   await loadOwnProfiles(true);
   const own = departments.own || [];
   if (!own.length) return { text: departments.ownError || 'You are not in a department yet, so there is no availability to save. Ask your leader to add you.', retry: !!departments.ownError };
-  const next = normalizeAvailability(own[0].availability);
-  // A whole day replaces that day's single services, as in My Duties.
-  dates.forEach(date => { next.exceptions[date] = time === '*' ? { '*': status } : { ...next.exceptions[date], [time]: status }; });
-  return await saveOwnAvailability(next) ? { text: 'Saved. You are marked ' + (status === 'unavailable' ? 'not available' : 'available') + ' on ' +
+  // Each department keeps its own other days. A whole day replaces that day's
+  // single services, as in My Duties.
+  const withDays = profile => {
+    const next = normalizeAvailability(profile.availability);
+    dates.forEach(date => { next.exceptions[date] = time === '*' ? { '*': status } : { ...next.exceptions[date], [time]: status }; });
+    return next;
+  };
+  return await saveOwnAvailability(withDays) ? { text: 'Saved. You are marked ' + (status === 'unavailable' ? 'not available' : 'available') + ' on ' +
     (dates.length > 3 ? plural(dates.length, 'day') : dates.map(shortDate).join(', ')) + '. You can change it in My Duties.' }
     : { text: 'Your availability was not saved. Tap Yes to try again.', retry: true };
 }

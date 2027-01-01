@@ -209,8 +209,8 @@ test('days off and taking back a request wait for Yes', async () => {
 
 test('names in a question become codes; everyday words do not', () => {
   const people = createPeople({ 'Old Name': 'S. Faith' });
-  ['S. Faith', 'S. Leah Naomi', 'B. Leah', 'B. Caleb', 'Hannah', 'B. Do Silas'].forEach(people.token);
-  assert.equal(people.hide('Do I have Faith, or can caleb and Caleb’s friend serve with S. Leah Naomi?'), 'Do I have Faith, or can MEMBER_4 and MEMBER_4’s friend serve with MEMBER_2?');
+  ['S. Faith', 'S. Leah Naomi', 'B. Leah', 'B. Caleb', 'Hannah', 'B. New Silas'].forEach(people.token);
+  assert.equal(people.hide('New: do I have Faith, or can caleb and Caleb’s friend serve with S. Leah Naomi?'), 'New: do I have Faith, or can MEMBER_4 and MEMBER_4’s friend serve with MEMBER_2?');
   assert.equal(people.hide('Can leah or s. faith?'), 'Can MEMBER_2 or MEMBER_3 or MEMBER_1?');
   assert.equal(people.hide('Old Name, hannah'), 'MEMBER_1, MEMBER_5');
   assert.equal(people.hide('312 Caleb and Leah', { keep: new Set(['caleb']) }), '312 Caleb and MEMBER_2 or MEMBER_3', 'a word of a song title stays');
