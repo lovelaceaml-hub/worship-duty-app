@@ -213,6 +213,9 @@ function createSheetIo({ db, logger, notifier, createSheets, accountEmail, now =
     // This month and later only: past services stay as the app has them.
     const fromDate = today().slice(0, 8) + '01';
     parsed.services = parsed.services.filter(service => String(service.date || '') >= fromDate);
+    const membersSnap = await db.collection('app').doc('members').get();
+    parsed.warnings = parsed.warnings.concat(sheetLib.resolveUntitled(parsed.services,
+      appDocs.memberListOf(membersSnap.data()).map(canonical)));
     parsed.members = Array.from(new Set(parsed.services.flatMap(service => Object.values(service.assignments || {})).filter(Boolean))).sort();
     const fingerprint = crypto.createHash('sha256')
       .update(JSON.stringify({ fromDate, services: parsed.services, warnings: parsed.warnings, waiting: Array.from(waiting).sort() }))
@@ -223,9 +226,8 @@ function createSheetIo({ db, logger, notifier, createSheets, accountEmail, now =
     }
     const warnings = parsed.warnings.slice();
 
-    const [existingSnap, membersSnap, departmentsSnap, deletedSnap] = await Promise.all([
+    const [existingSnap, departmentsSnap, deletedSnap] = await Promise.all([
       db.collection('schedule').where('date', '>=', fromDate).get(),
-      db.collection('app').doc('members').get(),
       db.collection('app').doc('departments').get(),
       db.collection('deletedServices').get()
     ]);
@@ -404,6 +406,11 @@ function createSheetIo({ db, logger, notifier, createSheets, accountEmail, now =
     } catch (error) {
       throw refusal('failed-precondition', 'sheet-problem', message(error));
     }
+    // As in the import; a past service's name is worked out without a warning.
+    const members = await appDocs.loadMemberNames(db, nameMap);
+    const fromDate = today().slice(0, 8) + '01';
+    sheetLib.resolveUntitled(read.services.filter(service => service.date < fromDate), members);
+    read.warnings = read.warnings.concat(sheetLib.resolveUntitled(read.services.filter(service => service.date >= fromDate), members));
     const schedule = await db.collection('schedule').get();
     const app = new Map(schedule.docs.map(doc => [doc.id, doc.data() || {}]));
     const inSheet = new Set();
@@ -415,7 +422,7 @@ function createSheetIo({ db, logger, notifier, createSheets, accountEmail, now =
       if (!mine) return;
       Object.entries(service.assignments).forEach(([duty, name]) => {
         const current = canonicalName((mine.assignments || {})[duty], nameMap);
-        if (current !== name) differences.push({ service: id, duty, sheet: name, app: current });
+        if (current !== name && current !== (service._cell || {})[duty]) differences.push({ service: id, duty, sheet: name, app: current });
       });
     });
     return {

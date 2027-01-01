@@ -104,6 +104,8 @@ test('a duty that changed after the answer is not opened in the plan', async t =
 
 test('a name asked for in words opens in the month plan too', async t => {
   const { page, dialog, errors, ask } = await open(t, { ai: async () => ({ answer: 'It is ready to review.', action: 'assign', date: '2026-07-18', service: 'Morning', duty: 'Usher Door', person: 'S. Esther' }) });
+  // "Manual only" keeps Fill and files away from a duty, never the leader's own choice.
+  await page.evaluate(async () => { const { data } = await import('/app/store.js'); data.settings = { ...data.settings, manualOnly: { 'Usher Sisters': ['S. Esther'] } }; });
   await ask('Give Usher Door on July 18 morning to S. Esther');
   await dialog.getByRole('button', { name: 'Review in month plan' }).click();
   await dialog.waitFor({ state: 'hidden' });

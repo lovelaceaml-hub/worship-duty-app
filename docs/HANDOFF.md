@@ -3,8 +3,9 @@
 Updated January 1, 2027. Members still use this app every week. It is moving into [lvz.app](https://lvz.app): the new Worship Duty is live there, and members change over on a day Anthony picks. New features go into lvz.app, so this app gets fixes only.
 
 - **Live now:** `r1798835192841` and the server function `plannerAssistant`, both from main `ad61a25`, released January 1, 2027 at 20:27 UTC (#131: Little looks things up); no other function and no rules. Way back: Hosting rollback to `r1798829569353` (main `8e9884f`), and release `plannerAssistant` again from `c14cfc1` code through a revert on `main`. The [live release record](https://lv-zion-duties.web.app/release.json) always shows the current one; for the server, see the [Functions drift reports](https://github.com/lovelaceaml-hub/worship-duty-app/actions/workflows/functions-drift.yml).
-- **Merged, server code not released yet:** the limit on server instances (#98) and the pause switch for the change-over ([writer-pause.md](writer-pause.md), #111), for every function except `plannerAssistant`.
-- **Merged, waiting for release:** a Commemoration read from the Sheet's Entry tabs gets 1:00 PM, because those tabs have no time column and members saw 12:00 PM. A time set in the app stays. Needs the functions `scheduledSheetSync` and `syncSheetNow` only. Way back: revert on `main` and release the same two.
+- **Merged, server code not released yet:** the limit on server instances (#98) and the pause switch for the change-over ([writer-pause.md](writer-pause.md), #111), for every function except `plannerAssistant`, `scheduledSheetSync` and `syncSheetNow`.
+- **Live since January 1, 2027, 20:32 UTC** (`scheduledSheetSync` and `syncSheetNow`, main `6cd3852`, #132): a Commemoration read from the Sheet's Entry tabs gets 1:00 PM, because those tabs have no time column and members saw 12:00 PM. A time set in the app stays. Way back: revert on `main` and release the same two.
+- **Merged, waiting for release:** the Sheet import no longer adds a second member for a name without its title. It uses the one member who fits, or leaves the duty and warns. Members already listed twice are not touched. Functions: `scheduledSheetSync`, `syncSheetNow`, `checkSheet`. Way back: revert on `main` and release the same three.
 - How to release: [README](../README.md#release).
 
 ## December 23, 2026 no member names in the code (released December 27)
@@ -68,6 +69,10 @@ Way back: revert on `main` and release Hosting. No function, rule or data change
 - **Accounts for releases:** `gh-hosting-deploy` needs Cloud Functions Viewer, because the Firebase tool checks that the Hosting API is on. Do not remove it without adding `roles/serviceusage.serviceUsageConsumer`.
 - **Decided, not to be reopened:** members are not made to choose a new PIN (Anthony, 2026-11-11). The schedule is public on purpose.
 - **Browser tests:** a test file hangs if `--test-name-pattern` matches none of its tests. A local `functions/.env.lv-zion-duties` makes one backend-guard unit test fail.
+
+## January 1, 2027 guesses for loosely written files (waits for release)
+
+The owner asked Little to be less strict, because the leader approves every row anyway. Little now offers its best match where a file says "Parking" without a number, has a misspelled or short name, or writes a date or service another way ([README](../README.md#planning-a-month)). The matching is in the app (`app/lib/import-guess.js`); the function only lets a heading repeat in a table and keeps an unreadable date on its merged rows. Who may change what, the month plan review and Save stay as they were. Tests: `tests/unit/import-guess.test.mjs` and `tests/browser/assistant-files.test.mjs` (all nine departments).
 
 ## Still open
 
