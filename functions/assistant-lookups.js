@@ -448,6 +448,8 @@ function createLookups({ db, actor, config, settings, people, visible, now, toda
       if (!['pending', 'accepted'].includes(item.status)) return item.status;
       const service = byId.get(item.svcId) || { date: item.date, service: item.service };
       if (hasStarted(service, now)) return 'past';
+      // An exchange needs both services ahead (app/lib/swaps.js swapStatus).
+      if (item.returnDuty && hasStarted(byId.get(item.returnSvcId) || { date: item.returnDate, service: item.returnService }, now)) return 'past';
       if (service.assignments && !same(service.assignments[item.duty], canonical(item.name))) return 'completed';
       return item.type === 'swap' ? (item.status === 'accepted' ? 'waiting for the leader' : 'waiting for the teammate') : 'waiting for the leader';
     };

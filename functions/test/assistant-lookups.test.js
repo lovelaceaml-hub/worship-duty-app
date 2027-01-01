@@ -169,6 +169,15 @@ test('requests show only the member’s own or their departments’, and never a
   assert.doesNotMatch(chief.text, /PRIVATE/);
 });
 
+test('a swap is over once either service has started', async () => {
+  const swap = (returnDate, id) => ['requests/' + id, { type: 'swap', name: 'L. Head', requesterUid: 'uid:L. Head', partnerUid: 'uid:B. Ezra', partnerName: 'B. Ezra', svcId: '2026-07-18_morning', date: '2026-07-18', service: 'Morning',
+    duty: 'Presider', department: 'Worship', status: 'accepted', createdAt: 3, returnDuty: 'Presider', returnSvcId: returnDate + '_x', returnDate, returnService: 'Afternoon' }];
+  const docs = { ...DOCS(), ...Object.fromEntries([swap('2026-07-04', 's1'), swap('2026-07-25', 's2')]) };
+  const { text } = await look('L. Head', 'requests', none, { docs });
+  assert.match(text, /swap .*2026-07-25 Afternoon · waiting for the leader/);
+  assert.doesNotMatch(text, /2026-07-04/);
+});
+
 test('songs can be listed by service and say when the list is not available', async () => {
   const docs = { ...DOCS(), 'setlists/2026-07-18_morning': { date: '2026-07-18', songs: ['n1'] } };
   const { raw } = await look('B. Paul', 'songs', { ...none, from: '2026-07-18', to: '2026-07-18' }, { docs });
