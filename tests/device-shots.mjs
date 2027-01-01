@@ -4,7 +4,7 @@ import { startServer, launch, openPage, unlock, signIn, tab, manageDepartment, T
 const mode = process.argv[2], out = '/tmp/shots'; fs.mkdirSync(out, { recursive: true });
 const s = await startServer(); let bad = 0;
 async function walk(page, name) {
-  page.setDefaultTimeout(30000);
+  page.setDefaultTimeout(30000); page.on('pageerror', e => { bad++; console.log('ERROR', String(e)); });
   const snap = async n => {
     await page.waitForTimeout(900); await page.screenshot({ path: `${out}/${name}-${n}.png` }).catch(e => console.log('shot', e.message.split('\n')[0]));
     const r = await page.evaluate(() => ({ over: document.documentElement.scrollWidth - innerWidth, size: [innerWidth, innerHeight], odd: [...document.querySelectorAll('#view :is(button.primary,button.ghost,.duty-pill,.plan-chip,.plan-quick-name,.mc-step,.manage-back)')].filter(e => e.offsetWidth > 1).map(e => { const c = getComputedStyle(e), h = e.getBoundingClientRect().height; return [e.className, Math.round(h), Math.round(h - 2 * parseFloat(c.borderTopWidth))]; }).filter(x => x[1] !== 44 || x[2] !== 36) }));
@@ -28,6 +28,7 @@ if (mode === 'android') {
   const b = await chromium.connectOverCDP('http://localhost:9222', { timeout: 60000 }); const context = b.contexts()[0]; const page = context.pages()[0] || await context.newPage();
   const device = { close: () => b.close() };
   await page.addInitScript(() => { try { localStorage.setItem('wds-welcome-seen', '{"*":1}'); } catch {} });
+  await page.clock.setSystemTime(new Date('2026-07-07T10:00:00-07:00'));
   await page.goto(`http://localhost:${port}/?today=${TODAY}&tab=schedule`); await walk(page, 'android'); fs.writeFileSync(`${out}/android-screen.png`, execSync('adb exec-out screencap -p', { maxBuffer: 5e7 })); await device.close();
 } else {
   const b = await launch();
