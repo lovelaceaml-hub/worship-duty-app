@@ -34,6 +34,7 @@ const { canonicalName } = require('./names');
 const { addServingMembers } = require('./serving-members');
 const { setDutyDefault, setOkPair, setManualOnly } = require('./duty-defaults');
 const { renameMember: renameMemberEverywhere } = require('./rename-member');
+const { createJoinDoubles } = require('./join-doubles');
 const appDocs = require('./app-docs');
 const { writerPaused } = require('./writer-pause');
 const { MESSAGES, refusal, detailsFor } = require('./refusals');
@@ -64,6 +65,7 @@ const notifier = createNotifier({ db, messaging: getMessaging(), logger });
 const sheetIo = createSheetIo({ db, logger, notifier, createSheets, accountEmail });
 const coverHandlers = createCoverHandlers({ db, now: () => Date.now(), logger, workflows: workflowHandlers, notifier });
 const publicEndpoints = createPublicEndpoints({ db });
+const joinDoubles = createJoinDoubles({ db, auth: getAuth(), renameMember: renameMemberEverywhere, newAccount: name => accounts.newAccount(name), departments: permissions.DEPARTMENTS });
 const loadSettings = () => appDocs.loadSettings(db);
 const switchOn = appDocs.switchOn;
 const runtimePermissionConfig = () => appDocs.runtimePermissionConfig(db);
@@ -419,13 +421,20 @@ exports.songIngest = onRequest({ region: REGION, maxInstances: 2, secrets: [SONG
    changed (sheet-io.js). The Google Sheet import switch in Manage, Features
    turns it off. */
 exports.scheduledSheetSync = onSchedule(
-  { schedule: 'every 10 minutes', timeZone: TZ, region: REGION },
+  { schedule: 'every 10 minutes', timeZone: TZ, region: REGION, timeoutSeconds: 300 },
   async () => {
     if (!switchOn(await loadSettings(), 'sheetSync')) return;
     try {
       await sheetIo.importSheet();
     } catch (error) {
       logger.error('scheduledSheetSync: import failed', { error: String(error && error.message || error) });
+      return;
+    }
+    // One time, January 2027 (join-doubles.js). No names in the log.
+    try {
+      await joinDoubles.run();
+    } catch (error) {
+      logger.error('joinDoubles: failed', { code: String(error && error.code || 'unknown') });
     }
   });
 
