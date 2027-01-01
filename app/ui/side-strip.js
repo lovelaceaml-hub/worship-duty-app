@@ -1,0 +1,39 @@
+/* The side strip: on a closed iPhone Duo, opened from the Home Screen, the
+   clock and battery stand in a column down the right edge, and the phone
+   reports that column as its right safe area. The app then puts its menu,
+   Tasks, tabs and Little in the column and the page beside it, as Apple's
+   own apps do (styles/side-strip.css). Everywhere else, and when the phone
+   gives no column, the normal bars stay. */
+
+/* The column's width in px for this window, or 0 for the normal bars. Only an
+   upright window of the closed Duo's size with an inset on the right alone
+   has one: a phone held sideways has wide insets too, and so may an open Duo. */
+export function stripWidth({ width, height, left, right }) {
+  const closed = width >= 430 && width <= 500 && height >= 600 && height > width;
+  return closed && right >= 56 && right <= 120 && left < 20 ? Math.round(right) : 0;
+}
+
+let current = 0;
+export const sideStrip = () => current;
+
+export function watchSideStrip() {
+  const root = document.documentElement;
+  const probe = document.createElement('div');
+  probe.setAttribute('aria-hidden', 'true');
+  probe.style.cssText = 'position:fixed;left:0;top:0;visibility:hidden;pointer-events:none;'
+    + 'width:env(safe-area-inset-right,0px);height:env(safe-area-inset-left,0px)';
+  document.body.appendChild(probe);
+  function update() {
+    // The keyboard shrinks only the visible part, never these.
+    const next = stripWidth({ width: window.innerWidth, height: window.innerHeight, left: probe.offsetHeight, right: probe.offsetWidth });
+    if (next === current) return;
+    current = next;
+    root.toggleAttribute('data-strip', next > 0);
+    if (next) root.style.setProperty('--strip-w', next + 'px'); else root.style.removeProperty('--strip-w');
+    window.dispatchEvent(new Event('side-strip'));
+  }
+  // Folding, opening and turning change the window or only the inset.
+  window.addEventListener('resize', update);
+  new ResizeObserver(update).observe(probe);
+  update();
+}
