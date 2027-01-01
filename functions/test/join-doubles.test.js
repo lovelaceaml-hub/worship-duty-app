@@ -93,7 +93,8 @@ async function stopped(change, signedIn = []) {
   await run.runner('check');
   for (let step = 0; step < 4; step += 1) await run.runner('join');
   assert.ok(data['app/members'].list.includes('Hannah'));
-  return data['app/settings'].joinReport.stopped;
+  assert.equal(data['app/settings'].joinReport.stopped, true);
+  return data['joinDoubles/state'].stopped;
 }
 const PROFILE = 'departments/Usher Sisters/members/member:Hannah';
 
@@ -106,6 +107,7 @@ test('a pair that is unclear is not joined', async () => {
   assert.equal(await stopped(data => { data['schedule/b'].assignments['Usher Front'] = 'Hannah'; }), 'together');
   assert.equal(await stopped(data => { data[PROFILE].availability = { dates: { '2027-01-09': 'unavailable' } }; }), 'availability');
   assert.equal(await stopped(data => { data['coverAsks/c'] = { askedUid: 'member:Hannah' }; }), 'asks');
+  assert.equal(await stopped(data => { data['coverAsks/c'] = { queue: [{ uid: 'member:Hannah' }] }; }), 'asks');
   assert.equal(await stopped(data => {
     data['notifyPrefs/a'] = { name: 'Hannah' };
     data['notifyPrefs/b'] = { name: 'S. Hannah' };
@@ -145,7 +147,7 @@ test('a join waits for the Sheet, and stops when the pair changed since the chec
   delete waiting.data['sheetQueue/a'];
   waiting.data['schedule/a'].assignments['Usher #2'] = EXTRA;
   await waiting.runner('join');
-  assert.equal(waiting.data['app/settings'].joinReport.stopped, 'pair changed');
+  assert.equal(waiting.data['joinDoubles/state'].stopped, 'pair changed');
 });
 
 test('another number of pairs, or a run that broke off, joins nothing', async () => {
@@ -160,6 +162,6 @@ test('another number of pairs, or a run that broke off, joins nothing', async ()
   await broken.runner('check');
   broken.data['joinDoubles/state'].running = true;
   await broken.runner('join');
-  assert.equal(broken.data['app/settings'].joinReport.stopped, 'unfinished');
+  assert.equal(broken.data['joinDoubles/state'].stopped, 'unfinished');
   assert.deepEqual(broken.data['app/members'].list, LIST);
 });

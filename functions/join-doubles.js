@@ -107,7 +107,8 @@ function createJoinDoubles({ db, auth, renameMember, newAccount, departments, no
     const mentions = item => Object.values(item.data).some(value => names.includes(value) || uids.includes(value));
     const others = [];
     for (const collection of ['setlists', 'requests', 'tokens', 'notifyPrefs', 'coverAsks']) {
-      others.push(...(await readAll(db.collection(collection))).filter(mentions));
+      others.push(...(await readAll(db.collection(collection))).filter(item => mentions(item)
+        || (collection === 'coverAsks' && names.concat(uids).some(value => JSON.stringify(item.data).includes(JSON.stringify(value))))));
     }
     const inCollection = (item, collection) => item.path.startsWith(collection + '/');
     const device = name => others.some(item => inCollection(item, 'tokens') && item.data.name === name);
@@ -125,7 +126,8 @@ function createJoinDoubles({ db, auth, renameMember, newAccount, departments, no
       profiles: profiles.some(list => list.some(item => !names.includes(item.data.memberName))
         || names.some(name => list.filter(item => item.data.memberName === name).length > 1)),
       // Swaps and cover asks addressed to the old name are not moved.
-      asks: others.some(item => item.data.partnerUid === fromUid || item.data.askedUid === fromUid || item.data.partnerName === pair.from),
+      asks: others.some(item => item.data.partnerUid === fromUid || item.data.partnerName === pair.from
+        || (inCollection(item, 'coverAsks') && [fromUid, pair.from].some(value => JSON.stringify(item.data).includes(JSON.stringify(value))))),
       choices: names.every(name => others.some(item => inCollection(item, 'notifyPrefs') && item.data.name === name))
     };
     const mentionsOld = item => JSON.stringify([item.data.assignments || {}, item.data.conflictOk || {}, item.data.needsReplacement || {}]).includes(JSON.stringify(pair.from));
@@ -183,7 +185,8 @@ function createJoinDoubles({ db, auth, renameMember, newAccount, departments, no
     }
     const stop = async reason => {
       await stateRef.set({ stopped: reason }, { merge: true });
-      await report({ done: at, of, stopped: reason });
+      // The reason stays in the closed state; the order of the pairs is no secret.
+      await report({ done: at, of, stopped: true });
     };
     // A run that broke off is looked at by a person before anything else.
     if (state.running) return stop('unfinished');
@@ -194,6 +197,14 @@ function createJoinDoubles({ db, auth, renameMember, newAccount, departments, no
     if (!(await currentPairs(seen.services)).some(item => item.from === pair.from && item.to === pair.to)) return stop('pair changed');
     if (seen.reasons.length) return stop(seen.reasons.join(', '));
 
+    const claimed = await db.runTransaction(async transaction => {
+      const current = (await transaction.get(stateRef)).data();
+      if (current.running || current.stopped || current.done !== at) return false;
+      transaction.set(stateRef, { running: true }, { merge: true });
+      return true;
+    });
+    if (!claimed) return;
+
     // The copy: one document for each record, closed to every client.
     const app = [];
     for (const name of ['members', 'nameMap', 'departments', 'leaderConfig', 'settings']) app.push(await appDoc(name));
@@ -203,14 +214,6 @@ function createJoinDoubles({ db, auth, renameMember, newAccount, departments, no
       await copyRef.collection('records').doc(String(index)).set({ path: records[index].path, data: records[index].data });
     }
     await copyRef.set({ pair, at: now(), records: records.length });
-
-    const claimed = await db.runTransaction(async transaction => {
-      const current = (await transaction.get(stateRef)).data();
-      if (current.running || current.stopped || current.done !== at) return false;
-      transaction.set(stateRef, { running: true }, { merge: true });
-      return true;
-    });
-    if (!claimed) return;
     await renameMember(db, { from: pair.from, to: pair.to, auth, newAccount });
     if (!await verify(pair, seen.duties)) return stop('check failed');
     await stateRef.set({ running: false, done: at + 1, finishedAt: now() }, { merge: true });
