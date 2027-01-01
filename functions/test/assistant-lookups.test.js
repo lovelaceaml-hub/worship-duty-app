@@ -189,13 +189,15 @@ test('songs can be listed by service and say when the list is not available', as
 test('the dates of one song keep to the range asked for, and say when there are more', async () => {
   const day = at => new Date(Date.UTC(2026, 0, 1 + at)).toISOString().slice(0, 10);
   const song = { id: 'n12', number: '12', title: 'Made up song', category: 'New Song' };
-  const db = memoryDb({ ...DOCS(), 'songStats/n12': { timesSung: 50, history: Array.from({ length: 50 }, (_, at) => ({ date: day(at) })) } }, { live: true });
+  const db = memoryDb({ ...DOCS(), 'songStats/n12': { timesSung: 50, history: Array.from({ length: 50 }, (_, at) => ({ date: day(at), service: day(at) + (at % 2 ? '_evening' : '_morning') })).concat({ date: day(60), service: 'backfill-' + day(60) + '-n12', backfilled: true }) } }, { live: true });
   const { run } = createLookups({ db, actor: { uid: 'uid:B. Adam', memberName: 'B. Adam' }, config: {}, settings: {}, people: createPeople({ names: [] }),
     visible: new Set(['Presider']), now: NOW, today: '2026-07-08', songs: { list: async () => [song], find: () => song } });
-  assert.deepEqual((await run('songs', { ...none, song: '12', from: day(0), to: day(1) })).dates, [day(1), day(0)]);
+  assert.deepEqual((await run('songs', { ...none, song: '12', from: day(0), to: day(1) })).dates, [day(1) + ' evening', day(0) + ' morning']);
+  assert.deepEqual((await run('songs', { ...none, song: '12', from: day(0), to: day(1), service: 'Morning' })).dates, [day(0) + ' morning']);
   const all = await run('songs', { ...none, song: '12' });
   assert.equal(all.dates.length, 40);
-  assert.equal(all.onlyNewestOf, 50);
+  assert.equal(all.onlyNewestOf, 51);
+  assert.deepEqual((await run('songs', { ...none, song: '12', from: day(55), service: 'Morning' })).dates, [day(60) + ' (service not recorded)']);
 });
 
 test('a lookup that fails is named in the answer; bad arguments are explained to the model', async () => {

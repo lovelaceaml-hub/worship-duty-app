@@ -474,11 +474,15 @@ function createLookups({ db, actor, config, settings, people, visible, now, toda
       if (found.length > 1) return { several: found.slice(0, 15).map(song => song.number + ' ' + song.title), total: found.length };
       const [song] = found;
       const stats = (await db.collection('songStats').doc(song.id).get()).data() || {};
+      // A past use keeps the service's id, such as 2026-07-18_morning; one added later by hand has only its day.
+      const unknown = '(service not recorded)';
+      const atService = name => !label || name === unknown || serviceKey(name) === serviceKey(label);
+      const heldAt = item => item.backfilled || !clean(item.service) ? unknown : clean(item.service).replace(/^\d{4}-\d\d-\d\d_/, '').replace(/-/g, ' ');
       const since = date(args.from, ''), until = date(args.to, '');
-      const history = (Array.isArray(stats.history) ? stats.history : []).map(item => clean(item?.date))
-        .filter(day => isCalendarDate(day) && (!since || day >= since) && (!until || day <= until)).sort().reverse();
+      const history = (Array.isArray(stats.history) ? stats.history : []).filter(item => isCalendarDate(clean(item?.date)) &&
+        (!since || item.date >= since) && (!until || item.date <= until) && atService(heldAt(item))).map(item => clean(item.date + ' ' + heldAt(item))).sort().reverse();
       const planned = (await db.collection('setlists').where('date', '>=', today).get()).docs.map(doc => doc.data())
-        .filter(item => [...(item.songs || []), item.glorySong, item.thanksSong].includes(song.id)).map(item => item.date + ' ' + (item.serviceLabel || '')).sort();
+        .filter(item => [...(item.songs || []), item.glorySong, item.thanksSong].includes(song.id) && atService(item.serviceLabel)).map(item => item.date + ' ' + (item.serviceLabel || '')).sort();
       return { song: song.number + ' ' + song.title, category: song.category, timesSung: Number(stats.timesSung) || 0, lastSung: stats.lastSung || '',
         dates: history.slice(0, 40), ...(history.length > 40 ? { onlyNewestOf: history.length } : {}), ...(visible.has('Presider') ? { planned: planned.slice(0, 10) } : {}) };
     }
