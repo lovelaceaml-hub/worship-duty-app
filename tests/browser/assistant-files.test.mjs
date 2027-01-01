@@ -356,3 +356,23 @@ test('a song for another time than the only service that day waits for the leade
   assert.equal(await songAt(page, id), '');
   assert.deepEqual(errors, []);
 });
+
+test('Undo brings back the song that was there at the last Save, not an older one', async t => {
+  const { page, dialog, errors, attach } = await open(t, { member: 'B. Adam', patch: choirPatch, ai: async () => reading(SONGS) });
+  const save = async label => { await dialog.getByRole('button', { name: label, exact: true }).click(); };
+  await attach(PHOTO);
+  await save('Save 2 choir songs');
+  await dialog.getByText('2 choir songs saved to the schedule.').first().waitFor();
+  await page.evaluate(path => window.__fake.set(path, { ...window.__fake.get(path), choirSong: '5 Their Song' }), 'schedule/' + MORNING);
+  // The next Save checks the schedule again, so the morning is offered as a change.
+  await dialog.getByRole('checkbox').check();
+  await save('Save 1 choir song');
+  await dialog.locator('.assistant-swap').getByText('5 Their Song').waitFor();
+  await dialog.getByRole('checkbox').check();
+  await save('Save 1 choir song');
+  await dialog.getByRole('heading', { name: '3 choir songs saved' }).waitFor();
+  await dialog.getByRole('button', { name: 'Undo' }).click();
+  await dialog.getByRole('heading', { name: '3 choir songs to review' }).waitFor();
+  assert.deepEqual([await songAt(page, MORNING), await songAt(page, AFTERNOON), await songAt(page, '2026-07-18_evening')], ['5 Their Song', '', '99 The Old Song']);
+  assert.deepEqual(errors, []);
+});
