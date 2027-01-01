@@ -4,6 +4,7 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
 const grid = require('../entry-grid.js');
+const { planMerge } = require('../sheet-lib.js');
 
 const serial = iso => grid.isoToSerial(iso);
 const HEADER = ['Date', 'Service', 'Worship', 'Presider', 'Sermon', 'Choir Song', 'Usher Door', 'Usher Front', 'Usher Back'];
@@ -41,6 +42,17 @@ test('services come out as the Raw Data import made them', () => {
   assert.ok(members.includes('B. Ansel'));
   assert.equal(grid.timeFor('Morning', '2026-09-05'), '09:00');
   assert.equal(grid.timeFor('Evening', '2026-09-12'), '19:30');
+});
+
+test('a commemoration from the Sheet starts at 1:00 PM, and a time set in the app stays', () => {
+  const tab = grid.parseTab('2027 Entry', [values[0], HEADER, [serial('2027-03-05'), 'Commemoration', 'Made Up Feast', 'B. Ansel']]);
+  const { services } = grid.servicesFromTabs([tab]);
+  const plan = planMerge(services, {}, { patchTime: false });
+  assert.deepEqual(plan.creates.map(item => [item.id, item.svc.time, item.svc.worship]), [['2027-03-05_commemoration', '13:00', 'Made Up Feast']]);
+  const existing = { '2027-03-05_commemoration': { ...plan.creates[0].svc, time: '18:30' } };
+  assert.deepEqual(planMerge(services, existing, { patchTime: false }), { creates: [], updates: [] });
+  // Services from before the times changed stay without one.
+  assert.equal(grid.timeFor('Commemoration', '2026-05-18'), '');
 });
 
 test('a second row for the same service wins and is reported', () => {

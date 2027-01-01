@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { guessDuties, guessPeople, guessRows, guessService, looseDate, nearly, splitNames } from '../../app/lib/import-guess.js';
+import { guessDuties, guessPeople, guessRows, guessService, looseDate, loosePeriod, nearly, splitNames } from '../../app/lib/import-guess.js';
 import { ALL_DUTIES, DEPARTMENTS } from '../../app/config/duties.js';
 
 const duties = (text, allowed = ALL_DUTIES) => guessDuties(text, allowed).map(place => place.duties.join(', '));
@@ -45,9 +45,10 @@ test('a date and service written loosely find one service, and never another mon
     ['Jul 21', '', '21 Evening'], ['7/21', 'Third Day', '21 Evening'], ['7/20', 'Evening', '21 Evening'], ['Sat 7/19', 'Morning', '18 Morning'], ['Sunday 7/19', 'Morning', ''], ['7/28', 'Evening', '28 Commemoration'],
     ['7/18', '', ''], ['7/21', 'Morning', ''], ['8/18', 'Morning', ''], ['Aug 18', 'Morning', ''], ['7/18/2024', 'Morning', ''], ['7/20/2025', 'Evening', ''], ['7/25', 'Morning', ''], ['', 'Morning', ''], ['TBD', 'Morning', ''],
     ['7/18', 'A.M.', '18 Morning'], ['7/18', 'P.M.', ''], ['7/21', 'P.M.', '21 Evening'], ['7/21', '12:00 PM', ''], ['Sabbath 18th', 'am', '18 Morning'], ['18', 'am', '18 Morning'],
-    ['Week 18', 'Morning', ''], ['18/2026', 'Morning', ''], ['2026-07-18', 'AM', '18 Morning']
+    ['7/18', 'Evening 6:00 PM', '18 Evening'], ['7/18', 'Morning 8:30', '18 Morning'], ['7/18', '10:00 A.M.', '18 Morning'], ['Week 18', 'Morning', ''], ['18/2026', 'Morning', ''], ['2026-07-18', 'AM', '18 Morning']
   ]) assert.equal(found(date, label), expected, date + ' ' + label);
   assert.equal(looseDate('7/32', '2026-07'), null);
+  assert.equal(loosePeriod('5:00 AM'), 'Early Morning');
 });
 
 const row = (duty, memberName, more = {}) => ({ reason: 'duty-unmatched', serviceId: '2026-07-18|Morning', sourceDate: '7/18/2026', sourceService: 'Morning', sourceDuty: duty, sourceName: memberName, ...more });
@@ -86,7 +87,7 @@ test('a guess says what the file said, and what has no match stays with its reas
 
 test('a date of another month never lands in the open month', () => {
   const open = '2027-01', services = ['02', '05', '09', '12', '16', '19', '23', '26', '30'].map(day => service(open + '-' + day, 'Evening'));
-  for (const date of ['5/1/2027', '2027-05-01', '2/1/2027', '9/1', '12/1', '01/2027', 'Week 2', 'Group 9']) assert.equal(guessService(date, 'Evening', services, open), null, date);
+  for (const date of ['5/1/2027', '2027-05-01', '2/1/2027', '9/1', '12/1', '01/2027', 'Week 2', 'Group 9', '2nd Sabbath', '2nd Saturday', 'Saturday week 2']) assert.equal(guessService(date, 'Evening', services, open), null, date);
   assert.equal(guessService('16/1', 'Evening', services, open).date, '2027-01-16');
 });
 

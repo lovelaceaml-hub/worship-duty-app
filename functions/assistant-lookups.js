@@ -410,8 +410,9 @@ function createLookups({ db, actor, config, settings, people, visible, now, toda
 
   async function departmentMembers(args) {
     const department = departmentOf(args.department), person = personOf(args.person);
-    if (same(person, me) && !department) {
-      const own = await ownProfiles();
+    if (same(person, me) && !led.includes(department)) { // their own profile, whoever leads it
+      const own = (await ownProfiles()).filter(profile => !department || profile.departmentId === department);
+      if (!own.length) return { noProfile: 'This member is not in ' + (department ? 'the ' + department : 'any') + ' department.' };
       return { member: token(me), departments: own.map(profile => profile.departmentId + ' · ' + profile.status + ' · can take ' + (profile.eligibleDuties.map(dutyName).join(', ') || 'no duty yet') +
         (profile.schedulable ? '' : ' · not set to be scheduled') + ' · ' + availabilityWords(profile)) };
     }
@@ -447,6 +448,8 @@ function createLookups({ db, actor, config, settings, people, visible, now, toda
       if (!['pending', 'accepted'].includes(item.status)) return item.status;
       const service = byId.get(item.svcId) || { date: item.date, service: item.service };
       if (hasStarted(service, now)) return 'past';
+      // An exchange needs both services ahead (app/lib/swaps.js swapStatus).
+      if (item.returnDuty && hasStarted(byId.get(item.returnSvcId) || { date: item.returnDate, service: item.returnService }, now)) return 'past';
       if (service.assignments && !same(service.assignments[item.duty], canonical(item.name))) return 'completed';
       return item.type === 'swap' ? (item.status === 'accepted' ? 'waiting for the leader' : 'waiting for the teammate') : 'waiting for the leader';
     };
@@ -471,11 +474,17 @@ function createLookups({ db, actor, config, settings, people, visible, now, toda
       if (found.length > 1) return { several: found.slice(0, 15).map(song => song.number + ' ' + song.title), total: found.length };
       const [song] = found;
       const stats = (await db.collection('songStats').doc(song.id).get()).data() || {};
-      const history = (Array.isArray(stats.history) ? stats.history : []).map(item => clean(item?.date)).filter(isCalendarDate).sort().reverse();
+      // A past use keeps the service's id, such as 2026-07-18_morning; one added later by hand has only its day.
+      const unknown = '(service not recorded)';
+      const atService = name => !label || name === unknown || serviceKey(name) === serviceKey(label);
+      const heldAt = item => item.backfilled || !clean(item.service) ? unknown : clean(item.service).replace(/^\d{4}-\d\d-\d\d_/, '').replace(/-/g, ' ');
+      const since = date(args.from, ''), until = date(args.to, '');
+      const history = (Array.isArray(stats.history) ? stats.history : []).filter(item => isCalendarDate(clean(item?.date)) &&
+        (!since || item.date >= since) && (!until || item.date <= until) && atService(heldAt(item))).map(item => clean(item.date + ' ' + heldAt(item))).sort().reverse();
       const planned = (await db.collection('setlists').where('date', '>=', today).get()).docs.map(doc => doc.data())
-        .filter(item => [...(item.songs || []), item.glorySong, item.thanksSong].includes(song.id)).map(item => item.date + ' ' + (item.serviceLabel || '')).sort();
+        .filter(item => [...(item.songs || []), item.glorySong, item.thanksSong].includes(song.id) && atService(item.serviceLabel)).map(item => item.date + ' ' + (item.serviceLabel || '')).sort();
       return { song: song.number + ' ' + song.title, category: song.category, timesSung: Number(stats.timesSung) || 0, lastSung: stats.lastSung || '',
-        dates: history.slice(0, 40), ...(visible.has('Presider') ? { planned: planned.slice(0, 10) } : {}) };
+        dates: history.slice(0, 40), ...(history.length > 40 ? { onlyNewestOf: history.length } : {}), ...(visible.has('Presider') ? { planned: planned.slice(0, 10) } : {}) };
     }
     if (!visible.has('Presider')) return { notAllowed: 'This member does not see the songs of a service.' };
     let from = date(args.from, today);

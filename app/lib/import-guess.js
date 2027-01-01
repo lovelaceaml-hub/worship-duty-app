@@ -105,6 +105,8 @@ const named = (list, word) => word.length < 3 ? -1 : list.findIndex(full => full
 /* A written date as { date, year: the year was wrong, weekday }, read for the
    plan's `month`, or null. A date that names another month is no guess. */
 export function looseDate(text, month) {
+  // "2nd Sabbath" and "week 2" count services, not days of the month.
+  if (/\bweeks?\b|\b(?:1st|2nd|3rd|4th|5th|first|second|third|fourth|fifth|last)\s+(?:sabbath|sun|mon|tue|wed|thu|fri|sat)/.test(plain(text))) return null;
   const [year, wanted] = month.split('-').map(Number);
   const clean = plain(text).replace(/\b(?:third|3rd|sabbath)\s+day\b/g, ' ').replace(/(\d)(?:st|nd|rd|th)\b/g, '$1');
   const all = words(clean);
@@ -133,17 +135,18 @@ export function loosePeriod(text) {
   const all = words(text);
   if (all.includes('early')) return 'Early Morning';
   const letter = { __proto__: null, m: 'Morning', am: 'Morning', a: 'Afternoon', noon: 'Afternoon', e: 'Evening', eve: 'Evening', night: 'Evening' };
-  const time = /\b(\d{1,2})(?::(\d\d))?\s*([ap])?\.?m?\b/.exec(plain(text));
-  if (time && (time[2] || time[3])) {
+  // A word says it first; a clock time ("10:00", "7:30 PM") only without one.
+  const time = /\b(\d{1,2})(?::(\d\d))?\s*([ap])?\.?m?\b/.exec(text), clock = !!time && !!(time[2] || time[3]);
+  for (const word of all) {
+    if (letter[word] && (!clock || word.length > 2)) return letter[word];
+    const found = ['Morning', 'Afternoon', 'Evening', 'Commemoration'].find(name => nearly(word, name.toLowerCase()) || (word.length > 4 && name.toLowerCase().startsWith(word)));
+    if (found) return found;
+  }
+  if (clock) {
     const hour = Number(time[1]) % 12 + (time[3] === 'p' || (!time[3] && Number(time[1]) < 8) || Number(time[1]) >= 12 ? 12 : 0);
     const minutes = hour * 60 + Number(time[2] || 0);
     const near = Object.entries(DEFAULT_TIMES).find(([, at]) => Math.abs(Number(at.slice(0, 2)) * 60 + Number(at.slice(3)) - minutes) <= 60);
     return near ? near[0] : 'Other';
-  }
-  for (const word of all) {
-    if (letter[word]) return letter[word];
-    const found = ['Morning', 'Afternoon', 'Evening', 'Commemoration'].find(name => nearly(word, name.toLowerCase()) || (word.length > 4 && name.toLowerCase().startsWith(word)));
-    if (found) return found;
   }
   return '';
 }
@@ -271,7 +274,7 @@ export function guessRows(issues, { services, month, idOf, open, people, same, w
     if (!places.length) { left.push(allowed.length && !issue.duty ? { ...issue, reason: 'duty-unmatched' } : issue); continue; }
     // "Hart, Adam" is one person; "Grace, Adam" and "Grace / Adam" are two.
     const split = splitNames(said.name);
-    const parts = split.length < 2 || (!/[\n\r;/&+|]|\sand\s/i.test(said.name) && find(said.name, { whole: true }).length) ? [said.name] : split;
+    const parts = split.length < 2 || (!/[\n\r;/&+|]|\s(?:and|or)\s/i.test(said.name) && find(said.name, { whole: true }).length) ? [said.name] : split;
     const missed = [];
     parts.forEach((name, index) => {
       let found = find(name);
