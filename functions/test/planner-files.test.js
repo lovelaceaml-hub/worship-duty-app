@@ -207,5 +207,6 @@ test('a song title that holds a member\u2019s first name comes back as the file 
   assert.equal(names.words(title(2), source), 'ruth and grace');
   assert.equal(names.words('Another MEMBER_1 title', source), 'Another grace title', 'never the full member name');
   assert.equal(names.words('Odd MEMBER_99 title', source), 'Odd title');
+  assert.equal(names.words('MEMBER_1', source), 'grace');
   assert.equal(names.words('Plain title', source), 'Plain title');
 });
