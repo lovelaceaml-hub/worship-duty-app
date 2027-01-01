@@ -648,7 +648,8 @@ function createPlannerAssistant({ db, createSheets, ai, fetchSheet = globalThis.
       const result = await ai([part, { text: JSON.stringify({ today, selectedMonth: month, selectedDepartment: department,
         ...(leaderRequest ? { leaderRequest } : {}),
         services: (await catalogServices()).map(service => ({ date: service.date, service: service.service })), duties: Array.from(allowed, dutyName),
-        dutyAliases: { 'Usher #1': ['usher #1', 'usher 1'], 'Usher #2': ['usher #2', 'usher 2'], 'Lobby Security': ['lobby security', 'security'] } }) }],
+        dutyAliases: { ...Object.fromEntries(Array.from(allowed).filter(duty => duty.includes(' #')).map(duty => [duty, [key(duty), key(duty.replace(' #', ' '))]])),
+          'Lobby Security': ['lobby security', 'security'] } }) }],
       READ_INSTRUCTIONS, IMAGE_SCHEMA);
       const sourceMonth = scopeMonth(result?.sourceMonth) ? result.sourceMonth : '';
       const documentType = result?.documentType || (result?.rows?.length ? 'duties' : 'unknown');
