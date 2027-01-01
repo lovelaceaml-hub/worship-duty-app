@@ -376,3 +376,22 @@ test('Undo brings back the song that was there at the last Save, not an older on
   assert.deepEqual([await songAt(page, MORNING), await songAt(page, AFTERNOON), await songAt(page, '2026-07-18_evening')], ['5 Their Song', '', '99 The Old Song']);
   assert.deepEqual(errors, []);
 });
+
+test('a choir song whose save answer was lost can still be undone', async t => {
+  const { page, dialog, errors, attach } = await open(t, { member: 'B. Adam', patch: choirPatch, ai: async () => reading(SONGS.slice(0, 2)) });
+  await attach(PHOTO);
+  await page.evaluate(async () => {
+    const { fb } = await import('/app/firebase.js');
+    const real = fb.runTransaction;
+    fb.runTransaction = async (...args) => { fb.runTransaction = real; await real(...args); throw Object.assign(new Error('offline'), { code: 'unavailable' }); };
+  });
+  await dialog.getByRole('button', { name: 'Save 2 choir songs' }).click();
+  await dialog.locator('.assistant-error').waitFor();
+  await dialog.getByRole('button', { name: 'Save 1 choir song', exact: true }).click();
+  await dialog.getByRole('heading', { name: '2 choir songs saved' }).waitFor();
+  assert.deepEqual([await songAt(page, MORNING), await songAt(page, AFTERNOON)], ['001 Holy and Honorable Day', 'A Song Without a Number']);
+  await dialog.getByRole('button', { name: 'Undo' }).click();
+  await dialog.getByRole('heading', { name: '2 choir songs to review' }).waitFor();
+  assert.deepEqual([await songAt(page, MORNING), await songAt(page, AFTERNOON)], ['', '']);
+  assert.deepEqual(errors, []);
+});
