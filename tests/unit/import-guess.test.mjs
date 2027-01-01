@@ -26,11 +26,11 @@ test('a heading finds its duty, or the places to fill in order', () => {
 const people = names => names.map(memberName => ({ memberName }));
 const who = (text, names) => guessPeople(text, people(names)).map(item => item.memberName);
 test('a name finds one member, or everyone it fits equally', () => {
-  const team = ['B. Owen', 'S. Anya', 'S. Grace', 'B. Adam Hill', 'B. Adam Hart', 'B. Daniel', 'S. Katherine Lee', 'D. Joseph'];
+  const team = ['Owen', 'Anya', 'S. Grace', 'B. Adam Hill', 'B. Adam Hart', 'B. Daniel', 'S. Abigail Lee', 'D. Joseph'];
   for (const [text, expected] of [
     ['Grace', ['S. Grace']], ['Sis. Grace', ['S. Grace']], ['Grce', ['S. Grace']], ['GRACE', ['S. Grace']], ['Grace Kim', ['S. Grace']], ['Hart, Adam', ['B. Adam Hart']],
-    ['Adam', ['B. Adam Hill', 'B. Adam Hart']], ['Adam Hil', ['B. Adam Hill']], ['Dan', ['B. Daniel']], ['Kathy', ['S. Katherine Lee']], ['B. Joseph', ['D. Joseph']], ['Adam H.', ['B. Adam Hill', 'B. Adam Hart']],
-    ['S.', []], ['G', []], ['Petra', []], ['Katherine Park', []], ['', []], ['TBD', []], ['Open', []], ['Any', []], ['constructor', []], ['S. Daniel', []], ['B. Grace', []]
+    ['Adam', ['B. Adam Hill', 'B. Adam Hart']], ['Adam Hil', ['B. Adam Hill']], ['Dan', ['B. Daniel']], ['Abby', ['S. Abigail Lee']], ['B. Joseph', ['D. Joseph']], ['Adam H.', ['B. Adam Hill', 'B. Adam Hart']],
+    ['S.', []], ['G', []], ['Petra', []], ['Abigail Park', []], ['', []], ['TBD', []], ['Open', []], ['Any', []], ['constructor', []], ['S. Daniel', []], ['B. Grace', []]
   ]) assert.deepEqual(who(text, team), expected, text);
   assert.equal(nearly('ruth', 'beth'), false);
   assert.deepEqual(splitNames('S. Grace / B. Adam\nE. Joseph and M. Ruth, 은혜'), ['S. Grace', 'B. Adam', 'E. Joseph', 'M. Ruth', '은혜']);
@@ -97,6 +97,6 @@ test('a sure name goes before one that fits several, and "or" is one place', () 
   assert.deepEqual(both.rows.map(item => [item.duty, item.memberName, item.guess.unsure]), [['Parking #2', 'B. Adam Hart', ''], ['Parking #1', 'B. Adam Hill', '']]);
   const either = run([row('Parking', 'Adam or Caleb')]);
   assert.deepEqual(either.rows.map(item => [item.duty, item.memberName, item.guess.unsure]), [['Parking #1', 'B. Adam', 'several']]);
-  assert.equal(run([row('Parking', 'Mark')], { names: ['B. Marc'] }).rows[0].guess.unsure, 'close');
+  assert.equal(run([row('Parking', 'Mark')], { names: ['S. Mary'] }).rows[0].guess.unsure, 'close');
   assert.deepEqual(run([row('Parking', 'B. Nobody')]).left.map(item => item.reason), ['member-unmatched']);
 });
