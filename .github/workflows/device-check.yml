@@ -50,7 +50,7 @@ jobs:
           adb shell am set-debug-app --persistent com.android.chrome
           adb shell "echo 'chrome --disable-fre --no-default-browser-check --no-first-run' > /data/local/tmp/chrome-command-line"
           n=0
-          for auto in 1 refresh schedule; do
+          for auto in 1 refresh schedule choir; do
             n=$((n+1))
             adb shell "am force-stop com.android.chrome; am start -a android.intent.action.VIEW -p com.android.chrome -d 'http://localhost:5199/?today=2026-07-07&tab=schedule&auto=$auto'"
             for i in $(seq 80); do [ "$(cat /tmp/device-report.jsonl 2>/dev/null | wc -l)" -ge $n ] && break; sleep 3; done

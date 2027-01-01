@@ -102,6 +102,27 @@ export async function updateService(service, field, value) {
   }
 }
 
+/* One service's choir song from a file, only while the service still has the
+   song the leader saw (`expected`). Resolves to 'saved', or 'changed' when
+   someone put another song there meanwhile. The server then writes it to the
+   Google Sheet, as it does for a song typed in Manage. */
+export async function saveChoirSong(id, text, expected) {
+  const signal = memberSignal();
+  const outcome = await write(() => fb.runTransaction(fb.db, async transaction => {
+    const ref = fb.doc(fb.db, 'schedule', id);
+    const snapshot = await transaction.get(ref);
+    if (signal.aborted) throw new Error('Sign-in changed.');
+    const current = snapshot.exists() ? snapshot.data().choirSong || '' : null;
+    if (current === text) return 'saved'; // an earlier try whose answer was lost
+    if (current !== expected) return 'changed';
+    transaction.update(ref, { choirSong: text });
+    return 'saved';
+  }));
+  const service = data.services.find(item => serviceId(item) === id);
+  if (outcome === 'saved' && service && !signal.aborted) { service.choirSong = text; renderSoon(); }
+  return outcome;
+}
+
 export async function deleteService(service) {
   const signal = memberSignal();
   const at = data.services.indexOf(service);

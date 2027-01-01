@@ -6,12 +6,15 @@ const until = async (test, ms = 20000) => { const end = Date.now() + ms; while (
 const $ = s => document.querySelector(s);
 const chat = () => $('#schedule-assistant-dialog');
 const schedule = new URLSearchParams(location.search).get('auto') === 'schedule';
+const choir = new URLSearchParams(location.search).get('auto') === 'choir';
+const who = choir ? 'B. Adam' : 'S. Grace';
+if (choir) { const Real = Date, off = Real.parse('2026-07-07T19:00:00Z') - Real.now(); window.Date = class extends Real { constructor(...a) { a.length ? super(...a) : super(Real.now() + off); } static now() { return Real.now() + off; } }; }
 let sent = [], releaseHistory = null, slow = false;
 until(() => fb.callable).then(() => {
   const real = fb.callable;
   fb.callable = name => name !== 'plannerAssistant' ? real(name) : async payload => {
     if (payload.kind === 'history') { if (slow) await new Promise(r => { releaseHistory = r; }); return { data: { kind: 'history', turns: [] } }; }
-    if (schedule) return askServer(payload);
+    if (schedule || choir) return askServer(payload);
     let what = payload.kind;
     if (payload.kind === 'image') {
       const image = new Image(); image.src = 'data:' + payload.source.mimeType + ';base64,' + payload.source.data; await image.decode();
@@ -27,7 +30,7 @@ async function signIn() {
   await until(() => $('#site-passcode') || $('#sign-in-member') || !$('nav.tabs').hidden);
   if (!$('#site-passcode') && !$('#sign-in-member')) return;
   if ($('#site-passcode')) { $('#site-passcode').value = '2468'; $('form[data-act="site-unlock"] button').click(); }
-  const who = await until(() => $('#sign-in-member')); who.value = [...who.options].find(o => o.textContent.includes('S. Grace')).value; fire(who, 'change');
+  const pick = await until(() => $('#sign-in-member')); pick.value = [...pick.options].find(o => o.textContent.includes(who)).value; fire(pick, 'change');
   $('#sign-in-pin').value = '1234'; $('form[data-act="sign-in"] button').click();
   await until(() => !$('nav.tabs').hidden); await wait(500);
 }
@@ -56,9 +59,37 @@ async function one(name, option, { typed = false, refresh = false } = {}) {
 }
 async function askServer(payload) {
   const docs = Object.fromEntries(['app/', 'schedule/'].flatMap(p => window.__fake.paths(p)).map(p => [p, window.__fake.get(p)]));
-  const answer = await (await fetch('/device-planner', { method: 'POST', body: JSON.stringify({ payload, docs }) })).json();
+  const answer = await (await fetch('/device-planner', { method: 'POST', body: JSON.stringify({ payload, docs, who }) })).json();
   if (answer.error) throw Object.assign(new Error(answer.error.message), answer.error);
   return answer;
+}
+async function choirRun(out) {
+  const check = (name, ok, seen = '') => out.results.push({ schedule: true, name, ok: !!ok, seen: String(seen).replace(/\s+/g, ' ').slice(0, 300) });
+  const day = '2026-07-18_', feast = '2026-07-24_commemoration';
+  const songAt = id => window.__fake.get('schedule/' + id).choirSong || '';
+  const put = (id, value) => window.__fake.set('schedule/' + id, { ...window.__fake.get('schedule/' + id), ...value });
+  put(day + 'morning', { choirSong: '' }); put(day + 'afternoon', { choirSong: '' }); put(day + 'evening', { choirSong: '99 The Old Song' });
+  window.__fake.set('schedule/' + feast, { date: '2026-07-24', service: 'Commemoration', worship: 'Made Up Feast', assignments: {}, choirSong: '' });
+  await wait(500);
+  (await until(() => $('.assistant-launch'))).click(); await until(() => chat().open); await wait(300);
+  const idle = async () => { await wait(150); await until(() => !chat().querySelector('.assistant-header').hasAttribute('data-busy')); };
+  const last = () => [...chat().querySelectorAll('.assistant-result')].pop();
+  const boxes = () => [...last().querySelectorAll('.assistant-changes input')];
+  const button = () => last().querySelector('[data-act="assistant-songs-save"]');
+  const canvas = document.createElement('canvas'); canvas.width = canvas.height = 40; canvas.getContext('2d').fillRect(0, 0, 40, 40);
+  const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
+  const data = new DataTransfer(); data.items.add(new File([blob], 'songs.png', { type: 'image/png' }));
+  $('#assistant-photos').files = data.files; fire($('#assistant-photos'), 'change'); await idle();
+  check('photo of a choir list: four songs, empty services ticked, the other two wait', boxes().map(b => b.checked).join() === 'true,true,false,false', last().textContent);
+  const row = boxes()[3].closest('label').getBoundingClientRect(), save = button().getBoundingClientRect();
+  check('rows and Save fit the screen and are easy to tap', row.right <= innerWidth + 1 && row.height >= 44 && save.right <= innerWidth + 1 && save.height >= 44, [row.width, row.height, save.height].map(Math.round).join('x'));
+  check('the day with one service says so', /only service that day/.test(boxes()[3].closest('label').textContent));
+  const q = $('#assistant-question'); q.focus(); q.value = 'Add to the schedule'; fire(q, 'input'); await wait(50); $('.assistant-send').click(); await idle();
+  check('"Add to the schedule" shows the same review, nothing saved', boxes().length === 4 && /The review is below/.test(chat().textContent) && !songAt(day + 'morning'), last().textContent);
+  boxes()[3].click(); await wait(100); button().click(); await wait(200); await idle();
+  check('Save puts the ticked songs in and leaves the other', songAt(day + 'morning') === '001 Holy and Honorable Day' && songAt(day + 'afternoon') === 'A Song Without a Number' && songAt(feast) === 'App 7 A Made Up Feast Song' && songAt(day + 'evening') === '99 The Old Song', last().textContent);
+  last().querySelector('[data-act="assistant-songs-undo"]').click(); await wait(200); await idle();
+  check('Undo empties them again', !songAt(day + 'morning') && !songAt(day + 'afternoon') && !songAt(feast), last().textContent);
 }
 async function scheduleRun(out) {
   const held = id => window.__fake.get('schedule/2026-07-18_' + id).assignments;
@@ -103,7 +134,8 @@ if (new URLSearchParams(location.search).has('auto')) (async () => {
   try {
     await until(() => window.__deviceReady); await signIn();
     const refresh = new URLSearchParams(location.search).get('auto') === 'refresh';
-    if (schedule) await scheduleRun(out);
+    if (choir) await choirRun(out);
+    else if (schedule) await scheduleRun(out);
     else if (refresh) out.results.push(await one('large.jpg', 'photos', { typed: true, refresh: true }));
     else for (const [file, option] of [['small.jpg', 'photos'], ['large.jpg', 'photos'], ['photo.heic', 'file'], ['rows.csv', 'file'], ['book.xlsx', 'file'], ['notes.pdf', 'file']])
       for (const typed of [false, true]) out.results.push(await one(file, option, { typed }));
