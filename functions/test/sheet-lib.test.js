@@ -259,40 +259,40 @@ test('Raw Data uses zero-based month indexes and rejects every month’s overflo
 });
 
 /* Names without their title. All names are made up. */
-const MEMBERS = ['S. Briseis', 'B. Ansel', 'S. Odile', 'E. Odile', 'S. Petra', 'Petra', 'Quill', 'S. Runa Vale'];
+const MEMBERS = ['S. Briseis', 'B. Ansel', 'S. Hannah', 'E. Hannah', 'S. Petra', 'Petra', 'Quill', 'S. Ruth Vale'];
 const sheetService = (assignments, extra) => ({ date: '2027-03-06', service: 'Morning', worship: 'Sabbath Day', assignments, ...extra });
 
 test('a name without its title is the one member who fits, never a new one', () => {
-  const service = sheetService({ 'Usher Door': 'briseis', 'Usher Front': 'Petra', 'Usher Back': 'Runa Vale', Presider: 'B. Newcomer', 'Lobby Desk #1': 'Quill' });
+  const service = sheetService({ 'Usher Door': 'briseis', 'Usher Front': 'Petra', 'Usher Back': 'Ruth Vale', Presider: 'B. New', 'Lobby Desk #1': 'Quill' });
   assert.deepEqual(resolveUntitled([service], MEMBERS), []);
   const dotted = sheetService({ Presider: 'Quill.' });
   resolveUntitled([dotted], MEMBERS);
   assert.equal(dotted.assignments.Presider, 'Quill');
   assert.deepEqual(service.assignments, {
-    'Usher Door': 'S. Briseis', 'Usher Front': 'S. Petra', 'Usher Back': 'S. Runa Vale',
-    Presider: 'B. Newcomer', // with a title, a new member still comes in the normal way
+    'Usher Door': 'S. Briseis', 'Usher Front': 'S. Petra', 'Usher Back': 'S. Ruth Vale',
+    Presider: 'B. New', // with a title, a new member still comes in the normal way
     'Lobby Desk #1': 'Quill' // on the list without a title, and no one else fits
   });
 });
 
 test('a name without its title that fits several members, or none, leaves the duty as it is', () => {
-  const service = sheetService({ 'Usher Door': 'Odile', 'Usher Front': 'Nobody' });
+  const service = sheetService({ 'Usher Door': 'Hannah', 'Usher Front': 'Nobody' });
   const warnings = resolveUntitled([service], MEMBERS);
   assert.deepEqual(service.assignments, {});
   assert.equal(warnings.length, 2);
   assert.match(warnings[0], /Usher Door on 2027-03-06 Morning .* more than one member/);
   assert.match(warnings[1], /Usher Front .* fits no member/);
-  assert.doesNotMatch(warnings.join(), /Odile|Nobody/);
-  const stored = { '2027-03-06_morning': { worship: 'Sabbath Day', assignments: { 'Usher Door': 'E. Odile' }, sheetSeen: { 'Usher Door': 'E. Odile' } } };
+  assert.doesNotMatch(warnings.join(), /Hannah|Nobody/);
+  const stored = { '2027-03-06_morning': { worship: 'Sabbath Day', assignments: { 'Usher Door': 'E. Hannah' }, sheetSeen: { 'Usher Door': 'E. Hannah' } } };
   // The app keeps its name; the import only remembers what the cell says.
   const plan = planMerge([service], stored);
-  assert.deepEqual(plan.updates[0].patch, { sheetSeen: { 'Usher Door': 'Odile', 'Usher Front': 'Nobody' } });
-  // A leader then changes the duty, and later only one Odile is left.
+  assert.deepEqual(plan.updates[0].patch, { sheetSeen: { 'Usher Door': 'Hannah', 'Usher Front': 'Nobody' } });
+  // A leader then changes the duty, and later only one Hannah is left.
   stored['2027-03-06_morning'].assignments['Usher Door'] = 'S. Petra';
   stored['2027-03-06_morning'].sheetSeen = plan.updates[0].patch.sheetSeen;
-  const later = sheetService({ 'Usher Door': 'Odile' });
-  resolveUntitled([later], MEMBERS.filter(name => name !== 'S. Odile'));
-  assert.equal(later.assignments['Usher Door'], 'E. Odile');
+  const later = sheetService({ 'Usher Door': 'Hannah' });
+  resolveUntitled([later], MEMBERS.filter(name => name !== 'S. Hannah'));
+  assert.equal(later.assignments['Usher Door'], 'E. Hannah');
   assert.deepEqual(planMerge([later], stored).updates, []);
 });
 
