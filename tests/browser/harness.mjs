@@ -41,6 +41,12 @@ export async function launch() {
   return chromium.launch(process.env.WDS_CHROMIUM ? { executablePath: process.env.WDS_CHROMIUM } : {});
 }
 
+/* The screen edges a phone keeps for itself, env(safe-area-inset-*). Chromium only. */
+export async function setInsets(page, insets) {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets });
+}
+
 /* A page at `url` with the fake data and a fixed clock. `fixture` adds to
    the fake data (see tests/fake/fixture.js); `hash` is added to the address,
    as an invite link does. `scheduleView` seeds a legacy device preference to verify it is ignored.
@@ -48,7 +54,7 @@ export async function launch() {
    link does, unless `landing` is true: then the app opens as it would
    without a link (app/services/landing.js). The first-run welcome is
    marked seen unless `welcome` is true. */
-export async function openPage(browser, url, { viewport = PHONE, dark = false, query = '', now = NOW, hash = '', fixture = null, scheduleView = 'month', welcome = false, landing = false } = {}) {
+export async function openPage(browser, url, { viewport = PHONE, dark = false, query = '', now = NOW, hash = '', fixture = null, scheduleView = 'month', welcome = false, landing = false, insets = null } = {}) {
   const context = await browser.newContext({ viewport, timezoneId: 'America/Los_Angeles', reducedMotion: 'reduce', serviceWorkers: 'block', colorScheme: dark ? 'dark' : 'light' });
   await context.addInitScript(({ overrides, scheduleView, welcome }) => {
     if (overrides) window.__fixtureOverrides = overrides;
@@ -72,6 +78,7 @@ export async function openPage(browser, url, { viewport = PHONE, dark = false, q
     if (liveSheetRequests.length) throw new Error('Fake test requested live Sheet data: ' + liveSheetRequests.join(', '));
   };
   const page = await context.newPage();
+  if (insets) await setInsets(page, insets);
   const errors = [];
   page.on('pageerror', error => errors.push(String(error)));
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });

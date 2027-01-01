@@ -1,6 +1,8 @@
 /* Little floats outside navigation by default. Its position and placement
    are stored on this device. Drag to the navigation bar to dock it, or use
    Settings to choose a placement. */
+import { sideStrip } from './side-strip.js';
+
 const KEY = 'wds-little-spot';
 const MODE = 'wds-little-placement';
 
@@ -146,7 +148,13 @@ export function floatSheep(button, { onTap, onMenu, onMove }) {
     const tabs = document.querySelector('nav.tabs');
     const docked = littlePlacement() === 'bar' && shown(tabs) && getComputedStyle(tabs).position === 'fixed';
     const to = spotPoint(spot, box);
-    if (docked) {
+    const strip = sideStrip();
+    if (strip) {
+      // A closed iPhone Duo: under the tabs in the side column, always. The
+      // member's own spot is kept for when the phone is open.
+      to.x = document.documentElement.clientWidth - strip / 2 + 18 - button.offsetWidth;
+      to.y = window.innerHeight - 32 - button.offsetHeight;
+    } else if (docked) {
       const slot = tabs.getBoundingClientRect();
       const safe = safeInsets();
       to.x = slot.right - safe.right - button.offsetWidth - 8;
@@ -161,7 +169,7 @@ export function floatSheep(button, { onTap, onMenu, onMove }) {
         to.y = Math.max(0, tools.top + (tools.height - button.offsetHeight) / 2);
       }
     }
-    button.classList.toggle('is-docked', docked);
+    button.classList.toggle('is-docked', docked || strip > 0);
     if (point && Math.abs(point.x - to.x) < 0.5 && Math.abs(point.y - to.y) < 0.5 && button.classList.contains('is-floating')) return;
     if (animate && point && !calm()) {
       button.classList.add('is-snapping');
@@ -196,6 +204,8 @@ export function floatSheep(button, { onTap, onMenu, onMove }) {
     const dx = event.clientX - press.sx, dy = event.clientY - press.sy;
     if (!press.dragging) {
       if (press.long || Math.hypot(dx, dy) < LIFT) return;
+      // In the side column Little stays put: a slide there is no tap.
+      if (sideStrip()) { press.long = true; clearTimeout(press.timer); return; }
       press.dragging = true;
       clearTimeout(press.timer);
       clearTimeout(snapTimer);
@@ -249,7 +259,7 @@ export function floatSheep(button, { onTap, onMenu, onMove }) {
   button.addEventListener('click', event => {
     if (performance.now() < quietUntil) { event.preventDefault(); return; }
     // Moved somewhere else: a second tap soon after puts it back in the corner.
-    if (event.detail > 0 && readSpot()) {
+    if (event.detail > 0 && readSpot() && !sideStrip()) {
       if (tapTimer) { clearTimeout(tapTimer); tapTimer = 0; moveTo(null); return; }
       tapTimer = setTimeout(() => { tapTimer = 0; onTap(); }, DOUBLE_TAP);
       return;
@@ -280,6 +290,7 @@ export function floatSheep(button, { onTap, onMenu, onMove }) {
     });
   }
   window.addEventListener('resize', requestPlacement);
+  window.addEventListener('side-strip', requestPlacement);
   window.addEventListener('scroll', () => {
     if (!button.hidden && !press && !button.classList.contains('is-docked') &&
         document.querySelector('#view .sticky-actions')) requestPlacement();

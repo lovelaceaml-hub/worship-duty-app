@@ -13,6 +13,7 @@ import { rememberInvite } from './services/departments.js';
 import { banner } from './ui/banners.js';
 import { newerRelease } from './release.js';
 import { watchKeyboard } from './ui/tabs.js';
+import { watchSideStrip } from './ui/side-strip.js';
 import { syncSubnav } from './ui/subnav.js';
 import { watchGestures } from './ui/gestures.js';
 import { watchTransitions } from './ui/transitions.js';
@@ -54,6 +55,7 @@ async function start() {
   // The saved schedule and member show at once, read-only, while the app connects.
   if (loadCache()) ui.me = rememberedMember();
   window.addEventListener('pagehide', () => saveCache({ now: true }));
+  watchSideStrip();
   watchKeyboard();
   watchGestures(); // before watchTransitions: a swipe's own click is dropped first
   watchTransitions();

@@ -1,0 +1,79 @@
+/* A closed iPhone Duo from the Home Screen (html[data-strip], set by
+   app/ui/side-strip.js): the page on the left, every control in the column
+   under the clock. From the top: menu or Back, Tasks, the page's own button;
+   then a gap, the tabs as one upright bar, and Little. Phones without the
+   column never match. Loaded last. */
+html[data-strip] {
+  --status-clear: 0px;
+  --strip: calc(var(--strip-w) + 16px);          /* the page ends here */
+  --strip-x: calc(var(--strip-w) / 2 - 18px);    /* the controls' right edge */
+  --strip-top: 168px;                            /* under the clock, Wi-Fi and battery */
+  --strip-control: 48px;
+}
+html[data-strip][data-appearance="prism"] { --above-tabs: max(12px, env(safe-area-inset-bottom)); }
+html[data-strip][data-appearance="prism"] .app,
+html[data-strip][data-appearance="prism"] body:has(.assistant-launch:not([hidden],.is-docked)) .app { padding-right: var(--strip); padding-bottom: calc(var(--above-tabs) + 16px); }
+
+/* ---- The title alone stays over the page. No transform on the header (the
+   compact header has one): its fixed buttons would then scroll with it. ---- */
+html[data-strip][data-appearance="prism"] .app > .header { display: grid; grid-template-columns: minmax(0, 1fr); position: static; transform: none; transition: none; height: 44px; min-height: 0; margin-bottom: 6px; padding: 0; }
+html[data-strip][data-appearance="prism"] .app > .header::before { display: none; }
+html[data-strip][data-appearance="prism"] .header > .header-title { grid-column: 1; }
+
+/* ---- Top of the column: menu, Tasks, the page's own button. ---- */
+html[data-strip][data-appearance="prism"] .header .menu-button,
+html[data-strip][data-appearance="prism"] .header .header-tools { position: fixed; z-index: 68; right: var(--strip-x); margin: 0; }
+html[data-strip][data-appearance="prism"] .header .menu-button { top: var(--strip-top); }
+html[data-strip][data-appearance="prism"] .header .header-tools { top: calc(var(--strip-top) + 60px); display: flex; flex-direction: column; gap: 12px; }
+html[data-strip][data-appearance="prism"] .header :is(.header-icon, .header-view, #search-open) { width: var(--strip-control); height: var(--strip-control); }
+
+/* An inner page brings its own title; its Back takes the menu's place. */
+html[data-strip][data-appearance="prism"]:has(#view [data-subpage]) .app > .header { display: block; height: 0; margin: 0; }
+html[data-strip][data-appearance="prism"]:has(#view [data-subpage]) .header :is(.header-title, .menu-button) { display: none; }
+html[data-strip][data-appearance="prism"] #view .manage-bar { grid-template-columns: minmax(0, 1fr) auto; }
+html[data-strip][data-appearance="prism"] #view .manage-bar-title { text-align: left; }
+html[data-strip][data-appearance="prism"] #view .manage-bar .manage-back {
+  position: fixed; z-index: 68; top: var(--strip-top); right: var(--strip-x);
+  width: var(--strip-control); height: var(--strip-control); min-height: 0; margin: 0; border-width: 0 !important;
+  background: var(--glass-bg); box-shadow: inset 0 0 0 1px var(--glass-ring), 0 6px 18px rgba(0, 0, 0, .06), 0 1px 2px rgba(0, 0, 0, .04);
+}
+
+/* One service's page on the Schedule: the same, and its calendar button
+   stands where the Schedule's own button was. */
+html[data-strip][data-appearance="prism"]:has(#view .sch-detail-bar) .header :is(.menu-button, .header-view) { display: none; }
+html[data-strip][data-appearance="prism"] #view .sch-detail-bar { display: block; height: 0; }
+html[data-strip][data-appearance="prism"] #view .sch-detail-kind { display: none; }
+html[data-strip][data-appearance="prism"] #view .sch-detail-bar .sch-circle {
+  position: fixed; z-index: 68; top: var(--strip-top); right: var(--strip-x); display: grid; place-items: center;
+  width: var(--strip-control); height: var(--strip-control); min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 50%; color: var(--ink);
+  background: var(--glass-bg); box-shadow: inset 0 0 0 1px var(--glass-ring), 0 6px 18px rgba(0, 0, 0, .06), 0 1px 2px rgba(0, 0, 0, .04);
+}
+html[data-strip][data-appearance="prism"] #view .sch-detail-bar [data-act="calendar-subscribe"] { top: calc(var(--strip-top) + 120px); }
+
+/* ---- The tabs: one upright bar, with Little under it. ---- */
+html[data-strip][data-appearance="prism"]:not([data-keyboard]) nav.tabs:not([hidden]),
+html[data-strip][data-appearance="prism"]:not([data-keyboard]) body:has(.assistant-launch.is-docked:not([hidden])) nav.tabs:not([hidden]) {
+  position: fixed; inset: auto var(--strip-x) 92px auto; display: flex; flex-direction: column; gap: 0; box-sizing: border-box;
+  width: var(--strip-control); height: auto; margin: 0; padding: 4px 0; border-radius: 24px;
+  background: var(--surface); box-shadow: var(--shadow-soft), 0 0 0 1px var(--line);
+}
+html[data-strip][data-appearance="prism"] body:not(:has(.assistant-launch:not([hidden]))) nav.tabs:not([hidden]) { bottom: 32px; }
+html[data-strip][data-appearance="prism"] nav.tabs::before,
+html[data-strip][data-appearance="prism"] nav.tabs::after { display: none; }
+html[data-strip][data-appearance="prism"] nav.tabs .tab:not([hidden]) { position: relative; flex: none; width: 100%; height: 52px; min-height: 0; margin: 0; padding: 0; }
+html[data-strip][data-appearance="prism"] nav.tabs .tab.is-active { isolation: isolate; }
+html[data-strip][data-appearance="prism"] nav.tabs .tab.is-active::before { content: ""; position: absolute; z-index: -1; inset: 4px 2px; border-radius: 22px; background: var(--pill); }
+/* ui/little-spot.js sets where; nobody drags it out of the column. */
+html[data-strip][data-appearance="prism"] .feedback-button.assistant-launch,
+html[data-strip][data-appearance="prism"] .feedback-button.assistant-launch .little-motion { width: var(--strip-control); height: var(--strip-control); }
+
+/* ---- What floats over the page stays beside the column. ---- */
+html[data-strip] .toasts { left: calc((100vw - var(--strip-w)) / 2); width: calc(100vw - var(--strip-w) - 32px); }
+html[data-strip][data-appearance="prism"] .sch-pop { top: 56px; right: var(--strip); max-height: calc(100dvh - 76px); }
+/* Sheets cover the column, and stop under the clock or stay left of it. */
+html[data-strip][data-appearance="prism"] dialog:is(.sheet, .swap-sheet) { max-height: calc(100dvh - var(--strip-top)); }
+html[data-strip][data-appearance="prism"] dialog.search-sheet .search-bar { padding-right: var(--strip); }
+html[data-strip][data-appearance="prism"] .song-position[open] { margin-top: var(--strip-top); max-height: calc(100dvh - var(--strip-top) - 12px); }
+/* Month plan: the three filters stay on one line. */
+html[data-strip][data-appearance="prism"] #view .plan-chips { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 4px; }
+html[data-strip][data-appearance="prism"] #view .plan-chip { padding-inline: 4px; }
