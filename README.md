@@ -563,6 +563,9 @@ Sheet's own script copies them into "Raw Data".
   deleted in the app is not added again; add it again in the app to bring
   it back. A row's year follows its weekday (a word before the date that is
   not a weekday, such as a feast's name, is left out).
+- A name in the Sheet without its title is the one member with that first
+  name. If several or none fit, the duty stays as it is and Import now and
+  Check the Sheet say where. Only a name with a title adds a new member.
 - With **Write changes to the Sheet** on (Manage, Features), the app writes
   every duty change and new service into the Entry tabs within seconds, adds
   each new year's tab, and reads the Entry tabs directly. A blank cell never

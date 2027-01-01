@@ -7,6 +7,7 @@ const {
   parseSheetDate,
   parseSheetTime,
   planMerge,
+  resolveUntitled,
   sheetRowsToServices,
   svcId
 } = require('../sheet-lib');
@@ -255,4 +256,57 @@ test('Raw Data uses zero-based month indexes and rejects every month’s overflo
     assert.deepEqual(parseSheetDate(month + ' ' + days[index]), { month: index, day: days[index], weekday: null });
     assert.equal(parseSheetDate(month + ' ' + (days[index] + 1)), null);
   });
+});
+
+/* Names without their title. All names are made up. */
+const MEMBERS = ['S. Briseis', 'B. Ansel', 'S. Hannah', 'E. Hannah', 'S. Petra', 'Petra', 'Quill', 'S. Ruth Vale'];
+const sheetService = (assignments, extra) => ({ date: '2027-03-06', service: 'Morning', worship: 'Sabbath Day', assignments, ...extra });
+
+test('a name without its title is the one member who fits, never a new one', () => {
+  const service = sheetService({ 'Usher Door': 'briseis', 'Usher Front': 'Petra', 'Usher Back': 'Ruth Vale', Presider: 'B. New', 'Lobby Desk #1': 'Quill' });
+  assert.deepEqual(resolveUntitled([service], MEMBERS), []);
+  const dotted = sheetService({ Presider: 'Quill.' });
+  resolveUntitled([dotted], MEMBERS);
+  assert.equal(dotted.assignments.Presider, 'Quill');
+  assert.deepEqual(service.assignments, {
+    'Usher Door': 'S. Briseis', 'Usher Front': 'S. Petra', 'Usher Back': 'S. Ruth Vale',
+    Presider: 'B. New', // with a title, a new member still comes in the normal way
+    'Lobby Desk #1': 'Quill' // on the list without a title, and no one else fits
+  });
+});
+
+test('a name without its title that fits several members, or none, leaves the duty as it is', () => {
+  const service = sheetService({ 'Usher Door': 'Hannah', 'Usher Front': 'Nobody' });
+  const warnings = resolveUntitled([service], MEMBERS);
+  assert.deepEqual(service.assignments, {});
+  assert.equal(warnings.length, 2);
+  assert.match(warnings[0], /Usher Door on 2027-03-06 Morning .* more than one member/);
+  assert.match(warnings[1], /Usher Front .* fits no member/);
+  assert.doesNotMatch(warnings.join(), /Hannah|Nobody/);
+  const stored = { '2027-03-06_morning': { worship: 'Sabbath Day', assignments: { 'Usher Door': 'E. Hannah' }, sheetSeen: { 'Usher Door': 'E. Hannah' } } };
+  // The app keeps its name; the import only remembers what the cell says.
+  const plan = planMerge([service], stored);
+  assert.deepEqual(plan.updates[0].patch, { sheetSeen: { 'Usher Door': 'Hannah', 'Usher Front': 'Nobody' } });
+  // A leader then changes the duty, and later only one Hannah is left.
+  stored['2027-03-06_morning'].assignments['Usher Door'] = 'S. Petra';
+  stored['2027-03-06_morning'].sheetSeen = plan.updates[0].patch.sheetSeen;
+  const later = sheetService({ 'Usher Door': 'Hannah' });
+  resolveUntitled([later], MEMBERS.filter(name => name !== 'S. Hannah'));
+  assert.equal(later.assignments['Usher Door'], 'E. Hannah');
+  assert.deepEqual(planMerge([later], stored).updates, []);
+});
+
+test('working out a name never undoes a change made in the app, and a corrected cell still counts', () => {
+  const read = name => { const service = sheetService({ 'Usher Door': name }); resolveUntitled([service], MEMBERS); return service; };
+  const stored = (name, seen) => ({ '2027-03-06_morning': { worship: 'Sabbath Day', assignments: { 'Usher Door': name }, sheetSeen: { 'Usher Door': seen } } });
+  // The cell is as it was at the last import: whatever the app has stays.
+  assert.deepEqual(planMerge([read('Briseis')], stored('B. Ansel', 'Briseis')).updates, []);
+  assert.deepEqual(planMerge([read('Briseis')], stored('Briseis', 'Briseis')).updates, []);
+  // Someone writes the title in the cell.
+  assert.deepEqual(planMerge([read('S. Briseis')], stored('Briseis', 'Briseis')).updates[0].patch,
+    { assignments: { 'Usher Door': 'S. Briseis' }, sheetSeen: { 'Usher Door': 'S. Briseis' } });
+  // A new service remembers the cell, so the next import changes nothing.
+  const made = planMerge([read('Briseis')], {}).creates[0].svc;
+  assert.deepEqual([made.assignments, made.sheetSeen], [{ 'Usher Door': 'S. Briseis' }, { 'Usher Door': 'Briseis' }]);
+  assert.deepEqual(planMerge([read('Briseis')], { '2027-03-06_morning': made }).updates, []);
 });
