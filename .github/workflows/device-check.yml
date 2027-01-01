@@ -1,0 +1,69 @@
+name: Attachment device check (throwaway branch, made-up data)
+on:
+  push:
+    branches: [claude/project-thread-h7hcy8]
+permissions:
+  contents: read
+jobs:
+  apple-webkit:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    env: { WDS_ENGINE: webkit }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with: { node-version: 22 }
+      - run: npm ci && npx playwright install webkit
+      - run: node --test tests/browser/countdown.test.mjs
+      - run: node tests/device-shots.mjs webkit
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: webkit, path: /tmp/shots, retention-days: 1 }
+  android-emulator:
+    runs-on: ubuntu-latest
+    env:
+      ANDROID_USER_HOME: /home/runner/.android
+      ANDROID_AVD_HOME: /home/runner/.android/avd
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with: { node-version: 22 }
+      - run: npm ci
+      - name: Start an Android emulator
+        run: |
+          sudo chmod 666 /dev/kvm; mkdir -p "$ANDROID_AVD_HOME"
+          trap 'tail -30 /tmp/emu.log' ERR
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          IMG='system-images;android-35;google_apis_playstore;x86_64'
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager emulator platform-tools "$IMG" | tail -1
+          echo no | avdmanager create avd -n t -k "$IMG" -d pixel_7
+          nohup emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 > /tmp/emu.log 2>&1 &
+          timeout 120 adb wait-for-device
+          timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = 1 ]; do sleep 3; done'
+          sleep 20
+          adb shell dumpsys package com.android.chrome | grep versionName | head -1
+      - run: PATH="$ANDROID_HOME/platform-tools:$PATH" node tests/device-shots.mjs android
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: android, path: /tmp/shots, retention-days: 1 }
+
+  duo:
+    runs-on: xcode-27
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - run: |
+          mkdir -p /tmp/duo; xcodebuild -version; xcrun simctl list runtimes; xcrun simctl list devices | grep -i -B1 duo; xcrun simctl help | head -80 || true
+          sudo xcode-select -s /Applications/Xcode_27.2.app
+          brew install xcodegen -q
+          node duo/server.mjs & sleep 2; curl -s localhost:8090/c | head -c 100
+          ID=$(xcrun simctl list devices 'iOS 27.2' -j | python3 -c "import json,sys;print([d['udid'] for v in json.load(sys.stdin)['devices'].values() for d in v if 'Duo' in d['name']][0])")
+          xcrun simctl boot $ID; xcrun simctl bootstatus $ID -b | tail -2; xcrun simctl ui $ID || true
+          xcrun simctl io $ID screenshot /tmp/duo/boot.png
+          cd duo && xcodegen -q && xcodebuild test -project Duo.xcodeproj -scheme Duo -destination "id=$ID" CODE_SIGNING_ALLOWED=NO 2>&1 | tail -60 || true
+          cat /tmp/duo/log.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: duo, path: /tmp/duo, retention-days: 1 }
