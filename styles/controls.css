@@ -16,13 +16,14 @@
 /* A form's one full-width button is as tall as the fields above it. */
 :root[data-appearance="prism"] :is(#view, dialog, #banners) form > button.primary[type="submit"] { border-width: 0; border-radius: var(--r-pill); }
 /* Round icon buttons: the same 36px face in the same 44px box. */
-:root[data-appearance="prism"] :is(#view, dialog) :is(.mc-step, .manage-back, .manage-pager button, .guide-filter, .little-hint-x) {
+:root[data-appearance="prism"] :is(#view, dialog) :is(.mc-step, .manage-back, .sch-circle, .manage-pager button, .guide-filter, .little-hint-x) {
   box-sizing: border-box; width: var(--action-size); min-width: var(--action-size); height: var(--action-size); min-height: var(--action-size); padding: 0;
   border: var(--tool-inset) solid; border-color: transparent !important; border-radius: 50%; background-clip: padding-box !important;
 }
-:root[data-appearance="prism"] :is(#view, dialog) :is(.mc-step, .manage-back, .manage-pager button, .guide-filter) { background-color: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
+:root[data-appearance="prism"] :is(#view, dialog) :is(.mc-step, .manage-back, .sch-circle, .manage-pager button, .guide-filter) { background-color: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
 :root[data-appearance="prism"] #view .guide-filter[aria-expanded="true"] { box-shadow: inset 0 0 0 1px var(--ink); }
 :root[data-appearance="prism"] #view .guide-filter.is-on { background-color: var(--accent-fill); box-shadow: none; }
+:root[data-appearance="prism"] #view .sch-circle { display: grid; place-items: center; color: var(--ink); }
 :root[data-appearance="prism"] #view .manage-back { margin-left: calc(-1 * var(--tool-inset)); }
 :root[data-appearance="prism"] #view :is(.mc-arrows, .plan-tools .tool-button) { margin-right: calc(-1 * var(--tool-inset)); }
 /* Form fields: one 44px height, taller only for larger text. */
@@ -228,6 +229,6 @@
   :root[data-appearance="prism"] #view .duty-timeline .duty-item-text.is-line .duty-time { width: 4.6rem; }
   :root[data-appearance="prism"] .app > .header { padding-right: var(--status-clear); }
   :root[data-appearance="prism"] #banners .banner,
-  :root[data-appearance="prism"] #view :is(.plan-toolbar, .plan-tools, .manage-home-head, .manage-stats, .schedule-calendar .mc, .sch-month, .guide-title-row, .guide-pager) { margin-right: var(--status-clear); }
+  :root[data-appearance="prism"] #view :is(.plan-toolbar, .plan-tools, .manage-home-head, .manage-stats, .schedule-calendar .mc, .sch-month, .sch-detail-bar, .guide-title-row, .guide-pager) { margin-right: var(--status-clear); }
   :root[data-appearance="prism"] #view .duty-timeline > .duty-tl-day:first-child .duty-item-head { padding-right: calc(var(--status-clear) + 10px); }
 }

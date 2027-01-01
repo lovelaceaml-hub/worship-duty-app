@@ -11,7 +11,7 @@ after(async () => { await browser?.close(); server?.stop(); });
 const DUO_CLOSED = { width: 466, height: 678 };
 // Its clock, Wi-Fi and battery: a column at the top right, over the page.
 const STATUS = { left: 391, bottom: 160 };
-const BUTTONS = 'button.primary, button.ghost, .duty-pill, .plan-chip, .plan-quick-name, .mc-step, .manage-back, .guide-filter, select.leader-add';
+const BUTTONS = 'button.primary, button.ghost, .duty-pill, .plan-chip, .plan-quick-name, .mc-step, .manage-back, .sch-circle, .guide-filter, select.leader-add';
 
 async function member(t, viewport, dark = false) {
   const { context, page, errors } = await openPage(browser, server.url, { viewport, dark });
@@ -50,6 +50,9 @@ test('every button has the same face and the same touch box', async t => {
   for (const viewport of [{ width: 390, height: 844 }, DUO_CLOSED]) {
     const page = await member(t, viewport);
     await openMyDuty(page); check(await sizes(page), 'My Duty');
+    await tab(page, 'schedule');
+    await page.locator('#view [data-act*="service"]').first().click(); await page.locator('#view .sch-circle').first().waitFor();
+    check(await sizes(page), 'One service');
     await tab(page, 'manage');
     for (const name of ['home', 'requests', 'planning', 'leaders', 'data']) {
       await section(page, 'manage-section', name);
