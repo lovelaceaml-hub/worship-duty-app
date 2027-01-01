@@ -523,7 +523,8 @@ function changeList(changes, result, index) {
 }
 
 /* A choir song list: one song for each service. Services without a song are
-   ticked; one that has a song shows both and waits for the leader's tick.
+   ticked; one that has a song shows both, and it and a service matched only by
+   its date wait for the leader's tick.
    Save puts the ticked songs in, and Undo puts the earlier ones back. */
 const pickedSongs = choir => choir.rows.filter(row => choir.chosen.includes(rowKey(row)));
 const saveSongsLabel = choir => 'Save ' + plural(pickedSongs(choir).length, 'choir song');
@@ -533,11 +534,11 @@ function choirHeading({ rows, saved = [] }) {
 }
 function choirReview(choir, index) {
   const { rows, left, saved = [] } = choir;
-  const filled = rows.some(row => row.current);
+  const filled = rows.some(row => row.current), unsure = rows.some(row => row.confirm);
   return html`${saved.length ? html`<div class="assistant-changes-head"><p class="assistant-skips">${plural(saved.length, 'choir song')} saved to the schedule.</p>
       <button type="button" class="link" data-act="assistant-songs-undo" data-index="${index}">Undo</button></div>` : ''}
     ${rows.length ? html`<section class="assistant-changes" aria-label="Choir songs to save">
-      <div class="assistant-changes-head"><p class="assistant-skips">${filled ? 'Services that already have a song change only if you tick them.' : 'Ticked songs go into the schedule.'}</p>
+      <div class="assistant-changes-head"><p class="assistant-skips">${filled ? 'Services that already have a song change only if you tick them.' : 'Ticked songs go into the schedule.'}${unsure ? ' Tick a song with another service time only if it belongs there.' : ''}</p>
         ${rows.length > 1 ? html`<button type="button" class="link" data-act="assistant-songs-all" data-index="${index}">${pickedSongs(choir).length === rows.length ? 'Clear all' : 'Choose all'}</button>` : ''}</div>
       <ol class="assistant-rows">${rows.map(row => html`<li><label>
         <input type="checkbox" data-change="assistant-choose" data-index="${index}" data-row="${rowKey(row)}"${choir.chosen.includes(rowKey(row)) ? ' checked' : ''}>
@@ -857,7 +858,7 @@ async function withChoir(result) {
   const { rows, left } = await choirRows(result.items);
   const before = result.choir;
   const keep = row => before?.rows.some(old => rowKey(old) === rowKey(row) && old.current === row.current);
-  const chosen = rows.filter(row => (keep(row) ? before.chosen.includes(rowKey(row)) : !row.current)).map(rowKey);
+  const chosen = rows.filter(row => (keep(row) ? before.chosen.includes(rowKey(row)) : !row.current && !row.confirm)).map(rowKey);
   const saved = before?.saved || [];
   return { ...result, choir: { rows, saved, chosen, left: left.filter(item => item.reason !== 'song-already' || !saved.some(row => row.text === item.memberName && row.date === item.date)) } };
 }
@@ -871,8 +872,8 @@ function attachedFile() {
   const { choir, rows = [], items = [] } = result;
   return {
     holds: choir ? 'choir songs' : items.length && !rows.length ? 'songs' : 'duties', month: result.month || state.scope.month,
-    ready: choir ? choir.rows.filter(row => !row.current).length : rows.filter(row => !row.current).length || (rows.length ? 0 : items.length),
-    changes: (choir ? choir.rows : rows).filter(row => row.current).length,
+    ready: choir ? choir.rows.filter(row => !row.current && !row.confirm).length : rows.filter(row => !row.current).length || (rows.length ? 0 : items.length),
+    changes: (choir ? choir.rows : rows).filter(row => row.current || row.confirm).length,
     notAdded: choir ? choir.left.length : result.skipped || 0, saved: choir?.saved.length || 0
   };
 }
