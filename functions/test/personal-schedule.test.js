@@ -73,6 +73,16 @@ test('dates and duties outside the month on screen are answered from the service
   assert.match(answer('When am I serving?', { month: '2026-11', services: [], coming }).answer, /^Your next duty is .*Presider/);
 });
 
+test('every duty at the next service is named when the month on screen has none', () => {
+  const coming = [{ date: '2027-01-02', service: 'Morning', time: '09:00', assignments: { Presider: 'B. Ansel', 'Usher #1': 'B. Ansel' } },
+    { date: '2027-01-09', service: 'Morning', time: '09:00', assignments: { 'Usher #2': 'B. Ansel' } }];
+  for (const question of ['When am I serving next?', 'When am I serving?']) {
+    const said = answer(question, { services: [], coming }).answer;
+    assert.match(said, /next duties are:\n- Presider .*January 2.*\n- Usher #1 .*January 2/);
+    assert.doesNotMatch(said, /Usher #2/);
+  }
+});
+
 test('Little uses the same missing and invalid start times as the schedule and skips impossible dates', () => {
   const row = { date: '2026-12-10', assignments: { Presider: 'B. Ansel' } };
   const result = answer('When is my next service?', { services: [

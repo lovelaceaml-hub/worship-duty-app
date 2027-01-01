@@ -80,7 +80,10 @@ function answerForRows(rows, scope) {
 /* Nothing in the month on screen: the next duty after it, if there is one. */
 function later(month, rows, today) {
   if (!rows.length) return answerForRows(rows, 'in the selected month');
-  return (month < today.slice(0, 7) ? '' : 'You have no ' + (month === today.slice(0, 7) ? 'more duties' : 'duty') + ' in ' + monthLabel(month) + '. ') + 'Your next duty is ' + rowLabel(rows[0], true).slice(2) + '.';
+  const first = rows[0].service;
+  const next = rows.filter(row => row.service.date === first.date && row.service.service === first.service);
+  return (month < today.slice(0, 7) ? '' : 'You have no ' + (month === today.slice(0, 7) ? 'more duties' : 'duty') + ' in ' + monthLabel(month) + '. ') +
+    (next.length === 1 ? 'Your next duty is ' + rowLabel(next[0], true).slice(2) + '.' : 'Your next duties are:\n' + next.map(row => rowLabel(row, true)).join('\n'));
 }
 
 function answerPersonalSchedule({ question, context }) {
