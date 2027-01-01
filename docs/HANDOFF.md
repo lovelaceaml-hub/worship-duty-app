@@ -6,6 +6,7 @@ Updated January 1, 2027. Members still use this app every week. It is moving int
 - **Merged, server code not released yet:** the limit on server instances (#98) and the pause switch for the change-over ([writer-pause.md](writer-pause.md), #111), for every function except `plannerAssistant`, `scheduledSheetSync`, `syncSheetNow` and `checkSheet`.
 - **Live since January 1, 2027, 20:32 UTC** (`scheduledSheetSync` and `syncSheetNow`, main `6cd3852`, #132): a Commemoration read from the Sheet's Entry tabs gets 1:00 PM, because those tabs have no time column and members saw 12:00 PM. A time set in the app stays. Way back: revert on `main` and release the same two.
 - **Live since January 1, 2027, 20:57 UTC** (`scheduledSheetSync`, `syncSheetNow` and `checkSheet`, main `c89cf6e`, #133): the Sheet import no longer adds a second member for a name without its title. It uses the one member who fits, or leaves the duty and warns. Members already listed twice are not touched. Way back: revert on `main` and release the same three.
+- **One time, in progress:** `functions/join-doubles.js` joins the members who are on the list twice, for the owner. It runs inside `scheduledSheetSync`, first as a check that changes no member data, then one pair on each run. It is removed when done. Copies made before each join are in the closed collection `joinDoubles`; deleting them is proposed for February 1, 2027 and needs the owner's yes.
 - How to release: [README](../README.md#release).
 
 ## December 23, 2026 no member names in the code (released December 27)
