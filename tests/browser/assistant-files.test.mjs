@@ -62,7 +62,7 @@ async function open(t, { ai, readLink, viewport = DUO, member = 'S. Grace', patc
 
 test('changes to filled duties show old and new names, wait for a tick and Save, and Undo puts them back', async t => {
   const { page, dialog, errors, attach, review, held } = await open(t);
-  await attach(csv(['Date,Service,Usher Door,Usher Front,Usher Back', '7/18/2026,Morning,S. Esther,,S. Naomi', '7/18/2026,Afternoon,S. Leah,S. Zelda,']));
+  await attach(csv(['Date,Service,Usher Door,Usher Front,Usher Back', '7/18/2026,Morning,S. Esther,,S. Naomi', '7/18/2026,Afternoon,S. Leah,S. Petra,']));
   const changes = dialog.locator('.assistant-changes');
   await changes.waitFor();
   assert.match(await dialog.locator('.assistant-matches').innerText(), /2 changes to filled duties/);
@@ -259,5 +259,100 @@ test('on a small phone the names stay readable and nothing runs off the side', a
   for (const label of await dialog.locator('.assistant-changes label').all()) assert.ok((await label.boundingBox()).height >= 44);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
+  assert.deepEqual(errors, []);
+});
+
+/* A choir song list (Anthony, 2027-01-01): a photo of dates, M/A/E, numbers
+   and titles goes into the services, and "add it" means that photo. */
+const PHOTO = { name: 'songs.png', mimeType: 'image/png',
+  buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aWBkAAAAASUVORK5CYII=', 'base64') };
+const song = (date, service, songNumber, songTitle) => ({ date, service, songNumber, songTitle });
+const SONGS = [song('7/18', 'M', '001', 'Holy and Honorable Day'), song('7/18', 'A', '-', 'A Song Without a Number'), song('7/18', 'E', 'App 39', 'A Made Up Song'),
+  song('7/17', 'A', '12', 'No Service That Day')];
+const reading = items => ({ documentType: 'songs', documentNote: '', sourceMonth: '2026-07', rows: [], items });
+const choirPatch = { ['schedule/' + MORNING]: { choirSong: '' }, ['schedule/' + AFTERNOON]: { choirSong: '' }, 'schedule/2026-07-18_evening': { choirSong: '99 The Old Song' } };
+const songAt = (page, id) => page.evaluate(path => window.__fake.get(path).choirSong, 'schedule/' + id);
+
+test('a photo of a choir song list is matched to its services, saved on the leader’s tap, and undone', async t => {
+  const { page, dialog, errors, attach } = await open(t, { member: 'B. Adam', patch: choirPatch, ai: async () => reading(SONGS) });
+  await attach(PHOTO);
+  await dialog.getByRole('heading', { name: '3 choir songs to review' }).waitFor();
+  const boxes = dialog.locator('.assistant-changes').getByRole('checkbox');
+  assert.deepEqual(await Promise.all([0, 1, 2].map(index => boxes.nth(index).isChecked())), [true, true, false], 'a service with a song waits for a tick');
+  await dialog.getByText('Service could not be matched').waitFor({ state: 'attached' });
+  assert.equal(await songAt(page, MORNING), '', 'nothing is saved before the tap');
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
+  await dialog.getByRole('button', { name: 'Save 2 choir songs' }).click();
+  await dialog.locator('.assistant-result').getByText('2 choir songs saved to the schedule.').waitFor();
+  assert.deepEqual([await songAt(page, MORNING), await songAt(page, AFTERNOON), await songAt(page, '2026-07-18_evening')],
+    ['001 Holy and Honorable Day', 'A Song Without a Number', '99 The Old Song']);
+  await dialog.getByRole('checkbox').check();
+  await dialog.getByRole('button', { name: 'Save 1 choir song', exact: true }).click();
+  await dialog.getByRole('heading', { name: '3 choir songs saved' }).waitFor();
+  assert.equal(await songAt(page, '2026-07-18_evening'), 'App 39 A Made Up Song');
+  // Someone changes one before Undo: theirs stays.
+  await page.evaluate(path => window.__fake.set(path, { ...window.__fake.get(path), choirSong: '5 Their Song' }), 'schedule/' + AFTERNOON);
+  await dialog.getByRole('button', { name: 'Undo' }).click();
+  await dialog.getByRole('heading', { name: '3 choir songs to review' }).waitFor();
+  assert.deepEqual([await songAt(page, MORNING), await songAt(page, AFTERNOON), await songAt(page, '2026-07-18_evening')], ['', '5 Their Song', '99 The Old Song']);
+  assert.deepEqual(errors, []);
+});
+
+test('a follow-up message uses the file already given, and words can limit it', async t => {
+  let reads = 0;
+  const seen = [];
+  const { page, dialog, errors, attach, box, calls } = await open(t, { member: 'B. Adam', patch: choirPatch, ai: async (parts, _instructions, schema) => {
+    if (schema.properties.items) { reads++; const items = JSON.parse(parts[1].text).leaderRequest ? SONGS.slice(0, 1) : SONGS; return reading(items); }
+    const context = JSON.parse(parts.at(-1).text);
+    seen.push(context.attachedFile);
+    return { answer: 'The review is below. Tick what you want, then save.', action: context.attachedFile ? 'useFile' : 'answer', requestNote: /only/.test(context.question) ? 'only the morning' : '' };
+  } });
+  const ask = async text => { await box.fill(text); await box.press('Enter'); };
+  await attach(PHOTO);
+  await dialog.getByRole('button', { name: 'Save 2 choir songs' }).waitFor();
+  await ask('Add to the schedule');
+  const last = dialog.locator('.assistant-message').last();
+  await last.getByText('The review is below.').waitFor();
+  await last.getByRole('button', { name: 'Save 2 choir songs' }).waitFor();
+  assert.equal(await dialog.getByRole('button', { name: /^Save \d/ }).count(), 1, 'one review at a time');
+  assert.equal(reads, 1, 'the photo is not read again');
+  assert.deepEqual(seen[0], { holds: 'choir songs', month: '2026-07', ready: 2, changes: 1, notAdded: 1, saved: 0 });
+  assert.equal(await songAt(page, MORNING), '');
+  await ask('only the morning one');
+  await last.getByRole('button', { name: 'Save 1 choir song', exact: true }).waitFor();
+  assert.equal(reads, 2);
+  assert.equal(calls.at(-1).note, 'only the morning');
+  assert.deepEqual(errors, []);
+});
+
+test('a leader who may not change choir songs sees why, and can save none', async t => {
+  const { dialog, errors, attach } = await open(t, { patch: choirPatch, ai: async () => reading(SONGS) });
+  await attach(PHOTO);
+  await dialog.getByRole('heading', { name: 'No choir songs to add' }).waitFor();
+  await dialog.getByText('Only the Presider or a song editor can change this song').first().waitFor({ state: 'attached' });
+  assert.equal(await dialog.getByRole('button', { name: /^Save/ }).count(), 0);
+  assert.deepEqual(errors, []);
+});
+
+test('a song for another time than the only service that day waits for the leader to confirm it', async t => {
+  const date = '2026-07-24', id = date + '_commemoration';
+  const patch = { ['schedule/' + id]: { date, service: 'Commemoration', worship: 'Made Up Feast', assignments: {}, choirSong: '' } };
+  const items = [song('7/24', 'A', 'App 7', 'A Made Up Feast Song'), song('7/18', 'M', '001', 'Holy and Honorable Day')];
+  const { page, dialog, errors, attach } = await open(t, { member: 'B. Adam', patch: { ...choirPatch, ...patch }, ai: async () => reading(items) });
+  await attach(PHOTO);
+  await dialog.getByRole('heading', { name: '2 choir songs to review' }).waitFor();
+  const row = dialog.locator('.assistant-changes li').filter({ hasText: 'App 7 A Made Up Feast Song' });
+  await row.getByText('Commemoration').waitFor();
+  await row.getByText('The file says Afternoon. This is the only service that day').waitFor();
+  assert.equal(await row.getByRole('checkbox').isChecked(), false);
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
+  await dialog.getByRole('button', { name: 'Save 1 choir song', exact: true }).waitFor();
+  await row.getByRole('checkbox').check();
+  await dialog.getByRole('button', { name: 'Save 2 choir songs' }).click();
+  await dialog.locator('.assistant-result').getByText('2 choir songs saved to the schedule.').waitFor();
+  assert.equal(await songAt(page, id), 'App 7 A Made Up Feast Song');
+  await dialog.getByRole('button', { name: 'Undo' }).click();
+  await dialog.getByRole('heading', { name: '2 choir songs to review' }).waitFor();
+  assert.equal(await songAt(page, id), '');
   assert.deepEqual(errors, []);
 });

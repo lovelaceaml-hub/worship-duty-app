@@ -1,7 +1,7 @@
 import playwright from 'playwright';
 const [engine, device] = process.argv.slice(2);
 const browser = await playwright[engine].launch();
-for (const auto of ['1', 'refresh', 'schedule']) {
+for (const auto of ['1', 'refresh', 'schedule', 'choir']) {
   const context = await browser.newContext({ ...playwright.devices[device], serviceWorkers: 'block' });
   const page = await context.newPage();
   page.on('pageerror', error => console.log(String(error)));

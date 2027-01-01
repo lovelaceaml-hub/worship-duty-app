@@ -1,11 +1,11 @@
 /* Conservative matching between OCR rows and the published song catalogue.
    An uncertain row stays visible for a person to check. */
-const textKey = value => String(value || '').normalize('NFKC')
+export const textKey = value => String(value || '').normalize('NFKC')
   .toLowerCase().replace(/&/g, 'and').replace(/[^\p{L}\p{N}]+/gu, ' ').trim().replace(/\s+/g, ' ');
 
-function numberKey(value) {
+export function numberKey(value) {
   const key = String(value || '').toLowerCase().replace(/\s+/g, '');
-  const appendix = key.match(/^(?:appx?\.?)(\d+)$/);
+  const appendix = key.match(/^(?:a|appx?\.?)(\d+)$/);
   if (appendix) return 'a' + Number(appendix[1]);
   const number = key.match(/^(\d+)$/);
   return number ? String(Number(number[1])) : '';

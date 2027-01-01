@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 const [file, engine] = process.argv.slice(2);
 const runs = fs.readFileSync(file, 'utf8').trim().split('\n').map(JSON.parse);
-let bad = runs.length < 3 ? 1 : 0;
+let bad = runs.length < 4 ? 1 : 0;
 for (const run of runs) {
   console.log('\n' + engine + ' | ' + run.agent + ' | ' + run.screen + (run.error ? ' | ERROR ' + run.error : ''));
   if (run.error) bad++;
