@@ -20,7 +20,7 @@
 
 const { FieldValue } = require('firebase-admin/firestore');
 
-const STAGE = 'check';
+const STAGE = 'join';
 // A higher number makes the check run again.
 const CHECK = 1;
 const EXPECTED = { untitled: 4, letter: 1 };
