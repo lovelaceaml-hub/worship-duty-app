@@ -10,7 +10,7 @@
                          out the close button (a state such as offline).
    Banners live in ui.banners, at most three that can be closed. */
 import { html, raw, esc } from '../html.js';
-import { ui, onMemberChange } from '../store.js';
+import { ui, onMemberChange, onMyDuties } from '../store.js';
 import { replaceMarkup } from './replace.js';
 import { showToast, clearToasts } from './toast.js';
 
@@ -55,7 +55,9 @@ function actionButton(item) {
 export function paintBanners(show = true) {
   const box = document.getElementById('banners');
   if (!box) return;
-  const markup = show ? String(html`${ui.banners.map(item => html`
+  // My Duty's own first card already says what the reminder says.
+  const shown = onMyDuties() ? ui.banners.filter(item => item.id !== 'reminder') : ui.banners;
+  const markup = show ? String(html`${shown.map(item => html`
     <div class="banner${item.alert ? ' is-alert' : ''}" data-banner="${item.id}">
       <span>${item.text}</span>
       ${item.action ? actionButton(item) : ''}

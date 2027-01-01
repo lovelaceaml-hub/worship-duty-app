@@ -136,7 +136,7 @@ function featured(slides, when) {
           ${item.empty ? html`<button type="button" class="primary" data-act="department-plan" data-department="${item.name}" data-filter="empty">Fill gaps</button>`
             : item.asked.length ? html`<button type="button" class="primary" data-act="department-plan" data-department="${item.name}" data-filter="asked">Answer</button>`
               : html`<button type="button" class="primary" data-act="department-plan" data-department="${item.name}">Open</button>`}
-          <button type="button" class="soft" data-act="department-plan" data-department="${item.name}">Details</button>
+          <button type="button" class="ghost" data-act="department-plan" data-department="${item.name}">Details</button>
         </div>
       </div>`)}
       ${slides.length > 1 ? html`<div class="manage-pager">

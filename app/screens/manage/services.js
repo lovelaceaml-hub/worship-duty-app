@@ -143,11 +143,10 @@ export function render() {
     <div class="plan-toolbar">
       ${monthChanger({ act: html`data-act="plan-month"`, label: monthName(current), sub: summary.join(' · '), offset: monthsBetween(todayISO().slice(0, 7), current) })}
     </div>
-    ${services.length ? filters(context, services, !isWide && canFill ? fillControls() : '') : ''}
+    ${services.length ? filters(context, services, !isWide && canFill ? fillControls() : '', canFill && !proposalCount() ? fillHint() : '') : ''}
     ${notes()}
     ${askedNotes(services, context)}
     ${rosterNotes()}
-    ${canFill && !proposalCount() ? fillHint() : ''}
     ${isWide && services.length ? statCards(stats) : ''}
     ${open && isWide ? html`<section class="card plan-open-card">${details(open, context)}</section>` : ''}
     ${visibleServices.length ? (isWide ? grid(visibleServices, context) : list(visibleServices, context))

@@ -40,9 +40,7 @@ html[data-appearance="prism"] .manage-section .card-note.is-warning::before { ba
 html[data-appearance="prism"] .manage-section .card-note .link { margin-left: 4px; color: var(--ink); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
 
 /* Actions: black pills first, outlined pills second, grey soft pills. */
-html[data-appearance="prism"] .manage-page :is(.primary, .ghost, .soft) { border-radius: var(--r-pill); }
-html[data-appearance="prism"] .manage-page .soft { min-height: 38px; padding: 0 16px; border: 0; background: var(--pill); color: var(--ink); font-size: 0.8438rem; font-weight: 500; }
-html[data-appearance="prism"] .manage-page .soft:hover { background: var(--pill-hover, var(--line)); }
+html[data-appearance="prism"] .manage-page :is(.primary, .ghost) { border-radius: var(--r-pill); }
 html[data-appearance="prism"] .manage-page .ghost { border: 1px solid var(--field-line); background: var(--surface); color: var(--ink); font-weight: 600; }
 
 /* ---- month plan: toolbar, stat cards, search and chips ---- */
@@ -224,7 +222,6 @@ html[data-appearance="prism"] .manage-feature-kicker { color: var(--muted); font
 html[data-appearance="prism"] .manage-feature-slide h2 { margin: 0; color: var(--ink); font-size: 1.625rem; font-weight: 600; letter-spacing: -.02em; }
 html[data-appearance="prism"] .manage-feature-slide p { margin: 0; color: color-mix(in srgb, var(--ink) 72%, var(--muted)); font-size: 0.875rem; line-height: 1.55; }
 html[data-appearance="prism"] .manage-feature-slide .button-row { display: flex; gap: 8px; margin: 6px 0 0; }
-html[data-appearance="prism"] .manage-feature-slide :is(.primary, .soft) { min-height: 38px; padding: 0 16px; border-radius: var(--r-pill); font-size: 0.8438rem; }
 html[data-appearance="prism"] .manage-pager { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
 html[data-appearance="prism"] .manage-pager button { display: grid; place-items: center; width: 34px; min-width: 34px; height: 34px; min-height: 34px; padding: 0; border: 1px solid var(--line); border-radius: 17px; background: var(--surface); color: var(--faint); font-size: 1rem; }
 html[data-appearance="prism"] .manage-pager .manage-pager-next { border-color: transparent; background: var(--pill); color: var(--ink); }

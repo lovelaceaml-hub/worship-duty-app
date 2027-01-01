@@ -110,7 +110,7 @@ function pickChip(label, change, picked, options, shown = value => value) {
 }
 
 /* Keep search and Fill gaps available while criteria are collapsed. */
-export function filters(context, services, lead = '') {
+export function filters(context, services, lead = '', fillBy = '') {
   const filter = ui.plan.filter || 'all';
   // A chip shows when the month has something for it, or it is the one picked.
   const has = { empty: false, asked: false, look: false };
@@ -138,6 +138,7 @@ export function filters(context, services, lead = '') {
       ${FILTERS.filter(([id]) => id === 'empty' || has[id] || id === filter).map(chip)}
       ${pickChip('Service', html`data-change="plan-filter-service"`, ui.plan.service, [...labels])}
       ${pickChip('Member', html`data-change="plan-filter-member"`, ui.plan.member, [...members].sort((a, b) => nameOf(a).localeCompare(nameOf(b))), nameOf)}
+      ${fillBy}
     </div>
   </div>`;
 }
@@ -160,24 +161,24 @@ function more(service, state, context, span) {
   // (Anthony, 2026-12-13).
   const free = !request && !state.shown && state.people && state.upcoming ? candidates(service, state.duty, state.people, state.assignments) : null;
   let quick = '';
+  const ask = picking && !state.shown && planAssistantAvailable() && !proposalCount() && !ui.plan.filling
+    ? html`<button type="button" class="ghost" data-act="plan-ask" data-service="${state.id}" data-duty="${state.duty}">Ask Little</button>` : '';
   if (free) {
     if (!free.length) note = note || 'No one on the ' + state.department + ' list is free then.';
     else if (picking && !ui.plan.busy) {
-      note = note || 'No one yet. Tap a name to give it to them:';
       quick = html`<div class="plan-quick" role="group" aria-label="${state.department} people free then">${free.map(profile => {
         const count = context.counts[profile.memberName] || 0;
         return html`<button type="button" class="plan-quick-name" data-act="plan-quick" data-service="${state.id}" data-duty="${state.duty}" data-uid="${profile.memberUid}" aria-label="Give ${dutyName(state.duty)} to ${nameOf(profile.memberName)}${count ? ', ' + plural(count, 'duty', 'duties') + ' this month' : ''}">${nameOf(profile.memberName)}${count ? html`<small aria-hidden="true">${count}</small>` : ''}</button>`;
-      })}</div>`;
+      })}${ask}</div>`;
     } else note = note || 'No one yet. Free then: ' + free.slice(0, 3).map(profile => nameOf(profile.memberName)).join(', ') + '.';
   } else if (!note && !state.shown) note = 'No one yet.';
   if (picking && !state.shown) {
     // The names above are the same list Assign opens, so it shows only without them.
-    if (!quick) actions.push(html`<button type="button" class="primary small" data-act="plan-pick" data-key="${state.key}">Assign</button>`);
-    if (planAssistantAvailable() && !proposalCount() && !ui.plan.filling) actions.push(html`<button type="button" class="ghost small" data-act="plan-ask" data-service="${state.id}" data-duty="${state.duty}">Ask Little</button>`);
+    if (!quick) actions.push(html`<button type="button" class="primary" data-act="plan-pick" data-key="${state.key}">Assign</button>`, ask);
   }
   if (picking && state.shown && !state.proposal) {
-    actions.push(html`<button type="button" class="primary small" data-act="plan-pick" data-key="${state.key}">Swap</button>`);
-    actions.push(html`<button type="button" class="ghost small" data-act="plan-clear" data-service="${state.id}" data-duty="${state.duty}">Remove</button>`);
+    actions.push(html`<button type="button" class="primary" data-act="plan-pick" data-key="${state.key}">Swap</button>`);
+    actions.push(html`<button type="button" class="ghost" data-act="plan-clear" data-service="${state.id}" data-duty="${state.duty}">Remove</button>`);
   }
   return html`<tr class="plan-more"><td colspan="${span}"><div class="plan-more-body">
     ${note ? html`<p class="plan-more-note">${note}</p>` : ''}
@@ -341,7 +342,7 @@ export function list(services, context) {
       <div class="plan-step">
         ${serviceHeading(service, context, { filled: collapsed })}
         ${praying ? html`<p class="plan-praying">Praying: ${praying}</p>` : ''}
-        ${littleHint('manage-service', { service, context })}
+        ${rows.some(([, state]) => !state.shown && state.key === ui.plan.row) ? '' : littleHint('manage-service', { service, context })}
         ${open ? details(service, context) : collapsed ? '' : html`<div class="plan-box"><table class="plan-lines"><tbody>${rows.map(([duty, state]) => {
           const expanded = ui.plan.row === state.key;
           return html`<tr class="plan-row${expanded ? ' is-open' : ''}" data-key="${state.key}"><th scope="row"><button type="button" class="plan-toggle" data-act="plan-row" data-key="${state.key}" aria-expanded="${expanded}">${chevron}<span>${dutyName(duty)}</span></button></th>${cell(service, duty, context)}</tr>

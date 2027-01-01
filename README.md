@@ -300,7 +300,7 @@ duties it has: Thanks Prayer only at Sabbath Day Morning and feast-day
 mornings, Closing Prayer and the choir song only at Sabbath Day and Third Day
 (`app/lib/worship.js`).
 
-**Fill** ("Fill by" Usual, Auto, Rotation or Random) reads the department lists
+**Fill gaps** ("Fill gaps by" Usual, Auto, Rotation or Random, behind the filter button) reads the department lists
 again, then proposes someone for every empty duty that kind of service (same
 worship and time) has had filled in the past year, or every duty it has when
 there is no history. Proposals belong to their department and month: until
