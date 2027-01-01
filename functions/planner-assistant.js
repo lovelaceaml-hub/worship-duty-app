@@ -161,7 +161,8 @@ function nameMask(list) {
       const codes = /MEMBER_\d+(?: or MEMBER_\d+)*/g, title = String(text || '');
       const hidden = code => Array.from(seen.get(code) || []).sort((a, b) => b.length - a.length);
       if (!codes.test(title)) return title;
-      const found = title.match(codes).every(code => seen.has(code)) && new RegExp('(?<![\\p{L}\\p{N}])' + title.split(codes).map(spaced)
+      // A title that is only a code has nothing to find it by: take the shortest.
+      const found = title.replace(codes, '').trim() && title.match(codes).every(code => seen.has(code)) && new RegExp('(?<![\\p{L}\\p{N}])' + title.split(codes).map(spaced)
         .reduce((all, part, index) => all + '(?:' + hidden(title.match(codes)[index - 1]).map(spaced).join('|') + ')' + part), 'iu').exec(source);
       return found ? clean(found[0]) : title.replace(codes, code => hidden(code).pop() || '').replace(/\s+/g, ' ').trim();
     },
