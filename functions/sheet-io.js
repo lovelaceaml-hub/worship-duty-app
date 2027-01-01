@@ -406,7 +406,11 @@ function createSheetIo({ db, logger, notifier, createSheets, accountEmail, now =
     } catch (error) {
       throw refusal('failed-precondition', 'sheet-problem', message(error));
     }
-    read.warnings = sheetLib.resolveUntitled(read.services, await appDocs.loadMemberNames(db, nameMap)).concat(read.warnings);
+    // As in the import; a past service's name is worked out without a warning.
+    const members = await appDocs.loadMemberNames(db, nameMap);
+    const fromDate = today().slice(0, 8) + '01';
+    sheetLib.resolveUntitled(read.services.filter(service => service.date < fromDate), members);
+    read.warnings = read.warnings.concat(sheetLib.resolveUntitled(read.services.filter(service => service.date >= fromDate), members));
     const schedule = await db.collection('schedule').get();
     const app = new Map(schedule.docs.map(doc => [doc.id, doc.data() || {}]));
     const inSheet = new Set();
@@ -418,7 +422,7 @@ function createSheetIo({ db, logger, notifier, createSheets, accountEmail, now =
       if (!mine) return;
       Object.entries(service.assignments).forEach(([duty, name]) => {
         const current = canonicalName((mine.assignments || {})[duty], nameMap);
-        if (current !== name) differences.push({ service: id, duty, sheet: name, app: current });
+        if (current !== name && current !== (service._cell || {})[duty]) differences.push({ service: id, duty, sheet: name, app: current });
       });
     });
     return {

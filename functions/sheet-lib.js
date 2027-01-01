@@ -271,10 +271,11 @@ const plain = value => value.normalize('NFC').replace(/[.,]+$/, '').toLowerCase(
    than one word, that whole name). A name already on the member list as it
    is, with no titled member to fit, stays. Otherwise the duty is left out,
    so the app keeps what it has, and the warning says where. `_cell` keeps
-   what the Sheet says for a duty whose name was worked out here. Changes the
-   services in place; returns the warnings. */
+   what the Sheet says for each of these duties, so the import can tell an
+   unchanged cell from a corrected one. Changes the services in place;
+   returns the warnings. */
 function resolveUntitled(services, members) {
-  const listed = new Set(members.map(plain));
+  const listed = new Map(members.map(name => [plain(name), name]));
   const titled = Array.from(new Set(members)).map(name => ({ name, ...nameParts(name) })).filter(item => item.titled);
   const warnings = [];
   services.forEach(service => Object.entries(service.assignments || {}).forEach(([duty, name]) => {
@@ -282,10 +283,12 @@ function resolveUntitled(services, members) {
     const wanted = plain(name);
     const oneWord = !/\s/.test(wanted);
     const fits = titled.filter(item => plain(oneWord ? item.rest.split(' ')[0] : item.rest) === wanted);
-    if (fits.length === 1) {
-      service.assignments[duty] = fits[0].name;
-      (service._cell ||= {})[duty] = name;
-    } else if (fits.length || !listed.has(wanted)) {
+    const match = fits.length === 1 ? fits[0].name : fits.length ? '' : listed.get(wanted);
+    if (match === name) return;
+    (service._cell ||= {})[duty] = name;
+    if (match) {
+      service.assignments[duty] = match;
+    } else {
       delete service.assignments[duty];
       warnings.push('The name for ' + duty + ' on ' + service.date + ' ' + service.service + ' has no title and '
         + (fits.length ? 'fits more than one member' : 'fits no member') + '. It was not used: write the title in the Sheet.');
@@ -357,6 +360,12 @@ function planMerge(sheetServices, existingById, { patchTime = true, canonical = 
       if (existingAssignments[duty] === sheetName) return;
       if (before === cell) return; // changed in the app since the Sheet said so
       changedAssignments[duty] = sheetName;
+    });
+    // A name that was not used changes nothing, but it is what the Sheet says
+    // now: should it fit someone later, a change made in the app stays.
+    Object.entries(sheetSvc._cell || {}).forEach(([duty, cell]) => {
+      if (Object.prototype.hasOwnProperty.call(sheetSvc.assignments || {}, duty)) return;
+      if (!Object.prototype.hasOwnProperty.call(seen, duty) || canonical(seen[duty]) !== cell) seenNow[duty] = cell;
     });
     // A blank grid cell clears nothing, but it is what the Sheet says now.
     (Array.isArray(sheetSvc._blank) ? sheetSvc._blank : []).forEach(duty => {

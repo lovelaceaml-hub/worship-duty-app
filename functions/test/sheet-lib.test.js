@@ -265,6 +265,9 @@ const sheetService = (assignments, extra) => ({ date: '2027-03-06', service: 'Mo
 test('a name without its title is the one member who fits, never a new one', () => {
   const service = sheetService({ 'Usher Door': 'briseis', 'Usher Front': 'Petra', 'Usher Back': 'Runa Vale', Presider: 'B. Newcomer', 'Lobby Desk #1': 'Quill' });
   assert.deepEqual(resolveUntitled([service], MEMBERS), []);
+  const dotted = sheetService({ Presider: 'Quill.' });
+  resolveUntitled([dotted], MEMBERS);
+  assert.equal(dotted.assignments.Presider, 'Quill');
   assert.deepEqual(service.assignments, {
     'Usher Door': 'S. Briseis', 'Usher Front': 'S. Petra', 'Usher Back': 'S. Runa Vale',
     Presider: 'B. Newcomer', // with a title, a new member still comes in the normal way
@@ -281,7 +284,16 @@ test('a name without its title that fits several members, or none, leaves the du
   assert.match(warnings[1], /Usher Front .* fits no member/);
   assert.doesNotMatch(warnings.join(), /Odile|Nobody/);
   const stored = { '2027-03-06_morning': { worship: 'Sabbath Day', assignments: { 'Usher Door': 'E. Odile' }, sheetSeen: { 'Usher Door': 'E. Odile' } } };
-  assert.deepEqual(planMerge([service], stored), { creates: [], updates: [] });
+  // The app keeps its name; the import only remembers what the cell says.
+  const plan = planMerge([service], stored);
+  assert.deepEqual(plan.updates[0].patch, { sheetSeen: { 'Usher Door': 'Odile', 'Usher Front': 'Nobody' } });
+  // A leader then changes the duty, and later only one Odile is left.
+  stored['2027-03-06_morning'].assignments['Usher Door'] = 'S. Petra';
+  stored['2027-03-06_morning'].sheetSeen = plan.updates[0].patch.sheetSeen;
+  const later = sheetService({ 'Usher Door': 'Odile' });
+  resolveUntitled([later], MEMBERS.filter(name => name !== 'S. Odile'));
+  assert.equal(later.assignments['Usher Door'], 'E. Odile');
+  assert.deepEqual(planMerge([later], stored).updates, []);
 });
 
 test('working out a name never undoes a change made in the app, and a corrected cell still counts', () => {
