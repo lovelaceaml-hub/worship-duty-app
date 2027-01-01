@@ -8,6 +8,7 @@ const { memoryDb } = require('./memory-db');
 const { createPlannerAssistant } = require('../planner-assistant');
 const { createPlannerOpenAi, MAX_CALLS, MAX_LOOKUPS } = require('../planner-openai');
 const { createPeople } = require('../assistant-people');
+const { createLookups } = require('../assistant-lookups');
 
 const NOW = Date.parse('2026-07-08T19:00:00Z'); // Wednesday
 const times = value => ({ recurring: { morning: 'available', afternoon: 'available', evening: 'available' }, exceptions: {}, ...value });
@@ -183,6 +184,18 @@ test('songs can be listed by service and say when the list is not available', as
   const { raw } = await look('B. Paul', 'songs', { ...none, from: '2026-07-18', to: '2026-07-18' }, { docs });
   assert.match(raw.lines[0], /2026-07-18 Sat Morning 09:00 · Presider MEMBER_\d+ · songs n1/);
   assert.deepEqual(Object.keys((await look('B. Paul', 'songs', { ...none, song: '12' })).raw), ['unavailable']);
+});
+
+test('the dates of one song keep to the range asked for, and say when there are more', async () => {
+  const day = at => new Date(Date.UTC(2026, 0, 1 + at)).toISOString().slice(0, 10);
+  const song = { id: 'n12', number: '12', title: 'Made up song', category: 'New Song' };
+  const db = memoryDb({ ...DOCS(), 'songStats/n12': { timesSung: 50, history: Array.from({ length: 50 }, (_, at) => ({ date: day(at) })) } }, { live: true });
+  const { run } = createLookups({ db, actor: { uid: 'uid:B. Adam', memberName: 'B. Adam' }, config: {}, settings: {}, people: createPeople({ names: [] }),
+    visible: new Set(['Presider']), now: NOW, today: '2026-07-08', songs: { list: async () => [song], find: () => song } });
+  assert.deepEqual((await run('songs', { ...none, song: '12', from: day(0), to: day(1) })).dates, [day(1), day(0)]);
+  const all = await run('songs', { ...none, song: '12' });
+  assert.equal(all.dates.length, 40);
+  assert.equal(all.onlyNewestOf, 50);
 });
 
 test('a lookup that fails is named in the answer; bad arguments are explained to the model', async () => {

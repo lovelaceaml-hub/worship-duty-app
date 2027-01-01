@@ -474,11 +474,13 @@ function createLookups({ db, actor, config, settings, people, visible, now, toda
       if (found.length > 1) return { several: found.slice(0, 15).map(song => song.number + ' ' + song.title), total: found.length };
       const [song] = found;
       const stats = (await db.collection('songStats').doc(song.id).get()).data() || {};
-      const history = (Array.isArray(stats.history) ? stats.history : []).map(item => clean(item?.date)).filter(isCalendarDate).sort().reverse();
+      const since = date(args.from, ''), until = date(args.to, '');
+      const history = (Array.isArray(stats.history) ? stats.history : []).map(item => clean(item?.date))
+        .filter(day => isCalendarDate(day) && (!since || day >= since) && (!until || day <= until)).sort().reverse();
       const planned = (await db.collection('setlists').where('date', '>=', today).get()).docs.map(doc => doc.data())
         .filter(item => [...(item.songs || []), item.glorySong, item.thanksSong].includes(song.id)).map(item => item.date + ' ' + (item.serviceLabel || '')).sort();
       return { song: song.number + ' ' + song.title, category: song.category, timesSung: Number(stats.timesSung) || 0, lastSung: stats.lastSung || '',
-        dates: history.slice(0, 40), ...(visible.has('Presider') ? { planned: planned.slice(0, 10) } : {}) };
+        dates: history.slice(0, 40), ...(history.length > 40 ? { onlyNewestOf: history.length } : {}), ...(visible.has('Presider') ? { planned: planned.slice(0, 10) } : {}) };
     }
     if (!visible.has('Presider')) return { notAllowed: 'This member does not see the songs of a service.' };
     let from = date(args.from, today);
