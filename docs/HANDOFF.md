@@ -9,6 +9,17 @@ Updated January 1, 2027. Members still use this app every week. It is moving int
 - **One time, in progress:** `functions/join-doubles.js` joins the members who are on the list twice, for the owner. It runs inside `scheduledSheetSync`, first as a check that changes no member data, then one pair on each run. It is removed when done. Copies made before each join are in the closed collection `joinDoubles`; deleting them is proposed for February 1, 2027 and needs the owner's yes.
 - How to release: [README](../README.md#release).
 
+## January 1, 2027 the Presider's service stays put
+
+Found in the owner's screen recording of the closed iPhone Duo.
+
+- **The service changed by itself every six seconds.** The pager on Home had a countdown that moved to the next Presider service, so a song could go to the wrong one. It is removed: only a tap changes the service. Home also keeps the service it shows when live data changes, until the member leaves the tab or is away for half an hour (`view.held`).
+- **Each change showed the top of the page and slid back.** The page scrolls smoothly by default, and so did the step that restores the place. It is instant now.
+- **The dark smudge over the tabs** was the black "Review songs" button under a clear bar. The bar is now nearly solid behind the icons.
+- **Little stood on the last tab** when it was placed before the tabs appeared. It is placed again when the bar appears or changes height.
+
+Test: `tests/browser/countdown.test.mjs`.
+
 ## December 23, 2026 no member names in the code (released December 27)
 
 No member name, and no role tied to a member, is written in this repository any more. Administrators, leader managers, department leaders and song editors come only from `app/leaderConfig`, which the server alone writes; spelling corrections come only from `app/nameMap`; the default for Opening Prayer comes only from `app/settings.dutyDefaults`. Tests and examples use made-up names. A role change keeps the two administrator lists as they are.
