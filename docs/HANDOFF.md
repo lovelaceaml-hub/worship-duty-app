@@ -2,12 +2,26 @@
 
 Updated January 1, 2027. Members still use this app every week. It is moving into [lvz.app](https://lvz.app): the new Worship Duty is live there, and members change over on a day Anthony picks. New features go into lvz.app, so this app gets fixes only.
 
-- **Live now:** `r1798839683902`, main `c7e91c9`, released January 1, 2027 at 21:41 UTC (#140: the side strip on a closed iPhone Duo). Way back: Hosting rollback to `r1798838230958` (main `f964811`). The server function `plannerAssistant` is from `03a442e` (#134: Little's guesses for loosely written files). Other functions: see the lines below. The [live release record](https://lv-zion-duties.web.app/release.json) always shows the current one; for the server, see the [Functions drift reports](https://github.com/lovelaceaml-hub/worship-duty-app/actions/workflows/functions-drift.yml).
+- **Live now:** the newest release. Until the full-width release of January 1, 2027 (evening, Pacific) it was `r1798847062838`, main `d703492` (#144: the Presider's service stays put), which is the way back by Hosting rollback. The server function `plannerAssistant` is from `03a442e` (#134: Little's guesses for loosely written files). Other functions: see the lines below. The [live release record](https://lv-zion-duties.web.app/release.json) always shows the current one; for the server, see the [Functions drift reports](https://github.com/lovelaceaml-hub/worship-duty-app/actions/workflows/functions-drift.yml).
 - **Merged, server code not released yet:** the limit on server instances (#98) and the pause switch for the change-over ([writer-pause.md](writer-pause.md), #111), for every function except `plannerAssistant`, `scheduledSheetSync`, `syncSheetNow` and `checkSheet`.
 - **Live since January 1, 2027, 20:32 UTC** (`scheduledSheetSync` and `syncSheetNow`, main `6cd3852`, #132): a Commemoration read from the Sheet's Entry tabs gets 1:00 PM, because those tabs have no time column and members saw 12:00 PM. A time set in the app stays. Way back: revert on `main` and release the same two.
 - **Live since January 1, 2027, 20:57 UTC** (`scheduledSheetSync`, `syncSheetNow` and `checkSheet`, main `c89cf6e`, #133): the Sheet import no longer adds a second member for a name without its title. It uses the one member who fits, or leaves the duty and warns. Members already listed twice are not touched. Way back: revert on `main` and release the same three.
 - **Done January 1, 2027:** the five members who were on the list twice are joined, for the owner, by a one-time run in `scheduledSheetSync` (#139, #141; the code is in Git history). 25 past duties moved to the kept names and nothing else changed. Copies made before each join are in the closed collection `joinDoubles`; deleting them is proposed for February 1, 2027 and needs the owner's yes.
 - How to release: [README](../README.md#release).
+
+## January 1, 2027 the whole screen on the closed iPhone Duo
+
+The side strip (#140) never appeared on the owner's phone. Since iOS 27.2 a Home Screen app on the closed Duo is given a page 382 wide on a screen 466 wide. The clock's column is left out, and every safe area reads 0, so the app saw an ordinary narrow phone. Confirmed in the iPhone Duo simulator (iOS 27.2).
+
+- **`app/ui/full-width.js`** asks for the screen's own size in the viewport tag, only for the Home Screen app on a closed Duo. The page then reaches the right edge and the strip appears. Everything else keeps the normal viewport.
+- **Taps.** iOS gives a tap in the column to the page, not to the button under it. The app passes it on to that button.
+- **Sheets and the menu.** No tap at all arrives in the column over an open sheet or the menu's scrim, so a sheet's contents stop left of it, and the scrim is only painted over it (`styles/side-strip.css`, `html[data-column]`).
+- **Typing.** iOS shrank the page to 94% for the keyboard and left it so. `minimum-scale=1` stops that, and the page is laid out again if it happens anyway.
+- **Sizes.** `innerWidth` and `innerHeight` still report 382 wide. Use `pageSize()`.
+- **Settings, Calendar and help, Screen check** (Duo Home Screen app only) shows the sizes the phone gives the app. No member details.
+- **Not checked:** opening and closing the phone in the simulator, because GitHub's Mac has no control for it; it is tested in an imitated phone only. Nothing here was tried on a real Duo.
+
+Tests: `tests/browser/full-width.test.mjs`, `tests/unit/side-strip.test.mjs`. The simulator runs on GitHub's `xcode-27` Mac.
 
 ## January 1, 2027 the Presider's service stays put
 

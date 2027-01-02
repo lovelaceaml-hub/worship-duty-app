@@ -34,6 +34,7 @@ import { shownDepartment } from '../schedule/index.js';
 import { setLittle, talkFor } from '../../ui/little.js';
 import { revealWords } from '../../ui/motion.js';
 import { countdownOn, countdownFill, onCountdown } from '../../ui/countdown.js';
+import { pageSize } from '../../ui/full-width.js';
 
 const SHEEP = SHEEPS.none;
 const TAGLINE = 'Always here to lend a little help.';
@@ -97,7 +98,7 @@ function fitToViewport() {
   const sheet = dialog();
   const view = window.visualViewport;
   if (!sheet?.open || !view) return;
-  const keyboard = window.innerHeight - view.height > 120 && matchMedia('(max-width: 640px)').matches;
+  const keyboard = pageSize().height - view.height > 120 && matchMedia('(max-width: 640px)').matches;
   sheet.classList.toggle('assistant-keyboard', keyboard);
   if (keyboard) {
     sheet.style.setProperty('--assistant-top', Math.round(view.offsetTop + 6) + 'px');

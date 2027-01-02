@@ -5,6 +5,7 @@
    Availability and Settings belong to no tab. */
 import { ui } from '../store.js';
 import { accountView, SCREEN_NAMES } from './header.js';
+import { pageSize } from './full-width.js';
 
 let drawn = false; // the first paint draws nothing
 
@@ -47,11 +48,11 @@ export function watchKeyboard() {
   if (!viewport) return;
   const root = document.documentElement;
   function update() {
-    const keyboard = viewport.scale === 1 && window.innerHeight - viewport.height > 150;
+    const keyboard = viewport.scale < 1.01 && pageSize().height - viewport.height > 150;
     if (keyboard) {
       root.dataset.keyboard = 'open';
       root.style.setProperty('--visible-height', viewport.height + 'px');
-      root.style.setProperty('--keyboard-inset', Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop) + 'px');
+      root.style.setProperty('--keyboard-inset', Math.max(0, pageSize().height - viewport.height - viewport.offsetTop) + 'px');
     } else if (root.dataset.keyboard) {
       delete root.dataset.keyboard;
       root.style.removeProperty('--visible-height');
