@@ -1,9 +1,12 @@
 /* The side strip: on a closed iPhone Duo, opened from the Home Screen, the
-   clock and battery stand in a column down the right edge, and the phone
-   reports that column as its right safe area. The app then puts its menu,
+   clock and battery stand in a column down the right edge. The phone reports
+   that column as its right safe area (iOS 27.1), or keeps it back from the
+   page until ui/full-width.js asks for it (iOS 27.2 on). The app then puts its menu,
    Tasks, tabs and Little in the column and the page beside it, as Apple's
    own apps do (styles/side-strip.css). Everywhere else, and when the phone
    gives no column, the normal bars stay. */
+
+import { fullWidthColumn, pageSize } from './full-width.js';
 
 /* The column's width in px for this window, or 0 for the normal bars. Only an
    upright window of the closed Duo's size with an inset on the right alone
@@ -26,7 +29,8 @@ export function watchSideStrip() {
   document.body.appendChild(probe);
   function update() {
     // The keyboard shrinks only the visible part, never these.
-    const next = stripWidth({ width: window.innerWidth, height: window.innerHeight, left: probe.offsetHeight, right: probe.offsetWidth });
+    const { width, height } = pageSize();
+    const next = stripWidth({ width, height, left: probe.offsetHeight, right: fullWidthColumn() || probe.offsetWidth });
     if (next === current) return;
     current = next;
     root.toggleAttribute('data-strip', next > 0);
@@ -38,6 +42,7 @@ export function watchSideStrip() {
   }
   // Folding, opening and turning change the window or only the inset.
   window.addEventListener('resize', update);
+  window.addEventListener('full-width', update);
   new ResizeObserver(update).observe(probe);
   update();
 }

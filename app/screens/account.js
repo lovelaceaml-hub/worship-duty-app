@@ -38,6 +38,7 @@ import { monthChanger } from '../ui/month-changer.js';
 import { icon } from '../ui/icons.js';
 import { memberPastel, chosenPastel, choosePastel } from '../ui/pastel.js';
 import { PASTELS } from '../lib/pastel.js';
+import { isDuoApp, screenReport } from '../ui/full-width.js';
 
 /* The regular services behind each weekly row (functions/service-year.js
    adds them for the year). The other times are held on feast days and
@@ -233,6 +234,7 @@ const ICON = {
   help: 'M12 20.5a8.5 8.5 0 1 0 0-17 8.5 8.5 0 0 0 0 17zM9.6 9.5a2.5 2.5 0 0 1 4.8.8c0 1.6-2.4 2-2.4 3.5M12 16.8h.01',
   guide: 'M4 5.5A1.5 1.5 0 0 1 5.5 4H10a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4zM20 5.5A1.5 1.5 0 0 0 18.5 4H14a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6z',
   lock: 'M6.5 11h11v9h-11zM8.5 11V8a3.5 3.5 0 0 1 7 0v3',
+  phone: 'M7 3.5h10v17H7zM11 17.5h2',
   bell: 'M6.5 16v-5a5.5 5.5 0 0 1 11 0v5l1.5 2h-14zM10 20.5h4'
 };
 const tile = name => raw(`<span class="icon-tile" aria-hidden="true"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${ICON[name]}"/></svg></span>`);
@@ -299,6 +301,11 @@ function calendarGroup() {
       </select></label>`);
   }
   rows.push(linkRow('guide', 'How the app works', 'Short guide with pictures', 'data-act="account" data-view="help"'));
+  if (isDuoApp()) {
+    const open = !!ui.expanded['screen-check'];
+    rows.push(html`<button type="button" class="settings-row is-link is-disclosure" data-act="expand" data-key="screen-check" aria-expanded="${open ? 'true' : 'false'}" aria-controls="screen-check">${tile('phone')}${rowText('Screen check', 'The sizes this phone gives the app')}${CHEVRON}</button>
+      ${open ? html`<div class="settings-note" id="screen-check"><p style="white-space:pre-line">${screenReport()}</p><p>Take a screenshot of this if the layout looks wrong.</p></div>` : ''}`);
+  }
   return group('Calendar and help', html`<div class="settings-card">${rows}</div>`);
 }
 

@@ -16,6 +16,7 @@ import { isCurrent } from '../../ui/components.js';
 import { sheepEmpty, poseFor } from '../../ui/sheep-art.js';
 import { mountDutyList } from '../my-duties.js';
 import * as calendar from './calendar.js';
+import { pressedOn } from '../../ui/full-width.js';
 
 const ALL = DEPARTMENTS.map(department => department.name);
 
@@ -400,9 +401,10 @@ const onScheduleTabs = () => ui.tab === 'schedule' || (ui.tab === 'my' && !ui.ac
 /* View options closes on a tap outside it, or Escape. */
 document.addEventListener('pointerdown', event => {
   if (!ui.schedule.filters || !onScheduleTabs()) return;
-  if (!event.target.closest || event.target.closest('.sch-pop, .header [data-act="schedule-filters"]')) return;
+  const target = pressedOn(event);
+  if (!target.closest || target.closest('.sch-pop, .header [data-act="schedule-filters"]')) return;
   // A tap on another control redraws anyway, with the Filter closed.
-  if (closeFilters() && !event.target.closest('[data-act], [data-change]')) redraw();
+  if (closeFilters() && !target.closest('[data-act], [data-change]')) redraw();
 }, true);
 document.addEventListener('keydown', event => {
   if (event.key !== 'Escape' || !ui.schedule.filters || !onScheduleTabs()) return;

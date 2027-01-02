@@ -2,6 +2,7 @@
    are stored on this device. Drag to the navigation bar to dock it, or use
    Settings to choose a placement. */
 import { sideStrip } from './side-strip.js';
+import { pageSize } from './full-width.js';
 
 const KEY = 'wds-little-spot';
 const MODE = 'wds-little-placement';
@@ -92,7 +93,7 @@ function measure(button) {
   const size = button.offsetWidth || 58;
   const safe = safeInsets();
   const width = document.documentElement.clientWidth;
-  const height = window.innerHeight;
+  const { height } = pageSize();
   const gap = width <= 640 ? 12 : 24;
 
   const header = document.querySelector('.app > .header');
@@ -153,7 +154,7 @@ export function floatSheep(button, { onTap, onMenu, onMove }) {
       // A closed iPhone Duo: under the tabs in the side column, always. The
       // member's own spot is kept for when the phone is open.
       to.x = document.documentElement.clientWidth - strip / 2 + 18 - button.offsetWidth;
-      to.y = window.innerHeight - 32 - button.offsetHeight;
+      to.y = pageSize().height - 32 - button.offsetHeight;
     } else if (docked) {
       const slot = tabs.getBoundingClientRect();
       const safe = safeInsets();

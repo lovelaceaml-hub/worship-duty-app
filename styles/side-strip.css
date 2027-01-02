@@ -77,3 +77,11 @@ html[data-strip][data-appearance="prism"] .song-position[open] { margin-top: var
 /* Month plan: the three filters stay on one line. */
 html[data-strip][data-appearance="prism"] #view .plan-chips { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 4px; }
 html[data-strip][data-appearance="prism"] #view .plan-chip { padding-inline: 4px; }
+
+/* ---- iOS 27.2 on, where ui/full-width.js had to ask for the column
+   (html[data-column]): no tap reaches a sheet or the menu's scrim in there.
+   So a sheet's contents stay left of it, and the scrim is only painted over
+   it, which leaves the page to hear that tap and close the menu. ---- */
+html[data-strip][data-column] :is(dialog.assistant-sheet, dialog.search-sheet, dialog.swap-sheet, dialog.song-position, dialog.welcome, .sheet-panel) { box-sizing: border-box; border-right: var(--strip-w) solid transparent; }
+html[data-strip][data-column][data-appearance="prism"] dialog.search-sheet .search-bar { padding-right: 16px; }
+html[data-strip][data-column][data-appearance="prism"] .side-scrim { right: var(--strip-w); box-shadow: var(--strip-w) 0 0 rgba(0, 0, 0, .28); }

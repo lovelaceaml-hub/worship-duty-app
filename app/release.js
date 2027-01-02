@@ -5,7 +5,7 @@
    has not loaded yet (the song planner, a theme): they would be the next
    release's, and would start a second copy of the app. Unbuilt source
    (npm start) has no stamp and never checks. */
-const PAGE = new URL(import.meta.url).searchParams.get('v') || 'DEV';
+export const PAGE = new URL(import.meta.url).searchParams.get('v') || 'DEV';
 
 export async function newerRelease() {
   if (PAGE === 'DEV') return false;
